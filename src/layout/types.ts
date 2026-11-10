@@ -186,6 +186,8 @@ export interface PlacedYardProp {
   yaw: number
   length?: number
   seed: number
+  /** fogmachine only: the party minute its fog rolls up the front path to the door; none, no roll */
+  cue?: number
 }
 
 export type RoomLight = 'warm' | 'off'

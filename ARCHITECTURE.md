@@ -93,6 +93,7 @@ During the trailer, `trailer/TrailerSim.tsx` steps the world instead of `SimDriv
 | Glyphs | `ui/icons.tsx` |
 | Dev-only window globals | `src/dev.ts` (`exposeDev`) |
 | Sound for a control or a store change | `audio/sfx.ts` (one delegated listener, one store subscription; `data-sfx` overrides); the sounds in `audio/foley.ts` |
+| The trailer's stingers (low hit on the date card, riser into the reaper), fired off the trailer clock | `audio/trailer.ts`, ticked from `ui/Cinematic.tsx`; the sounds in `audio/cues.ts`; the hit's `stinger` bus in `audio/engine.ts` |
 | Background music (the one audio file, app only, never in the trailer's record tap) | `audio/music.ts`; the file and its license in `assets/audio/` |
 | Device-local party settings and device id | `PartyDb.pref` / `deviceId` in `party/db.ts` |
 | Reading a floor plan picture: the prompt and answer shape; the model call; reading -> HousePlan; file -> underlay | `convex/planReaderPrompt.ts`; `convex/planReader.ts`; `editor/readDraft.ts`; `state/readPlan.ts` (the contract the upload UI codes against) |

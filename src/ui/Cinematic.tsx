@@ -4,6 +4,7 @@ import { useToy } from '../state/store'
 import { CINE_BAR, IRIS_CENTER, TRAILER_TOTAL, activeCards, buildCards, cardFontPx, cardPose, fitCard, iris, linePose, lineRole, lineStyle, vignetteScale, type Card } from '../trailer/timeline'
 import { recordSupported, trailerTime, useTrailer } from '../trailer/store'
 import { pickMime, startRecorder } from '../trailer/recorder'
+import { endTrailerCues, tickTrailerCues } from '../audio/trailer'
 import { isGuestBoot, useInvite } from './inviteLink'
 import { firstOf } from './guestKit'
 import { partyDb } from '../party/db'
@@ -86,6 +87,7 @@ export function Cinematic() {
     const tick = () => {
       const el = trailerTime()
       setT(el)
+      tickTrailerCues(el, cards)
       if (el >= TRAILER_TOTAL) {
         finished.current = true
         setCinematic(false)
@@ -99,8 +101,9 @@ export function Cinematic() {
       cancelAnimationFrame(raf)
       cancelAnimationFrame(id)
       window.removeEventListener('keydown', key)
+      endTrailerCues()
     }
-  }, [on, take, setCinematic])
+  }, [on, take, cards, setCinematic])
 
   // record mode: the take is drawn to a 1280×720 canvas and encoded; a finished take downloads, a skipped one is dropped
   useEffect(() => {
