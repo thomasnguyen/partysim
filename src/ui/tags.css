@@ -57,6 +57,15 @@ button.tag:hover .tag__plus { color: var(--peach); transform: rotate(90deg); }
   from { box-shadow: 0 0 0 2.5px rgba(26, 11, 22, .6), 0 0 0 0 rgba(255, 227, 207, .62); }
   to { box-shadow: 0 0 0 2.5px rgba(26, 11, 22, .6), 0 0 0 15px rgba(255, 227, 207, 0); }
 }
+/* a close-up leads with the way back; it reads as the tag's own first move, not one of its settings */
+.tag.open.inside { padding-left: 6px; }
+/* it floats over the back wall as the room's title, so no tether to a point in the air */
+.tag.inside::before, .tag.inside::after { display: none; }
+.tag__back { background: rgba(255, 227, 207, .14); }
+/* the room close-up's veil: night ink over everything round the framed room. Under every HUD layer, over the canvas;
+   the scene writes its hole and opacity (scene/roomVeil.ts), so it never takes a click */
+.hud > .closeup-veil { position: fixed; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; filter: blur(10px); }
+.closeup-veil path { fill: rgba(14, 6, 16, .7); }
 .tag__hint { color: var(--peach-dim); font-weight: 650; font-size: 12.5px; padding: 0 4px; }
 
 @media (prefers-reduced-motion: reduce) {

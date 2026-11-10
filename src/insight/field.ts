@@ -7,6 +7,10 @@ import { S, STEP_DT, type SimGrid, type World } from '../sim/types'
 export const RECENT_TAU = 20
 /** a guest trying to walk who covers less than this (m/s) is held up */
 const STUCK_SPEED = 0.3
+/** held up this long in one go (sim seconds = party minutes) and a guest counts as stuck where it happens */
+const STUCK_MIN = 1
+/** guest ids fit two 32-bit words per cell (ids run 0..MAX_GUESTS-1; a later id shares a bit) */
+const ID_BITS = 64
 /** log scale knee for the picture, guest-seconds per cell */
 export const LOG_K = 0.6
 
@@ -27,6 +31,10 @@ export interface HeatField {
   flow: Float32Array
   /** guest-seconds spent held up while trying to walk */
   jam: Float32Array
+  /** which guests (by stable id, two words per cell) got stuck in the cell: held up for STUCK_MIN or more */
+  stuck: Uint32Array
+  /** how long each guest id has been held up in one go */
+  heldFor: Float32Array
   /** flow decayed with RECENT_TAU, updated lazily on deposit */
   recent: Float32Array
   recentT: Float32Array
@@ -62,6 +70,8 @@ export const heat: HeatField = {
   occ: EMPTY,
   flow: EMPTY,
   jam: EMPTY,
+  stuck: new Uint32Array(0),
+  heldFor: new Float32Array(ID_BITS),
   recent: EMPTY,
   recentT: EMPTY,
   peak: EMPTY,
@@ -82,6 +92,7 @@ function reset(world: World) {
     heat.occ = new Float32Array(n)
     heat.flow = new Float32Array(n)
     heat.jam = new Float32Array(n)
+    heat.stuck = new Uint32Array(n * 2)
     heat.recent = new Float32Array(n)
     heat.recentT = new Float32Array(n)
     heat.peak = new Float32Array(n)
@@ -92,6 +103,7 @@ function reset(world: World) {
     heat.occ.fill(0)
     heat.flow.fill(0)
     heat.jam.fill(0)
+    heat.stuck.fill(0)
     heat.recent.fill(0)
     heat.recentT.fill(0)
     heat.peak.fill(0)
@@ -107,6 +119,7 @@ function reset(world: World) {
   heat.y0 = g.y0
   heat.n = n
   heat.blocked = g.blockedStatic
+  heat.heldFor.fill(0)
   heat.lastTime = world.time
   heat.elapsed = 0
   heat.epoch++
@@ -125,7 +138,7 @@ export function accumulate(world: World | null) {
   heat.lastTime = world.time
   if (dt <= 0 || dt > 0.25) return
   const g = world.guests
-  const { cols, rows, cell, x0, y0, blocked, occ, flow, jam, recent, recentT, peak, peakMin } = heat
+  const { cols, rows, cell, x0, y0, blocked, occ, flow, jam, stuck, heldFor, recent, recentT, peak, peakMin } = heat
   const t = world.time
   const minute = world.minute
   const inv = 1 / cell
@@ -139,12 +152,20 @@ export function accumulate(world: World | null) {
     if (blocked[k]) continue
     occ[k] += dt
     const st = g.state[i]
-    if (st !== S.arriving && st !== S.walking && st !== S.queuing) continue
+    const id = g.id[i] % ID_BITS
+    if (st !== S.arriving && st !== S.walking && st !== S.queuing) {
+      heldFor[id] = 0
+      continue
+    }
     const v = Math.hypot(x - g.px[i], y - g.py[i]) / STEP_DT
     const held = v < STUCK_SPEED ? 1 : 0
     const w = dt * (1 + 3 * held)
     flow[k] += w
-    if (held) jam[k] += dt
+    if (held) {
+      jam[k] += dt
+      heldFor[id] += dt
+      if (heldFor[id] >= STUCK_MIN) stuck[k * 2 + (id >> 5)] |= 1 << (id & 31)
+    } else heldFor[id] = 0
     const rv = recent[k] * Math.exp(-(t - recentT[k]) / RECENT_TAU) + w
     recent[k] = rv
     recentT[k] = t
@@ -264,4 +285,34 @@ export function paint(out: Uint8Array) {
     if (r < rows - 1 && !blocked[k + cols]) m = Math.max(m, out[(k + cols) * 4])
     out[k * 4] = m
   }
+}
+
+const popcount = (v: number) => {
+  v -= (v >>> 1) & 0x55555555
+  v = (v & 0x33333333) + ((v >>> 2) & 0x33333333)
+  return (((v + (v >>> 4)) & 0x0f0f0f0f) * 0x01010101) >>> 24
+}
+
+/**
+ * How many different guests got stuck (held up for a party minute or more in one go) within `r` metres of (x, y),
+ * from the start of the night to now. The decision beat's count: the same spot, read before and after a fix.
+ */
+export function stuckNear(x: number, y: number, r: number): number {
+  const { cols, rows, cell, x0, y0, stuck, n } = heat
+  if (n === 0) return 0
+  let a = 0
+  let b = 0
+  const c0 = Math.max(0, Math.floor((x - r - x0) / cell))
+  const c1 = Math.min(cols - 1, Math.floor((x + r - x0) / cell))
+  const r0 = Math.max(0, Math.floor((y - r - y0) / cell))
+  const r1 = Math.min(rows - 1, Math.floor((y + r - y0) / cell))
+  for (let rr = r0; rr <= r1; rr++) {
+    for (let c = c0; c <= c1; c++) {
+      if (Math.hypot(x0 + (c + 0.5) * cell - x, y0 + (rr + 0.5) * cell - y) > r) continue
+      const k = rr * cols + c
+      a |= stuck[k * 2]
+      b |= stuck[k * 2 + 1]
+    }
+  }
+  return popcount(a >>> 0) + popcount(b >>> 0)
 }
