@@ -10,7 +10,7 @@ import { simFrame } from '../sim/host'
 import { exposeDev } from '../dev'
 import { COSTUMES, MAX_GUESTS, MOOD_GRUMPY, MOOD_HAPPY, S, VARIANTS, type World } from '../sim/types'
 import { useToy } from '../state/store'
-import { beatPhase, clamp01, damp, easeOutBack, env, smoothstep, twistFx } from './env'
+import { beatPhase, clamp01, CROWN_ARC_S, CROWN_CUP_RISE_S, CROWN_RIPPLE_M, CROWN_RIPPLE_MPS, crownFx, damp, easeOutBack, env, smoothstep, twistFx } from './env'
 import { arrivalClock, WAVE } from './arrival'
 import { emoteAtlas, emoteMaterial } from './emotes'
 import { STREET_Y, YARD_Y } from '../layout/heights'
@@ -454,6 +454,12 @@ export function Crowd() {
       st.winnerId = -1
     }
 
+    // the crowning ripple: the winner's position for this frame, and whether the cups are up (see CrownFx.tsx)
+    const rippling = crownFx.phase === 'arc' && winIdx >= 0
+    const wpx = winIdx >= 0 ? g.px[winIdx] + (g.x[winIdx] - g.px[winIdx]) * alpha : 0
+    const wpy = winIdx >= 0 ? g.py[winIdx] + (g.y[winIdx] - g.py[winIdx]) * alpha : 0
+    const rippleR2 = CROWN_RIPPLE_M * CROWN_RIPPLE_M
+
     for (let i = 0; i < g.count; i++) {
       const v = g.variant[i] % VARIANTS
       const pawn = pawns[v]
@@ -539,8 +545,8 @@ export function Crowd() {
       else if (st.appear[i] < 1) st.appear[i] = reduced ? 1 : clamp01(st.appear[i] + frameDt * 3.4)
       let size = (0.94 + seed * 0.14) * (st.appear[i] >= 1 ? 1 : easeOutBack(st.appear[i], 1.2))
       if (i === winIdx) {
-        // the winner bounces on the spot, a touch bigger than everyone else
-        const hop = reduced ? 0 : Math.abs(Math.sin(env.time * 6.2))
+        // the winner bounces on the spot, a touch bigger than everyone else; during the crowning hang they hold the top
+        const hop = reduced ? 0 : crownFx.phase === 'hang' ? 1 : Math.abs(Math.sin(env.time * 6.2))
         lift += hop * 0.3
         lean = -0.12 * hop
         size *= 1.14
@@ -587,11 +593,25 @@ export function Crowd() {
       groundM.makeScale(r, 1, r).setPosition(px - hx, st.y[i] + 0.012, py - hz)
       contact.setMatrixAt(i, groundM)
 
-      if (g.cup[i]) {
-        // the cup sits in the right hand; a drinker tips it up to the mouth now and then
-        const sip = g.state[i] === S.drinking && !reduced ? smoothstep(0.55, 0.9, Math.sin(clock * 1.3 + seed * 30)) : 0
+      // the crowning ripple: each guest within reach raises a cup, holder or not, on the wave's timing (0 = down, 1 = up)
+      let toast = 0
+      if (rippling) {
+        const dx = px - wpx, dy = py - wpy
+        const d2 = dx * dx + dy * dy
+        if (d2 <= rippleR2) {
+          toast = crownFx.still
+            ? 1
+            : clamp01((crownFx.t - Math.sqrt(d2) / CROWN_RIPPLE_MPS) / CROWN_CUP_RISE_S) * clamp01((CROWN_ARC_S - crownFx.t) / CROWN_CUP_RISE_S)
+        }
+      }
+      if (g.cup[i] || toast > 0) {
+        // the cup sits in the right hand; a drinker tips it up to the mouth now and then, a crowned ripple sends it above the head
+        const sip = g.cup[i] && g.state[i] === S.drinking && !reduced ? smoothstep(0.55, 0.9, Math.sin(clock * 1.3 + seed * 30)) : 0
         const [hx0, hy0, hz0] = pawn.hand
-        cupLocal.makeTranslation(hx0 - sip * (hx0 - 0.1), hy0 + sip * (pawn.headY - 0.14 - hy0), hz0 + sip * (pawn.headR + 0.06 - hz0))
+        const mx = hx0 - sip * (hx0 - 0.1)
+        const my = hy0 + sip * (pawn.headY - 0.14 - hy0)
+        const mz = hz0 + sip * (pawn.headR + 0.06 - hz0)
+        cupLocal.makeTranslation(mx + toast * (0.1 - mx), my + toast * (pawn.headY + 0.3 - my), mz - toast * mz)
         partM.multiplyMatrices(bodyM, cupLocal)
         cup.setMatrixAt(cups++, partM)
       }
@@ -669,17 +689,21 @@ export function Crowd() {
       confetti.visible = live
       if (live) {
         const dt = Math.min(frameDt, 0.05)
-        st.confettiAge += dt
-        for (let k = 0; k < CONFETTI * 3; k += 3) {
-          fx.vel[k + 1] -= 7.5 * dt
-          const drag = Math.exp(-1.6 * dt)
-          fx.vel[k] *= drag
-          fx.vel[k + 2] *= drag
-          fx.pos[k] += fx.vel[k] * dt
-          fx.pos[k + 1] = Math.max(YARD_Y + 0.02, fx.pos[k + 1] + fx.vel[k + 1] * dt)
-          fx.pos[k + 2] += fx.vel[k + 2] * dt
+        // the crowning hang: the confetti holds where it is, neither falling nor fading, until the hang ends
+        const frozen = crownFx.phase === 'hang'
+        if (!frozen) {
+          st.confettiAge += dt
+          for (let k = 0; k < CONFETTI * 3; k += 3) {
+            fx.vel[k + 1] -= 7.5 * dt
+            const drag = Math.exp(-1.6 * dt)
+            fx.vel[k] *= drag
+            fx.vel[k + 2] *= drag
+            fx.pos[k] += fx.vel[k] * dt
+            fx.pos[k + 1] = Math.max(YARD_Y + 0.02, fx.pos[k + 1] + fx.vel[k + 1] * dt)
+            fx.pos[k + 2] += fx.vel[k + 2] * dt
+          }
+          fx.geo.attributes.position.needsUpdate = true
         }
-        fx.geo.attributes.position.needsUpdate = true
         // an orthographic camera reads point size in pixels: keep each piece ~11 cm across at any zoom
         fx.confettiMat.size = Math.max(3, 0.11 / worldPerPx) * dpr
         fx.confettiMat.opacity = 1 - smoothstep(CONFETTI_LIFE * 0.6, CONFETTI_LIFE, st.confettiAge)
