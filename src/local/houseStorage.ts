@@ -84,6 +84,8 @@ export const downloadPlan = (plan: HousePlan, filename = 'my-house.plan.json') =
  * docs/local; production has no such file. Returns null quietly in every other case.
  */
 export const fetchLocalPlan = async (): Promise<HousePlan | null> => {
+  // the dev server's plugin serves /__local; in production the request only costs a round trip before the house query
+  if (!import.meta.env.DEV) return null
   try {
     const r = await fetch('/__local/house.plan.json', { cache: 'no-store' })
     if (!r.ok || !(r.headers.get('content-type') ?? '').includes('json')) return null
