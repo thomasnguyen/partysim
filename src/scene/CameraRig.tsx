@@ -4,7 +4,8 @@ import { useFrame, useThree } from '@react-three/fiber'
 import { OrbitControls, OrthographicCamera } from '@react-three/drei'
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib'
 import * as THREE from 'three'
-import type { Layout } from '../layout/types'
+import { WALL_DEFAULTS, type Layout, type Room } from '../layout/types'
+import { FLOOR_Y } from '../layout/heights'
 import { siteOf, toWorld } from '../layout/derive'
 import { useToy } from '../state/store'
 import { exposeDev } from '../dev'
@@ -15,11 +16,12 @@ import { clamp01, damp, easeInOutSine, easeOutCubic, lerp } from './env'
 import { findEvent, winnerOf } from './eventSpot'
 import { eventSpotOf } from '../sim/places'
 import { arrivalClock, WALLS } from './arrival'
-import { AZ0, POL0, extents, frameBox, homeAz, isDeep, place, type Band } from '../trailer/framing'
+import { AZ0, POL0, extents, frameBox, homeAz, isDeep, place, targetOf, type Band } from '../trailer/framing'
 import { planFlight, type Flight, type Shot } from '../trailer/flight'
 import { SCARE_FIRE_AT } from '../trailer/timeline'
 import { fireTrailerScare, trailerTime, useTrailer } from '../trailer/store'
 import { TrailerSim } from '../trailer/TrailerSim'
+import { drawRoomVeil, ROOM_POL } from './roomVeil'
 
 export { AZ0 }
 const AZ_RANGE = THREE.MathUtils.degToRad(42)
@@ -157,6 +159,53 @@ function focusShot(out: Shot, layout: Layout, spot: { x: number; y: number }, ho
   return out
 }
 
+/* ---------- the room close-up ---------- */
+/** never less than this over home (it has to read as a move in), never past the orbit's own 2.6x limit */
+const ROOM_ZOOM_MIN = 1.5
+const ROOM_ZOOM_MAX = 2.55
+/** where the room sits: centred, clear of the rail, the clock, the vibe pill and the timeline, with headroom for its tag */
+const ROOM_BAND: Band = { x0: 0.2, x1: 0.86, y0: 0.24, y1: 0.8 }
+const ROOM_BAND_PHONE: Band = { x0: 0.04, x1: 0.96, y0: 0.3, y1: 0.66 }
+
+const roomById = (layout: Layout, id: string | null): Room | null => {
+  if (!id) return null
+  for (const r of layout.rooms) if (r.id === id) return r
+  return null
+}
+
+/**
+ * The shot that frames one room: its box (floor to wall tops) as large as the band allows, between 1.5x and 2.55x
+ * home, so a guest stands about twice as tall as at home and the room's furniture reads as toys.
+ */
+function roomShot(out: Shot, layout: Layout, room: Room, home: { zoom: number; az: number }, w: number, h: number) {
+  const az = home.az
+  const pol = ROOM_POL
+  const t = WALL_DEFAULTS.thickness / 2
+  const [x0, z0] = toWorld(layout, room.x - t, room.y - t)
+  const x1 = x0 + room.w + 2 * t
+  const z1 = z0 + room.d + 2 * t
+  const rx = Math.cos(az), rz = -Math.sin(az)
+  const ux = -Math.cos(pol) * Math.sin(az), uy = Math.sin(pol), uz = -Math.cos(pol) * Math.cos(az)
+  let minU = Infinity, maxU = -Infinity, minV = Infinity, maxV = -Infinity
+  for (let i = 0; i < 8; i++) {
+    const x = i & 1 ? x1 : x0, y = i & 4 ? WALL_DEFAULTS.height : FLOOR_Y, z = i & 2 ? z1 : z0
+    const u = x * rx + z * rz
+    const v = x * ux + y * uy + z * uz
+    minU = Math.min(minU, u); maxU = Math.max(maxU, u)
+    minV = Math.min(minV, v); maxV = Math.max(maxV, v)
+  }
+  const band = w <= 720 ? ROOM_BAND_PHONE : ROOM_BAND
+  const fitZoom = Math.min(((band.x1 - band.x0) * w) / (maxU - minU), ((band.y1 - band.y0) * h) / (maxV - minV))
+  const zoom = Math.min(home.zoom * ROOM_ZOOM_MAX, Math.max(home.zoom * ROOM_ZOOM_MIN, fitZoom))
+  const sx = ((band.x0 + band.x1) / 2 - 0.5) * w
+  const sy = ((band.y0 + band.y1) / 2 - 0.5) * h
+  targetOf(az, pol, (minU + maxU) / 2 - sx / zoom, (minV + maxV) / 2 + sy / zoom, out.target)
+  out.az = az
+  out.pol = pol
+  out.zoom = zoom
+  return out
+}
+
 /** a gathering the camera should lean in to (anything with a place people stand) */
 const leansIn = (ev: PartyEvent | null) => !!ev && ev.style !== 'none'
 
@@ -214,6 +263,8 @@ export function CameraRig({ layout }: { layout: Layout }) {
     touched: -Infinity,
     /** the event being framed, and whether follow picked it (vs focusEventId) */
     focusId: null as string | null,
+    /** the room being framed close up (closeUpRoomId); a focus frames a room or an event, never both */
+    roomId: null as string | null,
     focusAuto: false,
     /** the last event follow leaned in to (or the viewer pulled away from): never grabbed twice */
     done: null as string | null,
@@ -234,6 +285,7 @@ export function CameraRig({ layout }: { layout: Layout }) {
     if (s.mode === 'focus' || (s.mode === 'out' && s.outFromFocus)) {
       s.mode = 'orbit'
       s.focusId = null
+      s.roomId = null
       if (controls.current) controls.current.enabled = true
     }
   }, [arrival])
@@ -258,6 +310,7 @@ export function CameraRig({ layout }: { layout: Layout }) {
       if (!c || !o || !(s.mode === 'focus' || (s.mode === 'out' && s.outFromFocus))) return
       if (s.focusId) s.done = s.focusId
       s.focusId = null
+      s.roomId = null
       s.mode = 'orbit'
       s.outFromFocus = false
       s.shownZoom = s.zoomTarget = c.zoom
@@ -267,6 +320,7 @@ export function CameraRig({ layout }: { layout: Layout }) {
       o.update()
       const store = useToy.getState()
       if (store.party.focusEventId) store.focusEvent(null)
+      if (store.closeUpRoomId) store.closeUpRoom(null)
     }
     const onWheel = (e: WheelEvent) => {
       take(true)
@@ -319,7 +373,8 @@ export function CameraRig({ layout }: { layout: Layout }) {
     exposeDev('__rig', { camera: cam, fit: f, state: st })
   }, [f])
 
-  useFrame((_, dt) => {
+  /** one frame of the camera: the orbit, the trailer flight, or a punch-in (an event or a room) and its way home */
+  const aim = (dt: number) => {
     const c = cam.current
     const o = controls.current
     if (!c || !o) return
@@ -336,6 +391,7 @@ export function CameraRig({ layout }: { layout: Layout }) {
       s.mode = 'trailer'
       s.take = -1
       s.focusId = null
+      s.roomId = null
       s.outFromFocus = false
       o.enabled = false
     } else if (!cinematic && s.mode === 'trailer') {
@@ -357,16 +413,20 @@ export function CameraRig({ layout }: { layout: Layout }) {
         // the editor re-fits the camera itself; just let go
         s.mode = 'orbit'
         s.focusId = null
+        s.roomId = null
         s.outFromFocus = false
         o.enabled = true
       }
       let want: string | null = null
+      let wantRoom: Room | null = null
       let auto = false
       // the arrival push-in keeps precedence; the editor and the intro never lean in
       if (!store.editing && store.phase === 'live' && !(s.mode === 'orbit' && s.push)) {
         const asked = findEvent(party.events, party.focusEventId)
-        if (asked) want = asked.id
-        else if (party.follow) {
+        // a room close-up is always asked for, and holds over follow
+        wantRoom = roomById(layout, store.closeUpRoomId)
+        if (!wantRoom && asked) want = asked.id
+        else if (!wantRoom && party.follow) {
           const sum = party.summary
           const act = sum?.activeEvent ?? null
           const actEv = findEvent(party.events, act)
@@ -380,7 +440,8 @@ export function CameraRig({ layout }: { layout: Layout }) {
           }
         }
       }
-      if (want && (s.mode !== 'focus' || want !== s.focusId)) {
+      const wantId = wantRoom ? wantRoom.id : want
+      if (wantId && (s.mode !== 'focus' || (wantRoom ? wantRoom.id !== s.roomId : want !== s.focusId))) {
         if (s.mode === 'orbit') {
           // come back to wherever the viewer left the orbit
           s.home.az = o.getAzimuthalAngle()
@@ -399,13 +460,15 @@ export function CameraRig({ layout }: { layout: Layout }) {
         s.mode = 'focus'
         s.t = 0
         s.focusId = want
+        s.roomId = wantRoom ? wantRoom.id : null
         s.focusAuto = auto
-        if (auto) s.done = want
+        if (auto && want) s.done = want
         s.outFromFocus = false
         s.shotKey[0] = null
-      } else if (!want && s.mode === 'focus') {
+      } else if (!wantId && s.mode === 'focus') {
         if (s.focusId) s.done = s.focusId
         s.focusId = null
+        s.roomId = null
         s.mode = 'out'
         s.outFromFocus = true
         s.t = 0
@@ -486,15 +549,17 @@ export function CameraRig({ layout }: { layout: Layout }) {
       }
     } else if (s.mode === 'focus') {
       const party = useToy.getState().party
-      const ev = findEvent(party.events, s.focusId)
+      const room = roomById(layout, s.roomId)
+      const ev = room ? null : findEvent(party.events, s.focusId)
       const key = s.shotKey
-      if (ev && (key[0] !== party.events || key[1] !== layout || key[2] !== party.attraction || key[3] !== f)) {
+      if ((room || ev) && (key[0] !== (room ?? party.events) || key[1] !== layout || key[2] !== party.attraction || key[3] !== f)) {
         const first = key[0] === null
-        key[0] = party.events
+        key[0] = room ?? party.events
         key[1] = layout
         key[2] = party.attraction
         key[3] = f
-        focusShot(s.shot, layout, eventSpotOf(ev, layout, party.attraction), f, width, height)
+        if (room) roomShot(s.shot, layout, room, f, width, height)
+        else if (ev) focusShot(s.shot, layout, eventSpotOf(ev, layout, party.attraction), f, width, height)
         if (!first) {
           // the spot moved (a pin, a resize): re-aim from where the camera is
           s.from.target.copy(s.cur.target)
@@ -535,6 +600,14 @@ export function CameraRig({ layout }: { layout: Layout }) {
       c.zoom = s.cur.zoom
       c.updateProjectionMatrix()
     }
+  }
+  useFrame((_, dt) => {
+    aim(dt)
+    const c = cam.current
+    if (!c) return
+    // the veil reads this frame's camera, not the one the renderer last drew
+    c.updateMatrixWorld()
+    drawRoomVeil(c, layout, st.current.roomId, dt, width, height, useToy.getState().reducedMotion)
   })
 
   return (

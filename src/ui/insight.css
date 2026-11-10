@@ -45,3 +45,33 @@
 }
 .insight-tag__act:hover { background: var(--chip-hover); transform: translateY(-1px); }
 .insight-tag__act:active { transform: scale(1.06, .94); }
+
+/* the jam's own count and the decision beat: captions, never hero numbers (12-13 px, the sentence stays the headline) */
+.insight-tag__line { display: block; }
+.insight-tag__line { animation: insight-swap var(--dur-arrive) var(--ease-pop) both; }
+.insight-tag__note {
+  display: block; margin-top: 4px;
+  color: var(--peach-dim); font-weight: 600; font-size: 12px; line-height: 1.3;
+}
+.insight-tag__note b { color: var(--peach); font-weight: 800; font-variant-numeric: tabular-nums; }
+.insight-tag__count {
+  display: flex; align-items: baseline; justify-content: center; gap: 6px; margin-top: 6px;
+  color: var(--peach); font-weight: 700; font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+}
+.insight-tag__count b { font-weight: 800; font-size: 13px; }
+.insight-tag__count i { font-style: normal; color: var(--peach-faint); }
+.insight-tag__was { color: var(--peach-dim); margin-left: 2px; }
+.insight-tag__now { color: var(--peach); display: inline-block; min-width: 2ch; text-align: left; }
+.insight-tag.beat .insight-tag__now { animation: count-tick var(--dur-quick) var(--ease-glide) both; }
+/* fewer stuck is delight (gold); no better stays cool (lavender), never red */
+.insight-tag__now.better { color: var(--sun); animation: count-land var(--dur-arrive) var(--ease-pop) both; }
+.insight-tag__now.same { color: var(--moon); }
+.insight-tag.beat .insight-tag__was:has(~ .better) { text-decoration: line-through; text-decoration-color: rgba(255, 227, 207, .45); }
+
+@keyframes insight-swap { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+@keyframes count-tick { from { opacity: .4; transform: translateY(-3px); } to { opacity: 1; transform: none; } }
+@keyframes count-land { from { transform: scale(1.25); } to { transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .insight-tag__line, .insight-tag.beat .insight-tag__now, .insight-tag__now.better { animation: none; }
+}
