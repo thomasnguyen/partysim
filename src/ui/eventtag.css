@@ -60,30 +60,7 @@
   to { opacity: 1; transform: translate(-50%, calc(-100% - 14px)) scale(1); }
 }
 
-/* ---------- follow events: a quiet pill above the timeline's right end ---------- */
-.follow {
-  position: absolute; right: var(--pad); bottom: calc(var(--pad) + 96px);
-  display: inline-flex; align-items: center; gap: 7px; padding: 7px 12px 7px 11px; border-radius: var(--r-pill);
-  background: var(--glass-fill); color: var(--peach-dim); font-weight: 750; font-size: 12.5px;
-  backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur);
-  box-shadow: var(--shadow-float), var(--glass-edge);
-  transition: background var(--dur-quick) var(--ease-glide), color var(--dur-quick) var(--ease-glide), transform var(--dur-quick) var(--ease-glide);
-  animation: popin var(--dur-arrive) var(--ease-pop) backwards;
-}
-/* the timeline wraps to two rows below 1180 px: the pill rides above it */
-@media (min-width: 721px) and (max-width: 1180px) { .follow { bottom: calc(var(--pad) + 150px); } }
-.follow:hover { background: var(--glass-fill-hover); color: var(--peach); transform: translateY(-2px); }
-.follow:active { transform: translateY(0) scale(.97); transition-duration: var(--dur-instant); }
-.follow.on { color: var(--peach); }
-.follow__dot {
-  width: 7px; height: 7px; border-radius: 50%; margin-left: 2px; background: rgba(255, 227, 207, .22);
-  transition: background var(--dur-base) var(--ease-glide), box-shadow var(--dur-base) var(--ease-glide);
-}
-.follow.on .follow__dot { background: var(--pumpkin); box-shadow: 0 0 0 3px rgba(255, 138, 61, .18); }
-
-/* phones follow by default and have no room for it */
 @media (max-width: 720px) {
-  .follow { display: none; }
   .evtag { font-size: 13px; padding: 4px 11px 4px 4px; }
   .evtag__glyph { width: 22px; height: 22px; margin-right: 6px; }
   .evtag__meta, .evtag__twist { font-size: 12px; }

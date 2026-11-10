@@ -237,3 +237,14 @@ Found by the stranger walk-through: on a 390 px phone the stepper read "1", "2 N
 
 - **The arrival car is parked, not driving, under reduced motion.** It stands at the gate with its headlight pool lit from 8 pm until the engine goes off, so the still reads "someone just arrived" without the swing, the sweep or the nose dip.
 - **The jack-o'-lanterns neither turn nor surge hot on the trailer's scare under reduced motion.** The hot glow rises 1.9x in 120 ms, which is a flash; the reaper firing and the darkness carry the scare instead. Evidence: `docs/local/evidence/reduced-motion/`.
+
+## 2026-11-10 · The bar is the night, nothing else (timeline-bar)
+
+The night's bottom bar held five jobs at one weight (transport, the rail, add, a document, two settings) and the rail got about 40 % of it.
+
+- **The bar keeps play, restart, the rail and what acts on events.** At 1440 the rail goes from 318 px to 676 px. "+ Event" is the one control with a word; Run of show and Follow events are icons at the right end, so nothing floats over the house any more. Follow keeps its dot: orange only while it is on.
+- **One caption row under the bar: the plan on the left, the tally on the right.** "Sat Nov 14 · 8:00 pm" and "50 invited" still open their panels, which now rise from the bar's left end, clear above it. "Invited" against "here" stops the two 50s reading as one number said twice. Both captions rest on a breath of plum glass because the row crosses the lit house. The start time stays in the caption: a 7:30 start has no hour label on the rail to say it.
+- **The dice left the bar.** "New crowd" is in the guests panel, beside the count it reshuffles. On a phone restart steps out too (scrubbing to the start does it), so the bar is one row there.
+- **One "now" marker.** Within 24 px of a pin the knob and its stem fade out and the pin is the playhead; clear of it the moon comes back whole, never half hidden.
+- **An event's length is a toned stretch of the rail,** not a tail under it; the live one is pumpkin.
+- Vetoes checked (the one veto is about generated icons; the camera, sheet and dice are the existing family). No new colour or curve. Evidence: `docs/local/evidence/timeline-bar/` (`before/`, `after/`, `after/playhead-strip.jpg`, `after/playhead.webm`).

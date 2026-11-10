@@ -1,8 +1,8 @@
-// The night's bottom bar: transport, the six-hour rail with its event pins, add / date / guests, and the tally.
+// The night's bottom bar: transport, the six-hour rail with its event pins and the event actions; under it, the plan (date, guests) and the tally.
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useToy } from '../state/store'
 import { MAX_GUESTS, PARTY_LENGTH_MIN } from '../sim/types'
-import { Calendar, Dice, Guests, Pause, Play, Plus, Restart, Sheet } from './icons'
+import { Calendar, Camera, Dice, Guests, Pause, Play, Plus, Restart, Sheet } from './icons'
 import { EventGlyph, EventPin, eventTone } from './EventChip'
 import { EventLibrary } from './EventLibrary'
 import { EventPopover } from './EventPopover'
@@ -19,11 +19,15 @@ import { DARK_BY } from './SkyClock'
 import './timeline.css'
 
 /**
- * The night as one bar, SimCity's bottom strip: transport on the left, the six-hour rail from the chosen start
- * (6 to 10 pm) with the events pinned on it in the middle, add / date / guests on the right, and one short tally
- * caption underneath. The event editor over a pin is EventPopover.tsx.
+ * The night as one bar, SimCity's bottom strip: play and restart on the left, the six-hour rail from the chosen start
+ * (6 to 10 pm) with the events pinned on it, and what acts on events at the right end (add, run of show, follow).
+ * One caption row underneath: the plan on the left (date, guests invited), the live tally on the right.
+ * The event editor over a pin is EventPopover.tsx.
  * Scrub to any minute (the sim replays deterministically); drag a pin to move its event.
  */
+/** px between the playhead and a pin's centre under which the pin hides the knob (half a pin and the knob's ring) */
+const KNOB_CLEAR = 24
+
 export function Timeline() {
   const party = useToy((s) => s.party)
   const play = useToy((s) => s.playParty)
@@ -33,6 +37,7 @@ export function Timeline() {
   const seek = useToy((s) => s.seekParty)
   const selectEvent = useToy((s) => s.selectEvent)
   const moveEvent = useToy((s) => s.moveEvent)
+  const setFollow = useToy((s) => s.setFollow)
 
   const rootRef = useRef<HTMLDivElement>(null)
   const scaleRef = useRef<HTMLDivElement>(null)
@@ -104,6 +109,8 @@ export function Timeline() {
   const activeId = scrub === null && !party.seeking ? (sum?.activeEvent ?? null) : null
   // the knob's sun-to-moon, on the scene's own flip curve
   const flip = smoothstep(0, DARK_BY, shown)
+  // one "now" marker: while the playhead is under a pin, the pin is the playhead and the knob steps out
+  const covered = scrub === null && party.events.some((e) => Math.abs(e.at * pxPerMin - headX) < KNOB_CLEAR)
 
   // the costume contest just crowned someone: the readout names them for the winner's three minutes
   const winner = scrub === null && !party.seeking ? (sum?.costumeWinner ?? null) : null
@@ -155,9 +162,6 @@ export function Timeline() {
         <div className="tl__side">
           <button className="tl__ico" onClick={restart} data-testid="party-restart" title={`Restart at ${formatClock(party.startMin)}, same guests`} aria-label="Restart the night">
             <Restart />
-          </button>
-          <button className="tl__ico" onClick={reseed} data-testid="party-reseed" title={`New guests (seed ${party.seed})`} aria-label="New guests">
-            <Dice />
           </button>
         </div>
 
@@ -218,7 +222,7 @@ export function Timeline() {
                 ) : null,
               )}
             </div>
-            <div className="tl__head" data-testid="timeline-playhead" style={cssVars({ transform: `translateX(${headX}px)`, '--flip': flip.toFixed(3) })} aria-label={`Party time ${readout}`}>
+            <div className={`tl__head${covered ? ' covered' : ''}`} data-testid="timeline-playhead" style={cssVars({ transform: `translateX(${headX}px)`, '--flip': flip.toFixed(3) })} aria-label={`Party time ${readout}`}>
               <span className={`tl__knob${landKey ? ' land' : ''}`} key={landKey} />
             </div>
             <div className="tl__pins" data-testid="timeline-pins">
@@ -240,24 +244,40 @@ export function Timeline() {
           </div>
         </div>
 
-        <div className="tl__add-wrap" data-popover-root="add">
-          <button className={`tl__add${menu ? ' open' : ''}`} onClick={() => setMenu((m) => !m)} data-testid="timeline-add" aria-expanded={menu} title="Add an event at the playhead">
-            <Plus /> <span>Event</span>
-          </button>
-          {menu && (
-            <div className="tl-menu tl-menu--lib" data-testid="timeline-menu">
-              <EventLibrary testPrefix="timeline" onDone={() => setMenu(false)} />
-            </div>
-          )}
-        </div>
-
-        <div className="tl__night" data-testid="timeline-night">
+        <div className="tl__acts">
+          <div className="tl__add-wrap" data-popover-root="add">
+            <button className={`tl__add${menu ? ' open' : ''}`} onClick={() => setMenu((m) => !m)} data-testid="timeline-add" aria-expanded={menu} title="Add an event at the playhead">
+              <Plus /> <span>Event</span>
+            </button>
+            {menu && (
+              <div className="tl-menu tl-menu--lib" data-testid="timeline-menu">
+                <EventLibrary testPrefix="timeline" onDone={() => setMenu(false)} />
+              </div>
+            )}
+          </div>
           <span className="tl-fwrap" data-popover-root="night">
-            <button className={`tl__pill tl__show${panel === 'show' ? ' open' : ''}`} onClick={() => setPanel((p) => (p === 'show' ? null : 'show'))} data-testid="timeline-show" aria-expanded={panel === 'show'} title="The night as one sheet: who runs what, where, with what">
-              <Sheet /> <span>Run of show</span>
+            <button className={`tl__ico tl__show${panel === 'show' ? ' open' : ''}`} onClick={() => setPanel((p) => (p === 'show' ? null : 'show'))} data-testid="timeline-show" aria-expanded={panel === 'show'} aria-label="Run of show" title="Run of show: the night as one sheet, who runs what, where, with what">
+              <Sheet />
             </button>
             {panel === 'show' && <RunOfShow onDone={() => setPanel(null)} />}
           </span>
+          {/* the camera leans in to events as they start; this turns that off. The dot is the live state */}
+          <button
+            className={`tl__ico tl__follow${party.follow ? ' on' : ''}`}
+            aria-pressed={party.follow}
+            onClick={() => setFollow(!party.follow)}
+            data-testid="follow-events"
+            aria-label="Follow events"
+            title={party.follow ? 'Follow events: the camera leans in when an event starts' : 'Follow events is off: the camera stays where you leave it'}
+          >
+            <Camera />
+            <i aria-hidden="true" />
+          </button>
+        </div>
+      </div>
+
+      <div className="tl__foot">
+        <div className="tl__plan" data-testid="timeline-night">
           <span className="tl-fwrap" data-popover-root="night">
             <button className={`tl__pill tl__date${panel === 'date' ? ' open' : ''}`} onClick={() => setPanel((p) => (p === 'date' ? null : 'date'))} data-testid="timeline-date" aria-expanded={panel === 'date'} title="Party date and start time">
               <Calendar /> <span>{dateLabel(party.date)}</span> <i>·</i> <span>{formatClock(party.startMin)}</span>
@@ -266,56 +286,56 @@ export function Timeline() {
           </span>
           <span className="tl-fwrap" data-popover-root="night">
             <button className={`tl__pill${panel === 'guests' ? ' open' : ''}`} onClick={() => setPanel((p) => (p === 'guests' ? null : 'guests'))} data-testid="timeline-guests" aria-expanded={panel === 'guests'} title="Guest count and list">
-              <Guests /> <span data-testid="party-target">{party.target} guests</span>
+              <Guests /> <span data-testid="party-target">{party.target} invited</span>
             </button>
-            {panel === 'guests' && <GuestsPanel onDone={() => setPanel(null)} />}
+            {panel === 'guests' && <GuestsPanel onDone={() => setPanel(null)} seed={party.seed} onReseed={reseed} />}
           </span>
         </div>
-      </div>
 
-      <button
-        type="button"
-        className={`tl__tally${tallyOpen ? ' open' : ''}`}
-        data-popover-root="tally"
-        aria-live="polite"
-        data-testid="party-tally"
-        title="Illustrative simulation: a rough picture of how the night flows, not a forecast"
-        onClick={() => setTallyOpen((o) => !o)}
-      >
-        <span>
-          <b>{live}</b>&nbsp;here
-        </span>
-        {leaving > 0 ? (
+        <button
+          type="button"
+          className={`tl__tally${tallyOpen ? ' open' : ''}`}
+          data-popover-root="tally"
+          aria-live="polite"
+          data-testid="party-tally"
+          title="Illustrative simulation: a rough picture of how the night flows, not a forecast"
+          onClick={() => setTallyOpen((o) => !o)}
+        >
           <span>
-            <i /> <em>{leaving} leaving</em>
+            <b>{live}</b>&nbsp;here
           </span>
-        ) : startled > 0 ? (
-          <span>
-            <i /> <em>{startled} startled</em>
-          </span>
-        ) : (
-          <span>
-            <i /> {scares} {scares === 1 ? 'scare' : 'scares'}
-          </span>
-        )}
-        <span className="tl__detail">
-          <i /> {moving} moving
-        </span>
-        <span className="tl__detail">
-          <i /> {drinks} at drinks
-        </span>
-        <span className="tl__detail">
-          <i /> {social} mingling
-        </span>
-        {leaving > 0 && startled > 0 && (
+          {leaving > 0 ? (
+            <span>
+              <i /> <em>{leaving} leaving</em>
+            </span>
+          ) : startled > 0 ? (
+            <span>
+              <i /> <em>{startled} startled</em>
+            </span>
+          ) : (
+            <span>
+              <i /> {scares} {scares === 1 ? 'scare' : 'scares'}
+            </span>
+          )}
           <span className="tl__detail">
-            <i /> {startled} startled
+            <i /> {moving} moving
           </span>
-        )}
-        <span className="tl__note" data-testid="party-tally-note" aria-label="Illustrative simulation">
-          i
-        </span>
-      </button>
+          <span className="tl__detail">
+            <i /> {drinks} at drinks
+          </span>
+          <span className="tl__detail">
+            <i /> {social} mingling
+          </span>
+          {leaving > 0 && startled > 0 && (
+            <span className="tl__detail">
+              <i /> {startled} startled
+            </span>
+          )}
+          <span className="tl__note" data-testid="party-tally-note" aria-label="Illustrative simulation">
+            i
+          </span>
+        </button>
+      </div>
 
       {/* the budget: under the plan caption on a desktop, beside the tally in the foot row on a phone */}
       <BudgetChip />
@@ -367,7 +387,7 @@ function DatePanel() {
 }
 
 /** the guest list: how many, then one name per line; the count follows the names, each name always wears the same costume */
-function GuestsPanel({ onDone }: { onDone: () => void }) {
+function GuestsPanel({ onDone, seed, onReseed }: { onDone: () => void; seed: number; onReseed: () => void }) {
   const names = useToy((s) => s.party.guestNames)
   const setNames = useToy((s) => s.setGuestNames)
   const [text, setText] = useState(() => names.join('\n'))
@@ -391,6 +411,10 @@ function GuestsPanel({ onDone }: { onDone: () => void }) {
         data-testid="timeline-guests-text"
       />
       <div className="tl-fpop__row">
+        {/* same count, different people: a new seed */}
+        <button className="tl-fpop__ghost tl-fpop__dice" onClick={onReseed} data-testid="party-reseed" title={`A different crowd, same count (seed ${seed})`}>
+          <Dice /> New crowd
+        </button>
         <button
           className="tl-fpop__ghost"
           onClick={() => {

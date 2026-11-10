@@ -1,5 +1,5 @@
 // HUD tag anchored over the active / focused / selected event's spot (eventAnchor),
-// draggable to pin the event somewhere else in the yard; and the quiet "Follow events" camera toggle.
+// draggable to pin the event somewhere else in the yard.
 import { useLayoutEffect, useRef, useState } from 'react'
 import { useToy } from '../state/store'
 import type { PartyEvent } from '../sim/types'
@@ -57,7 +57,6 @@ export function EventTag() {
 
   return (
     <>
-      <FollowToggle />
       {show && ev && spot && (
         <div ref={ref} className="tag-anchor" style={{ opacity: 0 }}>
           <button
@@ -177,31 +176,5 @@ function TagDetail({ ev, live, startMin, drag }: { ev: PartyEvent; live: boolean
         </span>
       ))}
     </>
-  )
-}
-
-/** desktop only: the camera leans in to events as they start; this turns that off */
-function FollowToggle() {
-  const follow = useToy((s) => s.party.follow)
-  const setFollow = useToy((s) => s.setFollow)
-  const phase = useToy((s) => s.phase)
-  const cinematic = useToy((s) => s.cinematic)
-  if (phase !== 'live' || cinematic) return null
-  return (
-    <button
-      type="button"
-      className={`follow${follow ? ' on' : ''}`}
-      aria-pressed={follow}
-      onClick={() => setFollow(!follow)}
-      data-testid="follow-events"
-      title={follow ? 'The camera leans in when an event starts' : 'The camera stays where you leave it'}
-    >
-      <svg width="15" height="15" viewBox="0 0 14 14" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round">
-        <path d="M1.7 4.8h2.2l1.1-1.7h4l1.1 1.7h2.2v6.4H1.7z" />
-        <circle cx="7" cy="7.9" r="2" />
-      </svg>
-      Follow events
-      <span className="follow__dot" aria-hidden="true" />
-    </button>
   )
 }

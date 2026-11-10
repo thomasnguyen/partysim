@@ -1,7 +1,7 @@
 /* The night timeline: one bar along the bottom edge, SimCity's strip. Same language as the rest of the HUD:
    dark blurred glass, peach type, pumpkin for the playhead and whatever is happening now.
-   Left: play, restart, new guests. Middle: the six-hour rail from the party's start (6 to 10 pm) with the events pinned on it.
-   Right: add an event, the date, the guest count. Under it: one short tally caption.
+   Left: play, restart. Middle: the six-hour rail from the party's start (6 to 10 pm) with the events pinned on it.
+   Right: what acts on events (add, run of show, follow). Under it, one caption row: the plan (date, guests) and the tally.
    The rail is the sky: sunset at the party's start, indigo by the first hour, so the flip reads in the strip. */
 .tl {
   /* the sim mirrors its clock every 250 ms; the playhead glides between mirrors */
@@ -20,7 +20,7 @@
 /* ---------- the bar ---------- */
 .tl__bar {
   position: relative; z-index: 2; width: 100%;
-  display: grid; grid-template-columns: 40px auto minmax(200px, 1fr) auto auto; align-items: center; gap: 10px;
+  display: grid; grid-template-columns: 40px auto minmax(200px, 1fr) auto; align-items: center; gap: 8px;
   padding: 6px; border-radius: var(--r-pill);
   background-color: rgba(24, 10, 20, .76); background-image: var(--grain); backdrop-filter: blur(10px);
   box-shadow: 0 10px 28px rgba(0,0,0,.36), inset 0 1px 0 rgba(255,255,255,.07), inset 0 0 0 1px rgba(255, 227, 207, .05);
@@ -44,7 +44,9 @@
   transition: background var(--dur-quick) var(--ease-glide), color var(--dur-quick) var(--ease-glide), transform var(--dur-instant) var(--ease-glide);
 }
 .tl__ico:hover { background: rgba(255, 227, 207, .1); color: var(--peach); }
-.tl__ico:active { transform: scale(.9) rotate(-20deg); }
+.tl__ico:active { transform: scale(.9); }
+.tl__side .tl__ico:active { transform: scale(.9) rotate(-20deg); }
+.tl__ico.open { background: rgba(255, 227, 207, .14); color: var(--peach); box-shadow: inset 0 0 0 1.5px rgba(255, 227, 207, .35); }
 
 /* ---------- the rail ---------- */
 /* 56 px: the bubble row (19), the rail (5 + 8), the event tails and ticks under it, then the hour labels with 2 px clear under a lifted chip */
@@ -88,19 +90,20 @@
   clip-path: inset(0 calc(100% - var(--p, 0%)) 0 0 round 999px);
   transition: clip-path var(--tl-follow) linear;
 }
-/* an event's span: a thin tail under the rail from its pin to its end, in the event's tone. Under, not on, the rail:
-   the sky stays one continuous gradient and the lit part is the only thing that says "elapsed" */
+/* an event's span: its stretch of the rail itself, from its pin to its end, in the event's tone. On the rail, not under
+   it: a tail below read as a stray dash; a toned stretch reads as "this long" */
 .tl__span {
   --pin: var(--cream);
-  position: absolute; top: calc(100% + 2px); height: 3px; border-radius: var(--r-pill);
-  background: color-mix(in srgb, var(--pin) 50%, transparent);
+  position: absolute; top: 0; height: 100%; border-radius: var(--r-pill);
+  background: color-mix(in srgb, var(--pin) 62%, var(--plum));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .22);
   transition: background var(--dur-quick) var(--ease-glide), box-shadow var(--dur-quick) var(--ease-glide);
 }
 .tl__span.tone-game { --pin: var(--tone-game); }
 .tl__span.tone-moment { --pin: var(--tone-moment); }
 .tl__span.tone-scare { --pin: var(--tone-scare); }
-.tl__span.sel { background: color-mix(in srgb, var(--pin) 85%, transparent); }
-.tl__span.on { background: var(--pumpkin); box-shadow: 0 0 8px rgba(255, 138, 61, .6); }
+.tl__span.sel { background: var(--pin); }
+.tl__span.on { background: var(--pumpkin); box-shadow: 0 0 8px rgba(255, 138, 61, .6), inset 0 1px 0 rgba(255, 255, 255, .3); }
 .tl__rail i { position: absolute; top: 14px; width: 1px; height: 4px; margin-left: -.5px; background: var(--peach-faint); }
 .tl__rail i.half { height: 2px; opacity: .6; }
 .tl__hours { position: relative; height: 12px; margin-top: 11px; }
@@ -132,6 +135,12 @@
   transition: translate var(--tl-follow) linear, opacity var(--dur-quick) var(--ease-glide);
 }
 .tl__track:hover .tl__knob { scale: 1.12; }
+/* under a pin the pin is the playhead: the knob and its stem step out, and come back whole once clear of it */
+.tl__head::before, .tl__knob { opacity: 1; }
+.tl__head::before { transition: background var(--tl-follow) linear, opacity var(--dur-base) var(--ease-glide); }
+.tl__knob { transition: scale var(--dur-base) var(--ease-glide), opacity var(--dur-base) var(--ease-glide), background var(--tl-follow) linear, box-shadow var(--tl-follow) linear; }
+.tl__head.covered::before, .tl__head.covered .tl__knob { opacity: 0; }
+.tl__head.covered .tl__knob { scale: .5; }
 .tl.scrubbing .tl__head, .tl.seeking .tl__head { transition: none; }
 .tl.scrubbing .tl__knob { scale: 1.25; background: var(--peach); }
 .tl.scrubbing .tl__knob::after, .tl.seeking .tl__knob::after { opacity: 0; }
@@ -207,8 +216,18 @@
 .tl__tip.dragging span, .tl__tip.dragging svg { color: var(--ink); }
 @keyframes tl-tip { from { opacity: 0; translate: 0 6px; scale: .94; } to { opacity: 1; translate: 0 0; scale: 1; } }
 
-/* ---------- add ---------- */
-.tl__add-wrap { position: relative; }
+/* ---------- the right end: what acts on events. Add is the one with a word; run of show and follow are icons ---------- */
+.tl__acts { display: flex; align-items: center; gap: 2px; padding-right: 5px; }
+.tl__add-wrap { position: relative; margin-right: 4px; }
+/* follow: the camera, with a dot for the live state (orange only while it is on) */
+.tl__follow { position: relative; }
+.tl__follow.on { color: var(--peach); }
+.tl__follow i {
+  position: absolute; right: 3px; top: 4px; width: 6px; height: 6px; border-radius: 50%;
+  background: color-mix(in srgb, var(--peach) 30%, var(--plum-deep)); box-shadow: 0 0 0 2px var(--plum-deep);
+  transition: background var(--dur-base) var(--ease-glide), scale var(--dur-base) var(--ease-pop);
+}
+.tl__follow.on i { background: var(--pumpkin); scale: 1.15; }
 .tl__add {
   height: 36px; padding: 0 14px 0 11px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; border-radius: var(--r-pill);
   background: rgba(255, 227, 207, .1); color: var(--peach); font-weight: 750; font-size: 13.5px; white-space: nowrap;
@@ -228,20 +247,27 @@
 .tl-menu.tl-menu--lib { z-index: 8; width: auto; padding: 8px; transform-origin: bottom right; --lib-max: calc(100vh - 170px); }
 @keyframes tl-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
 
-/* ---------- the night: date + guests, quiet pills on the right ---------- */
-.tl__night { display: flex; align-items: center; gap: 4px; padding-right: 4px; }
+/* ---------- the foot: one caption row under the bar. The plan (date, guests invited) on the left, set once;
+   the live tally on the right. Captions on the scene, so they carry a shadow and take glass only on hover ---------- */
+.tl__foot { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 5px; padding: 0 12px; }
+.tl__plan { display: flex; align-items: center; gap: 4px; }
+/* the row sits over the lit house as often as the dark yard: both captions rest on a breath of plum glass */
+.tl__pill, .tl__tally { background: rgba(24, 10, 20, .4); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
 .tl-fwrap { position: relative; display: inline-flex; }
+/* the plan's panels hang from the bar's left end, clear above it, so the rail they change stays in view */
+.tl__plan .tl-fwrap { position: static; }
+.tl__plan .tl-fpop { left: 6px; right: auto; bottom: calc(100% + 10px); transform-origin: bottom left; }
 .tl__pill {
-  display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 11px 0 9px; border-radius: var(--r-pill);
-  color: var(--peach-dim); font-weight: 750; font-size: 12.5px; white-space: nowrap; font-variant-numeric: tabular-nums;
+  display: inline-flex; align-items: center; gap: 6px; height: 22px; padding: 0 9px 0 7px; border-radius: var(--r-pill);
+  color: var(--peach-dim); font-weight: 700; font-size: 12px; white-space: nowrap; font-variant-numeric: tabular-nums; text-shadow: 0 1px 8px rgba(0,0,0,.35);
   transition: background var(--dur-quick) var(--ease-glide), color var(--dur-quick) var(--ease-glide), transform var(--dur-instant) var(--ease-glide), box-shadow var(--dur-quick) var(--ease-glide);
 }
-.tl__pill svg { color: var(--peach-faint); flex: none; transition: color var(--dur-quick) var(--ease-glide); }
+.tl__pill svg { color: var(--peach-dim); flex: none; transition: color var(--dur-quick) var(--ease-glide); }
 .tl__pill i { font-style: normal; color: var(--peach-faint); margin: 0 -2px; }
-.tl__pill:hover { background: rgba(255, 227, 207, .1); color: var(--peach); }
+.tl__pill:hover { background: rgba(24, 10, 20, .62); color: var(--peach); }
 .tl__pill:hover svg { color: var(--pumpkin); }
 .tl__pill:active { transform: scale(.96); }
-.tl__pill.open { background: rgba(255, 227, 207, .14); color: var(--peach); box-shadow: inset 0 0 0 1.5px rgba(255, 227, 207, .35); }
+.tl__pill.open { background: rgba(24, 10, 20, .7); color: var(--peach); box-shadow: inset 0 0 0 1.5px rgba(255, 227, 207, .35); }
 .tl__pill.open svg { color: var(--pumpkin); }
 
 /* the date and guests panels: opaque plum glass with grain (plum-deep under the pop glass, so nothing bleeds through), popping up from their pill */
@@ -278,6 +304,9 @@
 .tl-fpop textarea { height: auto; min-height: 118px; padding: 8px 10px; resize: none; font-weight: 700; font-size: 13px; line-height: 1.45; }
 .tl-fpop textarea::placeholder { color: var(--peach-faint); font-weight: 650; }
 .tl-fpop__row { display: flex; justify-content: flex-end; gap: 6px; }
+.tl-fpop__dice { display: inline-flex; align-items: center; gap: 6px; margin-right: auto; padding: 0 12px 0 9px; }
+.tl-fpop__dice:active svg { rotate: 90deg; }
+.tl-fpop__dice svg { transition: rotate var(--dur-base) var(--ease-pop); }
 .tl-fpop__ghost, .tl-fpop__go {
   height: 30px; padding: 0 14px; border-radius: var(--r-pill); font-weight: 800; font-size: 12.5px;
   transition: background var(--dur-quick) var(--ease-glide), transform var(--dur-instant) var(--ease-glide), filter var(--dur-quick) var(--ease-glide);
@@ -292,11 +321,11 @@
 
 /* ---------- the tally: one short caption under the bar; the rest on hover or tap ---------- */
 .tl__tally {
-  display: inline-flex; align-items: center; gap: 7px; height: 18px; margin-top: 5px; padding: 0 8px; border-radius: var(--r-pill);
+  display: inline-flex; align-items: center; gap: 7px; height: 22px; padding: 0 8px; border-radius: var(--r-pill);
   font-size: 12px; font-weight: 650; color: var(--peach-dim); text-shadow: 0 1px 8px rgba(0,0,0,.35); white-space: nowrap; cursor: default;
   transition: background var(--dur-quick) var(--ease-glide), color var(--dur-quick) var(--ease-glide);
 }
-.tl__tally:hover, .tl__tally.open { background: rgba(24, 10, 20, .5); color: var(--peach); }
+.tl__tally:hover, .tl__tally.open { background: rgba(24, 10, 20, .62); color: var(--peach); }
 .tl__tally b { color: var(--peach); font-weight: 850; font-size: 13px; font-variant-numeric: tabular-nums; }
 .tl__tally em { font-style: normal; color: var(--pumpkin); font-weight: 800; }
 .tl__tally i { display: inline-block; width: 3px; height: 3px; border-radius: 50%; background: var(--peach-faint); margin-right: 7px; }
@@ -308,41 +337,35 @@
   font: 800 9px/1 ui-serif, Georgia, serif; font-style: italic; color: var(--peach-faint); box-shadow: inset 0 0 0 1px var(--peach-faint);
 }
 
-/* ---------- narrower: the bar wraps to two rows, the night pills go under the rail ---------- */
-@media (max-width: 1180px) {
-  .tl__bar {
-    grid-template-columns: 36px auto 1fr auto; grid-template-areas: 'play side track add' 'night night night night';
-    row-gap: 4px; column-gap: 8px; border-radius: 26px; padding: 6px 6px 5px;
-  }
-  .tl__play { grid-area: play; width: 36px; height: 36px; }
-  .tl__side { grid-area: side; margin-left: -2px; }
-  .tl__track { grid-area: track; }
-  .tl__add-wrap { grid-area: add; }
-  .tl__night { grid-area: night; justify-content: flex-end; padding-right: 0; }
-  .tl__pill { height: 28px; }
-}
-@media (max-width: 720px) {
-  .tl { left: var(--pad); right: var(--pad); bottom: calc(var(--pad) - 6px); max-width: none; }
-  .tl__bar {
-    grid-template-columns: 36px 1fr 36px; grid-template-areas: 'play track add' 'side night night';
-    column-gap: 6px;
-  }
-  /* the foot row: the tally and the budget chip (shop.css) side by side under the bar */
-  .tl { flex-flow: row wrap; justify-content: center; align-items: center; column-gap: 10px; }
-  .tl__side { margin-left: 2px; }
-  .tl__track { padding: 0 10px; }
+/* ---------- a narrow desktop: add loses its word, then restart steps out, so the rail keeps its length ---------- */
+@media (max-width: 1040px) {
   .tl__add { width: 36px; padding: 0; }
   .tl__add span { display: none; }
-  .tl__show { padding: 0 8px; }
-  .tl__show span { display: none; }
-  .tl__pill { padding: 0 9px 0 8px; font-size: 12px; }
+}
+@media (max-width: 900px) { .tl__side { display: none; } }
+
+/* ---------- phone: one row in the bar (play, rail, run of show, add); the foot wraps, the budget chip (shop.css) joins it ---------- */
+@media (max-width: 720px) {
+  .tl { left: var(--pad); right: var(--pad); bottom: calc(var(--pad) - 6px); max-width: none; flex-flow: row wrap; justify-content: center; align-items: center; column-gap: 10px; }
+  .tl__bar { grid-template-columns: 36px 1fr auto; column-gap: 6px; }
+  .tl__play { width: 36px; height: 36px; }
+  /* scrubbing back to the start is the restart; phones follow events by default */
+  .tl__side, .tl__follow { display: none; }
+  .tl__track { padding: 0 10px; }
+  .tl__acts { flex-direction: row-reverse; padding-right: 0; gap: 2px; }
+  .tl__add-wrap { margin-right: 0; }
+  .tl__add { width: 36px; padding: 0; }
+  .tl__add span { display: none; }
   .tl-menu { right: 0; }
   .tl-menu.tl-menu--lib { width: calc(100vw - 2 * var(--pad)); right: -6px; --lib-max: calc(100svh - 320px); }
-  /* panels hang from the bar's right edge, not the pill, so they never cross the screen edge */
+  /* panels hang from the bar's edge, not the pill, so they never cross the screen edge */
   .tl-fwrap { position: static; }
   .tl-fpop { right: 4px; bottom: calc(100% + 10px); }
+  .tl__plan .tl-fpop { left: 4px; }
   .tl-fpop--guests, .tl-fpop--date { width: min(272px, calc(100vw - 40px)); }
-  .tl__tally { margin-top: 4px; font-size: 11.5px; }
+  .tl__foot { margin-top: 4px; padding: 0 2px; gap: 4px; }
+  .tl__pill { padding: 0 6px 0 5px; font-size: 11.5px; gap: 5px; }
+  .tl__tally { font-size: 11.5px; padding: 0 6px; }
   /* smaller toys on a short track, and only every other hour named */
   .tl-pin { width: 18px; height: 18px; border-radius: 5px; top: 2px; transform: translateX(calc(var(--x) - 9px)) scale(var(--s, 1)); }
   .tl-pin:hover, .tl-pin:focus-visible, .tl-pin.sel { --s: 1.12; }
