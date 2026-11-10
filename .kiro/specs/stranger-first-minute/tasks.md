@@ -11,32 +11,43 @@ Evaluate the first-time viewer experience. No code changes expected - this is a 
 **Goal**: Verify a stranger can reach "Preview my invite" within 60 seconds on desktop.
 
 Steps:
-- [ ] Clear localStorage to simulate a first-time visitor
-- [ ] Load the app at 1440x900 viewport
-- [ ] Measure time to interactive house (should be < 2s)
-- [ ] Confirm "Preview my invite" button is visible without scrolling
-- [ ] Click the button and verify trailer plays
-- [ ] Check for confusing elements (dead buttons, empty states)
-- [ ] Take screenshot: initial load with house and button visible
-- [ ] Take screenshot: trailer playing
+- [x] Clear localStorage to simulate a first-time visitor
+- [x] Load the app at 1440x900 viewport
+- [x] Measure time to interactive house (should be < 2s)
+- [x] Confirm "Preview my invite" button is visible without scrolling
+- [x] Click the button and verify trailer plays
+- [x] Check for confusing elements (dead buttons, empty states)
+- [x] Take screenshot: initial load with house and button visible
+- [x] Take screenshot: trailer playing
 
 Acceptance: House loads, button visible, trailer plays, no confusion.
+
+Evidence (2026-11-10, production preview, fresh context): the owner's house on canvas at 1.23 s on localhost, 3.96 s
+on emulated 4G; "Preview my invite" top right, no scroll, 1 click; the trailer plays. Found and fixed: the trailer
+dropped the viewer back on the night (now lands on stage 3), and when Convex answered after 2.5 s the sample cottage
+rose first and was swapped out (now the loader holds up to 6 s). `docs/local/evidence/stranger-first-minute/notes.md`,
+`before/desktop/t-0003s.png`, `before/desktop/trailer-06s.png`, `after/desktop/after-trailer.png`.
 
 ### 2. Evaluate phone experience (390x844)
 
 **Goal**: Verify the same flow works on a phone viewport.
 
 Steps:
-- [ ] Clear localStorage
-- [ ] Load the app at 390x844 viewport
-- [ ] Verify phone tier loads (check `PHONE_TIER` behavior)
-- [ ] Confirm "Preview my invite" button is reachable
-- [ ] Click the button and verify trailer plays
-- [ ] Check timeline fits viewport
-- [ ] Take screenshot: initial load
-- [ ] Take screenshot: trailer playing
+- [x] Clear localStorage
+- [x] Load the app at 390x844 viewport
+- [x] Verify phone tier loads (check `PHONE_TIER` behavior)
+- [x] Confirm "Preview my invite" button is reachable
+- [x] Click the button and verify trailer plays
+- [x] Check timeline fits viewport
+- [x] Take screenshot: initial load
+- [x] Take screenshot: trailer playing
 
 Acceptance: Phone tier works, button reachable, trailer plays.
+
+Evidence (2026-11-10, touch, iPhone UA, DPR 2): house on canvas at 1.24 s (3.96 s on emulated 4G); canvas 585x1266
+(DPR capped at 1.5); "Preview my invite" top right, 1 tap, trailer plays letterboxed; no scroll either way. Open: the
+stepper's "1" and "3" are bare numbers on the phone. `before/phone/t-0003s.png`, `before/phone/trailer-06s.png`,
+`after/phone/after-trailer.png`, `sheet-phone-after-trailer-before-vs-after.jpg` (all under the folder above).
 
 ### 3. Document findings
 
