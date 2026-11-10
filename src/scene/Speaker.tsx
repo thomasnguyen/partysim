@@ -1,20 +1,17 @@
 // A party speaker in the yard: a small cabinet whose cone and light strip pump on one shared beat, its reach ring
-// on the lawn (gold, pulsing outward on the beat), and the drag-to-place gesture. The sim owns who dances
+// on the lawn (gold, pulsing outward on the beat), dragged with ./yardDrag. The sim owns who dances
 // (world.guests.dance); this file only draws the speaker and moves it. No loudness figure anywhere: the ring is
 // where the music carries in the simulation, not a measurement.
 import { useMemo, useRef } from 'react'
-import { useFrame, useThree, type ThreeEvent } from '@react-three/fiber'
+import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import type { Layout, PlacedYardProp } from '../layout/types'
-import { siteOf, toPlan } from '../layout/derive'
-import { YARD_Y } from '../layout/heights'
-import { simFrame } from '../sim/host'
 import { SPEAKER_BOX_R, SPEAKER_REACH } from '../sim/tuning'
 import { useToy } from '../state/store'
 import { moveSpeaker } from '../state/musicBeat'
 import { beatPulse, damp, env, MUSIC_BPM, smoothstep } from './env'
-
+import { useYardDrag } from './yardDrag'
 
 const CAB_W = 0.5
 const CAB_H = 0.82
@@ -47,17 +44,6 @@ const stripGeo = new THREE.TorusGeometry(0.19, 0.014, 6, 32)
 const ringGeo = new THREE.RingGeometry(0.975, 1, 96).rotateX(-Math.PI / 2)
 const discGeo = new THREE.CircleGeometry(1, 64).rotateX(-Math.PI / 2)
 
-const dragPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -YARD_Y)
-const hit = new THREE.Vector3()
-const ndc = new THREE.Vector2()
-
-/** can a speaker stand here: on a lawn or the patio, clear of walls, tables and trees */
-function placeable(layout: Layout, x: number, y: number): boolean {
-  const w = simFrame.world
-  if (!w || w.grid.circleHitsStatic(x, y, SPEAKER_BOX_R + 0.05)) return false
-  return siteOf(layout).zones.some((z) => (z.kind === 'lawn' || z.kind === 'patio') && x >= z.x + 0.3 && x <= z.x + z.w - 0.3 && y >= z.y + 0.3 && y <= z.y + z.d - 0.3)
-}
-
 const WAVES = 2
 
 export function Speaker({ p, layout }: { p: PlacedYardProp; layout: Layout }) {
@@ -73,13 +59,8 @@ export function Speaker({ p, layout }: { p: PlacedYardProp; layout: Layout }) {
     }),
     [],
   )
-  // the drag: where the speaker is drawn while the pointer holds it (plan metres), and whether that spot is allowed
-  const drag = useRef({ on: false, x: p.x, y: p.y, bad: 0, rejected: false, hover: 0, over: false })
-
-  const gl = useThree((s) => s.gl)
-  const camera = useThree((s) => s.camera)
-  const raycaster = useThree((s) => s.raycaster)
-  const controls = useThree((s) => s.controls) as unknown as { enabled: boolean } | null
+  const { drag, handlers } = useYardDrag(layout, p, SPEAKER_BOX_R + 0.05, (x, y) => moveSpeaker(p.id, x, y))
+  const fade = useRef({ bad: 0, hover: 0 })
 
   useFrame((_, dt) => {
     const r = root.current
@@ -100,12 +81,13 @@ export function Speaker({ p, layout }: { p: PlacedYardProp; layout: Layout }) {
     if (cone.current) cone.current.position.z = CAB_D / 2 + 0.02 + pulse * 0.025
     stripMat.color.copy(STRIP_DAY).lerp(STRIP_NIGHT, night).multiplyScalar(0.75 + 0.6 * pulse * (0.4 + 0.6 * night))
 
-    d.hover = damp(d.hover, d.over || d.on ? 1 : 0, 12, dt)
-    d.bad = damp(d.bad, d.rejected ? 1 : 0, 18, dt)
-    mats.ring.color.copy(GOLD).lerp(NOPE, d.bad)
+    const f = fade.current
+    f.hover = damp(f.hover, d.over || d.on ? 1 : 0, 12, dt)
+    f.bad = damp(f.bad, d.rejected ? 1 : 0, 18, dt)
+    mats.ring.color.copy(GOLD).lerp(NOPE, f.bad)
     mats.disc.color.copy(mats.ring.color)
-    mats.ring.opacity = (0.32 + 0.3 * night) * (0.85 + 0.15 * pulse) + 0.35 * d.hover
-    mats.disc.opacity = 0.05 + 0.04 * night + 0.06 * d.hover
+    mats.ring.opacity = (0.32 + 0.3 * night) * (0.85 + 0.15 * pulse) + 0.35 * f.hover
+    mats.disc.opacity = 0.05 + 0.04 * night + 0.06 * f.hover
     // two ripples travel out from the cabinet, one per two beats, fading as they reach the edge of the floor
     const beats = (env.time * MUSIC_BPM) / 60
     for (let k = 0; k < WAVES; k++) {
@@ -116,62 +98,6 @@ export function Speaker({ p, layout }: { p: PlacedYardProp; layout: Layout }) {
       mats.waves[k].opacity = reduced ? 0 : (1 - u) * u * 4 * (0.1 + 0.22 * night)
     }
   })
-
-  const planAt = (clientX: number, clientY: number) => {
-    const box = gl.domElement.getBoundingClientRect()
-    ndc.set(((clientX - box.left) / box.width) * 2 - 1, -((clientY - box.top) / box.height) * 2 + 1)
-    raycaster.setFromCamera(ndc, camera)
-    if (!raycaster.ray.intersectPlane(dragPlane, hit)) return null
-    return toPlan(layout, hit.x, hit.z)
-  }
-
-  const onDown = (e: ThreeEvent<PointerEvent>) => {
-    const store = useToy.getState()
-    if (store.activeProp || store.cinematic || store.phase !== 'live') return
-    e.stopPropagation()
-    const from = planAt(e.nativeEvent.clientX, e.nativeEvent.clientY)
-    if (!from) return
-    if (controls) controls.enabled = false
-    const ox = p.x - from[0]
-    const oy = p.y - from[1]
-    const sx = e.nativeEvent.clientX
-    const sy = e.nativeEvent.clientY
-    const d = drag.current
-    d.x = p.x
-    d.y = p.y
-    let moved = false
-    const move = (ev: PointerEvent) => {
-      if (!moved) {
-        if (Math.hypot(ev.clientX - sx, ev.clientY - sy) < 5) return
-        moved = true
-        d.on = true
-        document.body.style.cursor = 'grabbing'
-      }
-      const q = planAt(ev.clientX, ev.clientY)
-      if (!q) return
-      const nx = q[0] + ox
-      const ny = q[1] + oy
-      // a spot it cannot stand on leaves it at the last good one; the ring goes lavender until the pointer finds one
-      d.rejected = !placeable(layout, nx, ny)
-      if (!d.rejected) {
-        d.x = nx
-        d.y = ny
-      }
-    }
-    const up = () => {
-      window.removeEventListener('pointermove', move)
-      window.removeEventListener('pointerup', up)
-      window.removeEventListener('pointercancel', up)
-      if (controls) controls.enabled = true
-      document.body.style.cursor = ''
-      d.rejected = false
-      if (moved && Math.hypot(d.x - p.x, d.y - p.y) > 0.05) moveSpeaker(p.id, +d.x.toFixed(2), +d.y.toFixed(2))
-      d.on = false
-    }
-    window.addEventListener('pointermove', move)
-    window.addEventListener('pointerup', up)
-    window.addEventListener('pointercancel', up)
-  }
 
   return (
     <>
@@ -195,16 +121,7 @@ export function Speaker({ p, layout }: { p: PlacedYardProp; layout: Layout }) {
         <mesh
           visible={false}
           position={[0, 0.5, 0]}
-          onPointerDown={onDown}
-          onClick={(e) => e.stopPropagation()}
-          onPointerOver={() => {
-            drag.current.over = true
-            document.body.style.cursor = 'grab'
-          }}
-          onPointerOut={() => {
-            drag.current.over = false
-            if (!drag.current.on) document.body.style.cursor = ''
-          }}
+          {...handlers}
         >
           <cylinderGeometry args={[0.55, 0.55, 1.1, 10]} />
         </mesh>

@@ -56,17 +56,25 @@ same minute with the speaker in its new spot, and show "guests who danced by <ti
 ## Requirement 4: honest shop
 
 4.1 IF no retail page for a speaker has been opened and priced THEN THE SYSTEM SHALL leave the speaker off the
-shopping list.
+shopping list. A second drinks table is a table the host has, so it is left off too.
 
 ## Requirement 5: cost
 
 5.1 THE SYSTEM SHALL keep simMs flat at 50 guests with a speaker out (no allocation in `step()` or `useFrame`).
 
-## Requirement 6 (step 2, not shipped): a second bar
+## Requirement 6 (step 2): a second, movable bar
 
-6.1 WHEN the host adds a second bar THE SYSTEM SHALL split the drinks line between the two, each guest joining
-the shorter line, and the bar line SHALL shorten.
+**User story:** As a host, I want to put out a second drinks table and move it, so that the line stops eating the night.
 
-## Requirement 7 (step 3, not shipped): the DJ set
+6.1 WHEN the host taps `toy-bar` THE SYSTEM SHALL put a second drinks table on the back lawn, across from the
+site's own (one at most), and a second tap SHALL take it away.
+6.2 WHEN a guest sets off for a drink THE SYSTEM SHALL send them to the table with the shorter line (the nearer
+on a tie); with one table, to the site's own exactly as before.
+6.3 WHEN the second table is put out or dropped in a new spot past the night's first 20 minutes THE SYSTEM SHALL
+replay the same seed to the same minute and show "average wait by <time>: before min → after min", illustrative.
+6.4 WHEN the second table is taken away THE SYSTEM SHALL send its line to the back of the first.
+6.5 Bar-style events (the toast, last call) SHALL keep gathering at the site's own table.
+
+## Requirement 7 (step 3, not started): the DJ set
 
 7.1 THE SYSTEM SHALL offer a `dj` event preset whose gathering stands round a booth at the speaker.
