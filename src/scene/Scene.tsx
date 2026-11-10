@@ -23,6 +23,8 @@ import { Post } from './Post'
 import { Decor } from './decor/Decor'
 import { YardProps } from './YardProps'
 import { updatePropMaterials } from './props/shared'
+import { pumpkinStare } from '../trailer/timeline'
+import { trailerTime } from '../trailer/store'
 import { fileTexturesSettled } from './textures'
 import { TwistDriver, TwistFx } from './TwistFx'
 import { TrailerBeats } from './TrailerBeats'
@@ -38,7 +40,7 @@ function EnvDriver() {
     const target = s.cinematic ? 1 : s.haunt
     env.haunt = s.reducedMotion ? target : damp(env.haunt, target, s.cinematic ? 2.2 : 7, dt)
     env.time += dt
-    updatePropMaterials(env.haunt)
+    updatePropMaterials(env.haunt, s.cinematic ? pumpkinStare(trailerTime()) : 0, !s.reducedMotion)
   }, -2)
   return null
 }

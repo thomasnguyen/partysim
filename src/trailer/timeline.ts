@@ -15,6 +15,21 @@ export const BEATS = {
 /** the reaper fires a beat after the snap, so the viewer sees it still first */
 export const SCARE_FIRE_AT = 15.45
 
+/** the jack-o'-lanterns turn to the lens a breath before the reaper fires, hold one beat, then look away */
+const STARE = { at: SCARE_FIRE_AT - 0.1, snap: 0.12, hold: 0.6, relax: 0.45 }
+/** 0 (each pumpkin faces where it was placed) to 1 (every carved face on the camera) at trailer time t */
+export const pumpkinStare = (t: number): number => {
+  const u = t - STARE.at
+  if (u <= 0) return 0
+  // the snap: fast out of the gate, settling onto the lens (ease-out cubic)
+  if (u < STARE.snap) return 1 - (1 - u / STARE.snap) ** 3
+  const r = u - STARE.snap - STARE.hold
+  if (r <= 0) return 1
+  if (r >= STARE.relax) return 0
+  // the relax: an unhurried turn back (ease-in-out sine)
+  return 0.5 + 0.5 * Math.cos((Math.PI * r) / STARE.relax)
+}
+
 export type CardKind = 'big' | 'hot' | 'info' | 'last'
 /** a line's job inside its card: the tracked small-caps eyebrow, the main line, the quieter sub line */
 export type LineRole = 'eyebrow' | 'main' | 'sub'
