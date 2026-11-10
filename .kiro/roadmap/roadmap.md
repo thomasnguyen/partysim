@@ -76,6 +76,16 @@ shadow light, no per-guest allocation, no number the sim cannot back.
 | A slow phone sees the house sooner: the first load ships less script before the house rises | `in review` | `slow-phone-load` | On emulated 3G the loader gives way to the owner's house at least 30% sooner than today's ~8.7 s, with nothing missing once it is up (not met: 8.74 s to 7.89 s on emulated 3G, 10%; the rest is ~3 MB of PNG textures and icons, see docs/local/evidence/slow-phone-load/REPORT.md) |
 | Reduced motion holds still everywhere: the flip, the DJ set, RSVP walk-ins and the trailer beats respect it | `in review` | `reduced-motion` | With reduced motion on, every new moment is filmed and none moves the camera, hops or flashes; each still reads what it shows |
 
+## Phase 8 · The invite as an event
+
+Built by Kiro (Haiku 5.5) from its own specs; checked by eye before review.
+
+| Item | Status | Spec | Acceptance |
+|---|---|---|---|
+| The invite is a door you enter: the guest's phone opens on the house's own front door at night with their name; one tap swings it open and the trailer starts | `running` | `door-enter` | At 390x844 on `/?invite=1&to=Mabel` the first screen is the front door with "Mabel" on it; one tap opens it and the trailer plays with sound unlocked; reduced motion cuts instead of swinging |
+| Crown moment: at the costume winner's highest hop, the confetti hangs, the camera arcs and the crowd raises cups in a ripple, then the night resumes | `running` | `crown-moment` | At the contest's end on the owner's house, one take at 1440x900 shows the hang, the arc and the ripple in under 4 s; reduced motion holds a still instead; the same seed replays the same night |
+| Movie poster: a 9:16 one-sheet of the house small under a huge moon, the guest's name as billing and the night's events as credits | `running` | `movie-poster` | "Save poster" in stage 3 downloads a 1080x1920 PNG of the owner's house at night with the guest's name and the events legible at phone size; no real person's face or address on it |
+
 ## Done
 
 - Three-stage host flow; plan editor; two sample houses.
