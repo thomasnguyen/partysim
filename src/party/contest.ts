@@ -96,6 +96,30 @@ const SEED_NAMES = [INVENTED_NAMES[10], INVENTED_NAMES[11], INVENTED_NAMES[0], I
 /** votes per seed entry: Hazel leads, Ignatius close behind */
 const SEED_VOTES = [5, 4, 2, 1, 0]
 const SEED_MINUTES_AGO = [190, 150, 95, 60, 25]
+/**
+ * The seeded winner's photo (Hazel, the haunted lighthouse): a drawn costume, never a face. A cardboard lighthouse on a
+ * night porch, its lamp lit. An SVG data URL, so the image decodes anywhere an entry photo does.
+ */
+const SEED_WINNER_PHOTO =
+  'data:image/svg+xml,' +
+  encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" width="640" height="640" viewBox="0 0 640 640">' +
+      '<defs><radialGradient id="g" cx="50%" cy="22%" r="60%"><stop offset="0" stop-color="#ffd39a" stop-opacity=".75"/>' +
+      '<stop offset=".35" stop-color="#ff8a3d" stop-opacity=".22"/><stop offset="1" stop-color="#ff8a3d" stop-opacity="0"/></radialGradient>' +
+      '<linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a1a4a"/><stop offset="1" stop-color="#4b2a5e"/></linearGradient></defs>' +
+      '<rect width="640" height="640" fill="url(#s)"/><rect width="640" height="640" fill="url(#g)"/>' +
+      '<circle cx="520" cy="96" r="38" fill="#e9dcff"/><circle cx="536" cy="86" r="34" fill="#33204f"/>' +
+      '<path d="M320 150 L40 70 L40 230 Z M320 150 L600 70 L600 230 Z" fill="#ffd39a" opacity=".28"/>' +
+      '<rect x="0" y="540" width="640" height="100" fill="#2b1c2a"/>' +
+      '<path d="M250 560 L278 220 L362 220 L390 560 Z" fill="#f3e4d6"/>' +
+      '<path d="M266 380 L272 300 L368 300 L374 380 Z M256 520 L262 450 L378 450 L384 520 Z" fill="#c8402e"/>' +
+      '<rect x="270" y="176" width="100" height="50" rx="8" fill="#ffcf7a"/><rect x="270" y="176" width="100" height="50" rx="8" fill="none" stroke="#4a2640" stroke-width="8"/>' +
+      '<path d="M258 180 L320 120 L382 180 Z" fill="#4a2640"/><rect x="258" y="222" width="124" height="14" rx="4" fill="#4a2640"/>' +
+      '<rect x="300" y="470" width="40" height="70" rx="20" fill="#4a2640"/>' +
+      '<path d="M250 560 L210 620 M390 560 L430 620" stroke="#4a2640" stroke-width="10" stroke-linecap="round"/>' +
+      '<g fill="#ff8a3d"><circle cx="110" cy="590" r="26"/><circle cx="540" cy="596" r="22"/></g>' +
+      '</svg>',
+  )
 
 /** the contest seed, built declaratively (like seed.ts's buildSeedDocs) so a hosted party can write it in one `seedOnce` */
 export function buildContestSeedDocs(): { collection: Collection; doc: Doc }[] {
@@ -106,7 +130,9 @@ export function buildContestSeedDocs(): { collection: Collection; doc: Doc }[] {
   SEED_NAMES.forEach((by, i) => {
     const at = new Date(now - SEED_MINUTES_AGO[i] * 60_000).toISOString()
     const entryId = newDocId()
-    docs.push({ collection: 'contest', doc: { id: entryId, by, costume: SEED_COSTUMES[i], device: `seed-${i}`, at } })
+    // the seeded winner (Hazel, index 0) gets a sample photo so the stage shows it
+    const photo = i === 0 ? SEED_WINNER_PHOTO : undefined
+    docs.push({ collection: 'contest', doc: { id: entryId, by, costume: SEED_COSTUMES[i], device: `seed-${i}`, at, ...(photo ? { photo } : {}) } })
     for (let k = 0; k < SEED_VOTES[i]; k++, v++) {
       docs.push({
         collection: 'votes',

@@ -155,6 +155,8 @@ export interface ToyState {
   moveYardProp: (id: string, x: number, y: number, yaw?: number) => void
   removeYardProp: (id: string) => void
   setYardProps: (props: PlacedYardProp[]) => void
+  /** when a fog machine's fog rolls up the front path (party minutes), or null for no roll */
+  setFogCue: (id: string, minute: number | null) => void
   setBudget: (dollars: number) => void
   setLookId: (id: LookId | null) => void
   setDecorLevel: (level: 0 | 1 | 2 | 3) => void
@@ -420,6 +422,10 @@ export const useToy = create<ToyState>((set, get) => ({
   moveYardProp: (id, x, y, yaw) => set((s) => ({ yardProps: s.yardProps.map((p) => (p.id === id ? { ...p, x, y, yaw: yaw ?? p.yaw } : p)) })),
   removeYardProp: (id) => set((s) => ({ yardProps: s.yardProps.filter((p) => p.id !== id), lookId: null })),
   setYardProps: (yardProps) => set({ yardProps }),
+  setFogCue: (id, minute) =>
+    set((s) => ({
+      yardProps: s.yardProps.map((p) => (p.id === id && p.kind === 'fogmachine' ? { ...p, cue: minute === null ? undefined : Math.max(0, Math.min(PARTY_LENGTH_MIN, minute)) } : p)),
+    })),
   setBudget: (dollars) => set({ budget: Math.max(0, Math.round(dollars)) }),
   setLookId: (lookId) => set({ lookId }),
   setDecorLevel: (decorLevel) => set({ decorLevel }),

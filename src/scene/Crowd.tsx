@@ -101,8 +101,6 @@ const oneV = new THREE.Vector3(1, 1, 1)
 /** the winner's tag: a dark pill with a pumpkin crown and their name, redrawn only when the winner changes.
  *  Drawn at a constant screen height so it reads at any zoom. */
 const TAG_PX = 34
-/** the winner's photo billboard: a square sprite above the name tag, sized in CSS px like the tag */
-const PHOTO_PX = 110
 function drawTag(canvas: HTMLCanvasElement, name: string, costume = ''): number {
   const x = canvas.getContext('2d')!
   const family = getComputedStyle(document.body).fontFamily
@@ -280,8 +278,6 @@ export function Crowd() {
       },
       winnerId: -1,
       tagOpacity: 0,
-      photoOpacity: 0,
-      photoUrl: '',
       confettiAge: CONFETTI_LIFE,
       lastClock: 0,
       // plan-space box that can differ from the yard surface: house, plinth and steps
@@ -306,14 +302,12 @@ export function Crowd() {
   }, [])
 
   const tagRef = useRef<THREE.Sprite>(null)
-  const photoRef = useRef<THREE.Sprite>(null)
   const confettiRef = useRef<THREE.Points>(null)
   const fx = useMemo(() => {
     const canvas = document.createElement('canvas')
     const tex = new THREE.CanvasTexture(canvas)
     tex.colorSpace = THREE.SRGBColorSpace
     const tagMat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false, depthWrite: false, toneMapped: false, opacity: 0 })
-    const photoMat = new THREE.SpriteMaterial({ map: null, transparent: true, depthTest: false, depthWrite: false, toneMapped: false, opacity: 0 })
     const pos = new Float32Array(CONFETTI * 3)
     const col = new Float32Array(CONFETTI * 3)
     const c = new THREE.Color()
@@ -325,7 +319,7 @@ export function Crowd() {
     geo.setAttribute('position', new THREE.BufferAttribute(pos, 3).setUsage(THREE.DynamicDrawUsage))
     geo.setAttribute('color', new THREE.BufferAttribute(col, 3))
     const confettiMat = new THREE.PointsMaterial({ size: 0.2, vertexColors: true, transparent: true, depthWrite: false, toneMapped: false })
-    return { canvas, tex, tagMat, geo, pos, vel: new Float32Array(CONFETTI * 3), confettiMat, tagAspect: 1, photoMat, texLoader: new THREE.TextureLoader() }
+    return { canvas, tex, tagMat, geo, pos, vel: new Float32Array(CONFETTI * 3), confettiMat, tagAspect: 1 }
   }, [])
 
   /** each costume's iris colour, linear, for the face paint */
@@ -443,35 +437,6 @@ export function Crowd() {
       fx.tex.dispose()
       fx.tex.needsUpdate = true
       fx.tagAspect = w / 112
-      // the winner's photo: load the voted leader's entry photo onto a billboard above the tag.
-      // the URL is already resolved by the adapter (data URL locally, Convex storage URL hosted).
-      const photoUrl = voted && lead?.photo ? lead.photo : ''
-      if (photoUrl !== st.photoUrl) {
-        st.photoUrl = photoUrl
-        if (fx.photoMat.map) {
-          fx.photoMat.map.dispose()
-          fx.photoMat.map = null
-          fx.photoMat.needsUpdate = true
-        }
-        if (photoUrl) {
-          fx.texLoader.load(
-            photoUrl,
-            (pt) => {
-              pt.colorSpace = THREE.SRGBColorSpace
-              if (photoUrl === st.photoUrl) {
-                fx.photoMat.map = pt
-                fx.photoMat.needsUpdate = true
-              } else {
-                pt.dispose()
-              }
-            },
-            undefined,
-            () => {
-              if (photoUrl === st.photoUrl) st.photoUrl = ''
-            },
-          )
-        }
-      }
       st.confettiAge = reduced ? CONFETTI_LIFE : 0
       const wx = g.x[win.index] - hx
       const wz = g.y[win.index] - hz
@@ -486,14 +451,6 @@ export function Crowd() {
     }
     if (!win) {
       st.winnerId = -1
-      if (st.photoUrl) {
-        st.photoUrl = ''
-        if (fx.photoMat.map) {
-          fx.photoMat.map.dispose()
-          fx.photoMat.map = null
-          fx.photoMat.needsUpdate = true
-        }
-      }
     }
 
     for (let i = 0; i < g.count; i++) {
@@ -581,13 +538,6 @@ export function Crowd() {
           const cam = camera as THREE.OrthographicCamera
           const hy = (TAG_PX * (cam.top - cam.bottom || viewH)) / ((cam.zoom || 1) * Math.max(1, viewH))
           tag.scale.set(hy * fx.tagAspect, hy, 1)
-          // the photo stands on the tag's top edge, square, PHOTO_PX tall on screen
-          const photo = photoRef.current
-          if (photo) {
-            const ph = PHOTO_PX * worldPerPx
-            photo.position.set(px - hx, tag.position.y + hy * 1.25, py - hz)
-            photo.scale.set(ph, ph, 1)
-          }
         }
       }
 
@@ -700,9 +650,6 @@ export function Crowd() {
     st.tagOpacity = damp(st.tagOpacity, winIdx >= 0 ? 1 : 0, winIdx >= 0 ? 8 : 5, frameDt)
     fx.tagMat.opacity = st.tagOpacity
     if (tagRef.current) tagRef.current.visible = st.tagOpacity > 0.01
-    st.photoOpacity = damp(st.photoOpacity, winIdx >= 0 && fx.photoMat.map ? 1 : 0, winIdx >= 0 ? 8 : 5, frameDt)
-    fx.photoMat.opacity = st.photoOpacity
-    if (photoRef.current) photoRef.current.visible = st.photoOpacity > 0.01
     const confetti = confettiRef.current
     if (confetti) {
       const live = st.confettiAge < CONFETTI_LIFE
@@ -764,7 +711,6 @@ export function Crowd() {
       <instancedMesh ref={bangRef} args={[parts.bang, parts.bangMat, MAX_GUESTS]} frustumCulled={false} renderOrder={6} />
       <instancedMesh ref={emoteRef} args={[parts.emote, parts.emoteMat, MAX_GUESTS]} frustumCulled={false} renderOrder={6} />
       <sprite ref={tagRef} material={fx.tagMat} renderOrder={7} visible={false} center={new THREE.Vector2(0.5, -0.15)} />
-      <sprite ref={photoRef} material={fx.photoMat} renderOrder={7} visible={false} center={new THREE.Vector2(0.5, 0)} />
       <points ref={confettiRef} geometry={fx.geo} material={fx.confettiMat} frustumCulled={false} visible={false} />
     </group>
   )
