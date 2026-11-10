@@ -4,8 +4,8 @@
 //   npm run crew:bots              show what would be created
 //   npm run crew:bots -- --apply   create the missing ones; a Bot that exists is left alone
 //   npm run crew:bots -- --remove  delete them (Crew keeps their workspace, memory and chats)
-// The CLI can set a Bot's name, workspace and model. Its goal is confirmed by the owner on a card in the Crew
-// app, and its check-ins and heartbeat are switches only the owner can turn on, so this prints the goal to paste.
+// The CLI sets a Bot's name, workspace and model. Goals are managed separately in Crew, so this prints a
+// suggested goal. Check-ins and heartbeat are owner-controlled switches.
 import { realpathSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
 
@@ -75,8 +75,8 @@ for (const b of BOTS) {
   }
   console.log(`${there ? 'exists ' : apply ? 'created' : 'missing'}  ${b.label} (${b.name}), model ${b.model ?? 'Crew default'}`)
   console.log(`         ${b.job}`)
-  console.log(`         goal to confirm in the app: ${b.goal}`)
+  console.log(`         suggested standing goal: ${b.goal}`)
   console.log(`         say: ${b.say}\n`)
 }
 if (!apply) console.log('Nothing was changed. Run with --apply to create the missing Bots.')
-else console.log('Open each Bot in the Crew app and give it its goal; it puts the goal on a card for you to confirm.\nCheck-ins and the heartbeat stay off until you switch them on: each wake uses credits.')
+else console.log('Review each Bot’s standing goal in Crew; this script does not set goals.\nCheck-ins and the heartbeat stay off until you switch them on: each wake uses credits.')

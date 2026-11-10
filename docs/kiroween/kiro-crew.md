@@ -61,8 +61,8 @@ ones with `kirocrew agent create`, on the workspace Crew already has for this fo
 - **What should not be a Bot.** A check that is the same every time (build, lint, the perf probe) is a scheduled
   command (`kirocrew cron add ... --command`), which costs nothing.
 - **Where this stands.** On 2026-11-09, Crew workspace `hauntplan-kiro` was linked to this repository and
-  `npm run crew:bots -- --apply` created Builder, Reviewer and Scout. Each has its own memory store. Their
-  standing goals still need confirmation in the Crew app; check-ins and heartbeat remain off.
+  `npm run crew:bots -- --apply` created Builder, Reviewer and Scout. Each has its own memory store and a
+  repo-specific standing goal saved through Crew's owner API. No check-ins, heartbeat or cron jobs are enabled.
 
 ## Lanes: several agents at once
 
