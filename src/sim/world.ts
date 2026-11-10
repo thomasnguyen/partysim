@@ -5,6 +5,7 @@ import type { Hangout, Layout, PlacedYardProp } from '../layout/types'
 import { alongWall, gatesOf, roomCenter } from '../layout/derive'
 import { makePathFinder } from './astar'
 import { planGathering, type Gathering } from './gathering'
+import { twistOf } from './games'
 import { boothSpotsOf } from './places'
 import { mulberry32, range } from './rng'
 import { INVENTED_NAMES, variantForName } from './names'
@@ -49,6 +50,7 @@ import {
   HUNT_DWELL_MIN,
   HUNT_INDOORS,
   HUNT_INSET,
+  HUNT_SCRAMBLE,
   JOIN_BOOST,
   LEAVE_MAX,
   LEAVE_MIN,
@@ -184,6 +186,8 @@ const FIELDS = {
   emotePendFor: { ctor: Float32Array, spawn: 0 },
   /** taking part in the active style-'none' event (a scavenger hunt): boosted, never moved */
   noneRole: { ctor: Uint8Array, spawn: 0 },
+  /** legs a hunter has set off on in the current hunt; on a lights-out hunt the first is the scramble into the nearest room */
+  huntLegs: { ctor: Uint8Array, spawn: 0 },
   /** gave up and went home early */
   early: { ctor: Uint8Array, spawn: 0 },
   /** standing in a fog machine's patch this step */
@@ -281,7 +285,7 @@ export function createWorld(
   const {
     goalX, goalY, pathIdx, walkSpeed, dwell, purpose, hangoutIdx, avoidTimer, queueSlot, nextDrinkAt, sociability,
     curious, timid, stuckFor, evRole, evSlot, despawn, arrivedAt, lastDrinkAt, pushers, crowdedFor, thrillLeft,
-    sulkFor, grumpy, nextGripeAt, lastGripe, gripeFor, nextDelightAt, emotePend, emoteWait, emotePendFor, noneRole,
+    sulkFor, grumpy, nextGripeAt, lastGripe, gripeFor, nextDelightAt, emotePend, emoteWait, emotePendFor, noneRole, huntLegs,
     early, inFog, speakerIdx, hasDanced, barIdx, queuedAt, band, toldBand, toldGripe, toldGather,
   } = fields
   /** each guest's waypoints; not a typed array, so moved and cleared by hand beside the table */
@@ -417,6 +421,8 @@ export function createWorld(
   // the active style-'none' event, and the last time any event was on (boredom counts from it)
   let noneKey = ''
   let noneFun = 1
+  /** the hunt under way is a lights-out one: hunters dash into the house as it begins */
+  let noneDark = false
   let lastEventAt = 0
   // bubbles showing this step (gripes hold back past EMOTE_CAP)
   let showing = 0
@@ -583,17 +589,51 @@ export function createWorld(
     randomYardPoint()
   }
 
-  /** a hunter heads for the next room */
+  /** a reachable spot anywhere in the room nearest guest i, into ptX / ptY; false when no room is reachable. Spread over the
+   *  room, not at its nearest edge, so the first in do not stand in the doorway the rest are coming through */
+  const nearestRoomPoint = (i: number): boolean => {
+    const rooms = layout.rooms
+    let best = -1
+    let bestD = Infinity
+    for (let k = 0; k < rooms.length; k++) {
+      const r = rooms[k]
+      const cx = Math.min(Math.max(g.x[i], r.x), r.x + r.w)
+      const cy = Math.min(Math.max(g.y[i], r.y), r.y + r.d)
+      const d = Math.hypot(cx - g.x[i], cy - g.y[i])
+      if (d < bestD) {
+        bestD = d
+        best = k
+      }
+    }
+    if (best < 0) return false
+    const r = rooms[best]
+    for (let tries = 0; tries < 12; tries++) {
+      const x = r.x + HUNT_INSET + rng() * Math.max(0, r.w - 2 * HUNT_INSET)
+      const y = r.y + HUNT_INSET + rng() * Math.max(0, r.d - 2 * HUNT_INSET)
+      if (!grid.isBlocked(x, y) && reachableAt(x, y)) {
+        ptX = x
+        ptY = y
+        return true
+      }
+    }
+    return false
+  }
+
+  /** a hunter heads for the next room; when the lights go out, the first leg is a dash into the nearest one */
   const goHunt = (i: number) => {
     purpose[i] = PURPOSE.wander
     hangoutIdx[i] = -1
-    huntPoint()
+    const first = huntLegs[i] === 0
+    if (huntLegs[i] < 255) huntLegs[i]++
+    if (!first || !noneDark || !nearestRoomPoint(i)) huntPoint()
     goalX[i] = ptX
     goalY[i] = ptY
     g.state[i] = S.walking
     requestPath(i, ptX, ptY)
   }
   const isHunter = (i: number) => noneRole[i] === 1 && noneKey !== ''
+  /** a lights-out hunter still on the dash in (not off to the bar or a game meanwhile): walks fast, files through a door without jostling */
+  const scrambling = (i: number) => noneDark && huntLegs[i] === 1 && purpose[i] === PURPOSE.wander && isHunter(i)
 
   const faceTowards = (i: number, tx: number, ty: number) => {
     const dx = tx - g.x[i]
@@ -891,7 +931,7 @@ export function createWorld(
       return
     }
     // heading to an event they hurry a little, so a gathering forms within a few party minutes; in a fog patch everyone wades
-    const speed = (purpose[i] === PURPOSE.event ? walkSpeed[i] * 1.35 : walkSpeed[i]) * (inFog[i] ? FOG_SLOW : 1)
+    const speed = walkSpeed[i] * (purpose[i] === PURPOSE.event ? 1.35 : scrambling(i) ? HUNT_SCRAMBLE : 1) * (inFog[i] ? FOG_SLOW : 1)
     const step = Math.min(speed * dt, d)
     nx[i] = g.x[i] + (dx / d) * step
     ny[i] = g.y[i] + (dy / d) * step
@@ -940,10 +980,13 @@ export function createWorld(
     for (let i = 0; i < g.count; i++) {
       if (!navigating(g.state[i])) continue
       const homeward = purpose[i] === PURPOSE.leave
+      const dashing = scrambling(i)
       for (let j = i + 1; j < g.count; j++) {
         if (!navigating(g.state[j])) continue
-        // guests filing out to the street walk as one loose stream (no jostling through the last door)
+        // guests filing out to the street walk as one loose stream (no jostling through the last door); so do hunters
+        // dashing into the house as the lights go out
         if (homeward && purpose[j] === PURPOSE.leave) continue
+        if (dashing && scrambling(j)) continue
         const dx = nx[j] - nx[i]
         const dy = ny[j] - ny[i]
         const d = Math.hypot(dx, dy)
@@ -1499,8 +1542,11 @@ export function createWorld(
     if (nk !== noneKey) {
       noneKey = nk
       noneRole.fill(0)
+      huntLegs.fill(0)
+      noneDark = false
       if (none) {
         noneFun = none.fun
+        noneDark = twistOf(none)?.fx === 'lights-out'
         noneLabel = labelOf(none.label)
         for (let i = 0; i < g.count; i++) {
           if (purpose[i] === PURPOSE.leave || moodRng() >= none.share) continue

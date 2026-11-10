@@ -27,7 +27,7 @@ separate:   two scrambling hunters skip each other (as homeward guests already d
   unblocked spot inset `HUNT_INSET` inside it (12 tries through the world `rng`). Spread over the room, not at its nearest
   edge, so the first in do not stand in the doorway the rest come through. Returns false when nothing is found, and
   `goHunt` falls back to `huntPoint`.
-- `scrambling(i)`: `noneDark && huntLegs[i] === 1 && isHunter(i)`.
+- `scrambling(i)`: `noneDark && huntLegs[i] === 1 && purpose[i] === PURPOSE.wander && isHunter(i)`.
 - `followPath`: speed multiple is 1.35 for an event, `HUNT_SCRAMBLE` while scrambling, else 1 (unchanged otherwise).
 - `separate`: a pair of scrambling hunters is skipped, like the homeward stream.
 

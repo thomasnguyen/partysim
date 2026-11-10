@@ -135,3 +135,5 @@ export const HUNT_DWELL_MAX = 4
 export const HUNT_INSET = 0.5
 /** share of clues hidden indoors */
 export const HUNT_INDOORS = 0.7
+/** walk-speed multiple on a hunter's first leg, the scramble into the house as the hunt begins (other hunt legs hurry at 1.35) */
+export const HUNT_SCRAMBLE = 2.8
