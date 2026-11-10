@@ -17,7 +17,6 @@ const flag = (name, fallback) => {
 const root = realpathSync(execFileSync('git', ['rev-parse', '--path-format=absolute', '--git-common-dir'], { encoding: 'utf8' }).trim() + '/..')
 const TZ = 'America/Los_Angeles'
 const builderModel = flag('--builder-model', 'minimax-m2.5')
-const nightly = `${root}/.claude/worktrees/nightly`
 
 const NO_GO = 'Do not push, merge, deploy, publish, read secrets, make paid external API calls, or mark a roadmap row done.'
 
@@ -26,11 +25,8 @@ const JOBS = [
     key: 'hauntplan:nightly-check',
     name: 'Hauntplan nightly check',
     cron: '30 0 * * *',
-    // committed main only, in its own worktree, so another session's uncommitted work never decides the result
-    command:
-      `cd ${nightly} && git checkout -q --detach main && npm ci --silent && npm run check` +
-      ` && (npx vite --port 5199 --strictPort >/tmp/hauntplan-nightly-vite.log 2>&1 & echo $! >/tmp/hauntplan-nightly-vite.pid; sleep 10;` +
-      ` node .kiro/skills/perf/scripts/probe.mjs 'http://localhost:5199/?perf' --guests 10,25,50; s=$?; kill $(cat /tmp/hauntplan-nightly-vite.pid); exit $s)`,
+    // Crew refuses $(...) in a cron command, so the logic lives in the script
+    command: `sh ${root}/scripts/nightly-check.sh`,
     timeout: 1200,
   },
   {
@@ -100,13 +96,6 @@ if (!args.includes('--apply')) {
   for (const j of JOBS) console.log(`${j.cron} ${TZ}  ${j.name}  ${j.agent ?? 'shell, no credits'}${j.model ? ` on ${j.model}` : ''}`)
   console.log('\nNothing was changed. Run with --apply to register these and remove the weekly jobs.')
   process.exit(0)
-}
-
-// the check job's worktree: detached on committed main, refreshed each night by the job itself
-try {
-  execFileSync('git', ['-C', root, 'worktree', 'add', '--detach', nightly, 'main'], { stdio: 'ignore' })
-} catch {
-  // already there
 }
 
 ;[...OLD, ...JOBS.map((j) => j.key)].forEach(remove)

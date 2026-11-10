@@ -87,7 +87,8 @@ for (const f of DOCS) {
     for (const [, tok] of line.matchAll(/`([^`\s]+)`/g)) {
       const p = tok.replace(/:\d+(-\d+)?$/, '').replace(/[),.]+$/, '')
       if (!ROOTS.test(p) || /[*<>{}$]|\.\.\./.test(p) || p.startsWith('docs/local')) continue
-      if (!exists(p)) bad(`${f}:${i + 1}: \`${p}\` does not exist`)
+      // a gitignored path (lanes, local data) exists only on the owner's machine, never in a fresh checkout
+      if (!exists(p) && !isLocalOnly(p)) bad(`${f}:${i + 1}: \`${p}\` does not exist`)
     }
   })
 }
