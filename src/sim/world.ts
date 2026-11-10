@@ -50,6 +50,7 @@ import {
   HUNT_DWELL_MIN,
   HUNT_INDOORS,
   HUNT_INSET,
+  HUNT_DASH_WINDOW,
   HUNT_SCRAMBLE,
   JOIN_BOOST,
   LEAVE_MAX,
@@ -186,7 +187,7 @@ const FIELDS = {
   emotePendFor: { ctor: Float32Array, spawn: 0 },
   /** taking part in the active style-'none' event (a scavenger hunt): boosted, never moved */
   noneRole: { ctor: Uint8Array, spawn: 0 },
-  /** legs a hunter has set off on in the current hunt; on a lights-out hunt the first is the scramble into the nearest room */
+  /** a hunter's leg in the current hunt: 0 not yet set off, 1 dashing into the nearest room (lights out), 2 searching */
   huntLegs: { ctor: Uint8Array, spawn: 0 },
   /** gave up and went home early */
   early: { ctor: Uint8Array, spawn: 0 },
@@ -421,8 +422,10 @@ export function createWorld(
   // the active style-'none' event, and the last time any event was on (boredom counts from it)
   let noneKey = ''
   let noneFun = 1
-  /** the hunt under way is a lights-out one: hunters dash into the house as it begins */
+  /** the hunt under way is a lights-out one (hunters dash into the house as it begins), read from this event object, and when it began */
   let noneDark = false
+  let noneEv: PartyEvent | null = null
+  let noneAt = 0
   let lastEventAt = 0
   // bubbles showing this step (gripes hold back past EMOTE_CAP)
   let showing = 0
@@ -623,9 +626,10 @@ export function createWorld(
   const goHunt = (i: number) => {
     purpose[i] = PURPOSE.wander
     hangoutIdx[i] = -1
-    const first = huntLegs[i] === 0
-    if (huntLegs[i] < 255) huntLegs[i]++
-    if (!first || !noneDark || !nearestRoomPoint(i)) huntPoint()
+    // only who sets off as the lights go out dashes; a hunter freed from the drinks line later just searches
+    const dash = huntLegs[i] === 0 && noneDark && world.time * MINUTES_PER_SECOND - noneAt < HUNT_DASH_WINDOW && nearestRoomPoint(i)
+    huntLegs[i] = dash ? 1 : 2
+    if (!dash) huntPoint()
     goalX[i] = ptX
     goalY[i] = ptY
     g.state[i] = S.walking
@@ -1537,16 +1541,20 @@ export function createWorld(
     }
     activeEventId = shown ? shown.id : null
     if (shown) lastEventAt = world.time
+    // the twist can change under a running hunt (the host picks Lights out mid-game): re-read it when the event does
+    if (none !== noneEv) {
+      noneEv = none
+      noneDark = none !== null && twistOf(none)?.fx === 'lights-out'
+    }
     // a style-'none' event (a scavenger hunt) moves nobody: a share of the crowd is simply in on it and enjoys it
     const nk = none ? none.id : ''
     if (nk !== noneKey) {
       noneKey = nk
       noneRole.fill(0)
       huntLegs.fill(0)
-      noneDark = false
       if (none) {
         noneFun = none.fun
-        noneDark = twistOf(none)?.fx === 'lights-out'
+        noneAt = none.at
         noneLabel = labelOf(none.label)
         for (let i = 0; i < g.count; i++) {
           if (purpose[i] === PURPOSE.leave || moodRng() >= none.share) continue

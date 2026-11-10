@@ -20,9 +20,12 @@ separate:   two scrambling hunters skip each other (as homeward guests already d
 
 ## Components and Interfaces
 
-- `huntLegs` (one row in `FIELDS`, `Uint8Array`, spawn 0): legs a hunter has set off on in this hunt; reset with
-  `noneRole` when the style-`none` event changes. `goHunt` bumps it (capped at 255).
-- `noneDark` (world-level boolean): the style-`none` event under way has the `lights-out` fx (`twistOf` from `sim/games.ts`).
+- `huntLegs` (one row in `FIELDS`, `Uint8Array`, spawn 0): 0 not yet set off, 1 dashing in, 2 searching; reset with
+  `noneRole` when the style-`none` event changes. `goHunt` sets 1 when it dashes, else 2.
+- `noneDark` (world-level boolean): the style-`none` event under way has the `lights-out` fx (`twistOf` from `sim/games.ts`),
+  re-read whenever that event object changes (`noneEv`), so a twist picked mid-hunt takes effect on the next step.
+- `noneAt`: the hunt's start minute. `goHunt` dashes only while `minute - noneAt < HUNT_DASH_WINDOW` (3), so a hunter
+  freed from the drinks line ten minutes in searches at a walk instead of sprinting alone.
 - `nearestRoomPoint(i)`: the room whose rectangle is nearest the guest (straight line), then a random reachable,
   unblocked spot inset `HUNT_INSET` inside it (12 tries through the world `rng`). Spread over the room, not at its nearest
   edge, so the first in do not stand in the doorway the rest come through. Returns false when nothing is found, and
@@ -33,7 +36,7 @@ separate:   two scrambling hunters skip each other (as homeward guests already d
 
 ## Data Models
 
-`HUNT_SCRAMBLE = 2.8` in `src/sim/tuning.ts`. A party minute is one sim second (`MINUTES_PER_SECOND`), so "3 party
+`HUNT_SCRAMBLE = 2.8` and `HUNT_DASH_WINDOW = 3` in `src/sim/tuning.ts`. A party minute is one sim second (`MINUTES_PER_SECOND`), so "3 party
 minutes" leaves about 3 s of walking; at a 0.9 to 1.3 m/s walk a hunter dashes at 2.5 to 3.6 m/s and covers 8 to 11 m.
 Measured: 1.8 left the owner's house at 23 % (6/26), 2.4 at 31 % (8/26) for seed 1031.
 
@@ -45,7 +48,7 @@ Measured: 1.8 left the owner's house at 23 % (6/26), 2.4 at 31 % (8/26) for seed
 
 *For any* of the owner's house, Corner Cottage and Long Bungalow, with 50 guests and seed 1031 or 7, a scavenger hunt with the Lights out twist at its `at` minute, the count of guests reading `DOING.hunting` who are Inside at `at + 3` is at least a third of `summary().attending`.
 
-**Validates: Requirements 1.1, 1.2, 1.3, 1.5**
+**Validates: Requirements 1.1, 1.2, 1.3, 1.7**
 
 ### Property 2: Other nights replay unchanged
 
@@ -68,6 +71,6 @@ No reachable room (a house with no rooms, or all walled off): `nearestRoomPoint`
 
 No test framework (AGENTS.md). `docs/local/evidence/hunt-indoors/measure.mjs` boots the dev server, sets the seed and 50
 guests, reads the world through `simFrame` and `inspect`, and writes JSON: Property 1 at `+3`, Property 2 against the same
-script run on `ebdc76b`'s `world.ts` and `tuning.ts`, Property 3 by running twice. Requirement 2.4 is checked by reading
-the diff. Requirement 3.1 is checked by looking: a clip of the dash on the owner's house at 1440x900. `npm run check` after
+script run on `ebdc76b`'s `world.ts` and `tuning.ts`, Property 3 by running twice. Requirements 1.5, 1.6 and 2.4 are checked by
+reading the diff. Requirement 3.1 is checked by looking: a clip of the dash on the owner's house at 1440x900. `npm run check` after
 every task, `npm run unused` at the end; the `?perf` probe's `simMs` stays under 1 ms.

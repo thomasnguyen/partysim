@@ -18,7 +18,7 @@
   - Result (hunters Inside / attending at +3, before -> after): seed 1031 owner 3/26 -> 9/26, cottage 2/27 -> 20/27,
     longhouse 6/28 -> 19/28; seed 7 owner 6/29 -> 14/29, cottage 4/29 -> 18/29, longhouse 3/29 -> 19/29. All 12
     no-hunt and classic-hunt fingerprints equal (`docs/local/evidence/hunt-indoors/before-*.json`, `after-*.json`).
-  - **Validates: Requirements 1.5, 2.1, 2.2**
+  - **Validates: Requirements 1.7, 2.1, 2.2**
 
 - [x]* 3. Check Property 3: run the lane twice, fingerprints equal
   - **Property 3: Same seed, same dash**
@@ -37,5 +37,11 @@
   - `docs/FEATURES.md` (the Lights out twist line), `.design/decisions.md` (the dash), `docs/local/evidence/hunt-indoors/`.
   - _Requirements: 3.2_
 
-- [ ] 6. Checkpoint - `npm run check` passes and `npm run unused` reports nothing new
+- [x] 6. Fixes from the spec check (a fresh read of the code)
+  - `HUNT_DASH_WINDOW`: only hunters setting off in the hunt's first 3 party minutes dash; `noneEv` re-reads the twist when the event object changes.
+  - Result: the same +3 counts on all six rows, all 12 fingerprints still equal to `ebdc76b`'s, seed 7 rerun byte-identical.
+  - _Requirements: 1.5, 1.6, 2.3_
+
+- [x] 7. Checkpoint - `npm run check` passes and `npm run unused` reports nothing new
   - Ensure the build and lint pass, ask the user if questions arise.
+  - Result: `npm run check` clean (zero warnings). `npm run unused` lists the same pre-existing types and knip hints as before; none in this change.

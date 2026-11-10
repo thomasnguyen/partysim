@@ -24,7 +24,7 @@ in the drinks line or at another game when the hunt begins (they join when free,
 - **Hunter**: a guest the Sim_World put in on the style-`none` event under way (`noneRole` is 1); `inspect` reads `DOING.hunting` for them while free.
 - **Attending_Guests**: `summary().attending` during the hunt: every Hunter not on the way home.
 - **Inside**: a guest's position lies inside a ground-floor room rectangle of the Layout (`layout.rooms`).
-- **First_Leg**: a Hunter's first walk of the current hunt (`huntLegs` is 1).
+- **First_Leg**: a Hunter's dash into the nearest room at the start of a Lights_Out_Hunt (`huntLegs` is 1).
 - **Night_Fingerprint**: for one house, seed and timeline, `summary()` (attending, vibe) plus a hash of every guest's position, read at a set of party minutes.
 
 ## Requirements
@@ -39,7 +39,9 @@ in the drinks line or at another game when the hunt begins (they join when free,
 2. WHILE a Hunter is on the First_Leg of a Lights_Out_Hunt, THE Sim_World SHALL move that Hunter at `HUNT_SCRAMBLE` (2.8) times their walk speed.
 3. WHILE two Hunters are both on the First_Leg of a Lights_Out_Hunt, THE Sim_World SHALL NOT push them apart or hold either back in the separation pass.
 4. WHEN a Hunter's First_Leg ends, THE Sim_World SHALL pick that Hunter's next clues with `huntPoint` as before.
-5. WHEN 3 party minutes of a Lights_Out_Hunt have passed, THE Sim_World SHALL have at least one third of Attending_Guests Inside, on the owner's house, Corner Cottage and Long Bungalow, with 50 guests and seeds 1031 and 7.
+5. IF a Hunter first sets off more than `HUNT_DASH_WINDOW` (3 party minutes) after a Lights_Out_Hunt began, THEN THE Sim_World SHALL send that Hunter to `huntPoint` at a normal walk.
+6. WHEN the host changes the twist of a hunt under way, THE Sim_World SHALL read the new twist from the next step.
+7. WHEN 3 party minutes of a Lights_Out_Hunt have passed, THE Sim_World SHALL have at least one third of Attending_Guests Inside, on the owner's house, Corner Cottage and Long Bungalow, with 50 guests and seeds 1031 and 7.
 
 ### Requirement 2
 
