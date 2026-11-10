@@ -62,7 +62,28 @@ ones with `kirocrew agent create`, on the workspace Crew already has for this fo
   command (`kirocrew cron add ... --command`), which costs nothing.
 - **Where this stands.** On 2026-11-09, Crew workspace `hauntplan-kiro` was linked to this repository and
   `npm run crew:bots -- --apply` created Builder, Reviewer and Scout. Each has its own memory store and a
-  repo-specific standing goal saved through Crew's owner API. No check-ins, heartbeat or cron jobs are enabled.
+  repo-specific standing goal saved through Crew's owner API. Their Kiro agent templates are `builder`,
+  `reviewer`, and `scout` respectively. The weekly schedules below are enabled; goal check-ins and heartbeat
+  stay off.
+
+### Weekly schedules
+
+Crew runs as a macOS LaunchAgent, so the dashboard can be closed. The Mac must be awake with the user signed
+in, and the Kiro CLI must be signed in. Each scheduled wake uses Kiro credits. Jobs start fresh, pause after
+two consecutive failures, and run in this repository with `AGENTS.md` and steering loaded.
+
+| Time (America/Los_Angeles) | Bot | Limit |
+|---|---|---|
+| Tuesday 9:00 AM | Scout | Read-only roadmap and lane report; 10 minutes |
+| Wednesday 9:00 AM | Builder | One ready item, isolated lane, one bounded task; 30 minutes |
+| Thursday 9:00 AM | Reviewer | Read-only review of the newest lane in review; 15 minutes |
+
+Builder leaves uncommitted files in main alone and skips work if an active lane already owns the first ready
+item. It commits after the task and stops at `in review`. The schedules do not authorize pushes, merges,
+deployments, publishing, external paid API calls or marking roadmap rows `done`. Review or pause them with
+`kirocrew cron list` and the Crew dashboard's Schedule page. The job ids are `4d41aca7` (Scout), `8ff47ac0`
+(Builder), and `e5c3ee23`
+(Reviewer). The Scout wake was triggered once after setup and completed successfully.
 
 ## Lanes: several agents at once
 

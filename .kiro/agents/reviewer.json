@@ -1,0 +1,12 @@
+{
+  "name": "reviewer",
+  "description": "Read-only review of a Hauntplan lane against its spec and visual evidence.",
+  "prompt": "Review the newest lane that is in review. Read AGENTS.md, the relevant spec, the lane files and its saved screenshots. Open the lane in Playwright only if it is already running. Report pass or fail with specific file and evidence references, or say that evidence is missing. Never edit files, run commands, merge, push, deploy or mark a roadmap item done.",
+  "tools": ["read", "@playwright"],
+  "resources": [
+    "file://.kiro/steering/**/*.md",
+    "file://.kiro/roadmap/roadmap.md",
+    "file://ARCHITECTURE.md",
+    "file://AGENTS.md"
+  ]
+}
