@@ -15,6 +15,7 @@ import { damp, env, smoothstep } from './env'
 import { bevelPrism, rect } from './geometry'
 import { glowTexture } from './textures'
 import { YARD_Y } from '../layout/heights'
+import { Pumpkin } from './props/Pumpkin'
 
 const robeMat = new THREE.MeshStandardMaterial({ color: '#8c4569', roughness: 0.88, metalness: 0, flatShading: true, side: THREE.DoubleSide, emissive: '#4a2a58', emissiveIntensity: 0 })
 const capeMat = new THREE.MeshStandardMaterial({ color: '#74365a', roughness: 0.9, metalness: 0, flatShading: true, side: THREE.DoubleSide, emissive: '#4a2a58', emissiveIntensity: 0 })
@@ -41,6 +42,13 @@ function tryMoveAttraction(x: number, y: number, yaw: number): boolean {
   useToy.getState().setAttraction(x, y, yaw)
   return true
 }
+
+/** the two jack-o'-lanterns keeping watch at the plinth's front corners, looking out to either side; the trailer's
+ *  scare cut always frames the reaper, so these are the pumpkins that turn to the lens on the scare */
+const WATCH = [
+  { x: -0.68, z: 0.36, yaw: -0.75, s: 0.8, seed: 0 },
+  { x: 0.7, z: 0.3, yaw: 1.15, s: 0.7, seed: 0.5 },
+] as const
 
 const EYE_IDLE = new THREE.Color('#d98a24')
 const EYE_FLARE = new THREE.Color('#ffd27a')
@@ -386,6 +394,11 @@ export function Animatronic({ layout }: { layout: Layout }) {
             <cylinderGeometry args={[0.72, 0.72, 2, 10]} />
           </mesh>
           <mesh geometry={geo.base} material={baseMat} castShadow receiveShadow />
+          {WATCH.map((p) => (
+            <group key={p.seed} position={[p.x, 0, p.z]} rotation={[0, p.yaw, 0]} scale={p.s}>
+              <Pumpkin seed={p.seed} />
+            </group>
+          ))}
           {([[-0.37, -0.37], [0.37, -0.37], [-0.37, 0.37], [0.37, 0.37]] as const).map(([x, z], i) => (
             <mesh key={i} position={[x, 0.135, z]} material={boltMat}>
               <cylinderGeometry args={[0.04, 0.045, 0.03, 8]} />

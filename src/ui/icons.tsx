@@ -8,6 +8,13 @@ export const Arrow = () => (
   </svg>
 )
 
+/** back out of a close-up: an arrow home, the same stroke as Arrow */
+export const Back = () => (
+  <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+    <path d="M11.5 7h-9M6 3.2 2.2 7 6 10.8" />
+  </svg>
+)
+
 export const Plus = () => (
   <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
     <path d="M6 1.5v9M1.5 6h9" />
