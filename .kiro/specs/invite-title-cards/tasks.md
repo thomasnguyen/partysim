@@ -18,12 +18,12 @@
   - [x] 2.4 `cardLines` delegates to `fitCard`
     - _Requirements: 2.1_
 
-- [ ] 3. Apply `fitCard`'s `px` in `src/ui/Cinematic.tsx` (inline font size per card) and in `src/trailer/recorder.ts` (replacing the direct `cardFontPx` call; keep the hot-card ratio)
-  - Both renderers call `fitCard` (`Cinematic.tsx`, `recorder.ts`); seen on screen, the MP4 not yet checked
+- [x] 3. Apply `fitCard`'s `px` in `src/ui/Cinematic.tsx` (inline font size per card) and in `src/trailer/recorder.ts` (replacing the direct `cardFontPx` call; keep the hot-card ratio)
+  - Seen in both: on screen, and in the host's Save trailer MP4 (1280x720, 22.0 s) at 14.6 s, "MABEL. / SATURDAY, NOVEMBER 14." (`docs/local/evidence/name-card/export-14.6.png`, `export.mp4`, recorded by `mp4.mjs`)
   - _Requirements: 3.1, 3.2_
 
 - [ ] 4. Feed the name: `useInvite.to` in stage 3, `partyDb.me()` on the guest page, read once per take
-  - The guest page's `?to=` name reaches the card (seen); stage 3's preview not yet checked
+  - Seen: the guest page's `?to=` name, and the host's fallback to the first guest name in the MP4. Stage 3's addressee picker not filmed
   - _Requirements: 1.3, 1.4_
 
 - [ ] 5. Verify by looking: the three names at 390 and 1440, plus one export frame beside the screen; stills to `docs/local/evidence/trailer/name-card/`
