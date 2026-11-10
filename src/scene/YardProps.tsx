@@ -10,7 +10,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import type { Layout, PlacedYardProp } from '../layout/types'
 import { frontPathOf, openingPoint } from '../layout/derive'
 import { useToy } from '../state/store'
-import { env, smoothstep, twistFx } from './env'
+import { env, smoothstep, trailerFx, twistFx } from './env'
 import { fileTexture, puffTexture } from './textures'
 import { Fog } from './props/Fog'
 import bulbGlowUrl from '../assets/textures/bulb-glow.png'
@@ -408,7 +408,7 @@ export function YardProps({ layout }: { layout: Layout }) {
   }, [])
   useFrame(() => {
     // a twist that darkens the yard turns the path lights down to embers (or pulses them on the sync beat)
-    const on = smoothstep(0.22, 0.72, env.haunt) * twistFx.yard
+    const on = smoothstep(0.22, 0.72, env.haunt) * twistFx.yard * trailerFx.yard
     U.uOn.value = on
     U.uTime.value = env.time
     U.uFreeze.value = useToy.getState().reducedMotion ? 1 : 0

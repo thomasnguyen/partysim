@@ -25,6 +25,7 @@ import { YardProps } from './YardProps'
 import { updatePropMaterials } from './props/shared'
 import { fileTexturesSettled } from './textures'
 import { TwistDriver, TwistFx } from './TwistFx'
+import { TrailerBeats } from './TrailerBeats'
 
 function EnvDriver() {
   const gl = useThree((s) => s.gl)
@@ -137,6 +138,7 @@ export function Scene() {
         <Heatmap />
         <EventStage />
         <TwistFx />
+        <TrailerBeats />
       </group>
       <ArrivalGate root={root} />
       <Post />

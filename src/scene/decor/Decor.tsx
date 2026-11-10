@@ -13,7 +13,7 @@ import { PLINTH_MARGIN } from '../../sim/elevation'
 import { useToy } from '../../state/store'
 import { arrivalClock, popScale, useArrival, WAVE } from '../arrival'
 import { batGeometry } from '../Atmosphere'
-import { clamp01, env, lerp, smoothstep, twistFx } from '../env'
+import { clamp01, env, lerp, smoothstep, trailerFx, twistFx } from '../env'
 import { propMats, pumpkinBody, pumpkinFace, pumpkinStem } from '../props/shared'
 import { fileTexture, glowTexture } from '../textures'
 import { planDecor, type DecorPlan, type P2, type Placed } from '../../shop/decorPlan'
@@ -757,7 +757,7 @@ export function Decor({ layout }: { layout: Layout }) {
     U.uTime.value = env.time
     U.uFreeze.value = reduced ? 1 : 0
     // the strings, lanterns and pools are outdoor lamps: a game's twist turns them down with the rest of the yard
-    U.uOn.value = smoothstep(0.22, 0.72, h) * twistFx.yard
+    U.uOn.value = smoothstep(0.22, 0.72, h) * twistFx.yard * trailerFx.yard
     // the evening chase: once the slider passes 0.8, light runs from the guests' gate out along every string
     const c = chase.current
     if (!c.on && h > 0.8 && arrivalClock.done) {
