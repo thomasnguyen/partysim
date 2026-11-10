@@ -313,54 +313,107 @@ export const lastCall = (e: Engine) => {
   if (first) cleanupOnEnd(first, ...nodes)
 }
 
-/** low hit for the trailer's date card: a soft, low thud with filtered noise texture */
-export const lowHit = (e: Engine, at?: number) => {
+/**
+ * The trailer's low hit under the date card: a sub boom falling 72 -> 44 Hz on the stinger bus (past the limiter, so
+ * it keeps its weight over the drone), with a 110 Hz body and a soft knock on sfx so laptop speakers hear it too.
+ * Always sounds: it books a voice so the party's cues make room, but never yields its own.
+ */
+export const lowHit = (e: Engine, t: number) => {
   const { ctx } = e
-  const t = at ?? ctx.currentTime
-  const end = t + 0.5
-  if (!e.acquire(t, end)) return
+  const end = t + 1.8
+  e.acquire(t, end)
 
-  // fundamental: low sine ~80 Hz with quick attack, medium decay
-  const sub = osc(ctx, 'sine', 82)
-  const g = ctx.createGain()
-  pluck(g.gain, t, 0.35, 0.008, 0.35)
+  const sub = osc(ctx, 'sine', 72)
+  sub.frequency.setValueAtTime(72, t)
+  sub.frequency.exponentialRampToValueAtTime(44, t + 0.45)
+  const gs = ctx.createGain()
+  pluck(gs.gain, t, 0.45, 0.006, 1.75)
 
-  // soft noise texture for impact
-  const noise = noiseSource(e, 0.7)
-  const lp = filter(ctx, 'lowpass', 180, 0.8)
-  const gn = ctx.createGain()
-  pluck(gn.gain, t, 0.12, 0.003, 0.12)
+  const body = osc(ctx, 'sine', 110)
+  body.frequency.setValueAtTime(110, t)
+  body.frequency.exponentialRampToValueAtTime(70, t + 0.3)
+  const gb = ctx.createGain()
+  pluck(gb.gain, t, 0.3, 0.004, 0.6)
 
-  sub.connect(g).connect(e.sfx)
-  noise.connect(lp).connect(gn).connect(e.sfx)
+  const knock = noiseSource(e, 0.6)
+  const lp = filter(ctx, 'lowpass', 320, 0.8)
+  const gk = ctx.createGain()
+  pluck(gk.gain, t, 0.3, 0.002, 0.14)
+
+  sub.connect(gs).connect(e.stinger)
+  body.connect(gb).connect(e.sfx)
+  knock.connect(lp).connect(gk).connect(e.sfx)
   sub.start(t)
+  body.start(t)
   sub.stop(end)
-  playNoise(noise, t, t + 0.2)
-  cleanupOnEnd(sub, g, noise, lp, gn)
+  body.stop(t + 0.8)
+  playNoise(knock, t, t + 0.25)
+  cleanupOnEnd(sub, gs)
+  cleanupOnEnd(body, gb)
+  cleanupOnEnd(knock, lp, gk)
 }
 
-/** riser for the trailer's scare beat: noise sweep building tension over 0.5 s */
-export const riser = (e: Engine, at?: number) => {
+/**
+ * The trailer's riser into the scare: noise through a band sweeping 260 -> 4200 Hz and a pair of detuned saws gliding
+ * up two octaves, swelling over `rise` seconds to a peak at `peak` (context time), then cut dead so the scream lands
+ * in the gap. Returns a stop for a take that ends early; like the low hit it always sounds.
+ */
+export const riser = (e: Engine, peak: number, rise: number) => {
   const { ctx } = e
-  const t = at ?? ctx.currentTime
-  const end = t + 0.55
-  if (!e.acquire(t, end)) return
+  const t = Math.max(ctx.currentTime, peak - rise)
+  const end = peak + 0.08
+  e.acquire(t, end)
 
-  // bandpass-filtered noise sweeping up
   const noise = noiseSource(e, 1.1)
-  const bp = filter(ctx, 'bandpass', 380, 3.5)
-  const g = ctx.createGain()
+  const bp = filter(ctx, 'bandpass', 260, 2.2)
+  bp.frequency.setValueAtTime(260, t)
+  bp.frequency.exponentialRampToValueAtTime(4200, peak)
+  const gn = ctx.createGain()
+  gn.gain.setValueAtTime(0.004, t)
+  gn.gain.exponentialRampToValueAtTime(0.34, peak)
+  gn.gain.linearRampToValueAtTime(0.0001, end)
 
-  bp.frequency.setValueAtTime(380, t)
-  bp.frequency.exponentialRampToValueAtTime(3400, t + 0.48)
+  const a = osc(ctx, 'sawtooth', 220)
+  const b = osc(ctx, 'sawtooth', 220 * cents(14))
+  for (const o of [a, b]) {
+    o.frequency.setValueAtTime(o.frequency.value, t)
+    o.frequency.exponentialRampToValueAtTime(o.frequency.value * 4, peak)
+  }
+  const lp = filter(ctx, 'lowpass', 500, 1.4)
+  lp.frequency.setValueAtTime(500, t)
+  lp.frequency.exponentialRampToValueAtTime(6000, peak)
+  const gt = ctx.createGain()
+  gt.gain.setValueAtTime(0.0008, t)
+  gt.gain.exponentialRampToValueAtTime(0.07, peak)
+  gt.gain.linearRampToValueAtTime(0.0001, end)
 
-  g.gain.setValueAtTime(0.0001, t)
-  g.gain.exponentialRampToValueAtTime(0.28, t + 0.45)
-  g.gain.linearRampToValueAtTime(0.0001, t + 0.52)
-
-  noise.connect(bp).connect(g).connect(e.sfx)
+  noise.connect(bp).connect(gn).connect(e.sfx)
+  a.connect(lp)
+  b.connect(lp)
+  lp.connect(gt).connect(e.sfx)
   playNoise(noise, t, end)
-  cleanupOnEnd(noise, bp, g)
+  a.start(t)
+  b.start(t)
+  a.stop(end + 0.02)
+  b.stop(end + 0.02)
+  cleanupOnEnd(noise, bp, gn)
+  cleanupOnEnd(a, b, lp, gt)
+
+  return () => {
+    const r = ctx.currentTime
+    for (const g of [gn, gt]) {
+      g.gain.cancelScheduledValues(r)
+      g.gain.setValueAtTime(g.gain.value, r)
+      g.gain.linearRampToValueAtTime(0.0001, r + 0.05)
+    }
+    for (const s of [noise, a, b]) {
+      try {
+        s.stop(r + 0.06)
+      } catch {
+        /* not started yet or already stopped */
+      }
+    }
+  }
 }
 
 /** cinematic drone: a sub + fifth swell with a suspended fourth; `resolve` lands it and fades */

@@ -33,42 +33,30 @@ The trailer has two renderers:
 
 Both need the same audio. The recorder already captures the engine's output, so we only need to schedule the cues once. The natural place is the trailer playback code that both renderers share: `src/trailer/timeline.ts` provides the card times, and the trailer's playback is driven by `src/trailer/store.ts` and `src/trailer/TrailerSim.tsx`.
 
-**Decision:** Schedule the cues in `TrailerSim.tsx` where the trailer's world step runs. At the start of the trailer, schedule both cues on the audio context's timeline using `ctx.currentTime + delay` to hit the exact beats. This ensures both the live preview and the recording hear the cues.
+**Decision:** Fire the cues off the trailer clock, the same `trailerTime()` the cards and camera read. `src/audio/trailer.ts` exposes `tickTrailerCues(now, cards)`; `Cinematic`'s frame loop calls it, and each cue fires once per take when the clock comes within 0.12 s of its time, booked on the audio clock at the exact remaining offset. A cue missed by more than 0.25 s (hidden tab, sound turned on mid-take) is dropped, never played late. The loop's cleanup calls `endTrailerCues()`, which cuts a riser still building and re-arms both cues for the next take.
+
+(The first version scheduled both cues at `ctx.currentTime + 4.6 / + 15.0` when the take started. Measured in an export, the hit was +1.1 dB in the sub band and inaudible; scheduling up front also cannot follow a restart or a skip.)
 
 ## Cue design
 
 ### Low hit (date card)
 
-A soft, low impact: a sine wave around 80-120 Hz with a quick attack and medium decay, plus a filtered noise component for texture. Similar to the scare's thud but gentler and shorter.
-
-Parameters:
-- Duration: ~0.4 s
-- Frequency: fundamental ~95 Hz with a subtle octave-up partial
-- Envelope: quick attack (10 ms), medium decay (300 ms)
-- Level: quieter than the scare thud, sits under the date card without overpowering
+At the date card's `at` (4.6 s): a sub sine falling 72 -> 44 Hz (peak 0.45, ~0.35 s time constant) on a new `stinger` bus that joins at `out`, past the limiter, so the boom is not flattened by the drone it lands on; a 110 -> 70 Hz body and a lowpassed noise knock on `sfx` so laptop speakers, which drop the sub, still hear the hit. Measured: +6.4 / +7.0 dB below 120 Hz in the two 0.25 s windows after the card lands.
 
 ### Riser (scare beat)
 
-A noise-based sweep that rises in pitch and intensity over ~0.45 s, peaking at the reaper fire. Similar to the scare's riser but designed to land precisely at 15.45 s.
-
-Parameters:
-- Duration: ~0.5 s (15.0 to ~15.5)
-- Character: bandpass-filtered noise sweeping from ~400 Hz to ~3000 Hz
-- Envelope: exponential swell, peak at 15.45 s, quick decay after
-- Level: builds tension without drowning the reaper's scream
+Starts 2.4 s before `SCARE_FIRE_AT` (15.45 s, the reaper fires) and peaks on it: noise through a band sweeping 260 -> 4200 Hz plus two detuned saws gliding up two octaves under an opening lowpass, both swelling exponentially, then cut dead in 80 ms so the reaper's own scream lands in the gap. Measured: the >2 kHz band climbs from 14.5 s and peaks in the 15.4 to 15.5 s window, +16 dB over main.
 
 ## Integration
 
-1. Add `lowHit` and `riser` functions to `src/audio/cues.ts`
-2. In `src/trailer/TrailerSim.tsx`, at the start of the trailer (`reset` or initial setup), schedule both cues:
-   - `lowHit(engine, contextTime + 4.6)`
-   - `riser(engine, contextTime + 15.0)`
-3. The cues use `e.sfx` like all other cues, so they flow to `out` → `record`
+1. `lowHit(e, at)` and `riser(e, peak, rise)` in `src/audio/cues.ts`; `stinger` bus in `src/audio/engine.ts` (into `out`, so mute and the record tap hear it)
+2. `src/audio/trailer.ts`: `tickTrailerCues` and `endTrailerCues`, called from `Cinematic`'s frame loop
+3. Card times come from `buildCards` (the date card) and `SCARE_FIRE_AT` in `src/trailer/timeline.ts`; nothing is retyped
 
 ## Constraints
 
 - No music: the music track bypasses `out` and goes directly to `destination`, so `record` never captures it. This is already the case.
-- Voice budget: both cues use `e.acquire()` to reserve voices, and skip if the budget is full.
+- Voice budget: both cues book a voice with `e.acquire()` so the party's cues make room, but never skip themselves.
 - Reduced motion: the cues play regardless of reduced motion (audio is not motion).
 
 ## Testing
@@ -79,5 +67,7 @@ Parameters:
 
 ## Files touched
 
-- `src/audio/cues.ts` — add `lowHit` and `riser` cue functions
-- `src/trailer/TrailerSim.tsx` — schedule the cues at trailer start
+- `src/audio/cues.ts`: `lowHit` and `riser`
+- `src/audio/engine.ts`: the `stinger` bus
+- `src/audio/trailer.ts`: firing the cues off the trailer clock
+- `src/ui/Cinematic.tsx`: two calls in the frame loop

@@ -18,13 +18,12 @@ _Requirements: R2, R5_
 - [x] Use `e.acquire()` for voice budget
 - [x] Connect to `e.sfx`
 
-## 3. Schedule cues in trailer store
+## 3. Fire cues off the trailer clock
 _Requirements: R1, R2, R3_
 
-- [x] Import `lowHit` and `riser` from `audio/cues.ts`
-- [x] Import `play` from `audio/party.ts`
-- [x] At trailer start (`session.begin()`), schedule `lowHit` at 4.6 s and `riser` at 15.0 s
-- [x] At trailer restart (`session.restart()`), reschedule both cues
+- [x] `src/audio/trailer.ts`: `tickTrailerCues(now, cards)` fires each cue once per take as the clock reaches it, booked at the exact offset on the audio clock
+- [x] `Cinematic`'s frame loop ticks it; its cleanup calls `endTrailerCues()` (cuts a building riser, re-arms on restart)
+- [x] Low hit on a `stinger` bus past the limiter, so it reads over the drone
 
 ## 4. Verify no music in export
 _Requirements: R4_
@@ -35,7 +34,7 @@ _Requirements: R4_
 ## 5. Test and evidence
 _Requirements: R1, R2, R3_
 
-- [ ] Play the trailer in the app, listen for cues at correct times
-- [ ] Export the trailer, open MP4 in a media player
-- [ ] Confirm both cues are audible and synced to the cards
-- [ ] Save screenshot/recording to `docs/local/evidence/trailer-audio/`
+- [x] Export the trailer and compare its sub (<120 Hz) and air (>2 kHz) bands with main's export in 0.25 s windows
+- [x] Low hit: at least +6 dB below 120 Hz in the 0.5 s after the date card lands (measured +6.4 / +7.0)
+- [x] Riser: builds into the reaper and peaks within 0.3 s of 15.45 s (measured peak window 15.4 to 15.5 s)
+- [x] Numbers and screenshots in `docs/local/evidence/trailer-audio/` (private)
