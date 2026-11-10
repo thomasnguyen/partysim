@@ -7,6 +7,7 @@
 //   crowd ┘        ├─ master ─ limiter ─ trim ─ out(mute) ─ destination
 //   sfx ───────────┤                                          └─ record (MediaStream, for the trailer export)
 //   ui ────────────┘  (the chrome's foley: taps, trays, toggles; never ducked)
+//   stinger ─────────────────────────────────────────── out    (the trailer's low hit: past the limiter, recorded)
 //   music (music.ts) ──────────────────────────────────────────── destination   (beside `out`: `record` never hears it)
 
 /**
@@ -26,6 +27,11 @@ export interface Engine<C extends BaseAudioContext = AudioContext> {
   readonly crowd: GainNode
   /** one-shot cues: doorbell, scare, stings */
   readonly sfx: GainNode
+  /**
+   * The trailer's sub hits: joins at `out`, past the limiter, so a boom is not flattened by the drone it lands on.
+   * Mute and the record tap still hear it; the cue sets a level with headroom, since nothing limits it.
+   */
+  readonly stinger: GainNode
   /** the chrome's foley (foley.ts): quieter than the party, and the cinematic does not duck it */
   readonly ui: GainNode
   /** bed + crowd pass through here; the cinematic ducks it */
@@ -90,6 +96,7 @@ export const buildEngine = <C extends BaseAudioContext>(ctx: C): Engine<C> => {
   const crowd = gain(1)
   const sfx = gain(1)
   const ui = gain(1)
+  const stinger = gain(1)
   const duck = gain(1)
   const master = gain(0.7)
   const limiter = ctx.createDynamicsCompressor()
@@ -107,6 +114,7 @@ export const buildEngine = <C extends BaseAudioContext>(ctx: C): Engine<C> => {
   sfx.connect(master)
   ui.connect(master)
   master.connect(limiter).connect(trim).connect(out).connect(ctx.destination)
+  stinger.connect(out)
   // a second tap after the mute gain, so a recording hears exactly what the speakers do
   const live = ctx as unknown as { createMediaStreamDestination?: () => MediaStreamAudioDestinationNode }
   const record = live.createMediaStreamDestination ? live.createMediaStreamDestination() : null
@@ -140,6 +148,7 @@ export const buildEngine = <C extends BaseAudioContext>(ctx: C): Engine<C> => {
     bed,
     crowd,
     sfx,
+    stinger,
     ui,
     duck,
     out,

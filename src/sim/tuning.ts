@@ -40,6 +40,12 @@ export const FOG_EMOTE_CHANCE = 0.2
 /** the machine's box blocks walking */
 export const FOG_BOX_R = 0.3
 export const MAX_FOGS = 8
+/** a fog machine's cue (party minutes): the looks roll it at 9:00 pm; the roll reaches the door in FOG_ROLL_MIN,
+ * pools there FOG_HOLD_MIN, then thins over FOG_THIN_MIN. The picture only: the patch above is all the sim reads */
+export const FOG_CUE_DEFAULT = 60
+export const FOG_ROLL_MIN = 8
+export const FOG_HOLD_MIN = 40
+export const FOG_THIN_MIN = 15
 /** lit hangouts and a lit drinks line beyond the drawn queue are a little nicer to stand in */
 export const LIT_SOCIAL = 1.5
 export const LIT_QUEUE = 0.5
