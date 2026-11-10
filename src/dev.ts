@@ -12,6 +12,7 @@ import type { previewCue, recordMaster, renderCue, startSpeakers, stopSpeakers, 
 import type { usePreview } from './preview/store'
 import type { VibeData } from './ui/Vibe'
 import type { useInspect } from './state/inspect'
+import type { addBar, addSpeaker, moveBar, moveSpeaker, removeBars, removeSpeakers, useMusic } from './state/musicBeat'
 import type { useTrailer } from './trailer/store'
 import type { inkRun } from './scene/PlanInk'
 
@@ -59,14 +60,28 @@ declare global {
     __preview?: typeof usePreview
     /** the guest card: its store, and every guest now as [id, plan x, plan y, mood, doing byte] (src/ui/GuestCard.tsx) */
     __inspect?: { store: typeof useInspect; guests: () => number[][] }
+    /** the speaker and the second drinks table: put out, move (with the same-seed replay beat), take away (src/state/musicBeat.ts) */
+    __music?: {
+      useMusic: typeof useMusic
+      addSpeaker: typeof addSpeaker
+      moveSpeaker: typeof moveSpeaker
+      removeSpeakers: typeof removeSpeakers
+      addBar: typeof addBar
+      moveBar: typeof moveBar
+      removeBars: typeof removeBars
+    }
     /** the trailer store; evidence scripts seek a take by moving startedAt (src/trailer/store.ts) */
     __trailer?: typeof useTrailer
     /** the plan-ink cut's clock; the probe sets `paused` and moves `t` to shoot exact frames (src/scene/PlanInk.tsx) */
     __ink?: typeof inkRun
+    /** RSVP walk-ins: how many wait, and each walker's Date.now() when its reply was heard and first drawn (src/scene/RsvpWalkIns.tsx) */
+    __walkIns?: () => { queued: number; log: { name: string; look: number; heard: number; shown: number }[]; route: number[] }
+    /** queue one walk-in by hand, as if a Going reply had just arrived (src/scene/RsvpWalkIns.tsx) */
+    __walkIn?: (name: string, look?: number) => void
   }
 }
 
-type DevGlobal = '__toyStore' | '__insight' | '__insightDebug' | '__heat' | '__looks' | '__emotes' | '__arrivalClock' | '__rig' | '__audio' | '__audition' | '__preview' | '__inspect' | '__trailer' | '__ink'
+type DevGlobal = '__toyStore' | '__insight' | '__insightDebug' | '__heat' | '__looks' | '__emotes' | '__arrivalClock' | '__rig' | '__audio' | '__audition' | '__preview' | '__inspect' | '__music' | '__trailer' | '__walkIns' | '__walkIn' | '__ink'
 
 /** put a debugging handle on window, in dev builds only */
 export function exposeDev<K extends DevGlobal>(name: K, value: Window[K]): void {
