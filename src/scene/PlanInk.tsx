@@ -16,6 +16,7 @@ import { ARRIVAL_TOTAL, replayArrival, WALLS } from './arrival'
 import type { Shot } from '../trailer/flight'
 import { clamp01 } from './env'
 import { exposeDev } from '../dev'
+import { useDoor } from '../state/door'
 
 /** the top-down polar angle: a hair off vertical so the camera's up stays defined; screen up is world -Z */
 const TOP = 1e-3
@@ -135,7 +136,9 @@ export function InkDriver({ layout }: { layout: Layout }) {
     const take = useTrailer.getState().take
     if (s.cinematic && take !== seen.current.trailer) {
       seen.current.trailer = take
-      if (!s.reducedMotion) begin(layout, trailerMatch(layout, w, h), true, w, h)
+      // a guest's take starts at the front door, not on the sheet
+      const fromDoor = s.doorShot && useDoor.getState().phase !== 'closed'
+      if (!s.reducedMotion && !fromDoor) begin(layout, trailerMatch(layout, w, h), true, w, h)
     }
     if (!r.active) return
     // a house swapped, the trailer ending or starting, the editor opening: the cut gives way
