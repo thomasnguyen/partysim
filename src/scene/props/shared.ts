@@ -156,10 +156,10 @@ propMats.carved.onBeforeCompile = (shader) => {
 const CARVED_GLOW = new THREE.Color('#ff9016')
 const CARVED_STARE = new THREE.Color('#ffd27a')
 
-/** called once per frame from the env driver; `stare` is the trailer's pumpkin stare (0 outside it), `turn` false under reduced motion */
-export function updatePropMaterials(h: number, stare = 0, turn = true) {
+/** called once per frame from the env driver; `stare` is the trailer's pumpkin stare (0 outside it and under reduced motion) */
+export function updatePropMaterials(h: number, stare = 0) {
   const k = smoothstep(0.15, 0.85, h)
-  stareTurn.value = turn ? stare : 0
+  stareTurn.value = stare
   // the eyes run hot while they stare
   propMats.carved.emissive.copy(CARVED_GLOW).lerp(CARVED_STARE, stare * 0.7)
   propMats.carved.emissiveIntensity = k * 2.1 * (1 + stare * 0.9)

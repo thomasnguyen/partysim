@@ -65,7 +65,8 @@ function EnvDriver() {
       if (u >= 1) flip.t = -1
     } else env.haunt = damp(env.haunt, target, s.cinematic ? 2.2 : 7, dt)
     env.time += dt
-    updatePropMaterials(env.haunt, s.cinematic ? pumpkinStare(trailerTime()) : 0, !s.reducedMotion)
+    // reduced motion: the carved faces neither turn to the lens nor surge hot on the scare (that surge is a flash)
+    updatePropMaterials(env.haunt, s.cinematic && !s.reducedMotion ? pumpkinStare(trailerTime()) : 0)
   }, -2)
   return null
 }

@@ -1,8 +1,9 @@
 # Implementation Plan
 
-- [ ] 1. Hold the jack-o'-lanterns' stare glow under reduced motion
+- [x] 1. Hold the jack-o'-lanterns' stare glow under reduced motion
   - `EnvDriver` in `src/scene/Scene.tsx`: pass `stare = 0` to `updatePropMaterials` when `reducedMotion`.
   - Acceptance: with reduced motion, the carved faces' glow at trailer 15.6 s matches 15.0 s.
+  - Checked: trailer clock pinned 14.8 to 17 s, reduced: frame luminance 28.2 to 29.3, largest rise 0.4 % (full motion: 29 %, the lightning); camera still (0 of 20 samples moved).
   - _Requirements: 1.3_
 
 - [ ] 2. Park the arrival car under reduced motion
