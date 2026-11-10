@@ -11,6 +11,7 @@ import { PerfProbe } from './ui/PerfProbe'
 import { GuestPage } from './ui/Invite'
 import { isGuestBoot } from './ui/inviteLink'
 import { useSound } from './audio/sfx'
+import { matches, PHONE } from './ui/media'
 
 const PERF = typeof location !== 'undefined' && location.search.includes('perf')
 /** dev only: `?lineup` poses every costume on the lawn instead of running the party (src/scene/Lineup.tsx) */
@@ -18,6 +19,8 @@ const LINEUP = import.meta.env.DEV && typeof location !== 'undefined' && new URL
 const LineupDriver = LINEUP ? lazy(() => import('./scene/Lineup').then((m) => ({ default: m.LineupDriver }))) : null
 /** `?invite=1` is a guest's phone: the house at night and the invite, no HUD */
 const GUEST = isGuestBoot()
+/** phone tier: capped DPR at 1.5, no shadows, 30 fps acceptable */
+const PHONE_TIER = matches(PHONE)
 
 export default function App() {
   const placing = useToy((s) => !!s.activeProp)
@@ -27,8 +30,8 @@ export default function App() {
       <div className={`canvas-root${placing ? ' placing' : ''}`} data-canvas-root>
         <Canvas
           orthographic
-          shadows
-          dpr={[1, 2]}
+          shadows={!PHONE_TIER}
+          dpr={PHONE_TIER ? [1, 1.5] : [1, 2]}
           camera={{ position: [10, 9, 12], zoom: 60, near: 0.1, far: 100 }}
           gl={{ antialias: true, preserveDrawingBuffer: true }}
         >
