@@ -1,9 +1,10 @@
 # Implementation Plan
 
-- [ ] 1. Measure the baseline
+- [x] 1. Measure the baseline
   - Build the base commit, serve it on 4223, run the Probe: 3 runs x {3G, 4G, none} x {390x844, 1440x900}
   - Acceptance: a median House_Up per profile in `docs/local/evidence/slow-phone-load/before.txt`
   - _Requirements: 1.1, 1.2_
+  - Done: House_Up median 3G 8.74 s phone / 8.78 s desktop, 4G 3.95 / 3.98 s, none 1.22 / 1.29 s.
 
 - [ ] 2. Ask for the house from a small entry
   - `src/main.tsx`: drop the static `App` and `react-dom/client` imports; start them as dynamic imports beside `bootLocalPlan()`; mount when both and the existing race settle
