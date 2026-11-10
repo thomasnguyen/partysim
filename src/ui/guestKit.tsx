@@ -17,7 +17,7 @@ export const sameName = (a: string | null | undefined, b: string | null | undefi
 export const whoKey = (name: string) => firstOf(name).toLowerCase()
 
 /** this device's self-chosen look, from the costume picker in the name ask; null until they pick one */
-const myVariant = (): number | null => {
+export const myVariant = (): number | null => {
   const v = partyDb.pref('costume')
   return v !== null && v !== '' ? Number(v) : null
 }

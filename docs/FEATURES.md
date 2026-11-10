@@ -228,6 +228,15 @@ The guest page inside a phone frame, who it is addressed to, the link that carri
 - **Code:** `ui/Invite.tsx` (`InviteStage`, `GuestCard`), `ui/inviteLink.ts` (`useInvite`, `inviteLink`, `copyInvite`), `ui/GuestHost.tsx` (`Pulse`), `party/seed.ts` (`ensureSeed`: nine invented replies, six potluck slots, two polls, four comments).
 - **Gotchas:** an early party is fast-forwarded to 10:30 pm (minute 150) on entering and put back on leaving. Tapping RSVP in the phone preview writes a real reply as that guest. Pulse updates live from another tab in the same browser only; there is no server yet.
 
+## RSVP walk-ins
+
+A guest's Going tap sends one painted pawn, in their look, from the gate up the front path and in at the front door on the host's screen, under a flag with their first name.
+- **Get there:** host at `/?stage=plan` with a party id (`p=<id>`), a guest at `/?invite=1&to=<name>&p=<id>` taps `rsvp-going`. Only replies that arrive while the host watches walk; the ones there at load never do.
+- **Drive it:** dev `__walkIn('Foglet', look?)` queues one by hand; `__walkIns()` gives `queued`, the `route` (plan x, y pairs) and a `log` of `{ name, look, heard, shown }` in `Date.now()` ms. The two-browser timing script is `docs/local/evidence/rsvp-walks-in/accept.mjs`.
+- **States:** one walker; three on the path, 1.6 s apart, more waiting; held while the trailer plays; none on the guest page.
+- **Code:** `scene/RsvpWalkIns.tsx`, `party/seed.ts` (`ReplyDoc.look`), `ui/Invite.tsx` (`useReply` writes it), `party/db.ts` (`PartyDb.loaded`). Spec `.kiro/specs/rsvp-walks-in/`.
+- **Gotchas:** with Follow events on, the camera may be leaned in on an event and the front path off screen. The walker is a picture, not a sim guest: the tally and the Vibe do not count it.
+
 ## Guest page
 
 What a guest opens: their name, the date, the trailer, RSVP, and four sections over the house at night.
@@ -258,7 +267,7 @@ A frame-time chip and `window.__perf` numbers for any build, including a product
 ## Dev globals for scripts
 
 Handles a script can use on `npm run dev` (all no-ops in a build except `__sceneReady` and `__perf`).
-- `__toyStore`: the main store (`getState()`, `setState`, every action above). `__insight`, `__insightDebug`, `__heat`: the Flow insight. `__looks`: `applyLook`, `clearLook`, `undoLook`, `LOOKS`, `lookTotal`. `__emotes()`: guests with a bubble up. `__arrivalClock`: set `ready = false` to freeze the arrival for exact shots. `__rig`: the host camera's refs.
+- `__toyStore`: the main store (`getState()`, `setState`, every action above). `__insight`, `__insightDebug`, `__heat`: the Flow insight. `__looks`: `applyLook`, `clearLook`, `undoLook`, `LOOKS`, `lookTotal`. `__emotes()`: guests with a bubble up. `__arrivalClock`: set `ready = false` to freeze the arrival for exact shots. `__rig`: the host camera's refs. `__walkIns()`, `__walkIn(name)`: RSVP walk-ins.
 - Set outside `src/dev.ts`: `window.__preview` (`preview/store.ts`, dev only) and `window.__vibeDemo` (read by `ui/Vibe.tsx` with `?vibe=`).
 - **Reset to a clean demo:** clear the keys below, reload, wait for `room-tag`. Reduced motion is read once at boot, so emulate it before the page loads.
 

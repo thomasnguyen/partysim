@@ -60,10 +60,14 @@ declare global {
     __inspect?: { store: typeof useInspect; guests: () => number[][] }
     /** the trailer store; evidence scripts seek a take by moving startedAt (src/trailer/store.ts) */
     __trailer?: typeof useTrailer
+    /** RSVP walk-ins: how many wait, and each walker's Date.now() when its reply was heard and first drawn (src/scene/RsvpWalkIns.tsx) */
+    __walkIns?: () => { queued: number; log: { name: string; look: number; heard: number; shown: number }[]; route: number[] }
+    /** queue one walk-in by hand, as if a Going reply had just arrived (src/scene/RsvpWalkIns.tsx) */
+    __walkIn?: (name: string, look?: number) => void
   }
 }
 
-type DevGlobal = '__toyStore' | '__insight' | '__insightDebug' | '__heat' | '__looks' | '__emotes' | '__arrivalClock' | '__rig' | '__audio' | '__audition' | '__preview' | '__inspect' | '__trailer'
+type DevGlobal = '__toyStore' | '__insight' | '__insightDebug' | '__heat' | '__looks' | '__emotes' | '__arrivalClock' | '__rig' | '__audio' | '__audition' | '__preview' | '__inspect' | '__trailer' | '__walkIns' | '__walkIn'
 
 /** put a debugging handle on window, in dev builds only */
 export function exposeDev<K extends DevGlobal>(name: K, value: Window[K]): void {

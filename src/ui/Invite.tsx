@@ -15,7 +15,7 @@ import markPng from '../assets/brand/mark.png'
 import { partyDb, useCollection } from '../party/db'
 import { ensureSeed, type ReplyDoc } from '../party/seed'
 import { GuestSections, JumpStrip, WhoChip, WhoList } from './GuestSheet'
-import { firstOf, sameName, useWho, type Who } from './guestKit'
+import { firstOf, myVariant, sameName, useWho, type Who } from './guestKit'
 import { inviteLink, readLink, useAddressee, useInvite } from './inviteLink'
 import { cssVars } from './cssVars'
 import { hasRestoredNight } from '../state/partySync'
@@ -35,8 +35,11 @@ function useReply(w: Who) {
       const cur = partyDb.list<ReplyDoc>('replies').find((r) => sameName(r.by, by))
       const entered = partyDb.list('contest').find((e) => sameName(e.by, by))
       const costume = cur?.costume || (typeof entered?.costume === 'string' ? entered.costume : '')
-      if (cur) partyDb.update<ReplyDoc>('replies', cur.id, { answer: a, costume })
-      else partyDb.add<ReplyDoc>('replies', { by, answer: a, costume })
+      // the look this phone picked rides along, so the figure that walks up the host's path wears it
+      const look = sameName(by, partyDb.me()) ? myVariant() : null
+      const picked = look !== null && Number.isInteger(look) ? { look } : {}
+      if (cur) partyDb.update<ReplyDoc>('replies', cur.id, { answer: a, costume, ...picked })
+      else partyDb.add<ReplyDoc>('replies', { by, answer: a, costume, ...picked })
     })
   return { answer: mine?.answer ?? null, setAnswer: answer }
 }
