@@ -40,6 +40,9 @@ React 19, TypeScript, three.js via React Three Fiber, zustand, plain CSS, Vite. 
 [ARCHITECTURE.md](ARCHITECTURE.md). Agent and Kiro instructions: [AGENTS.md](AGENTS.md) and
 [.kiro/](.kiro/) (steering, specs, hooks, agents).
 
+The copied source and Kiro CLI work are recorded in [docs/PORT.md](docs/PORT.md).
+Deployment state and next steps are in [docs/DEPLOY.md](docs/DEPLOY.md).
+
 ```
 npm run build      # typecheck + bundle
 npm run lint       # oxlint, type-aware
