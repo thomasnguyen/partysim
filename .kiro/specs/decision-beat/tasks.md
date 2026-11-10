@@ -1,94 +1,31 @@
-# Tasks: decision beat
+# Implementation plan: decision beat
 
-## 1. Add decision-beat state to the insight store
+- [x] 1. Feed the flow field on every sim step
+  - `src/scene/SimDriver.tsx`: `accumulate(world)` after each `world.step()` in the seek loop and the live loop
+  - Check: at `seekParty(75)` on a sample, `__insight.getState().analyze()` names a place
+  - _Requirements: 1.1, 1.2, 1.3_
 
-_Requirements: 2.1, 2.2, 5.1_
+- [x] 2. Count stuck guests per cell
+  - `src/insight/field.ts`: `stuck` id sets, `heldFor`, `STUCK_MIN`, reset with the field; `stuckNear(x, y, r)`
+  - _Requirements: 2.2_
 
-- Edit `src/insight/store.ts`:
-  - Add `beforeScore: number | null` to `InsightState`.
-  - Add `afterScore: number | null` to `InsightState`.
-  - Add `fixMinute: number | null` to `InsightState`.
-  - Add `captureBefore(score: number, minute: number): void` action.
-  - Update `EVEN` to include `beforeScore: null, afterScore: null, fixMinute: null`.
-- Commit: "Add decision-beat state to insight store"
+- [x] 3. Give the insight its count
+  - `src/insight/analyze.ts`: `STUCK_RADIUS`, `InsightResult.stuck`, `EVEN.stuck = 0`
+  - `src/insight/store.ts`: `stuck`, `stuckAt`
+  - _Requirements: 2.1, 2.3_
 
-**Done.** Added `beforeScore`, `afterScore`, `fixMinute`, `captureBefore`, and `clearDecision` to `src/insight/store.ts`.
+- [x] 4. The fix and the replay
+  - `src/insight/store.ts`: `FIXES` / `fixOf`, `Beat`, `fix()`, the `replay()` loop (2.6 s, reduced motion jumps)
+  - Remove the earlier Vibe-score before/after (`beforeScore`, `afterScore`, `captureBefore`) and its popover chip
+  - _Requirements: 3.1–3.6, 4.2, 4.6_
 
-## 2. Capture before score on fix tap
+- [x] 5. The tag
+  - `src/ui/InsightTag.tsx`: count caption, generic chip, the beat's verdict, count row and caption; when the beat stands
+  - `src/ui/insight.css`: caption, count row, gold / lavender, tick and land
+  - _Requirements: 2.1, 2.4, 4.1, 4.3, 4.4, 4.5, 5.1, 5.2_
 
-_Requirements: 1.1, 2.2, 2.3_
-
-- Edit `src/ui/InsightTag.tsx`:
-  - Import `useToy` for `party.summary.vibe` and `party.minute`.
-  - In the fix button's `onClick`:
-    - Compute `score = Math.round((summary?.vibe ?? 0) * 100)`.
-    - Call `useInsight.getState().captureBefore(score, minute)` before `addYardProp`.
-    - Ensure `restartParty()` (not `reseedParty`) is called.
-- Commit: "Capture before score on path-lights fix"
-
-**Done.** Added `captureBefore` call in `InsightTag.tsx` before `addYardProp` and `restart`.
-
-## 3. Render before/after chip in Vibe popover
-
-_Requirements: 2.3, 3.1, 3.2, 3.3, 3.4, 4.2_
-
-- Edit `src/ui/Vibe.tsx`:
-  - Read `beforeScore`, `afterScore`, `fixMinute` from `useInsight`.
-  - Read `party.minute` from `useToy`.
-  - When `beforeScore !== null && afterScore === null && minute >= fixMinute`:
-    - Capture `afterScore = Math.round(vibe * 100)`.
-    - Call `useInsight.setState({ afterScore })`.
-  - Render a chip below `.vibe__advice` when `beforeScore !== null`:
-    - Show `Before {beforeScore} → After {afterScore ?? '…'}`.
-    - Gold (`--sun`) when `afterScore !== null && afterScore < beforeScore`.
-    - Lavender (`--moon`) when `afterScore !== null && afterScore >= beforeScore`.
-- Edit `src/ui/vibe.css`:
-  - Add `.vibe__decision` chip styles.
-- Commit: "Render before/after chip in Vibe popover"
-
-**Done.** Added before/after chip in `Vibe.tsx` with gold/lavender styling based on improvement.
-
-## 4. Clear decision state after display
-
-_Requirements: 4.3_
-
-- Edit `src/ui/Vibe.tsx`:
-  - When `afterScore !== null`, start a 3-second timer to clear both scores.
-  - On unmount or popover close, cancel the timer.
-- Commit: "Clear decision state after 3 seconds"
-
-**Done.** Added 3-second timer to clear decision state in `Vibe.tsx`.
-
-## 5. Reset decision state on generation change
-
-_Requirements: 5.1_
-
-- Edit `src/insight/store.ts`:
-  - The `analyze` function already returns `EVEN` on generation change (via `heat.epoch` check in `analyze.ts`).
-  - Ensure `beforeScore`, `afterScore`, `fixMinute` reset to null when `analyze` is called after a restart.
-- Commit: "Reset decision state on world restart"
-
-**Done.** The existing `analyze` reset is sufficient; `clearDecision` handles the explicit clear.
-
-## 6. Verify the acceptance criteria
-
-_Requirements: All_
-
-- Run `npm run check`.
-- Start dev server on port 5201.
-- Playwright:
-  - Open `http://localhost:5201/?stage=plan`.
-  - Toggle Flow (insight-toggle).
-  - Wait for a jam sentence to appear.
-  - Note the vibe score in the Vibe popover.
-  - Tap "+ Path lights · replay the night".
-  - Confirm the popover stays open.
-  - Confirm the before/after chip appears.
-  - Wait for the replay to reach the same minute.
-  - Confirm the after number appears in gold.
-  - Screenshot at 1440x900.
-- Save evidence to `docs/local/evidence/decision-beat/`.
-- Commit: "Decision beat: verify acceptance"
-
-**Pending manual verification.** Build and lint pass. Dev server not started in this session due to
-background process restrictions. The acceptance criteria requires a manual take with the dev server running.
+- [x] 6. Look at it
+  - One `look.mjs` run on Corner Cottage at 9:15 pm, seed 1031: `1-problem.png` (22 stuck), `2-tap.png` (replaying,
+    8:17 pm, 22 → 0), `3-replayed.png` (22 → 4), in `docs/local/evidence/decision-beat/`
+  - Also read on Long Bungalow (27 → 21) and the default house (11 → 6)
+  - `npm run check` passes with zero warnings

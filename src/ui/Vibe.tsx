@@ -2,7 +2,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useToy } from '../state/store'
 import { useInspect, type Lens } from '../state/inspect'
-import { useInsight } from '../insight/store'
 import { MOOD_HAPPY, type PartySummary, type PresetId } from '../sim/types'
 import { Plus } from './icons'
 import { cssVars } from './cssVars'
@@ -158,10 +157,6 @@ export function Vibe() {
   useEffect(() => () => window.clearTimeout(leaveTimer.current), [])
   // while the readout is open the crowd wears its moods (the lens, scene/GuestPick.tsx); a row narrows it to its guests
   const [pin, setPin] = useState<Lens | null>(null)
-  const beforeScore = useInsight((s) => s.beforeScore)
-  const afterScore = useInsight((s) => s.afterScore)
-  const fixMinute = useInsight((s) => s.fixMinute)
-  const clearDecision = useInsight((s) => s.clearDecision)
   useEffect(() => {
     if (!open) setPin(null)
     useInspect.getState().setLens(open ? 'all' : null)
@@ -174,21 +169,6 @@ export function Vibe() {
   const gripes = d?.gripes ?? { thirsty: 0, crowded: 0, bored: 0 }
   const adviceNow: AdviceKey = d?.topGripe ?? (vibe >= MOOD_HAPPY ? 'good' : 'flat')
   const adviceKey = useSettled(adviceNow, 1200)
-
-  // capture after score when replay reaches the fix minute
-  useEffect(() => {
-    if (beforeScore === null || afterScore !== null || fixMinute === null) return
-    if (minute < fixMinute) return
-    const score = Math.round(vibe * 100)
-    useInsight.setState({ afterScore: score })
-  }, [beforeScore, afterScore, fixMinute, minute, vibe])
-
-  // clear decision state after 3 seconds
-  useEffect(() => {
-    if (afterScore === null) return
-    const t = window.setTimeout(() => clearDecision(), 3000)
-    return () => window.clearTimeout(t)
-  }, [afterScore, clearDecision])
 
   if (!d || hidden) return null
 
@@ -284,17 +264,6 @@ export function Vibe() {
               </button>
             )}
           </div>
-          {beforeScore !== null && (
-            <div className="vibe__decision">
-              <span className="vibe__decision-label">Before</span>
-              <span className="vibe__decision-num">{beforeScore}</span>
-              <span className="vibe__decision-arrow">→</span>
-              <span className="vibe__decision-label">After</span>
-              <span className={`vibe__decision-num ${afterScore !== null && afterScore < beforeScore ? 'gold' : afterScore !== null ? 'lavender' : ''}`}>
-                {afterScore ?? '…'}
-              </span>
-            </div>
-          )}
           <p className="vibe__lens">The rings are each guest's mood. Point at a row to find those guests; click a guest to read their night.</p>
           <p className="vibe__note">Illustrative simulation: a rough picture of the night, not a forecast</p>
         </div>

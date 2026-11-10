@@ -6,6 +6,7 @@ import { useFrame } from '@react-three/fiber'
 import type { Layout } from '../layout/types'
 import { useToy } from '../state/store'
 import { makeHandle, simFrame, type HostInputs, type WorldHandle } from '../sim/host'
+import { accumulate } from '../insight/field'
 import { MINUTES_PER_SECOND, PARTY_IDLE_MIN, PARTY_LENGTH_MIN, STEP_DT } from '../sim/types'
 
 /** most steps a seek runs in one animation frame: 30 simulated seconds, ~20–30 ms at 50 guests */
@@ -72,8 +73,10 @@ export function SimDriver() {
       if (!seekStart.current) seekStart.current = t0
       if (seekTo < world.minute - STEP_MIN) world.rebuild()
       let n = 0
+      // the flow field takes every step, so a seek leaves the same insight as watching the night play
       while (world.minute < seekTo - 1e-6 && n < SEEK_CHUNK) {
         world.step()
+        accumulate(world)
         n++
       }
       simFrame.simMs = performance.now() - t0
@@ -95,6 +98,7 @@ export function SimDriver() {
       const t0 = performance.now()
       while (acc.current >= STEP_DT && steps < 6) {
         world.step()
+        accumulate(world)
         acc.current -= STEP_DT
         steps++
       }

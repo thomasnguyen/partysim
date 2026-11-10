@@ -1,11 +1,52 @@
-// The crowd-flow insight's tiny store: the heatmap toggle and the latest sentence.
+// The crowd-flow insight's tiny store: the heatmap toggle, the latest sentence, and the decision beat (tap the fix,
+// replay the same seed to the same minute, read the jam's count again).
 // Heatmap.tsx (inside the Canvas) re-runs analyze() every 2 s while `show` is on; anything may call it on demand.
 import { create } from 'zustand'
 import { exposeDev } from '../dev'
 import { simFrame } from '../sim/host'
 import { useToy } from '../state/store'
-import { analyze as analyzeField, EVEN, lastDebug, type Hot, type InsightAction, type InsightResult } from './analyze'
-import { heat } from './field'
+import { analyze as analyzeField, EVEN, lastDebug, STUCK_RADIUS, type Hot, type InsightAction, type InsightActionId, type InsightResult } from './analyze'
+import { heat, stuckNear } from './field'
+
+/** a one-tap fix the sim can replay: what it is called, and how it changes the night (false when it cannot) */
+interface Fix {
+  label: string
+  apply: (a: InsightAction) => boolean
+}
+
+/** only advice the simulation actually reacts to gets a tap; the rest stays a sentence */
+const FIXES: Partial<Record<InsightActionId, Fix>> = {
+  pathlights: {
+    label: 'path lights',
+    apply: (a) => {
+      if (!a.spot) return false
+      useToy.getState().addYardProp('pathlights', a.spot.x, a.spot.y, a.spot.yaw, a.spot.length)
+      return true
+    },
+  },
+}
+
+export const fixOf = (a: InsightAction): Fix | null => (a.id ? (FIXES[a.id] ?? null) : null)
+
+/** the decision beat: one jam, its count before the fix, and the same seed replayed to the same minute */
+export interface Beat {
+  /** the jam's named place and cell (plan metres), frozen at the tap; the count is read at this spot both times */
+  place: string
+  x: number
+  y: number
+  /** the party minute both counts are read at */
+  minute: number
+  /** the fix in words ("path lights") */
+  fix: string
+  /** guests stuck near the spot by `minute`, before the fix */
+  before: number
+  /** the replay's count so far; final once `done` */
+  after: number
+  /** the replay reached `minute` */
+  done: boolean
+  /** the party generation the replay runs in: a later restart or another house ends the beat */
+  generation: number
+}
 
 export interface InsightState {
   /** heatmap visible (fades over --dur-base) */
@@ -23,35 +64,82 @@ export interface InsightState {
   hot: Hot[]
   /** the advice as a tap: an action id and, for path lights, the run to place (addYardProp('pathlights', x, y, yaw, length)) */
   action: InsightAction
+  /** guests stuck near the jam so far (the problem's own count), 0 when the flow is even */
+  stuck: number
+  /** the party minute `stuck` was counted at */
+  stuckAt: number
   /** recompute now from the live field; also stores and returns the result */
   analyze: () => InsightResult
-  /** vibe score (0–100) at the moment the fix was tapped, or null */
-  beforeScore: number | null
-  /** vibe score at the same minute after replay, or null */
-  afterScore: number | null
-  /** party minute where the fix was applied, or null */
-  fixMinute: number | null
-  /** capture the before state when the fix is tapped */
-  captureBefore: (score: number, minute: number) => void
-  /** clear the decision beat state */
-  clearDecision: () => void
+  /** the running or finished decision beat, or null */
+  beat: Beat | null
+  /** apply the current advice's fix, then replay the same seed to this minute and count the jam again */
+  fix: () => void
 }
 
-export const useInsight = create<InsightState>((set) => ({
+/** how long the visible replay takes (ms): long enough to watch the night refill, short enough for one take */
+const REPLAY_MS = 2600
+const easeInOut = (t: number) => (t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2)
+let raf = 0
+
+/** fast-forward the rebuilt night to `minute` over REPLAY_MS, counting the jam as it refills; `resume` plays on after */
+function replay(minute: number, resume: boolean, stale: unknown) {
+  cancelAnimationFrame(raf)
+  const quick = useToy.getState().reducedMotion
+  const t0 = performance.now()
+  let last = false
+  const tick = () => {
+    const b = useInsight.getState().beat
+    const toy = useToy.getState()
+    if (!b || b.done || toy.party.generation !== b.generation) return
+    const t = quick ? 1 : Math.min(1, (performance.now() - t0) / REPLAY_MS)
+    if (!last) toy.seekParty(minute * easeInOut(t))
+    last = t >= 1
+    // the field still holds the old night until the new world's first step resets it
+    const fresh = simFrame.world !== stale && heat.world === simFrame.world
+    const count = fresh ? stuckNear(b.x, b.y, STUCK_RADIUS) : 0
+    const arrived = t >= 1 && !toy.party.seeking && fresh && (simFrame.world?.minute ?? 0) >= minute - 1e-6
+    if (count !== b.after || arrived) useInsight.setState({ beat: { ...b, after: count, done: arrived } })
+    if (arrived) {
+      if (resume) toy.playParty()
+      return
+    }
+    raf = requestAnimationFrame(tick)
+  }
+  raf = requestAnimationFrame(tick)
+}
+
+export const useInsight = create<InsightState>((set, get) => ({
   show: false,
   setShow: (on) => set({ show: on }),
   toggle: () => set((s) => ({ show: !s.show })),
   ...EVEN,
+  stuckAt: 0,
   analyze: () => {
     const r = analyzeField(simFrame.world, useToy.getState().party.startMin)
-    set({ sentence: r.sentence, place: r.place, minute: r.minute, severity: r.severity, hot: r.hot, action: r.action })
+    set({ sentence: r.sentence, place: r.place, minute: r.minute, severity: r.severity, hot: r.hot, action: r.action, stuck: r.stuck, stuckAt: simFrame.world?.minute ?? 0 })
     return r
   },
-  beforeScore: null,
-  afterScore: null,
-  fixMinute: null,
-  captureBefore: (score, minute) => set({ beforeScore: score, afterScore: null, fixMinute: minute }),
-  clearDecision: () => set({ beforeScore: null, afterScore: null, fixMinute: null }),
+  beat: null,
+  fix: () => {
+    const s = get()
+    const f = fixOf(s.action)
+    const cell = lastDebug.cell
+    const world = simFrame.world
+    if (!f || !cell || !s.place || !world || (s.beat && !s.beat.done)) return
+    // the count before, read now at the jam's own spot, from the start of the night to this minute
+    const minute = world.minute
+    const before = stuckNear(cell.x, cell.y, STUCK_RADIUS)
+    if (!f.apply(s.action)) return
+    const toy = useToy.getState()
+    const resume = toy.party.playing
+    set({ beat: null })
+    // same seed, new generation: the world rebuilds with the fix in it
+    toy.restartParty()
+    toy.pauseParty()
+    const generation = useToy.getState().party.generation
+    set({ beat: { place: s.place, x: cell.x, y: cell.y, minute, fix: f.label, before, after: 0, done: false, generation } })
+    replay(minute, resume, world)
+  },
 }))
 
 exposeDev('__insight', useInsight)
