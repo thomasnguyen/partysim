@@ -89,3 +89,6 @@ _Requirements: All_
   - Screenshot at 1440x900.
 - Save evidence to `docs/local/evidence/decision-beat/`.
 - Commit: "Decision beat: verify acceptance"
+
+**Pending manual verification.** Build and lint pass. Dev server not started in this session due to
+background process restrictions. The acceptance criteria requires a manual take with the dev server running.
