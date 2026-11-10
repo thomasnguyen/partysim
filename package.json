@@ -11,6 +11,7 @@
     "lane": "node scripts/lane.mjs",
     "crew:bots": "node scripts/crew-bots.mjs",
     "crew:review": "node scripts/commit-review.mjs",
+    "crew:pr": "node scripts/crew-pr.mjs",
     "preview": "vite preview",
     "convex": "convex dev",
     "unused": "knip"

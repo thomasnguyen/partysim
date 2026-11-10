@@ -103,10 +103,16 @@ the Mac must be awake with the user signed in, and the Kiro CLI must be signed i
 
 | Time (America/Los_Angeles) | Job | What it does | Credits |
 |---|---|---|---|
-| 12:30 AM | nightly check | `npm run check` and the perf probe on committed `main`, in its own detached worktree | none |
+| 12:30 AM, then every 2 h | check | `npm run check` and the perf probe on committed `main`, in its own detached worktree | none |
 | 1:00 AM | Builder | one roadmap row: grep first, a lane, a spec if missing, then `kirocrew run` on its `tasks.md`; stops at `in review`; 2 h | Builder's model |
-| 4:00 AM | Reviewer | the newest unreviewed lanes: `npm run check`, screenshots at 1440x900 and 390x844, `review.md` verdict; never edits | Sonnet 4.5 |
-| 7:30 AM | Scout | the morning brief from files: last night's lanes and verdicts, stale roadmap rows, what to merge first | Haiku 4.5 |
+| 3:30 AM | P2 Builder | the first `ready` row of `.kiro/roadmap/p2.md`: small, no spec, no `convex/`; one lane; stops at `in review`; 1 h | Builder's model |
+| 5:00 AM | Reviewer | up to three unreviewed lanes: `npm run check`, screenshots at 1440x900 and 390x844, `review.md` verdict; never edits | Sonnet 4.5 |
+| 7:30 AM, 12:30 PM, 5:30 PM | Scout | a brief of what changed since the last one; `No change` when nothing did | Haiku 4.5 |
+
+**From a passed lane to a PR.** `npm run crew:pr` lists lanes whose `review.md` says PASS and that have no PR.
+`npm run crew:pr -- --open` pushes each branch and opens a draft PR with the verdict as its body. It costs no
+credits and never merges. The repo is public, so opening a PR publishes the branch: no scheduled job does it, and
+the owner merges.
 
 Agent jobs run with tool approval on (`--approval-mode auto`): a headless wake otherwise denies every tool not on
 the allow list, which is why no weekly run produced work. The guard is the lane, not the allow list: every job

@@ -24,7 +24,7 @@ const JOBS = [
   {
     key: 'hauntplan:nightly-check',
     name: 'Hauntplan nightly check',
-    cron: '30 0 * * *',
+    cron: '30 */2 * * *',
     // Crew refuses $(...) in a cron command, so the logic lives in the script
     command: `sh ${root}/scripts/nightly-check.sh`,
     timeout: 1200,
@@ -48,13 +48,30 @@ const JOBS = [
     ].join(' '),
   },
   {
+    key: 'hauntplan:nightly-p2',
+    name: 'Hauntplan P2 Builder nightly',
+    cron: '30 3 * * *',
+    agent: 'hauntplan-builder',
+    model: builderModel,
+    timeout: 3600,
+    message: [
+      'Read AGENTS.md, .kiro/steering/lanes.md and .kiro/roadmap/p2.md.',
+      'Take the first `ready` row of p2.md that no lane owns (`npm run lane -- --list`). If there is none, say so and stop.',
+      'Grep the code first: if it is already built, set the row to `in review` in a lane with a note and stop.',
+      'Make a lane `npm run lane -- p2-<short-name>`. Small changes only: no new spec, no convex/ files, no new dependency; if the row needs any of those, set it to `blocked` with one line why and stop.',
+      'Use the look tool for the acceptance screenshot at 1440x900 under docs/local/evidence/p2-<short-name>/ (no background dev server). Run `npm run check`, set the row to `in review` in the lane, commit.',
+      NO_GO,
+      'Report in five lines or fewer: the row, the lane, the commit, the evidence path, what you did not verify.',
+    ].join(' '),
+  },
+  {
     key: 'hauntplan:nightly-reviewer',
     name: 'Hauntplan Reviewer nightly',
-    cron: '0 4 * * *',
+    cron: '0 5 * * *',
     agent: 'hauntplan-reviewer',
     timeout: 2700,
     message: [
-      'Review, newest first and at most two, the lanes under .claude/worktrees/ whose branch has commits not on main and no review.md newer than their last commit.',
+      'Review, newest first and at most three, the lanes under .claude/worktrees/ whose branch has commits not on main and no review.md newer than their last commit.',
       'For each: read its spec acceptance criteria and the diff against main, run `npm run check` inside the lane, start `npx vite --port 5195 --strictPort` there, and with Playwright screenshot the acceptance moment at 1440x900 and 390x844 into docs/local/evidence/<lane>/review/. Stop the server by PID.',
       'Write the verdict to docs/local/evidence/<lane>/review.md: pass or fail, one line per finding with file:line and the screenshot it shows in.',
       'Never edit source files and never commit. ' + NO_GO,
@@ -64,12 +81,12 @@ const JOBS = [
   },
   {
     key: 'hauntplan:nightly-scout',
-    name: 'Hauntplan Scout morning brief',
-    cron: '30 7 * * *',
+    name: 'Hauntplan Scout brief',
+    cron: '30 7,12,17 * * *',
     agent: 'hauntplan-scout',
     timeout: 900,
     message: [
-      'Morning brief, read only, files only (run no commands).',
+      'Brief, read only, files only (run no commands). Report only what changed since the last brief; if nothing changed, reply `No change` and stop.',
       '1. Last night: each lane folder under .claude/worktrees/ with its spec tasks.md progress and its docs/local/evidence/<lane>/review.md verdict, and /tmp/hauntplan-nightly-vite.log if the check failed.',
       '2. Stale rows: any row in .kiro/roadmap/roadmap.md whose status disagrees with its spec tasks.md or the code (for example `specified` while every task is built).',
       '3. The one thing the owner should look at or merge first.',
