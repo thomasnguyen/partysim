@@ -16,6 +16,7 @@ import { glowTexture, wedgeTexture } from './textures'
 import { Kit, car as carKit, xf } from './decor/kit'
 import { useArrival, WAVE } from './arrival'
 import { decorMat } from './decor/Decor'
+import { useToy } from '../state/store'
 
 /** party minutes (a second each while playing): the car rolls in from the far end of the street, stops at the gate */
 const DRIVE = { from: 0, to: 5 }
@@ -211,7 +212,8 @@ export function ArrivalWave({ layout }: { layout: Layout }) {
     // the rendered moment: guests draw between the last two steps, so the car does too
     const minute = Math.max(0, (world.time - (1 - simFrame.alpha) * STEP_DT) * MINUTES_PER_SECOND)
 
-    carAt(route, minute)
+    // reduced motion: the car stands parked at the gate from the first minute, no swing and no nose dip
+    carAt(route, useToy.getState().reducedMotion ? DRIVE.to : minute)
     car.position.set(at.x - hx, STREET_Y, at.y - hz)
     car.rotation.y = Math.atan2(-at.hy, at.hx)
     tilt.rotation.z = -0.05 * at.brake

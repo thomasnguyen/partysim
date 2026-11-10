@@ -6,9 +6,10 @@
   - Checked: trailer clock pinned 14.8 to 17 s, reduced: frame luminance 28.2 to 29.3, largest rise 0.4 % (full motion: 29 %, the lightning); camera still (0 of 20 samples moved).
   - _Requirements: 1.3_
 
-- [ ] 2. Park the arrival car under reduced motion
+- [x] 2. Park the arrival car under reduced motion
   - `src/scene/ArrivalWave.tsx`: `carAt(route, reduced ? DRIVE.to : minute)`; lights keep the real minute.
   - Acceptance: with reduced motion, the car stands at the gate with its lights on at minutes 1 and 4.
+  - Checked: stills at 8:01 and 8:04 pm show the car parked at the gate, lights on, in the same place (full motion: mid-swing at 8:01); paused, held Still_Drift 0.
   - _Requirements: 1.4, 2.3_
 
 - [ ] 3. Film every moment with and without reduced motion
