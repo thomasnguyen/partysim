@@ -60,8 +60,9 @@ ones with `kirocrew agent create`, on the workspace Crew already has for this fo
   Check-ins and the heartbeat are switches only the owner can turn on, and each wake uses credits.
 - **What should not be a Bot.** A check that is the same every time (build, lint, the perf probe) is a scheduled
   command (`kirocrew cron add ... --command`), which costs nothing.
-- **Where this stands.** As of 2026-11-09 the script exists and has been run without `--apply`; no Bot has been
-  created by it yet.
+- **Where this stands.** On 2026-11-09, Crew workspace `hauntplan-kiro` was linked to this repository and
+  `npm run crew:bots -- --apply` created Builder, Reviewer and Scout. Each has its own memory store. Their
+  standing goals still need confirmation in the Crew app; check-ins and heartbeat remain off.
 
 ## Lanes: several agents at once
 
