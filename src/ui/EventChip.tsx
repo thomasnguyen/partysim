@@ -227,7 +227,7 @@ export function EventPin({ ev, pxPerMin, startMin, active, selected, onSelect, o
         onDrag(null)
       }}
     >
-      <EventGlyph icon={ev.icon} size={13} />
+      <EventGlyph icon={ev.icon} size={15} />
     </button>
   )
 }

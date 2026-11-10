@@ -22,7 +22,7 @@
   position: relative; z-index: 2; width: 100%;
   display: grid; grid-template-columns: 40px auto minmax(200px, 1fr) auto; align-items: center; gap: 8px;
   padding: 6px; border-radius: var(--r-pill);
-  background-color: rgba(24, 10, 20, .76); background-image: var(--grain); backdrop-filter: blur(10px);
+  background-color: rgba(24, 10, 20, .78); background-image: var(--sheen), var(--grain); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
   box-shadow: 0 10px 28px rgba(0,0,0,.36), inset 0 1px 0 rgba(255,255,255,.07), inset 0 0 0 1px rgba(255, 227, 207, .05);
 }
 /* paused: a peach glass disc with a pumpkin glyph; playing: the hot fill, orange because the night is live (the CTA stays the one bright thing) */
@@ -49,8 +49,8 @@
 .tl__ico.open { background: rgba(255, 227, 207, .14); color: var(--peach); box-shadow: inset 0 0 0 1.5px rgba(255, 227, 207, .35); }
 
 /* ---------- the rail ---------- */
-/* 56 px: the bubble row (19), the rail (5 + 8), the event tails and ticks under it, then the hour labels with 2 px clear under a lifted chip */
-.tl__track { position: relative; height: 56px; padding: 0 14px; cursor: pointer; touch-action: none; user-select: none; -webkit-user-select: none; }
+/* 62 px: the bubble row (19), the sky rail (6 + 12), the ticks under it, then the hour labels clear under a lifted token */
+.tl__track { position: relative; height: 62px; padding: 0 14px; cursor: pointer; touch-action: none; user-select: none; -webkit-user-select: none; }
 .tl__scale { position: relative; height: 100%; }
 .tl__readout-row { position: relative; height: 19px; }
 /* the clock bubble over the knob, a crisp pointer down to it. Clock only: the event's name is on its tag in the world
@@ -77,16 +77,26 @@
 @keyframes tl-bubble-land { from { translate: 0 -5px; scale: 1.08; } to { translate: 0 0; scale: 1; } }
 
 .tl__rail {
-  position: relative; height: 8px; margin-top: 5px; border-radius: var(--r-pill);
-  background: rgba(255, 227, 207, .06);
-  box-shadow: inset 0 1px 2px rgba(0,0,0,.35), inset 0 0 0 1px rgba(255, 227, 207, .05);
+  /* a handful of stars, one tile repeated along the rail; they come out as the sky goes indigo */
+  --stars: radial-gradient(circle at 9px 3px, #fff 0 .8px, transparent 1.3px), radial-gradient(circle at 37px 8.5px, rgba(255,255,255,.6) 0 .5px, transparent 1px),
+    radial-gradient(circle at 52px 4.5px, rgba(255,255,255,.75) 0 .6px, transparent 1.1px), radial-gradient(circle at 96px 2.5px, rgba(255,255,255,.55) 0 .5px, transparent 1px),
+    radial-gradient(circle at 118px 7.5px, #fff 0 .9px, transparent 1.4px);
+  position: relative; height: 12px; margin-top: 6px; border-radius: var(--r-pill);
+  background: var(--plum-deep);
+  box-shadow: 0 0 0 1px rgba(255, 227, 207, .07), 0 1px 0 1px rgba(255, 255, 255, .04);
 }
 /* the sky ahead, dimmed; the part the party has lived is the same sky lit */
-.tl__sky { position: absolute; inset: 0; border-radius: inherit; background: var(--sky); opacity: .42; }
+.tl__sky { position: absolute; inset: 0; border-radius: inherit; background: var(--sky); opacity: .5; }
+.tl__sky::after, .tl__past::after {
+  content: ''; position: absolute; inset: 0; border-radius: inherit; background: var(--stars); background-size: 139px 12px;
+  -webkit-mask-image: linear-gradient(90deg, transparent 11%, #000 26%); mask-image: linear-gradient(90deg, transparent 11%, #000 26%);
+  opacity: .75;
+}
+/* the groove's inner shadow, over the sky so the rail reads as cut into the bar */
+.tl__rail::after { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 2px 3px rgba(0,0,0,.45); pointer-events: none; }
 .tl__past {
   position: absolute; inset: 0; border-radius: inherit;
   background: var(--sky);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .18);
   clip-path: inset(0 calc(100% - var(--p, 0%)) 0 0 round 999px);
   transition: clip-path var(--tl-follow) linear;
 }
@@ -94,44 +104,53 @@
    it: a tail below read as a stray dash; a toned stretch reads as "this long" */
 .tl__span {
   --pin: var(--cream);
-  position: absolute; top: 0; height: 100%; border-radius: var(--r-pill);
-  background: color-mix(in srgb, var(--pin) 62%, var(--plum));
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .22);
+  position: absolute; top: 3px; height: 6px; border-radius: var(--r-pill);
+  background: color-mix(in srgb, var(--pin) 88%, var(--plum));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .3), 0 1px 2px rgba(0,0,0,.4);
   transition: background var(--dur-quick) var(--ease-glide), box-shadow var(--dur-quick) var(--ease-glide);
 }
 .tl__span.tone-game { --pin: var(--tone-game); }
 .tl__span.tone-moment { --pin: var(--tone-moment); }
 .tl__span.tone-scare { --pin: var(--tone-scare); }
 .tl__span.sel { background: var(--pin); }
-.tl__span.on { background: var(--pumpkin); box-shadow: 0 0 8px rgba(255, 138, 61, .6), inset 0 1px 0 rgba(255, 255, 255, .3); }
-.tl__rail i { position: absolute; top: 14px; width: 1px; height: 4px; margin-left: -.5px; background: var(--peach-faint); }
+.tl__span.on {
+  background: linear-gradient(100deg, var(--pumpkin) 35%, var(--sun-core) 50%, var(--pumpkin) 65%) 0 0 / 300% 100%, var(--pumpkin);
+  box-shadow: 0 0 10px rgba(255, 138, 61, .7), inset 0 1px 0 rgba(255, 255, 255, .35);
+  animation: tl-live 2.6s linear infinite;
+}
+/* liveness: a slow light runs along the stretch that is happening now */
+@keyframes tl-live { from { background-position: 100% 0, 0 0; } to { background-position: -50% 0, 0 0; } }
+.tl__rail i { position: absolute; top: 19px; width: 1px; height: 4px; margin-left: -.5px; background: var(--peach-faint); }
 .tl__rail i.half { height: 2px; opacity: .6; }
-.tl__hours { position: relative; height: 12px; margin-top: 11px; }
+.tl__hours { position: relative; height: 12px; margin-top: 12px; }
 .tl__hours span {
   position: absolute; top: 0; transform: translateX(-50%); white-space: nowrap;
   font-size: 10.5px; font-weight: 750; line-height: 12px; color: var(--peach-faint);
+  transition: color var(--dur-stage) var(--ease-glide);
 }
+/* the hours the night has reached are lit */
+.tl__hours span.past { color: var(--peach-dim); }
 
 .tl__head {
   /* the playhead's disc: the sun at the party's start, the moon once the house has flipped. --flip (0..1) is written by
      Timeline.tsx on this element, so --knob must be declared here too (a custom property resolves where it is declared) */
   --flip: 1;
   --knob: color-mix(in srgb, var(--moon) calc(var(--flip) * 100%), var(--sun));
-  position: absolute; left: 0; top: 17px; z-index: 2; width: 0; height: 22px; pointer-events: none;
+  position: absolute; left: 0; top: 19px; z-index: 2; width: 0; height: 24px; pointer-events: none;
   transition: transform var(--tl-follow) linear;
 }
 .tl__head::before { content: ''; position: absolute; left: -1px; top: 0; bottom: 0; width: 2px; border-radius: 1px; background: var(--knob); transition: background var(--tl-follow) linear; }
 /* the knob carries the flip: a sun disc at the start of the night, a crescent moon once the house is dark. The dark side
    (::after) slides across the disc between minutes 0 and 50, the same curve the scene's haunt follows */
 .tl__knob {
-  position: absolute; left: -8px; top: 3px; width: 16px; height: 16px; border-radius: 50%; overflow: hidden;
+  position: absolute; left: -9px; top: 3px; width: 18px; height: 18px; border-radius: 50%; overflow: hidden;
   background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--knob) 70%, white), var(--knob) 55%, color-mix(in srgb, var(--knob) 72%, var(--plum)));
-  box-shadow: 0 0 0 3px var(--plum-deep), 0 2px 8px rgba(0,0,0,.45), 0 0 12px -2px color-mix(in srgb, var(--knob) 65%, transparent);
+  box-shadow: 0 0 0 2.5px var(--plum-deep), 0 2px 8px rgba(0,0,0,.45), 0 0 16px 0 color-mix(in srgb, var(--knob) 70%, transparent);
   transition: scale var(--dur-quick) var(--ease-glide), background var(--tl-follow) linear, box-shadow var(--tl-follow) linear;
 }
 .tl__knob::after {
   content: ''; position: absolute; inset: 0; border-radius: 50%; background: var(--plum-deep);
-  translate: calc(17px - var(--flip) * 10.5px) -2.5px;
+  translate: calc(19px - var(--flip) * 11.8px) -2.8px;
   transition: translate var(--tl-follow) linear, opacity var(--dur-quick) var(--ease-glide);
 }
 .tl__track:hover .tl__knob { scale: 1.12; }
@@ -159,15 +178,16 @@
 /* ---------- pins: the events, as toys on the rail ---------- */
 @property --s { syntax: '<number>'; inherits: false; initial-value: 1; }
 /* no z-index on the row: each pin stacks on its own in the bar, so the live, hovered or dragged one can sit over the playhead */
-.tl__pins { position: absolute; left: 0; right: 0; top: 17px; height: 22px; pointer-events: none; }
+.tl__pins { position: absolute; left: 0; right: 0; top: 18px; height: 26px; pointer-events: none; }
 .tl-pin {
   --pin: var(--cream);
-  position: absolute; left: 0; top: 0; width: 22px; height: 22px; border-radius: 7px; display: grid; place-items: center; z-index: 1;
-  transform: translateX(calc(var(--x) - 11px)) scale(var(--s, 1));
-  background: color-mix(in srgb, var(--pin) 20%, var(--plum)); color: var(--pin);
-  box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--pin) 58%, transparent), 0 2px 6px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.12);
+  /* a toy token standing on the rail: a tinted face, a ring in its tone, a darker lip under it */
+  position: absolute; left: 0; top: 0; width: 26px; height: 26px; border-radius: 9px; display: grid; place-items: center; z-index: 1;
+  transform: translateX(calc(var(--x) - 13px)) scale(var(--s, 1));
+  background: linear-gradient(180deg, color-mix(in srgb, var(--pin) 26%, var(--plum)), color-mix(in srgb, var(--pin) 9%, var(--plum-deep))); color: var(--pin);
+  box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--pin) 88%, var(--plum)), 0 2.5px 0 1px color-mix(in srgb, var(--pin) 22%, var(--plum-deep)), 0 5px 10px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.22);
   pointer-events: auto; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none;
-  transition: transform var(--dur-quick) var(--ease-glide), background var(--dur-quick) var(--ease-glide), color var(--dur-quick) var(--ease-glide), box-shadow var(--dur-quick) var(--ease-glide);
+  transition: transform var(--dur-quick) var(--ease-glide), translate var(--dur-quick) var(--ease-glide), background var(--dur-quick) var(--ease-glide), color var(--dur-quick) var(--ease-glide), box-shadow var(--dur-quick) var(--ease-glide);
 }
 .tl-pin.tone-game { --pin: var(--tone-game); }
 .tl-pin.tone-moment { --pin: var(--tone-moment); }
@@ -175,19 +195,19 @@
 /* a bigger target than the chip */
 .tl-pin::before { content: ''; position: absolute; inset: -7px; border-radius: 50%; }
 .tl-pin svg { position: relative; }
-.tl-pin:hover, .tl-pin:focus-visible { --s: 1.18; background: color-mix(in srgb, var(--pin) 30%, var(--plum)); box-shadow: 0 0 0 1.5px var(--pin), 0 4px 10px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.14); z-index: 3; }
-.tl-pin.sel { --s: 1.18; background: var(--pin); color: var(--ink); box-shadow: 0 0 0 1.5px var(--pin), 0 4px 10px rgba(0,0,0,.5); z-index: 3; }
+.tl-pin:hover, .tl-pin:focus-visible { --s: 1.15; translate: 0 -2px; background: linear-gradient(180deg, color-mix(in srgb, var(--pin) 46%, var(--plum)), color-mix(in srgb, var(--pin) 24%, var(--plum-deep))); box-shadow: 0 0 0 1.5px var(--pin), 0 4.5px 0 1px color-mix(in srgb, var(--pin) 22%, var(--plum-deep)), 0 8px 14px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.26); z-index: 3; }
+.tl-pin.sel { --s: 1.15; background: linear-gradient(180deg, color-mix(in srgb, var(--pin) 80%, white), var(--pin)); color: var(--ink); box-shadow: 0 0 0 1.5px var(--pin), 0 2.5px 0 1px color-mix(in srgb, var(--pin) 55%, var(--plum-deep)), 0 6px 12px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.5); z-index: 3; }
 .tl-pin.dragging { cursor: grabbing; --s: 1.3; z-index: 4; transition: background var(--dur-quick) var(--ease-glide), color var(--dur-quick) var(--ease-glide); }
 /* the live one sits over the playhead: for the first minutes of an event the toy is the playhead, and the knob comes out from behind it */
 .tl-pin.on {
   z-index: 3;
   background: var(--fill-hot); color: var(--ink);
-  box-shadow: 0 0 0 1.5px rgba(255, 138, 61, .9), 0 0 16px rgba(255, 138, 61, .55), inset 0 1px 0 rgba(255,255,255,.3);
+  box-shadow: 0 0 0 1.5px #ffb07a, 0 2.5px 0 1px #b8481a, 0 0 18px rgba(255, 138, 61, .65), inset 0 1px 0 rgba(255,255,255,.4);
   animation: tl-pin-on var(--dur-arrive) var(--ease-pop) backwards, tl-pin-breathe 2.2s ease-in-out var(--dur-arrive) infinite alternate;
 }
 /* the one personality move: the pin for what is happening now breathes and sends out a ring */
 .tl-pin.on::after {
-  content: ''; position: absolute; inset: -2px; border-radius: 9px; pointer-events: none;
+  content: ''; position: absolute; inset: -2px; border-radius: 11px; pointer-events: none;
   border: 1.5px solid rgba(255, 138, 61, .8);
   animation: tl-pulse 2.2s var(--ease-glide) infinite;
 }
@@ -347,12 +367,12 @@
 /* ---------- phone: one row in the bar (play, rail, run of show, add); the foot wraps, the budget chip (shop.css) joins it ---------- */
 @media (max-width: 720px) {
   .tl { left: var(--pad); right: var(--pad); bottom: calc(var(--pad) - 6px); max-width: none; flex-flow: row wrap; justify-content: center; align-items: center; column-gap: 10px; }
-  .tl__bar { grid-template-columns: 36px 1fr auto; column-gap: 6px; }
+  .tl__bar { grid-template-columns: 36px 1fr auto; column-gap: 4px; }
   .tl__play { width: 36px; height: 36px; }
   /* scrubbing back to the start is the restart; phones follow events by default */
   .tl__side, .tl__follow { display: none; }
   .tl__track { padding: 0 10px; }
-  .tl__acts { flex-direction: row-reverse; padding-right: 0; gap: 2px; }
+  .tl__acts { padding-right: 0; }
   .tl__add-wrap { margin-right: 0; }
   .tl__add { width: 36px; padding: 0; }
   .tl__add span { display: none; }
@@ -366,13 +386,18 @@
   .tl__foot { margin-top: 4px; padding: 0 2px; gap: 4px; }
   .tl__pill { padding: 0 6px 0 5px; font-size: 11.5px; gap: 5px; }
   .tl__tally { font-size: 11.5px; padding: 0 6px; }
+  /* run of show sits in the caption row here, as one more glass chip; the tally keeps its head count and opens for the rest */
+  .tl__plan .tl__ico { width: 28px; height: 22px; border-radius: var(--r-pill); background: rgba(24, 10, 20, .4); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+  .tl__tally > span:nth-child(2) { display: none; }
+  .tl__tally.open > span:nth-child(2) { display: inline-flex; }
   /* smaller toys on a short track, and only every other hour named */
-  .tl-pin { width: 18px; height: 18px; border-radius: 5px; top: 2px; transform: translateX(calc(var(--x) - 9px)) scale(var(--s, 1)); }
+  .tl-pin { width: 20px; height: 20px; border-radius: 6.5px; top: 3px; transform: translateX(calc(var(--x) - 10px)) scale(var(--s, 1)); }
+  .tl-pin svg { width: 12px; height: 12px; }
   .tl-pin:hover, .tl-pin:focus-visible, .tl-pin.sel { --s: 1.12; }
   .tl__hours span:nth-child(even) { display: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .tl-pin.on, .tl-pin.on::after, .tl__knob.land, .tl__readout.land, .tl.seeking .tl__knob, .tl.seeking .tl__readout { animation: none; }
+  .tl-pin.on, .tl-pin.on::after, .tl__span.on, .tl__knob.land, .tl__readout.land, .tl.seeking .tl__knob, .tl.seeking .tl__readout { animation: none; }
   .tl__past, .tl__head, .tl__head::before, .tl__readout, .tl__knob, .tl__knob::after { transition-duration: 0s; }
 }

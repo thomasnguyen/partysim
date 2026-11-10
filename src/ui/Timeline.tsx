@@ -14,6 +14,7 @@ import { twistOf } from '../sim/games'
 import { smoothstep } from '../scene/env'
 import { BudgetChip } from './BudgetChip'
 import { cssVars } from './cssVars'
+import { PHONE, useMedia } from './media'
 // the house is fully dark DARK_BY minutes in: the knob turns from sun to moon on the same curve as SkyClock's haunt
 import { DARK_BY } from './SkyClock'
 import './timeline.css'
@@ -26,7 +27,7 @@ import './timeline.css'
  * Scrub to any minute (the sim replays deterministically); drag a pin to move its event.
  */
 /** px between the playhead and a pin's centre under which the pin hides the knob (half a pin and the knob's ring) */
-const KNOB_CLEAR = 24
+const KNOB_CLEAR = 26
 
 export function Timeline() {
   const party = useToy((s) => s.party)
@@ -39,6 +40,7 @@ export function Timeline() {
   const moveEvent = useToy((s) => s.moveEvent)
   const setFollow = useToy((s) => s.setFollow)
 
+  const phone = useMedia(PHONE)
   const rootRef = useRef<HTMLDivElement>(null)
   const scaleRef = useRef<HTMLDivElement>(null)
   const readoutRef = useRef<HTMLDivElement>(null)
@@ -153,6 +155,16 @@ export function Timeline() {
   const leaving = sum?.leaving ?? 0
   const scares = sum?.scares ?? 0
 
+  // run of show: an icon at the bar's right end; on a phone it drops to the caption row so the rail keeps its length
+  const showButton = (
+    <span className="tl-fwrap" data-popover-root="night">
+      <button className={`tl__ico tl__show${panel === 'show' ? ' open' : ''}`} onClick={() => setPanel((p) => (p === 'show' ? null : 'show'))} data-testid="timeline-show" aria-expanded={panel === 'show'} aria-label="Run of show" title="Run of show: the night as one sheet, who runs what, where, with what">
+        <Sheet />
+      </button>
+      {panel === 'show' && <RunOfShow onDone={() => setPanel(null)} />}
+    </span>
+  )
+
   return (
     <div ref={rootRef} className={`tl${party.seeking ? ' seeking' : ''}${scrub !== null ? ' scrubbing' : ''}`} data-testid="timeline" data-measure="timeline">
       <div className="tl__bar" data-measure="timeline-bar">
@@ -216,7 +228,7 @@ export function Timeline() {
             <div className="tl__hours" aria-hidden="true">
               {marks.map((m) =>
                 m.label ? (
-                  <span key={m.at} style={{ left: `${(m.at / PARTY_LENGTH_MIN) * 100}%` }}>
+                  <span key={m.at} className={m.at <= shown ? 'past' : undefined} style={{ left: `${(m.at / PARTY_LENGTH_MIN) * 100}%` }}>
                     {m.label}
                   </span>
                 ) : null,
@@ -255,12 +267,7 @@ export function Timeline() {
               </div>
             )}
           </div>
-          <span className="tl-fwrap" data-popover-root="night">
-            <button className={`tl__ico tl__show${panel === 'show' ? ' open' : ''}`} onClick={() => setPanel((p) => (p === 'show' ? null : 'show'))} data-testid="timeline-show" aria-expanded={panel === 'show'} aria-label="Run of show" title="Run of show: the night as one sheet, who runs what, where, with what">
-              <Sheet />
-            </button>
-            {panel === 'show' && <RunOfShow onDone={() => setPanel(null)} />}
-          </span>
+          {!phone && showButton}
           {/* the camera leans in to events as they start; this turns that off. The dot is the live state */}
           <button
             className={`tl__ico tl__follow${party.follow ? ' on' : ''}`}
@@ -290,6 +297,7 @@ export function Timeline() {
             </button>
             {panel === 'guests' && <GuestsPanel onDone={() => setPanel(null)} seed={party.seed} onReseed={reseed} />}
           </span>
+          {phone && showButton}
         </div>
 
         <button

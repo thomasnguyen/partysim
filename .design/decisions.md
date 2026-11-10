@@ -248,3 +248,12 @@ The night's bottom bar held five jobs at one weight (transport, the rail, add, a
 - **One "now" marker.** Within 24 px of a pin the knob and its stem fade out and the pin is the playhead; clear of it the moon comes back whole, never half hidden.
 - **An event's length is a toned stretch of the rail,** not a tail under it; the live one is pumpkin.
 - Vetoes checked (the one veto is about generated icons; the camera, sheet and dice are the existing family). No new colour or curve. Evidence: `docs/local/evidence/timeline-bar/` (`before/`, `after/`, `after/playhead-strip.jpg`, `after/playhead.webm`).
+
+## 2026-11-10 · The rail is the night sky (timeline-bar, visual pass)
+
+- **The rail is a 12 px groove of sky with stars in it.** Sunset at the start, indigo by nine, five scattered stars per 139 px that come out as it darkens; the lived part is lit, the rest dimmed. It was an 8 px line whose sky barely read.
+- **Events are toy tokens standing on it:** 26 px (20 on a phone), a tinted face, a ring in the event's tone and a darker lip under it, glyph at 15 px. Hover lifts one 2 px. The cream and gold tones are purer so "moment" stops reading grey.
+- **An event's length is a 6 px bar inset in the groove,** so the sky shows round it; the live one carries a slow light along it (2.6 s, off under reduced motion). That is the bar's one looping move besides the live token's ring.
+- **The sun/moon knob is 18 px with a wider halo, and the hours the night has reached are lit.**
+- **On a phone Run of show drops to the caption row** and the tally shows the head count until tapped, so six tokens fit the rail without touching.
+- The bar is 6 px taller (74). No new colour or curve; vetoes checked. Evidence: `docs/local/evidence/timeline-bar/polish/` (`1440-live-mid.png`, `crop3x.png`, `390-full.png`, `shimmer-strip.jpg`, `playhead.webm`).
