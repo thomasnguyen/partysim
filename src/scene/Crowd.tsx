@@ -10,7 +10,7 @@ import { simFrame } from '../sim/host'
 import { exposeDev } from '../dev'
 import { COSTUMES, MAX_GUESTS, MOOD_GRUMPY, MOOD_HAPPY, S, VARIANTS, type World } from '../sim/types'
 import { useToy } from '../state/store'
-import { clamp01, damp, easeOutBack, env, smoothstep, twistFx } from './env'
+import { beatPhase, clamp01, damp, easeOutBack, env, smoothstep, twistFx } from './env'
 import { arrivalClock, WAVE } from './arrival'
 import { emoteAtlas, emoteMaterial } from './emotes'
 import { STREET_Y, YARD_Y } from '../layout/heights'
@@ -365,6 +365,7 @@ export function Crowd() {
     const sync = twistFx.sync
     const beatHop = Math.abs(Math.sin(twistFx.beat))
     const beatSway = Math.sin(twistFx.beat)
+    const beat = beatPhase()
     const hx = layout.width / 2
     const hz = layout.depth / 2
 
@@ -496,6 +497,16 @@ export function Crowd() {
       // leaning into the walk; a sulk hunches ~10 degrees forward
       let lean = 0.17 * moving * (1 - 0.3 * sulk) + 0.18 * sulk
       let lift = bob
+      // on a speaker's dance floor: everyone on the one beat, a hop and a side-to-side (each guest a touch off-phase in sway)
+      if (g.dance[i] && !reduced) {
+        const ph = beat
+        const hop = Math.abs(Math.sin(ph))
+        lift += hop * (0.14 + 0.08 * glee)
+        sway += (Math.sin(ph * 0.5 + seed * 6.28) * 0.16 - sway) * 0.9
+        idle *= 0.2
+        lean += 0.06 * hop
+        impact = Math.max(impact, (1 - hop) ** 6 * 0.8)
+      }
       if (sync > 0 && g.state[i] === S.socializing) {
         const dx = px - twistFx.x, dy = py - twistFx.y
         if (dx * dx + dy * dy < twistFx.r2) {

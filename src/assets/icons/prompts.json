@@ -232,5 +232,12 @@
     "date": "2026-11-09",
     "tool": "OpenAI built-in image generation via Codex",
     "rerolls": 2
+  },
+  {
+    "slug": "speaker",
+    "prompt": "Use case: stylized-concept. Asset type: production-ready transparent UI icon for the \"Coming to Your House\" haunted toy web app. Generate one single isolated sculptural 3D clay-toy icon on a GENUINELY TRANSPARENT background with alpha, no colored backdrop and no painted checkerboard. Square canvas, centered object occupying about 85% of width/height with generous clean padding. This will appear at 64–96 CSS pixels, so silhouette must be strong, details broad, exquisitely polished. Style: premium playful low-poly Halloween miniature, bevelled edges, matte soft clay material, subtly faceted geometry, warm apricot key light from upper left, faint lavender fill from right. Orthographic three-quarter view slightly above front, coherent tactile shading. Charming and sophisticated. No text, no labels, no border, no badge, no ground plane, no contact-shadow ellipse, no frame, no additional unrelated objects. No vector/SVG appearance, no thin line-art. Match the supplied reference's prop art style ONLY; do not include house, UI, typography, reference background or other objects. Ensure clean transparent antialiased silhouette edges, not a white or purple square.\nSubject: One small portable party speaker cabinet in charcoal-plum clay, a round woofer cone below and a small tweeter above, a warm golden-amber light ring around the woofer, a chunky carry handle on top, standing on four tiny feet, turned slightly toward the viewer. Align the base of the object near the lower 90% line of the canvas so a row of icons shares a baseline.\nOutput: 1024x1024 PNG or larger square, real alpha transparency. Palette: pumpkin orange, cream, plum, lavender, moss, walnut; subject-specific charcoal, amber and golden straw are allowed. No red, no gore, no brand or product likeness, no logo. Match the existing pumpkin/ghost/candles/animatronic reference icons: broad subtle clay facets, clean shapes, no extra ornament. Exactly one speaker.",
+    "date": "2026-11-10",
+    "tool": "OpenAI built-in image generation via Codex",
+    "rerolls": 0
   }
 ]

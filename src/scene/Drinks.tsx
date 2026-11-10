@@ -150,7 +150,8 @@ const BATS: [number, number][] = [
   [0.72, 0.34],
 ]
 
-export function Drinks({ layout }: { layout: Layout }) {
+/** `place` draws a second table wherever it says (a yard prop, maybe held mid-drag); without it, the site's own */
+export function Drinks({ layout, place }: { layout: Layout; place?: () => { x: number; y: number; yaw: number } }) {
   const geo = useMemo(buildGeometry, [])
   const root = useRef<THREE.Group>(null)
   const pop = useRef<THREE.Group>(null)
@@ -158,11 +159,12 @@ export function Drinks({ layout }: { layout: Layout }) {
   const start = siteOf(layout).drinks
   const placed = useRef({ x: NaN, y: NaN })
   useFrame(() => {
-    const d = simFrame.world?.drinks ?? start
+    const d = place ? place() : (simFrame.world?.drinks ?? start)
     const r = root.current
     if (r && (d.x !== placed.current.x || d.y !== placed.current.y)) {
       placed.current.x = d.x
       placed.current.y = d.y
+      // the ground under a yard prop is the yard; the site's own table may stand on the patio or indoors
       r.position.set(d.x - layout.width / 2, groundY(layout, d.x, d.y) + 0.014, d.y - layout.depth / 2)
       r.rotation.y = d.yaw
     }
