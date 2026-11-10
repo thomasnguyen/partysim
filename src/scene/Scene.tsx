@@ -29,6 +29,7 @@ import { pumpkinStare } from '../trailer/timeline'
 import { trailerTime } from '../trailer/store'
 import { fileTexturesSettled } from './textures'
 import { TwistDriver, TwistFx } from './TwistFx'
+import { CrownDriver } from './CrownFx'
 import { TrailerBeats } from './TrailerBeats'
 import { InkDriver, PlanInk } from './PlanInk'
 
@@ -143,6 +144,7 @@ export function Scene() {
     <>
       <EnvDriver />
       <TwistDriver />
+      <CrownDriver />
       <ArrivalDriver />
       <InkDriver layout={layout} />
       <Backdrop />
