@@ -149,3 +149,31 @@ export const roomFlicker = (ph: number) => {
   const own = ph > 0.7 && lampFlicker(t * 5.3, ph + slot * 0.37, 0.95) < 0.8 ? 0.9 * k : 0
   return 1 - Math.max(0.94 * powerSag(), own, dip)
 }
+
+/** most rooms a storey can have for the trailer's lights-out */
+export const TRAILER_ROOMS = 128
+
+/**
+ * The trailer's beats, written by TrailerBeats (priority -0.4, after the take's sim step). At rest the flash is 0 and
+ * every lamp is 1, so nothing outside a take changes.
+ */
+export const trailerFx = {
+  /** the lightning frame, 0..1: Post's grade turns the frame cold and bright */
+  flash: 0,
+  /** lights-out: each room's lamp, 0..1, by the room's index; `ids` maps a room id to it */
+  lamp: new Float32Array(TRAILER_ROOMS).fill(1),
+  ids: new Map<string, number>(),
+  /** the house as a whole (a window with no room follows it) */
+  house: 1,
+  /** the party's outdoor lights (strings, path lights, the open door): out when the last guest has gone */
+  yard: 1,
+  /** the porch light, a little brighter once it is the only light left on */
+  porch: 1,
+}
+
+/** a room's lamp under the trailer's lights-out, 1 at rest */
+export const trailerLamp = (roomId: string | null | undefined) => {
+  if (!roomId) return trailerFx.house
+  const i = trailerFx.ids.get(roomId)
+  return i === undefined ? trailerFx.house : trailerFx.lamp[i]
+}

@@ -13,7 +13,7 @@ import { PLINTH_MARGIN } from '../../sim/elevation'
 import { useToy } from '../../state/store'
 import { arrivalClock, popScale, useArrival, WAVE } from '../arrival'
 import { batGeometry } from '../Atmosphere'
-import { clamp01, env, lerp, smoothstep, twistFx } from '../env'
+import { clamp01, env, lerp, smoothstep, trailerFx, twistFx } from '../env'
 import { propMats, pumpkinBody, pumpkinFace, pumpkinStem } from '../props/shared'
 import { fileTexture, glowTexture } from '../textures'
 import { planDecor, type DecorPlan, type P2, type Placed } from '../../shop/decorPlan'
@@ -86,7 +86,8 @@ const haloMat = new THREE.ShaderMaterial({
     void main() { float a = texture2D(uMap, vUv).a; gl_FragColor = vec4(vCol * a, a); }`,
 })
 
-const decorMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, metalness: 0, flatShading: true, emissive: '#2c2a58', emissiveIntensity: 0 })
+/** the decor statics' material, shared by the arriving car so it takes the same night tint */
+export const decorMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, metalness: 0, flatShading: true, emissive: '#2c2a58', emissiveIntensity: 0 })
 
 /** lanterns: dark iron with glass that glows from a per-vertex mask, flickering per instance */
 const lanternMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, metalness: 0, flatShading: true })
@@ -757,7 +758,7 @@ export function Decor({ layout }: { layout: Layout }) {
     U.uTime.value = env.time
     U.uFreeze.value = reduced ? 1 : 0
     // the strings, lanterns and pools are outdoor lamps: a game's twist turns them down with the rest of the yard
-    U.uOn.value = smoothstep(0.22, 0.72, h) * twistFx.yard
+    U.uOn.value = smoothstep(0.22, 0.72, h) * twistFx.yard * trailerFx.yard
     // the evening chase: once the slider passes 0.8, light runs from the guests' gate out along every string
     const c = chase.current
     if (!c.on && h > 0.8 && arrivalClock.done) {

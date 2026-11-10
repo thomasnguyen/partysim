@@ -1,13 +1,13 @@
 // Post: bloom that only wakes with the haunt (day stays clean, night glows), filmic tone mapping, a colour grade
 // that moves with the haunt, and a vignette that closes in after dark. The composer takes over rendering
 // (priority 1), so tone mapping lives here instead of on the renderer. The grade and the vignette merge into
-// the tone-mapping pass: no extra draw.
+// the tone-mapping pass: no extra draw. The trailer's lightning frame rides on the grade too (trailerFx.flash).
 import { useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { Bloom, EffectComposer, ToneMapping, Vignette } from '@react-three/postprocessing'
 import { Effect, ToneMappingMode, type BloomEffect, type VignetteEffect } from 'postprocessing'
 import { Uniform } from 'three'
-import { env, lerp, smoothstep, duskK } from './env'
+import { env, lerp, smoothstep, duskK, trailerFx } from './env'
 
 /**
  * Day: a little warmth in the highlights and a touch of colour, so the sun reads as late and golden, never
@@ -17,6 +17,7 @@ import { env, lerp, smoothstep, duskK } from './env'
 const GRADE = /* glsl */ `
   uniform float uHaunt;
   uniform float uDusk;
+  uniform float uFlash;
   void mainImage(const in vec4 inputColor, const in vec2 uv, out vec4 outputColor) {
     vec3 c = inputColor.rgb;
     float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
@@ -27,6 +28,10 @@ const GRADE = /* glsl */ `
     c *= mix(vec3(1.0), vec3(0.9, 0.925, 1.12), shade * uHaunt);
     c *= mix(vec3(1.0), vec3(1.06, 1.0, 0.9), smoothstep(0.3, 0.85, l) * uHaunt);
     c = 0.18 * pow(max(c, vec3(0.0)) / 0.18, vec3(mix(1.0, 1.07, uHaunt)));
+    // lightning: the frame goes cold and blown, the shapes kept by their own light, brightest from the sky down
+    float lf = dot(c, vec3(0.2126, 0.7152, 0.0722));
+    vec3 strike = vec3(0.68, 0.79, 1.0) * (0.12 + 3.0 * lf) * (0.75 + 0.45 * uv.y);
+    c = mix(c, strike, uFlash * 0.92);
     outputColor = vec4(c, inputColor.a);
   }
 `
@@ -37,6 +42,7 @@ class GradeEffect extends Effect {
       uniforms: new Map<string, Uniform<number>>([
         ['uHaunt', new Uniform(0)],
         ['uDusk', new Uniform(0)],
+        ['uFlash', new Uniform(0)],
       ]),
     })
   }
@@ -59,6 +65,8 @@ export function Post() {
     const du = u.get('uDusk')
     if (hu) hu.value = smoothstep(0.15, 0.95, h)
     if (du) du.value = duskK(h)
+    const fu = u.get('uFlash')
+    if (fu) fu.value = trailerFx.flash
   })
   return (
     <EffectComposer multisampling={4}>

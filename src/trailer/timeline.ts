@@ -15,6 +15,21 @@ export const BEATS = {
 /** the reaper fires a beat after the snap, so the viewer sees it still first */
 export const SCARE_FIRE_AT = 15.45
 
+/** the jack-o'-lanterns turn to the lens a breath before the reaper fires, hold one beat, then look away */
+const STARE = { at: SCARE_FIRE_AT - 0.1, snap: 0.12, hold: 0.6, relax: 0.45 }
+/** 0 (each pumpkin faces where it was placed) to 1 (every carved face on the camera) at trailer time t */
+export const pumpkinStare = (t: number): number => {
+  const u = t - STARE.at
+  if (u <= 0) return 0
+  // the snap: fast out of the gate, settling onto the lens (ease-out cubic)
+  if (u < STARE.snap) return 1 - (1 - u / STARE.snap) ** 3
+  const r = u - STARE.snap - STARE.hold
+  if (r <= 0) return 1
+  if (r >= STARE.relax) return 0
+  // the relax: an unhurried turn back (ease-in-out sine)
+  return 0.5 + 0.5 * Math.cos((Math.PI * r) / STARE.relax)
+}
+
 export type CardKind = 'big' | 'hot' | 'info' | 'last'
 /** a line's job inside its card: the tracked small-caps eyebrow, the main line, the quieter sub line */
 export type LineRole = 'eyebrow' | 'main' | 'sub'
@@ -484,4 +499,39 @@ export const linePose = (card: Card, s: number, i: number, reduced = false): Lin
   // the hot main line arrives loose and tightens into place
   const tracking = card.kind === 'hot' && role === 'main' ? 0.09 * (1 - k) : role === 'eyebrow' ? 0.1 * (1 - k) : 0
   return { opacity: k, blur: (role === 'eyebrow' ? 4 : 10) * (1 - k), dy: 0.28 * (1 - k), tracking }
+}
+
+/* ---------- three beats drawn in the scene, so the screen and the MP4 show the same frame ---------- */
+
+/**
+ * How bright the lightning is at trailer time t, 0..1: one hard white-blue frame on the reaper's fire (SCARE_FIRE_AT),
+ * a fast fall and one fainter after-flicker. None under reduced motion: a flash is motion.
+ */
+export const lightning = (t: number, reduced = false): number => {
+  if (reduced) return 0
+  const s = t - SCARE_FIRE_AT
+  if (s < -0.05 || s > 0.75) return 0
+  // a faint pre-strike, then the strike held long enough to land on a 30 fps frame, then the fall
+  if (s < 0) return 0.28
+  if (s < 0.08) return 1
+  const fall = Math.exp(-(s - 0.08) / 0.09)
+  // the after-flicker: one weaker return stroke, a quarter second after the strike
+  const back = s > 0.26 && s < 0.33 ? 0.45 : 0
+  return Math.max(fall, back * (1 - (s - 0.26) / 0.1))
+}
+
+/** the bats cross the frame while the date card is up: the first enters here, the flock is gone this long after */
+export const BATS_AT = 4.8
+export const BATS_DUR = 2.3
+
+/** lights-out: last call lands as the night beat starts and the party fast-forwards, so the house empties on screen */
+export const LIGHTS_OUT_AT = BEATS.night[0]
+/** how many times real speed the party runs once the guests are going home */
+const NIGHT_RATE = 18
+/** simulated seconds per real second at trailer time t: 1, then a short ramp into the fast-forward */
+export const trailerSimRate = (t: number, reduced = false): number => {
+  if (t < LIGHTS_OUT_AT) return 1
+  // reduced motion keeps the fast-forward (the windows must still go dark) but without guests streaking: a slower run
+  const top = reduced ? NIGHT_RATE * 0.6 : NIGHT_RATE
+  return 1 + (top - 1) * smooth((t - LIGHTS_OUT_AT) / 0.7)
 }

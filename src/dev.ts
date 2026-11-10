@@ -13,6 +13,7 @@ import type { usePreview } from './preview/store'
 import type { VibeData } from './ui/Vibe'
 import type { useInspect } from './state/inspect'
 import type { addBar, addSpeaker, moveBar, moveSpeaker, removeBars, removeSpeakers, useMusic } from './state/musicBeat'
+import type { useTrailer } from './trailer/store'
 
 interface PerfSample {
   fps: number
@@ -68,10 +69,12 @@ declare global {
       moveBar: typeof moveBar
       removeBars: typeof removeBars
     }
+    /** the trailer store; evidence scripts seek a take by moving startedAt (src/trailer/store.ts) */
+    __trailer?: typeof useTrailer
   }
 }
 
-type DevGlobal = '__toyStore' | '__insight' | '__insightDebug' | '__heat' | '__looks' | '__emotes' | '__arrivalClock' | '__rig' | '__audio' | '__audition' | '__preview' | '__inspect' | '__music'
+type DevGlobal = '__toyStore' | '__insight' | '__insightDebug' | '__heat' | '__looks' | '__emotes' | '__arrivalClock' | '__rig' | '__audio' | '__audition' | '__preview' | '__inspect' | '__music' | '__trailer'
 
 /** put a debugging handle on window, in dev builds only */
 export function exposeDev<K extends DevGlobal>(name: K, value: Window[K]): void {
