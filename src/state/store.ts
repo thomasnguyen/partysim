@@ -148,6 +148,9 @@ export interface ToyState {
   /** local cinematic preview (the "invite" payoff). Scene does the camera move; UI does title cards. */
   cinematic: boolean
   reducedMotion: boolean
+  /** the guest's front door is the screen: the camera holds the door shot (set by the guest page only) */
+  doorShot: boolean
+  setDoorShot: (on: boolean) => void
   /** the last placed prop id, for a brief landing highlight in UI/scene */
   lastPlacedId: string | null
   /** the product id whose props are highlighted (shop line hover); null when none */
@@ -420,6 +423,8 @@ export const useToy = create<ToyState>((set, get) => ({
   arrival: 0,
   cinematic: false,
   reducedMotion: !!prefersReduced,
+  doorShot: false,
+  setDoorShot: (on) => set({ doorShot: on }),
   lastPlacedId: null,
   highlightProductId: null,
   focusProductId: null,

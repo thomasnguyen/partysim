@@ -4,7 +4,7 @@ Work only in the lane (`lane/door-enter`). Commit after each task, with one plai
 viewer. Never commit images: evidence goes in `docs/local/evidence/door-enter/`. Look with
 `node docs/local/evidence/fleet/look.mjs --lane . --port <PORT> ...` and open every screenshot before ticking a task.
 
-- [ ] 1. The door store and the store flag
+- [x] 1. The door store and the store flag
   - `doorShot: boolean` and `setDoorShot` in `src/state/store.ts`, default false
   - `src/ui/door/doorStore.ts`: `phase` (`closed | opening | open`), `openedAt`, `open()` as a no-op unless closed
   - `npm run check` passes; `npm run unused` reports nothing new
