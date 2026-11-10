@@ -20,6 +20,8 @@ import { inviteLink, readLink, useAddressee, useInvite } from './inviteLink'
 import { cssVars } from './cssVars'
 import { hasRestoredNight } from '../state/partySync'
 import { Pulse } from './GuestHost'
+import { DoorLayer } from './DoorLayer'
+import { useDoor } from '../state/door'
 import './invite.css'
 
 /* ---------- replies: the party record (src/party/db.ts) ---------- */
@@ -229,6 +231,13 @@ export function GuestPage() {
   const date = link.date ?? party.date
   const startMin = link.startMin ?? party.startMin
   const events = link.events ?? eventsLine(party.events, startMin)
+  const doorPhase = useDoor((s) => s.phase)
+
+  // the camera holds the front door while this page is up (the host's own views never set it)
+  useEffect(() => {
+    useToy.getState().setDoorShot(true)
+    return () => useToy.getState().setDoorShot(false)
+  }, [])
 
   // the house at night with the party going, the camera holding still
   useEffect(() => {
@@ -255,7 +264,8 @@ export function GuestPage() {
   return (
     <>
       <div className="stage-fx" aria-hidden="true" />
-      <div className={`guest${cinematic ? ' is-hidden' : ''}`} data-testid="guest-page" aria-hidden={cinematic}>
+      <DoorLayer name={link.to} />
+      <div className={`guest${cinematic || doorPhase !== 'open' ? ' is-hidden' : ''}`} data-testid="guest-page" aria-hidden={cinematic || doorPhase !== 'open'}>
         <GuestCard to={link.to} date={date} startMin={startMin} events={events} live />
       </div>
       <Cinematic />

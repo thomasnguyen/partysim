@@ -1,0 +1,15 @@
+/* the guest's first screen: the name over the front door, one tap to open it. No fill: the house shows through. */
+.door {
+  position: fixed; inset: 0; z-index: 8; display: flex; flex-direction: column; align-items: center; justify-content: flex-end;
+  width: 100%; margin: 0; padding: 0 var(--pad) max(14vh, 96px); border: 0; cursor: pointer; font: inherit; color: var(--peach);
+  background: linear-gradient(180deg, rgba(20, 9, 17, 0) 40%, rgba(20, 9, 17, .72) 100%);
+  text-align: center; transition: opacity var(--dur-quick) var(--ease-glide);
+}
+.door:disabled { cursor: default; }
+.door.is-opening { opacity: 0; }
+.door:focus-visible { outline: 2px solid var(--peach); outline-offset: -8px; }
+.door__name {
+  max-width: 100%; font-size: clamp(40px, 13vw, 88px); font-weight: 900; line-height: 1; color: var(--clay);
+  overflow-wrap: anywhere; text-shadow: 0 2px 18px rgba(0, 0, 0, .45);
+}
+.door__hint { margin-top: 14px; font-size: 14px; font-weight: 700; letter-spacing: .06em; color: var(--peach-dim); }
