@@ -1,14 +1,14 @@
 // The app shell: one Canvas with the scene and the sim driver, and the guest page or the host HUD on top of it.
 // The canvas wrapper's data-canvas-root is how the invite and the recorder find the canvas.
-import { lazy, Suspense } from 'react'
+// main.tsx hands in the page on top (the host's Hud or the guest's GuestPage), loaded as its own chunk, so a guest's
+// phone never downloads the host's tools and the host's never downloads the guest page before the house is up.
+import { lazy, Suspense, type ComponentType } from 'react'
 import { Canvas } from '@react-three/fiber'
 import { Scene } from './scene/Scene'
 import { RoomAnchor } from './ui/AnchorFrame'
-import { Hud } from './ui/Hud'
 import { useToy } from './state/store'
 import { SimDriver } from './scene/SimDriver'
 import { PerfProbe } from './ui/PerfProbe'
-import { GuestPage } from './ui/Invite'
 import { isGuestBoot } from './ui/inviteLink'
 import { useSound } from './audio/sfx'
 import { matches, PHONE } from './ui/media'
@@ -22,7 +22,7 @@ const GUEST = isGuestBoot()
 /** phone tier: capped DPR at 1.5, no shadows, 30 fps acceptable */
 const PHONE_TIER = matches(PHONE)
 
-export default function App() {
+export default function App({ Page }: { Page: ComponentType }) {
   const placing = useToy((s) => !!s.activeProp)
   useSound(GUEST)
   return (
@@ -47,7 +47,7 @@ export default function App() {
           {PERF && <PerfProbe />}
         </Canvas>
       </div>
-      {GUEST ? <GuestPage /> : LINEUP ? null : <Hud />}
+      {LINEUP && !GUEST ? null : <Page />}
     </>
   )
 }

@@ -1,5 +1,5 @@
 // The host's HUD over the house: the wordmark and hero, the stages, the rail, the tags, the timeline and the trailer layer.
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { useToy } from '../state/store'
 import { SoundToggle } from './SoundToggle'
 import { BuildRail } from './BuildRail'
@@ -15,13 +15,15 @@ import { Timeline } from './Timeline'
 import { Vibe } from './Vibe'
 import { EventTag } from './EventTag'
 import { GuestCard } from './GuestCard'
-import { Editor } from '../editor/Editor'
 import { Arrow } from './icons'
 import markPng from '../assets/brand/mark.png'
 import { TrailerExport } from '../trailer/TrailerExport'
 import { Stages, StageCta } from './Stages'
 import { DUR_HERO } from './motion'
 import { cssVars } from './cssVars'
+
+/** the plan editor is its own chunk; main.tsx fetches it once the house is up, so opening it never waits */
+const Editor = lazy(() => import('../editor/Editor').then((m) => ({ default: m.Editor })))
 
 /** the title settles in once per page load, not every time the hero remounts */
 let settled = false
@@ -89,7 +91,9 @@ export function Hud() {
         {/* one stepper across all three stages, in one place: it never remounts and never moves on its own */}
         {!editing && <Stages />}
         {editing ? (
-          <Editor />
+          <Suspense fallback={null}>
+            <Editor />
+          </Suspense>
         ) : stage !== 'plan' ? (
           // stages 1 and 3 keep only the wordmark and the stepper; the stage brings its own screen and CTA
           <div className="topright" style={cssVars({ '--i': 5 })}>

@@ -6,18 +6,21 @@
   - _Requirements: 1.1, 1.2_
   - Done: House_Up median 3G 8.74 s phone / 8.78 s desktop, 4G 3.95 / 3.98 s, none 1.22 / 1.29 s.
 
-- [ ] 2. Ask for the house from a small entry
+- [x] 2. Ask for the house from a small entry
   - `src/main.tsx`: drop the static `App` and `react-dom/client` imports; start them as dynamic imports beside `bootLocalPlan()`; mount when both and the existing race settle
   - `vite.config.ts`: `preloadApp()` adds modulepreload links for the App chunk so it downloads beside the entry
   - Acceptance: the Convex query leaves before the App chunk finishes, on 3G
   - _Requirements: 1.3, 1.4, 3.2_
+  - Done: entry 6 KB + its static chunks about 45 KB gzipped; on 3G the query leaves at 3.66 s, the App chunk ends at 4.60 s; mount 5.50 -> 4.64 s.
+  - Tried fetching the page chunk after the App chunk (so the textures start sooner on 4G): 3G went to 12.1 s, because the page chunk queued behind the textures. Reverted.
 
-- [ ] 3. Split the page on top and the late tools
+- [x] 3. Split the page on top and the late tools
   - `src/App.tsx` takes `Page`; `src/main.tsx` imports `Hud` or `GuestPage` by `isGuestBoot()`
   - `src/ui/Hud.tsx`: `Editor` lazy under Suspense; `src/main.tsx` warms it on `hauntplan:scene-ready`
   - `src/state/readPlan.ts`: `readDraft` imported when a picture is read
   - Acceptance: the guest boot never requests the Hud chunk; the host boot requests the editor only after House_Up
   - _Requirements: 2.1, 2.2, 2.3_
+  - Done: the guest boot's requests have no Hud chunk; the host requests Editor and readDraft about 15 ms after scene ready.
 
 - [ ] 4. Measure after, and walk every stage
   - [ ] 4.1 Run the Probe on the new build with the same profiles; `after.txt` beside `before.txt`

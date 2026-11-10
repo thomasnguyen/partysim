@@ -53,7 +53,53 @@ const localPreviews = (): Plugin => ({
   },
 })
 
+/**
+ * Build only: main.tsx asks for the app (App.tsx and react-dom) with a dynamic import so the house query can leave
+ * first, but on a slow network the app chunk is most of the wait. This lists it, its imports and its stylesheet in
+ * index.html so the browser fetches them beside the small entry instead of after it.
+ */
+const preloadApp = (): Plugin => ({
+  name: 'preload-app-chunk',
+  apply: 'build',
+  transformIndexHtml: {
+    order: 'post',
+    handler(_html, ctx) {
+      const bundle = ctx.bundle
+      if (!bundle) return
+      const chunks = Object.values(bundle).filter((c) => c.type === 'chunk')
+      const entry = chunks.find((c) => c.isEntry)
+      const roots = chunks.filter((c) => c.facadeModuleId && (/\/src\/App\.tsx$/.test(c.facadeModuleId) || /react-dom\/client\.js$/.test(c.facadeModuleId)))
+      if (!entry || !roots.length) return
+      // everything the entry already pulls in statically has its own modulepreload from Vite
+      const have = new Set<string>()
+      const mark = (name: string) => {
+        const c = bundle[name]
+        if (have.has(name) || c?.type !== 'chunk') return
+        have.add(name)
+        c.imports.forEach(mark)
+      }
+      mark(entry.fileName)
+      const js: string[] = []
+      const css = new Set<string>()
+      const walk = (name: string) => {
+        if (have.has(name)) return
+        have.add(name)
+        const c = bundle[name]
+        if (c?.type !== 'chunk') return
+        c.imports.forEach(walk)
+        js.push(name)
+        c.viteMetadata?.importedCss.forEach((f) => css.add(f))
+      }
+      roots.forEach((c) => walk(c.fileName))
+      return [
+        ...[...css].map((f) => ({ tag: 'link', attrs: { rel: 'preload', as: 'style', crossorigin: true, href: `/${f}` }, injectTo: 'head' as const })),
+        ...js.map((f) => ({ tag: 'link', attrs: { rel: 'modulepreload', crossorigin: true, href: `/${f}` }, injectTo: 'head' as const })),
+      ]
+    },
+  },
+})
+
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [react(), localHouse(), localPreviews()],
+  plugins: [react(), localHouse(), localPreviews(), preloadApp()],
 })

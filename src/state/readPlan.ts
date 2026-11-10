@@ -9,7 +9,6 @@ import { ConvexHttpClient } from 'convex/browser'
 import { api } from '../../convex/_generated/api'
 import type { PlanReadAnswer } from '../../convex/planReader'
 import type { HousePlan } from '../layout/plan'
-import { draftFromRead, guessUnderlay } from '../editor/readDraft'
 
 /** what the flow can truthfully say is happening; the reader calls onPhase as each one starts */
 export type ReadPhase = 'preparing' | 'reading' | 'drawing'
@@ -149,6 +148,8 @@ export async function readPlan(file: File, onPhase?: (p: ReadPhase) => void): Pr
   /** model pixels -> underlay pixels */
   const k = picture.width / sent.width
 
+  // the reader's geometry loads with the first picture, not with the first frame
+  const { draftFromRead, guessUnderlay } = await import('../editor/readDraft')
   // the tracing paper on its own, placed by where the ink is, for every answer that is not a plan
   const guess = guessUnderlay(pixels)
   const plain = async (): Promise<Underlay> => ({
