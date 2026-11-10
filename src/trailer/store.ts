@@ -104,8 +104,13 @@ const session = {
   restart() {
     const s = useToy.getState()
     s.setEvents(s.party.events.filter((e) => !takeEvent(e)))
-    // the last take emptied the house: the new one starts from the same full party
-    if (saved.sentHome) s.seekParty(saved.takeMinute)
+    const set = headlineSet(s.party.events)
+    if (set) {
+      // a save pressed mid-take: rewind into the set, so the recorded party beat still finds the floor packed
+      saved.takeMinute = djTakeMinute(set)
+      saved.restoreMinute = true
+      s.seekParty(saved.takeMinute)
+    } else if (saved.sentHome) s.seekParty(saved.takeMinute) // the last take emptied the house: start from the same full party
     saved.sentHome = false
   },
   end() {

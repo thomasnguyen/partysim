@@ -24,5 +24,7 @@
   - Checked: `export.mp4` (h264 1280x720, aac, 22.0 s); frames at 10, 12, 14 s show the booth and the packed floor (`strip-mp4.png`). No-set take at 12 s frames as before (`nodj-compare.png`, before/after side by side). Reduced motion: the booth holds at (966, 473) through the take, the hero frame.
   - _Requirements: 3.1, 2.3, 1.4_
 
-- [ ] 4. Checkpoint - `npm run check` and `npm run unused` pass; FEATURES.md and decisions.md updated; evidence under `docs/local/evidence/dj-in-trailer/`
-  - _Requirements: 2.5_
+- [x] 4. Checkpoint - `npm run check` and `npm run unused` pass; FEATURES.md and decisions.md updated; evidence under `docs/local/evidence/dj-in-trailer/`
+  - Fixed in the check: a Save trailer pressed mid-take restarted without rewinding (session.restart only rewound after last call), so the recorded party beat could miss a short set. `restart()` now seeks back to `djTakeMinute` when there is a set; pressed at 12.1 s (minute 118.8) the new take reads minute 107.3 at 0.5 s and 119 at 12.3 s, floor packed (`restart-t12.png`).
+  - `npm run check` passes; `npm run unused` lists nothing in the new code (59 entries, all there before).
+  - _Requirements: 1.3, 2.5_
