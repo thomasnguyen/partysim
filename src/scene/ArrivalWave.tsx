@@ -213,7 +213,8 @@ export function ArrivalWave({ layout }: { layout: Layout }) {
     const minute = Math.max(0, (world.time - (1 - simFrame.alpha) * STEP_DT) * MINUTES_PER_SECOND)
 
     // reduced motion: the car stands parked at the gate from the first minute, no swing and no nose dip
-    carAt(route, useToy.getState().reducedMotion ? DRIVE.to : minute)
+    const reduced = useToy.getState().reducedMotion
+    carAt(route, reduced ? DRIVE.to : minute)
     car.position.set(at.x - hx, STREET_Y, at.y - hz)
     car.rotation.y = Math.atan2(-at.hy, at.hx)
     tilt.rotation.z = -0.05 * at.brake
@@ -272,7 +273,7 @@ export function ArrivalWave({ layout }: { layout: Layout }) {
         const fx = Math.sin(yaw)
         const fy = Math.cos(yaw)
         const ground = gy < D + 2 ? groundY(layout, gx, gy) : gy >= route.fence ? STREET_Y : YARD_Y
-        const bob = 0.02 * Math.sin(env.time * 9 + g.id[i] * 1.9)
+        const bob = reduced ? 0 : 0.02 * Math.sin(env.time * 9 + g.id[i] * 1.9)
         setGlow(glow, FLARES + n, gx + fx * 0.22 - hx, ground + 0.8 + bob, gy + fy * 0.22 - hz, camera.quaternion, 0.32, 0.32, PHONE, 6 * k)
         // the pool: the wedge's apex (v = 1, local -Z once laid flat) at the phone, opening ahead along the yaw
         qYaw.setFromAxisAngle(UP, yaw)

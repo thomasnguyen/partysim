@@ -10,6 +10,7 @@
   - `src/scene/ArrivalWave.tsx`: `carAt(route, reduced ? DRIVE.to : minute)`; lights keep the real minute.
   - Acceptance: with reduced motion, the car stands at the gate with its lights on at minutes 1 and 4.
   - Checked: stills at 8:01 and 8:04 pm show the car parked at the gate, lights on, in the same place (full motion: mid-swing at 8:01); paused, held Still_Drift 0.
+  - Found by /spec check: the first guests' phone lights still bobbed on `env.time`; held under reduced motion. Paused at 8:08 pm with guests on the path: Still_Drift 0 (full motion 0.205).
   - _Requirements: 1.4, 2.3_
 
 - [x] 3. Film every moment with and without reduced motion
