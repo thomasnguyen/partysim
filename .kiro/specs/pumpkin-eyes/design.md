@@ -34,6 +34,8 @@ canvas, so the MP4 gets the same frames as the screen.
 `WATCH` in `src/scene/Animatronic.tsx`: two `<Pumpkin>`s inside the reaper's `pop` group (so they arrive, move
 and rotate with it), at (-0.68, 0.36) and (0.7, 0.3) in the reaper's frame, scale 0.8 and 0.7, yaw -0.75 and
 1.15 so at rest they look out to the sides and the snap is a large, readable turn.
+They sit in a group with `visible={cinematic}`: the shop prices only what the host placed, so outside the trailer
+the plinth shows no pumpkins the list does not carry. Hidden, they draw nothing.
 
 Cost: 4 meshes each (body, face, stem, ground halo) and 2 shadow casters each: about +12 draw calls when the
 reaper is in view. The shader adds a few instructions per face vertex.

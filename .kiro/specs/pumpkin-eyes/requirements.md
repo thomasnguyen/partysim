@@ -36,6 +36,8 @@ glow after.
 2.1 THE reaper SHALL have two jack-o'-lanterns at its plinth's front corners, looking out to either side, that
 move, pop in and light up with it.
 2.2 THE watch pumpkins SHALL use the shared pumpkin geometry and materials.
+2.3 WHILE the trailer is not playing, THE watch pumpkins SHALL be hidden, so the planning view shows only what the
+shop sheet lists.
 
 ### 3. Cost
 

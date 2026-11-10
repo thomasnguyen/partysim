@@ -196,3 +196,10 @@ Brief from the owner: make the guest characters better in every way. Today's six
 - **Hover a shop line:** every placed prop that line buys lifts 0.15 m (damped) and its halo tints gold; reduced motion keeps the glow and skips the lift. **Click a prop:** the shop sheet opens on its line.
 - **Why gold halos and not an outline or a per-prop light:** the halo already exists on each prop's shared material, so the tint costs no draw calls and no light; gold is a live state, which the one-bright-thing rule allows.
 - Picked from three Kiro builds of the same brief (glm-5, minimax-m2.5, qwen3-coder-next). glm-5's glow was the only one that read at 1440x900; qwen's showed no change. Stills in `docs/local/evidence/bakeoff/shots/`.
+
+## 2026-11-10: four calls left by the overnight lanes
+
+- **The reaper's two jack-o'-lanterns show only in the trailer.** The scare cut needs pumpkins in frame, but in the planning view they were pumpkins the shop sheet never listed, and listing them would add a $95 set and put the first load over budget. Hidden outside the cinematic, they draw nothing.
+- **The trailer's ending keeps its fast-forward.** Last call and the rooms going dark as their guests leave is the lights-out ending the row asked for; a trailer compresses time, and the party is put back when the take ends.
+- **The default camera stays where it is, though it hides the gate.** It frames the whole house for planning; the car at the gate reads from the street view and in the video. Moving it would change every first load to serve one moment.
+- **The rail's "Scares" tray stays "Yard".** It holds the reaper, fog machine, path lights and the speaker; only one of those is a scare. The test id stays `rail-scares` so scripts and takes keep working.

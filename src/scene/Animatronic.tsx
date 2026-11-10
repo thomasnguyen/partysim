@@ -44,7 +44,8 @@ function tryMoveAttraction(x: number, y: number, yaw: number): boolean {
 }
 
 /** the two jack-o'-lanterns keeping watch at the plinth's front corners, looking out to either side; the trailer's
- *  scare cut always frames the reaper, so these are the pumpkins that turn to the lens on the scare */
+ *  scare cut always frames the reaper, so these are the pumpkins that turn to the lens on the scare. They show only
+ *  in the trailer: the shop prices what the host placed, and the planning view must not show pumpkins it does not list */
 const WATCH = [
   { x: -0.68, z: 0.36, yaw: -0.75, s: 0.8, seed: 0 },
   { x: 0.7, z: 0.3, yaw: 1.15, s: 0.7, seed: 0.5 },
@@ -187,6 +188,7 @@ const ndc = new THREE.Vector2()
 
 export function Animatronic({ layout }: { layout: Layout }) {
   const geo = useMemo(buildGeometry, [])
+  const cinematic = useToy((s) => s.cinematic)
   const root = useRef<THREE.Group>(null)
   const pop = useRef<THREE.Group>(null)
   const torso = useRef<THREE.Group>(null)
@@ -394,11 +396,13 @@ export function Animatronic({ layout }: { layout: Layout }) {
             <cylinderGeometry args={[0.72, 0.72, 2, 10]} />
           </mesh>
           <mesh geometry={geo.base} material={baseMat} castShadow receiveShadow />
-          {WATCH.map((p) => (
-            <group key={p.seed} position={[p.x, 0, p.z]} rotation={[0, p.yaw, 0]} scale={p.s}>
-              <Pumpkin seed={p.seed} />
-            </group>
-          ))}
+          <group visible={cinematic}>
+            {WATCH.map((p) => (
+              <group key={p.seed} position={[p.x, 0, p.z]} rotation={[0, p.yaw, 0]} scale={p.s}>
+                <Pumpkin seed={p.seed} />
+              </group>
+            ))}
+          </group>
           {([[-0.37, -0.37], [0.37, -0.37], [-0.37, 0.37], [0.37, 0.37]] as const).map(([x, z], i) => (
             <mesh key={i} position={[x, 0.135, z]} material={boltMat}>
               <cylinderGeometry args={[0.04, 0.045, 0.03, 8]} />
