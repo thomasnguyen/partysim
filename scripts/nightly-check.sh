@@ -10,8 +10,21 @@ git checkout -q --detach main
 npm ci --silent
 npm run check
 
-node node_modules/vite/bin/vite.js --port 5297 --strictPort >/tmp/hauntplan-nightly-vite.log 2>&1 &
+# Clean up any existing process on our port
+PORT=5297
+lsof -ti:$PORT | xargs kill -9 2>/dev/null || true
+sleep 1
+
+node node_modules/vite/bin/vite.js --port $PORT --strictPort >/tmp/hauntplan-nightly-vite.log 2>&1 &
 vite=$!
 trap 'kill $vite 2>/dev/null' EXIT
-sleep 10
-node .kiro/skills/perf/scripts/probe.mjs 'http://localhost:5297/?perf' --guests 10,25,50
+
+# Wait for server to start - check log for readiness
+for i in $(seq 1 30); do
+  if grep -q "ready in" /tmp/hauntplan-nightly-vite.log 2>/dev/null; then
+    break
+  fi
+  sleep 1
+done
+
+node .kiro/skills/perf/scripts/probe.mjs "http://localhost:$PORT/?perf" --guests 10,25,50
