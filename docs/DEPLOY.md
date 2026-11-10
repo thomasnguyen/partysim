@@ -11,7 +11,7 @@ The copy is in a private GitHub repository; the new site and backend are not liv
 | GitHub repo | `thomasnguyen/hauntplan-kiro` — **private**. Must be made public before Kiroween submission (deadline 2026-12-04). |
 | Netlify site | Not yet created. |
 | Convex deployment | This checkout's local `.env.local` still points to the original Hauntplan dev project (`oceanic-civet-660`). The original project also has a production deployment (`content-quail-772`). A separate Convex project is recommended for an independent new site; none has been configured here. |
-| Cloudflare ai-proxy auth | The Worker is live at `https://ai-proxy.corgi-quest.workers.dev`. **The Bearer token for hauntplan has not been minted yet.** The existing Cloudflare account auth (`wrangler login`) is expired and must be renewed before any secret rotation. |
+| Cloudflare ai-proxy auth | The Worker is live at `https://ai-proxy.corgi-quest.workers.dev`. A separate Hauntplan Bearer token has been minted in this checkout's ignored `.env.local`, but its hash is not registered with the Worker. The existing Cloudflare CLI login must be renewed before changing secrets. |
 | `.env.local` | Present locally and gitignored. It contains the original dev Convex connection; do not use it as this site's production target. |
 
 ---
@@ -120,7 +120,7 @@ npx wrangler login
 Once auth is renewed, follow the runbook in
 `comingtoyourhouse/docs/local/overnight/plan-reader-cloudflare.md` §"Owner runbook", step 1–2:
 
-1. `npm run mint-token -- hauntplan` — prints a `token` and a `hash`. Keep the token private.
+1. The Hauntplan token is already stored locally in `.env.local`. Compute its SHA-256 hash without printing the token.
 2. Add the hash to `APP_TOKEN_HASHES` without erasing RoomDone's entry. Read the runbook carefully;
    `wrangler secret put` replaces the whole map.
 3. After approval for Workers AI usage, verify a small request to `/v1/chat/completions` returns 200.
@@ -150,7 +150,7 @@ The MIT license is committed as `LICENSE`. The repo's About section should detec
 - [ ] Create production Convex deployment; note the URL
 - [ ] Create Netlify site `hauntplan-kiro`, connect to repo, set `VITE_CONVEX_URL`
 - [ ] Verify first Netlify deploy passes (`npm run build` output matches local)
-- [ ] Mint ai-proxy token for hauntplan, register hash, verify with curl (§3)
+- [ ] Register the locally minted ai-proxy token hash, verify with curl (§3)
 - [ ] Set `AI_PROXY_URL` and `AI_PROXY_TOKEN` in Convex prod; verify plan reader returns non-`unavailable`
 - [ ] Make repo public (do last, after secrets are confirmed clean)
 - [ ] Add live URL to `README.md` and Kiroween Devpost submission
