@@ -1,0 +1,108 @@
+// The sim's tuning numbers. Plan metres; times in simulated seconds (one second is one party minute); mood
+// rates per simulated second. world.ts and gathering.ts read them; nothing here has behaviour.
+
+export const SEP_DIST = 0.45
+/** QUEUE_DRAWN drawn queue points; a thirsty crowd beyond that just keeps the line going further back */
+export const QUEUE_START = 0.9
+export const QUEUE_SPACING = 0.55
+export const ARRIVE_EPS = 0.12
+export const ATTRACTION_RADIUS = 0.7
+export const TRIGGER_OFFSET = 1.3
+export const TRIGGER_RADIUS = 1.8
+export const ACTIVE_TIME = 2.4
+export const COOLDOWN_TIME = 9
+export const STARTLE_RADIUS = 3.2
+export const MIN_ATTRACTION_CLEARANCE = 1.6
+
+/** one guest every ~0.9 s: 50 guests spread over the first ~45 party minutes, so the timeline opens with arrivals */
+export const SPAWN_MIN = 0.7
+export const SPAWN_MAX = 1.1
+/** once the party winds down, one guest heads for the street every LEAVE_MIN..LEAVE_MAX seconds */
+export const LEAVE_MIN = 0.3
+export const LEAVE_MAX = 0.7
+/** a guest heading home is gone once this close to the street drop-off (a crowd never packs onto one point) */
+export const HOME_RADIUS = 1.0
+/** standing room between two gathered guests, and between rows of a gathering */
+export const SLOT_SPACING = 0.6
+export const ROW_SPACING = 0.62
+
+/** share of guests who go in through the front door and cross the house when a side gate exists */
+export const THROUGH_HOUSE_SHARE = 0.3
+/** ...and with a path-light run lit outdoors: the lit way round wins most of them over */
+export const THROUGH_HOUSE_SHARE_LIT = 0.1
+
+/* ---------- bought yard props ---------- */
+/** a fog machine's patch: guests inside wade at FOG_SLOW, timid guests steer round it, walking in is a small thrill */
+export const FOG_RADIUS = 2.2
+export const FOG_SLOW = 0.65
+export const FOG_THRILL = 0.05
+export const FOG_EMOTE_CHANCE = 0.2
+/** the machine's box blocks walking */
+export const FOG_BOX_R = 0.3
+export const MAX_FOGS = 8
+/** lit hangouts and a lit drinks line beyond the drawn queue are a little nicer to stand in */
+export const LIT_SOCIAL = 1.5
+export const LIT_QUEUE = 0.5
+export const QUEUE_DRAWN = 5
+/** a navigating guest who has not moved for this long re-paths (a jam), and after this long picks another goal */
+export const STUCK_REPLAN = 2
+export const STUCK_GIVE_UP = 8
+
+/* ---------- mood: rates are per simulated second, which is one party minute ---------- */
+export const MOOD_ARRIVE = 0.7
+export const MOOD_ARRIVE_SPREAD = 0.1
+/** waiting in the drinks line, a little worse for each place further back (up to double from QUEUE_LONG back) */
+export const QUEUE_DRAIN = 0.002
+export const QUEUE_LONG = 6
+/** empty-handed this long after the last drink: thirsty */
+export const THIRST_AFTER = 12
+export const THIRST_DRAIN = 0.003
+/** shoved by this many neighbours in one step, for this long: squeezed */
+export const CROWD_PUSHERS = 3
+export const CROWD_AFTER = 2
+export const CROWD_DRAIN = 0.004
+/** idling this long with nothing on: bored */
+export const BORED_AFTER = 25
+export const BORED_DRAIN = 0.004
+export const DRINK_BOOST = 0.12
+export const SOCIAL_BOOST = 0.004
+export const EVENT_BOOST = 0.004
+export const JOIN_BOOST = 0.08
+/** the reaper: a fright, then a thrill spread over THRILL_TIME, unless they were already miserable */
+export const STARTLE_DROP = 0.15
+export const THRILL = 0.25
+export const THRILL_TIME = 10
+export const MISERABLE = 0.25
+export const WINNER_BOOST = 0.4
+export const TOAST_BOOST = 0.12
+/** this unhappy for this long and they go home before last call */
+export const GIVE_UP_MOOD = 0.2
+export const GIVE_UP_AFTER = 5
+/** emote lifetimes, seconds; a grumpy guest repeats their gripe every GRIPE_EVERY_MIN..MAX */
+export const EMOTE_SHORT = 1.6
+export const EMOTE_GRIPE = 2.5
+export const EMOTE_CHEER = 2
+export const GRIPE_EVERY_MIN = 20
+export const GRIPE_EVERY_MAX = 30
+/** a gripe held this long is voiced even before the guest is grumpy (the drinks line reads at a glance) */
+export const GRIPE_VOICED_AFTER = 8
+/** a happy guest at a hangout or an event shows a heart now and then */
+export const DELIGHT_EVERY_MIN = 25
+export const DELIGHT_EVERY_MAX = 55
+/** gripe emotes hold back while this many bubbles are already up; a celebration may run a little past it */
+export const EMOTE_CAP = 8
+export const CHEER_CAP = 10
+
+/* ---------- the story log (a guest's night, told on the guest card) ---------- */
+/** beats kept for the whole party; a full night of fifty guests writes well under this */
+export const STORY_CAP = 4096
+/** a happy guest drops out of the happy band only this far below it, so the story does not flicker at the line */
+export const BAND_SLACK = 0.05
+
+/* ---------- a style-'none' event (the scavenger hunt): hunters walk the rooms ---------- */
+/** party minutes a hunter searches a room before the next; how far from the walls a clue sits (metres) */
+export const HUNT_DWELL_MIN = 1.5
+export const HUNT_DWELL_MAX = 4
+export const HUNT_INSET = 0.5
+/** share of clues hidden indoors */
+export const HUNT_INDOORS = 0.7

@@ -1,0 +1,492 @@
+/* The guest side: the page's spine (the sticky RSVP row with who's coming, the jump strip, four sections) and stage 3's
+   Pulse. Sections below the fold enter as you scroll (useEnter, guestKit.tsx: hidden only by JS after mount, shown by the
+   observer or a timer, never gated on a class alone), and their rows land in a stagger. One personality move: anything
+   new (a reply, a claim, a vote, a comment) lands with --ease-pop and a brief gold ring, on the guest's phone and in the
+   host's Pulse alike. */
+
+/* the shared rise: a line or a row arriving in place (invite.css uses it for the hero's body lines too) */
+@keyframes g-rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+
+/* ---------- the sheet: sections on a 16 px rhythm (the sheet's --sheet-pad is set on .gcard__body, invite.css) ---------- */
+.gsec { display: flex; flex-direction: column; gap: 10px; min-width: 0; padding-top: 16px; scroll-margin-top: 104px; }
+/* a section below the fold waits, then enters when scrolled to; its rows follow in a stagger (--i) */
+.gsec.is-pending { opacity: 0; }
+.gsec.is-in { animation: sec-in var(--dur-stage) var(--ease-glide) both; }
+@keyframes sec-in { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+.gsec.is-in .pot__row:not(.is-fresh), .gsec.is-in .wall__item:not(.is-fresh), .gsec.is-in .poll, .gsec.is-in .ctile:not(.is-fresh), .gsec.is-in .game {
+  animation: g-rise var(--dur-arrive) var(--ease-pop) backwards; animation-delay: calc(var(--dur-instant) + var(--i, 0) * var(--stagger));
+}
+.gsec + .gsec { margin-top: 10px; box-shadow: 0 -1px 0 rgba(255, 227, 207, .07); }
+.gstick + .gsec, .gadd--name + .gsec, .who__list + .gsec { padding-top: 10px; }
+.gsec__label {
+  display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin: 0;
+  font-size: 12px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--peach-faint);
+}
+.gsec__label small { font-size: 12px; font-weight: 750; letter-spacing: 0; text-transform: none; color: var(--peach-dim); font-variant-numeric: tabular-nums; }
+.gsec__help { margin: -6px 0 2px; font-size: 13px; font-weight: 600; line-height: 1.35; color: var(--peach-faint); }
+
+/* ---------- the sticky row: RSVP + who's coming, and the jump strip under it ---------- */
+.gstick {
+  position: sticky; top: 0; z-index: 3; display: flex; flex-direction: column; gap: 8px;
+  padding: 10px var(--sheet-pad); margin: 0 calc(-1 * var(--sheet-pad)); isolation: isolate;
+  --stick: rgb(34, 14, 29);
+}
+.inv__screen .gstick, .inv .gstick { --stick: var(--plum-deep); }
+/* the backing only shows once the row is stuck, so it never draws a band over the sheet at rest */
+.gstick::before {
+  content: ''; position: absolute; z-index: -1; inset: 0 0 -16px; pointer-events: none;
+  background: linear-gradient(180deg, var(--stick) 0%, var(--stick) 84%, transparent 100%);
+  opacity: 0; transition: opacity var(--dur-quick) var(--ease-glide);
+}
+.gstick.is-stuck::before { opacity: 1; }
+.gstick__row { display: flex; align-items: center; gap: 10px; min-width: 0; }
+
+/* 1 px, and it gives back the sheet's 10 px flex gap so the RSVP row sits where it did */
+.gsec__pin { display: block; height: 1px; margin-bottom: -11px; }
+
+/* the jump strip: one glass trough, five quiet labels, a single filled pill that slides to the section in view */
+.jump {
+  --jgap: 4px;
+  --n: 4;
+  container-type: inline-size;
+  position: relative; display: grid; grid-template-columns: repeat(var(--n), 1fr); gap: var(--jgap); height: 34px; padding: 3px; border-radius: var(--r-pill);
+  background: rgba(255, 227, 207, .05); box-shadow: inset 0 0 0 1px rgba(255, 227, 207, .06), inset 0 1px 2px rgba(0, 0, 0, .25);
+}
+.jump button {
+  position: relative; z-index: 1; min-width: 0; padding: 0 2px; border-radius: var(--r-pill); white-space: nowrap; overflow: hidden; text-overflow: clip;
+  font-size: 12.5px; font-weight: 800; color: var(--peach-faint); background: none;
+  transition: color var(--dur-quick) var(--ease-glide), background var(--dur-quick) var(--ease-glide), transform var(--dur-instant) var(--ease-glide);
+}
+.jump button:hover { color: var(--peach-dim); background: rgba(255, 227, 207, .07); }
+.jump button:active { transform: scale(.94); }
+.jump button.on { color: var(--peach); background: none; }
+.jump__ring {
+  position: absolute; top: 3px; bottom: 3px; left: 3px; width: calc((100% - 6px - (var(--n) - 1) * var(--jgap)) / var(--n)); border-radius: var(--r-pill); pointer-events: none;
+  background: var(--chip-hover); box-shadow: inset 0 0 0 1.5px rgba(255, 227, 207, .5), 0 2px 8px -2px rgba(0, 0, 0, .5);
+  transform: translateX(calc(var(--k, 0) * (100% + var(--jgap)))); opacity: 0;
+  transition: transform var(--dur-stage) var(--ease-glide), opacity var(--dur-base) var(--ease-glide);
+}
+.jump.has-active .jump__ring { opacity: 1; }
+/* a phone narrower than 390: the five labels drop a half point rather than clip */
+@container (max-width: 330px) {
+  .jump button { font-size: 12px; }
+}
+
+/* the desktop invite pane: the sticky row backs onto the pane's glass; the three answers take the full width (invite.css)
+   and who's coming drops to its own line, right-aligned (discs, then "6 going"), so it never crowds Can't */
+@media (min-width: 721px) {
+  .guest .gstick { --stick: rgb(23, 11, 20); }
+  .guest .gsec { scroll-margin-top: 150px; }
+  .guest .gstick__row { flex-wrap: wrap; row-gap: 8px; }
+  .guest .who { margin-left: auto; flex-direction: row; align-items: center; gap: 8px; padding: 3px 4px 3px 8px; }
+}
+
+/* ---------- the disc: a first-name initial in the guest's costume colour ---------- */
+.disc {
+  flex: none; width: 26px; height: 26px; border-radius: 50%; display: inline-grid; place-items: center;
+  font-size: 12px; font-weight: 900; line-height: 1;
+  box-shadow: 0 0 0 2px rgba(30, 13, 26, .95);
+}
+/* anything new lands (land, index.css) and wears a brief gold ring */
+.pot__row.is-fresh, .wall__item.is-fresh, .pulse__wall li.is-fresh, .disc.is-fresh { animation: land var(--dur-arrive) var(--ease-pop) both, ring calc(var(--dur-hero) + var(--dur-base)) var(--ease-glide) var(--dur-instant) both; }
+@keyframes ring {
+  0% { box-shadow: 0 0 0 0 rgba(255, 201, 63, 0); }
+  18% { box-shadow: 0 0 0 2px rgba(255, 201, 63, .95), 0 0 0 0 rgba(255, 201, 63, .5); }
+  100% { box-shadow: 0 0 0 2px rgba(255, 201, 63, 0), 0 0 0 12px rgba(255, 201, 63, 0); }
+}
+.disc.is-fresh { animation-name: land, disc-ring; }
+@keyframes disc-ring {
+  0%, 100% { box-shadow: 0 0 0 2px rgba(30, 13, 26, .95); }
+  20% { box-shadow: 0 0 0 2px rgba(30, 13, 26, .95), 0 0 0 4.5px rgba(255, 201, 63, .95); }
+}
+
+/* ---------- who's coming: a stack of discs over "6 going", on the RSVP row's right ---------- */
+.who {
+  flex: none; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 2px 4px; border-radius: 12px;
+  transition: background var(--dur-quick) var(--ease-glide), transform var(--dur-instant) var(--ease-glide);
+}
+.who:hover { background: rgba(255, 227, 207, .06); }
+.who:active { transform: scale(.96); }
+.who__discs { display: flex; padding-left: 6px; }
+.who__discs .disc { width: 22px; height: 22px; margin-left: -6px; font-size: 12px; }
+.who__count { display: inline-block; font-size: 11.5px; font-weight: 800; line-height: 1; color: var(--peach-dim); white-space: nowrap; }
+.who:hover .who__count { color: var(--peach); }
+.who.is-open .who__count { color: var(--sun); }
+.who__list { list-style: none; margin: 0; padding: 2px 4px 4px; display: flex; flex-direction: column; gap: 7px; }
+.who__list li {
+  display: flex; align-items: center; gap: 9px; min-width: 0; font-size: 13.5px;
+  animation: rise var(--dur-arrive) var(--ease-pop) both; animation-delay: calc(var(--i, 0) * var(--stagger));
+}
+@keyframes rise { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+.who__list b { font-weight: 800; }
+.who__list span:last-child { margin-left: auto; min-width: 0; font-size: 12.5px; font-weight: 650; color: var(--peach-faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* ---------- Bring ---------- */
+.pot { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.pot__row {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 44px; padding: 6px 6px 6px 14px;
+  border-radius: var(--r-tile); background: rgba(255, 227, 207, .05);
+}
+.pot__row.has { background: rgba(255, 227, 207, .03); }
+.pot__item { min-width: 0; font-size: 14px; font-weight: 750; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pot__row.has .pot__item { color: var(--peach-dim); }
+.pot__by, .pot__mine { flex: none; display: inline-flex; align-items: center; gap: 7px; padding-right: 8px; font-size: 13px; font-weight: 700; color: var(--peach-dim); }
+.pot__by .disc, .pot__mine .disc { width: 22px; height: 22px; font-size: 12px; }
+.pot__mine { color: var(--sun); }
+.pot__mine i { font-style: normal; font-weight: 650; color: var(--peach-faint); text-decoration: underline; text-underline-offset: 2px; }
+.pot__claim {
+  flex: none; height: 32px; padding: 0 13px; border-radius: var(--r-pill); background: var(--chip); color: var(--peach);
+  font-size: 13px; font-weight: 800;
+  transition: background var(--dur-quick) var(--ease-glide), transform var(--dur-instant) var(--ease-glide);
+}
+.pot__claim:hover { background: var(--chip-hover); }
+.pot__claim:active { transform: scale(1.05, .95); }
+
+/* one-line inputs with a button: add a potluck slot, post to the wall, tell us your name */
+.gadd { display: flex; gap: 6px; min-width: 0; }
+.gadd input {
+  flex: 1; min-width: 0; height: 40px; padding: 0 14px; border: 0; border-radius: var(--r-pill);
+  background: rgba(255, 227, 207, .08); color: var(--peach); font: 700 14px/1.2 var(--font);
+  box-shadow: inset 0 0 0 1px rgba(255, 227, 207, .06);
+  transition: background var(--dur-quick) var(--ease-glide), box-shadow var(--dur-quick) var(--ease-glide);
+}
+.gadd input::placeholder { color: var(--peach-faint); opacity: .75; }
+.gadd input:focus-visible { outline: none; background: rgba(255, 227, 207, .11); box-shadow: inset 0 0 0 1.5px rgba(255, 201, 63, .6); }
+.gadd button {
+  flex: none; height: 40px; padding: 0 16px; border-radius: var(--r-pill); background: var(--peach); color: var(--ink);
+  font-size: 13.5px; font-weight: 850;
+  transition: opacity var(--dur-quick) var(--ease-glide), transform var(--dur-instant) var(--ease-glide);
+}
+.gadd button:disabled { opacity: .28; cursor: default; }
+.gadd button:not(:disabled):active { transform: scale(.95); }
+.gadd--name { flex-wrap: wrap; animation: land var(--dur-arrive) var(--ease-pop) both; }
+.gadd--name input { box-shadow: inset 0 0 0 1.5px rgba(255, 201, 63, .5); }
+
+/* the name ask's costume picker: their own disc colour, chosen rather than assigned */
+.gcostumes { display: flex; gap: 5px; align-items: center; flex: none; }
+.gcostume {
+  width: 22px; height: 22px; border-radius: 50%; padding: 0; flex: none;
+  box-shadow: inset 0 0 0 1.5px rgba(0, 0, 0, .18);
+  transition: transform var(--dur-instant) var(--ease-glide), box-shadow var(--dur-quick) var(--ease-glide);
+}
+.gcostume[aria-checked="true"] { box-shadow: 0 0 0 2px var(--peach), inset 0 0 0 1.5px rgba(0, 0, 0, .18); transform: scale(1.12); }
+.gcostume:active { transform: scale(.92); }
+
+
+/* ---------- Tonight: the night's events, one tile each (the game tile is the base) ---------- */
+.games { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.game {
+  container-type: inline-size;
+  display: flex; flex-direction: column; gap: 9px; min-width: 0; padding: 11px 12px 11px;
+  border-radius: var(--r-card); background: rgba(255, 227, 207, .05);
+  box-shadow: inset 0 0 0 1px rgba(255, 227, 207, .04);
+  transition: background var(--dur-quick) var(--ease-glide), box-shadow var(--dur-base) var(--ease-glide);
+}
+/* a game you are in wears a faint gold edge: the live state, quiet */
+.game.is-mine { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--sun) 22%, transparent); background: color-mix(in srgb, var(--sun) 5%, transparent); }
+.game__head { display: flex; align-items: center; gap: 10px; min-width: 0; }
+/* the toy chip in the game tone, the same rounded square as its pin on the host's timeline; a tap on the tile nudges it */
+.game__glyph {
+  --pin: var(--cream);
+  width: 42px; height: 42px; flex: none; display: grid; place-items: center; border-radius: var(--r-tile);
+  background: color-mix(in srgb, var(--pin) 18%, var(--plum)); color: var(--pin);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--pin) 36%, transparent), inset 0 1.5px 0 rgba(255, 255, 255, .14), inset 0 -2px 0 rgba(0, 0, 0, .28), 0 4px 10px rgba(0, 0, 0, .38);
+  transition: transform var(--dur-base) var(--ease-pop);
+}
+.game__glyph svg { width: 20px; height: 20px; filter: drop-shadow(0 1px 0 rgba(0, 0, 0, .35)); }
+.game__glyph.tone-game { --pin: var(--tone-game, var(--sun)); }
+.game__glyph.tone-moment { --pin: var(--tone-moment, var(--cream)); }
+.game__glyph.tone-scare { --pin: var(--tone-scare, var(--moon)); }
+.game.is-mine .game__glyph { transform: rotate(-8deg) scale(1.06); }
+.game__title { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.game__title b { font-size: 16px; font-weight: 900; letter-spacing: -.012em; line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.game__title small { font-size: 12px; font-weight: 650; line-height: 1.3; color: var(--peach-faint); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.game__time { flex: none; align-self: flex-start; margin-top: 2px; font-size: 12px; font-weight: 800; color: var(--peach-dim); font-variant-numeric: tabular-nums; }
+/* the twist: a lit gold chip for its name, then the one line of rule running on after it */
+.game__twist { margin: 0; font-size: 13px; font-weight: 650; line-height: 1.45; color: var(--peach-dim); text-wrap: pretty; }
+.game__chip {
+  display: inline-flex; align-items: center; height: 20px; padding: 0 8px; margin: 0 7px 0 0; border-radius: var(--r-pill); vertical-align: 1px;
+  background: color-mix(in srgb, var(--sun) 14%, transparent); color: var(--sun); font-size: 11.5px; font-weight: 850; letter-spacing: .02em;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--sun) 45%, transparent);
+}
+/* the house mark on the chip, and the clause after the rule: what the house does while the twist is on, in the game gold */
+.game__chip .game__chip-fx { width: 12px; height: 12px; margin: 0 -1px 0 4px; }
+.game__fx { color: var(--sun); font-weight: 750; }
+.game__fx svg { display: inline-block; width: 13px; height: 13px; margin: -2px 4px 0 6px; vertical-align: middle; }
+.game__foot { display: flex; align-items: center; gap: 10px; min-width: 0; }
+/* a tile narrower than 350 (the 390 phone): "How to play" takes its own line under the sign-up row, so six discs and the count never crowd it */
+@container (max-width: 350px) {
+  .game__foot { flex-wrap: wrap; row-gap: 4px; }
+  .game__how { flex-basis: 100%; justify-content: flex-start; margin-left: -6px; height: 26px; }
+}
+/* "I'm in": a chip that squashes on tap; in, it lights gold and offers the undo */
+.game__in {
+  flex: none; display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 13px; border-radius: var(--r-pill);
+  background: var(--chip); color: var(--peach); font-size: 13px; font-weight: 800;
+  transition: background var(--dur-quick) var(--ease-glide), color var(--dur-quick) var(--ease-glide), transform var(--dur-instant) var(--ease-glide), box-shadow var(--dur-quick) var(--ease-glide);
+}
+.game__in:hover { background: var(--chip-hover); }
+.game__in:active { transform: scale(1.08, .92); }
+.game__in.on { background: color-mix(in srgb, var(--sun) 14%, transparent); color: var(--sun); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--sun) 55%, transparent); animation: in-squash var(--dur-arrive) var(--ease-pop) both; }
+.game__in i { font-style: normal; font-weight: 650; font-size: 12px; color: var(--peach-faint); text-decoration: underline; text-underline-offset: 2px; }
+@keyframes in-squash { 0% { transform: scale(1.1, .88); } 55% { transform: scale(.97, 1.04); } 100% { transform: none; } }
+/* who is in: the same costume discs as the RSVP row, then the honest count */
+.game__who { display: inline-flex; align-items: center; gap: 7px; min-width: 0; }
+.game__discs { display: flex; padding-left: 6px; }
+.game__discs .disc { width: 22px; height: 22px; margin-left: -6px; font-size: 11px; }
+.game__count { display: inline-block; font-size: 12px; font-weight: 800; color: var(--peach-dim); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.game__how {
+  flex: none; display: inline-flex; align-items: center; gap: 4px; height: 28px; margin-left: auto; padding: 0 2px 0 6px; border-radius: var(--r-pill);
+  color: var(--peach-faint); font-size: 12.5px; font-weight: 750;
+  transition: color var(--dur-quick) var(--ease-glide), transform var(--dur-instant) var(--ease-glide);
+}
+.game__how:hover { color: var(--peach); }
+.game__how:active { transform: scale(.95); }
+.game__how svg { transition: transform var(--dur-base) var(--ease-glide); }
+.game.is-open .game__how { color: var(--peach); }
+.game.is-open .game__how svg { transform: rotate(180deg); }
+/* "How to play" opens in place: 0fr to 1fr (never height); the steps rise one after another */
+.game__more { display: grid; grid-template-rows: 0fr; margin-top: -9px; transition: grid-template-rows var(--dur-stage) var(--ease-glide); }
+.game.is-open .game__more { grid-template-rows: 1fr; }
+.game__morein { min-height: 0; overflow: hidden; display: flex; flex-direction: column; gap: 8px; opacity: 0; transition: opacity var(--dur-base) var(--ease-glide); }
+.game__morein > :first-child { margin-top: 12px; }
+.game.is-open .game__morein { opacity: 1; transition-delay: calc(var(--dur-instant) / 2); }
+.game__setup { margin: 0; font-size: 13px; font-weight: 650; line-height: 1.45; color: var(--peach-dim); text-wrap: pretty; }
+.game__steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 7px; counter-reset: step; }
+.game__steps li {
+  position: relative; padding-left: 30px; font-size: 13.5px; font-weight: 700; line-height: 1.4; color: var(--peach); text-wrap: pretty; counter-increment: step;
+}
+/* the step number is a small clay bead */
+.game__steps li::before {
+  content: counter(step); position: absolute; left: 0; top: 1px; width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center;
+  background: var(--cream); color: var(--ink); font-size: 11px; font-weight: 900;
+  box-shadow: inset 0 -1.5px 0 rgba(42, 21, 38, .22), inset 0 1px 0 rgba(255, 255, 255, .7);
+}
+.game.is-open .game__steps li { animation: g-rise var(--dur-arrive) var(--ease-pop) both; animation-delay: calc(var(--dur-quick) + var(--i, 0) * var(--stagger)); }
+/* the name ask inside a game tile: the tile is narrow, so the name takes a full line and the look picker and "That's me" the next */
+.game .gadd--name { margin-top: -2px; }
+.game .gadd--name input { flex: 1 0 100%; }
+.game .gadd--name button[type="submit"] { margin-left: auto; }
+
+/* ---------- Tonight: the night as a schedule; each row is a game tile with the time in a gutter and the toy on a rail ---------- */
+.tnl { gap: 6px; }
+.tn {
+  display: grid; grid-template-columns: 46px 36px 1fr; column-gap: 9px; align-items: start; padding: 10px 12px 11px 8px;
+}
+/* the time leads a schedule: peach, 15 px, the suffix small under it */
+.tn__time { display: flex; flex-direction: column; align-items: flex-end; padding-top: 6px; line-height: 1.05; color: var(--peach); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.tn__time b { font-size: 15px; font-weight: 850; letter-spacing: -.012em; }
+.tn__time small { margin-top: 1px; font-size: 10.5px; font-weight: 750; letter-spacing: .05em; color: var(--peach-faint); }
+.tn .game__title b { font-size: 17px; }
+.tn .tn__glyph { width: 36px; height: 36px; margin-top: 2px; }
+.tn .tn__glyph svg { width: 18px; height: 18px; }
+/* the rail: a hairline drops from each toy to the next row, so the night reads top to bottom */
+.tn { position: relative; }
+.tn:not(:last-child)::after {
+  content: ''; position: absolute; left: calc(8px + 46px + 9px + 17.5px); top: 50px; bottom: -8px; width: 1px;
+  background: linear-gradient(rgba(255, 227, 207, .18), rgba(255, 227, 207, .06));
+}
+.tn__body { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.tn__head .game__title small { white-space: normal; font-size: 13px; line-height: 1.4; color: var(--peach-dim); text-wrap: pretty; }
+/* doors open: no tile, a dot on the rail */
+.tn--doors { padding-top: 4px; padding-bottom: 6px; background: none; box-shadow: none; }
+.tn--doors .tn__time { padding-top: 3px; }
+.tn__dot { width: 36px; height: 36px; display: grid; place-items: center; margin-top: -4px; }
+.tn__dot::before { content: ''; width: 9px; height: 9px; border-radius: 50%; background: var(--peach-dim); box-shadow: 0 0 0 3px rgba(255, 227, 207, .1); }
+.tn--doors .tn__body { gap: 1px; padding-top: 3px; }
+.tn--doors .tn__body b { font-size: 15px; font-weight: 900; letter-spacing: -.01em; }
+.tn--doors .tn__body small { font-size: 12.5px; font-weight: 650; color: var(--peach-faint); }
+.tn--doors::after { top: 30px; }
+/* the sheet: where and who as one plain line, the one thing asked of you (bring) a lit chip in the game gold, the prize a line in cream */
+.tn__meta, .tn__cats { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 0; }
+.tn__meta .tn__where { padding: 0; background: none; box-shadow: none; font-size: 12.5px; font-weight: 700; color: var(--peach-dim); }
+.tn__meta span, .tn__cats span {
+  display: inline-flex; align-items: center; min-height: 22px; padding: 0 8px; border-radius: var(--r-pill);
+  background: rgba(255, 227, 207, .06); color: var(--peach-dim); font-size: 11.5px; font-weight: 750; line-height: 1.2;
+  box-shadow: inset 0 0 0 1px rgba(255, 227, 207, .06);
+}
+.tn__meta .tn__bring { background: color-mix(in srgb, var(--sun) 13%, transparent); color: var(--sun); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--sun) 40%, transparent); }
+/* the prize: a line, not a chip (it is a sentence); the word in cream small caps leads it */
+.tn__prize { margin: -2px 0 0; font-size: 12.5px; font-weight: 700; line-height: 1.4; color: var(--peach); text-wrap: pretty; }
+.tn__prize span { margin-right: 4px; font-size: 10.5px; font-weight: 850; letter-spacing: .08em; text-transform: uppercase; color: var(--peach-faint); }
+/* the contest's categories: cream chips with a hairline, the costume tone */
+.tn__cats span { background: none; color: var(--cream); box-shadow: inset 0 0 0 1px rgba(243, 220, 200, .3); }
+.tn__link {
+  display: inline-flex; align-items: center; min-height: 22px; padding: 0 2px; font-size: 12px; font-weight: 800; color: var(--peach);
+  text-decoration: underline; text-underline-offset: 3px; text-decoration-color: rgba(255, 227, 207, .35);
+  transition: text-decoration-color var(--dur-quick) var(--ease-glide), transform var(--dur-instant) var(--ease-glide);
+}
+.tn__link:hover { text-decoration-color: var(--peach); }
+.tn__link:active { transform: scale(.96); }
+/* the game tile's own rows sit inside the body now; the body is a hundred pixels narrower than the tile, so
+   "How to play" always takes its own line under the sign-up row */
+.tn .game__foot { margin-top: 1px; flex-wrap: wrap; row-gap: 4px; }
+.tn .game__how { flex-basis: 100%; justify-content: flex-start; margin-left: -6px; height: 26px; }
+.tn .game__more { margin-top: -8px; }
+@container (max-width: 350px) {
+  .tn { grid-template-columns: 40px 32px 1fr; column-gap: 8px; padding-left: 6px; }
+  .tn .tn__glyph, .tn__dot { width: 32px; height: 32px; }
+  .tn:not(:last-child)::after { left: calc(6px + 40px + 8px + 15.5px); }
+  .tn__time { font-size: 11.5px; }
+}
+
+/* ---------- Vote ---------- */
+.poll { display: flex; flex-direction: column; gap: 8px; }
+.poll + .poll { margin-top: 6px; }
+.poll__q { margin: 0; font-size: 15px; font-weight: 850; letter-spacing: -.01em; }
+.poll__opts { display: flex; flex-wrap: wrap; gap: 6px; }
+.poll__opt {
+  height: 36px; padding: 0 15px; border-radius: var(--r-pill); background: var(--chip); color: var(--peach); font-size: 13.5px; font-weight: 800;
+  transition: background var(--dur-quick) var(--ease-glide), transform var(--dur-instant) var(--ease-glide);
+}
+.poll__opt:hover { background: var(--chip-hover); }
+.poll__opt:active { transform: scale(1.05, .95); }
+.poll__bars { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 5px; }
+.poll__bar {
+  position: relative; display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 12px; border-radius: 10px; overflow: hidden;
+  background: rgba(255, 227, 207, .05); font-size: 13.5px; font-weight: 750; color: var(--peach-dim);
+}
+.poll__fill {
+  position: absolute; inset: 0; transform-origin: 0 50%; transform: scaleX(var(--v, 0));
+  background: rgba(255, 201, 63, .2);
+  transition: transform var(--dur-stage) var(--ease-glide);
+}
+/* the bars grow only for the vote just cast */
+.poll__bars.is-new .poll__fill { animation: bar-in var(--dur-stage) var(--ease-pop) both; animation-delay: calc(var(--i, 0) * var(--stagger)); }
+@keyframes bar-in { from { transform: scaleX(0); } }
+.poll__bar.lead { color: var(--peach); }
+.poll__bar.lead .poll__fill { background: linear-gradient(90deg, rgba(255, 201, 63, .5), rgba(255, 201, 63, .34)); }
+.poll__label, .poll__bar b { position: relative; }
+.poll__label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.poll__bar.mine .poll__label::after { content: ' · you'; font-weight: 650; color: var(--sun); }
+.poll__bar b { font-weight: 850; font-variant-numeric: tabular-nums; }
+.poll__bar.lead b { color: var(--sun-core); }
+
+/* ---------- Wall ---------- */
+.wall { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+.wall__item { display: flex; gap: 10px; align-items: flex-start; border-radius: var(--r-tile); }
+.wall__item .disc { margin-top: 1px; }
+.wall__item.is-fresh { padding: 6px; margin: -6px; }
+.wall__item > div { min-width: 0; }
+.wall__meta { margin: 1px 0 1px; font-size: 13px; }
+.wall__meta b { font-weight: 850; }
+.wall__meta time { margin-left: 4px; font-size: 12px; font-weight: 650; color: var(--peach-faint); }
+.wall__text { margin: 0; font-size: 14px; font-weight: 600; line-height: 1.38; color: var(--peach-dim); overflow-wrap: anywhere; }
+
+/* ---------- stage 3: Pulse, left of the phone, its top on the phone's top ---------- */
+.pulse {
+  position: absolute; right: calc(100% + 34px); top: calc(50% - min(332px, 50%)); width: 284px;
+  max-height: calc(50% + min(332px, 50%)); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none;
+  display: flex; flex-direction: column; gap: 12px; padding: 15px 16px 14px; border-radius: 20px;
+  background: var(--glass-hover); backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur);
+  box-shadow: 0 18px 48px rgba(0, 0, 0, .45), var(--glass-edge);
+  animation: pulse-in var(--dur-arrive) var(--ease-pop) both; animation-delay: var(--dur-base);
+}
+.pulse::-webkit-scrollbar { display: none; }
+/* open, the card may run past the phone: it scrolls inside and fades out at its foot instead of cutting */
+.pulse.is-open { padding-bottom: 30px; -webkit-mask-image: linear-gradient(180deg, #000 calc(100% - 30px), transparent); mask-image: linear-gradient(180deg, #000 calc(100% - 30px), transparent); }
+@keyframes pulse-in { from { opacity: 0; transform: translateX(-14px); } to { opacity: 1; transform: none; } }
+.pulse__head {
+  display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin: 0;
+  font-size: 12px; font-weight: 850; letter-spacing: .08em; text-transform: uppercase; color: var(--peach);
+}
+.pulse__head > span { display: inline-flex; align-items: center; gap: 8px; }
+.pulse__live { width: 7px; height: 7px; border-radius: 50%; background: var(--sun); box-shadow: 0 0 0 3px rgba(255, 201, 63, .18); }
+.pulse__head small { font-size: 12px; font-weight: 700; letter-spacing: 0; text-transform: none; color: var(--peach-faint); }
+
+.pulse__counts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.pulse__count {
+  position: relative; display: flex; align-items: baseline; gap: 6px; min-width: 0; padding: 8px 10px; border-radius: var(--r-tile);
+  background: rgba(255, 227, 207, .06);
+}
+/* the card's body waits for the record (GuestHost.tsx: is-ready a beat after the data shows, or 1.5 s), then the counts
+   bump in, the lines rise and the meters grow, one after another; until then it is the head alone over empty glass */
+.pulse:not(.is-ready) .pulse__counts, .pulse:not(.is-ready) .pulse__lines, .pulse:not(.is-ready) .pulse__all { opacity: 0; }
+.pulse__count b { display: inline-block; font-size: 18px; font-weight: 900; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.pulse.is-ready .pulse__count { animation: g-rise var(--dur-arrive) var(--ease-glide) backwards; animation-delay: calc(var(--i, 0) * var(--stagger)); }
+.pulse.is-ready .pulse__count b { animation: bump var(--dur-arrive) var(--ease-pop) both; animation-delay: calc(var(--dur-quick) + var(--i, 0) * var(--stagger)); }
+.pulse .pulse__count b.is-bumped { animation-delay: 0ms; }
+.pulse__count--going b { color: var(--sun); }
+.pulse__count span { min-width: 0; font-size: 12px; font-weight: 700; color: var(--peach-faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.is-bumped { display: inline-block; animation: bump var(--dur-arrive) var(--ease-pop) both; }
+@keyframes bump { from { transform: translateY(6px) scale(.8); opacity: .3; } to { transform: none; opacity: 1; } }
+
+.pulse__lines { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.pulse__line {
+  position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 8px; row-gap: 6px;
+  min-height: 34px; padding: 6px 8px 7px; margin: 0 -8px; border-radius: 10px;
+}
+.pulse.is-ready .pulse__line { animation: g-rise var(--dur-arrive) var(--ease-glide) both; animation-delay: calc(var(--dur-base) + var(--i, 0) * var(--stagger)); }
+.pulse.is-ready .pulse__all { animation: g-rise var(--dur-arrive) var(--ease-glide) backwards; animation-delay: var(--dur-stage); }
+.pulse__text { min-width: 0; font-size: 13px; font-weight: 650; color: var(--peach-faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pulse__text > span { color: var(--peach-dim); font-weight: 700; }
+.pulse__text b { font-weight: 800; color: var(--peach); }
+.pulse__meter { grid-column: 1 / -1; height: 3px; border-radius: 2px; background: rgba(255, 227, 207, .08); overflow: hidden; }
+.pulse__meter i { display: block; height: 100%; border-radius: inherit; transform-origin: 0 50%; background: var(--sun); transition: transform var(--dur-stage) var(--ease-glide); }
+/* the meters grow in after their line lands, one after another */
+.pulse.is-ready .pulse__meter i { animation: meter-in var(--dur-stage) var(--ease-glide) both; animation-delay: calc(var(--dur-arrive) + var(--i, 0) * 2 * var(--stagger)); }
+@keyframes meter-in { from { transform: scaleX(0); } }
+/* news on a line or a count: one gold ring, then gone */
+.pulse__ring { position: absolute; inset: 0; border-radius: inherit; pointer-events: none; animation: pulse-ring calc(2 * var(--dur-hero)) var(--ease-glide) both; }
+@keyframes pulse-ring {
+  0% { box-shadow: inset 0 0 0 1.5px rgba(255, 201, 63, 0); background: rgba(255, 201, 63, 0); }
+  10%, 40% { box-shadow: inset 0 0 0 1.5px rgba(255, 201, 63, .95); background: rgba(255, 201, 63, .13); }
+  100% { box-shadow: inset 0 0 0 1.5px rgba(255, 201, 63, 0); background: rgba(255, 201, 63, 0); }
+}
+
+.pulse__all {
+  align-self: flex-start; display: inline-flex; align-items: center; gap: 7px; height: 28px; padding: 0 11px 0 12px; margin-top: -2px;
+  border-radius: var(--r-pill); background: var(--chip); color: var(--peach); font-size: 12.5px; font-weight: 800;
+  transition: background var(--dur-quick) var(--ease-glide), transform var(--dur-instant) var(--ease-glide);
+}
+.pulse__all:hover { background: var(--chip-hover); }
+.pulse__all:active { transform: scale(.96); }
+.pulse__chev {
+  width: 6px; height: 6px; margin-top: -3px; border-right: 1.8px solid currentColor; border-bottom: 1.8px solid currentColor;
+  transform: rotate(45deg); transition: transform var(--dur-base) var(--ease-glide);
+}
+.pulse.is-open .pulse__chev { transform: translateY(3px) rotate(-135deg); }
+/* "See all" opens in place: the row goes 0fr to 1fr (never height) */
+.pulse__more { display: grid; grid-template-rows: 0fr; margin-top: -12px; transition: grid-template-rows var(--dur-stage) var(--ease-glide); }
+.pulse.is-open .pulse__more { grid-template-rows: 1fr; }
+.pulse__morein {
+  min-height: 0; overflow: hidden; display: flex; flex-direction: column; gap: 12px;
+  opacity: 0; transition: opacity var(--dur-base) var(--ease-glide);
+}
+.pulse__morein > :first-child { margin-top: 14px; }
+.pulse.is-open .pulse__morein { opacity: 1; transition-delay: 60ms; }
+.pulse__block { display: flex; flex-direction: column; gap: 7px; padding-top: 12px; box-shadow: 0 -1px 0 rgba(255, 227, 207, .07); }
+.pulse__label { margin: 0; font-size: 12px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--peach-faint); }
+.pulse__who { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 10px; margin: 0; font-size: 12.5px; font-weight: 750; }
+.pulse__who small { width: 100%; font-size: 12px; font-weight: 700; color: var(--peach-faint); }
+.pulse__who > span { display: inline-flex; align-items: center; gap: 5px; }
+.pulse__who .disc { width: 18px; height: 18px; font-size: 9.5px; box-shadow: none; }
+.pulse__line2 { margin: 0; font-size: 12.5px; font-weight: 650; line-height: 1.4; color: var(--peach-dim); }
+.pulse__line2 span { display: block; font-weight: 800; color: var(--peach); }
+.pulse__fine { margin: 0; font-size: 12px; font-weight: 600; line-height: 1.4; color: var(--peach-faint); }
+.pulse__wall { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 9px; }
+.pulse__wall li { display: flex; gap: 8px; align-items: flex-start; border-radius: 10px; }
+.pulse__wall li.is-fresh { padding: 5px; margin: -5px; }
+.pulse__wall .disc { width: 22px; height: 22px; font-size: 12px; }
+.pulse__wall p { margin: 0; min-width: 0; font-size: 12.5px; line-height: 1.35; }
+.pulse__wall b { font-weight: 850; }
+.pulse__wall time { margin-left: 3px; font-size: 11.5px; font-weight: 650; color: var(--peach-faint); }
+.pulse__wall p span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-weight: 600; color: var(--peach-dim); }
+
+/* the panel is wider than the gap at 1280: tuck it closer */
+@media (max-width: 1320px) and (min-width: 721px) {
+  .pulse { right: calc(100% + 22px); width: 260px; }
+}
+/* the phone: Pulse sits under the full-bleed card, the same compact card */
+@media (max-width: 720px) {
+  .pulse, .pulse.is-open { position: static; order: 2; width: auto; max-height: none; overflow: visible; margin: 16px var(--pad) 0; padding-bottom: 14px; -webkit-mask-image: none; mask-image: none; animation-name: pulse-fade; }
+  @keyframes pulse-fade { from { opacity: 0; } to { opacity: 1; } }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pot__row.is-fresh, .wall__item.is-fresh, .pulse__wall li.is-fresh, .disc.is-fresh, .who__list li, .poll__bars.is-new .poll__fill, .pulse, .pulse__ring, .is-bumped, .gadd--name,
+  .gsec.is-in, .gsec.is-in .pot__row, .gsec.is-in .wall__item, .gsec.is-in .poll, .gsec.is-in .ctile, .gsec.is-in .game, .game__in.on, .game.is-open .game__steps li,
+  .pulse.is-ready .pulse__count, .pulse.is-ready .pulse__count b, .pulse.is-ready .pulse__line, .pulse.is-ready .pulse__meter i, .pulse.is-ready .pulse__all { animation: none; }
+  .gsec.is-pending { opacity: 1; }
+  .poll__fill, .jump__ring, .pulse__more, .pulse__morein, .pulse__meter i, .game__more, .game__morein, .game__how svg, .game__glyph { transition: none; }
+}

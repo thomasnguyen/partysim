@@ -1,0 +1,61 @@
+/* Photo pins: a glass camera stuck into the map over every room and yard with a haunted photo.
+   The anchor wrapper is moved by AnchorFrame; the pin centres itself with `transform` and uses the
+   individual `translate` / `scale` properties for hover, press and the pop-in so they never fight. */
+
+.ppin {
+  --size: 28px;
+  position: relative; width: var(--size); height: var(--size); border-radius: 50%;
+  display: grid; place-items: center; padding: 0;
+  transform: translate(-50%, -50%);
+  background: var(--glass); color: var(--peach);
+  backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur);
+  box-shadow: var(--shadow-float), var(--glass-edge);
+  cursor: pointer;
+  transition: translate var(--dur-quick) var(--ease-glide), scale var(--dur-quick) var(--ease-glide), background var(--dur-quick) var(--ease-glide), color var(--dur-quick) var(--ease-glide);
+  /* arrives once the house is live, outside-in, one after another */
+  animation: ppin-in var(--dur-arrive) var(--ease-pop) backwards;
+  animation-delay: calc(240ms + var(--i, 0) * 70ms);
+}
+.ppin__glyph { display: grid; place-items: center; }
+.ppin:hover, .ppin:focus-visible { translate: 0 -2px; background: var(--glass-hover); color: #fff2e6; }
+.ppin:active { translate: 0 -1px; scale: 1.1 .9; transition-duration: var(--dur-instant); }
+@keyframes ppin-in {
+  from { opacity: 0; scale: .4; translate: 0 6px; }
+  to { opacity: 1; scale: 1; translate: 0 0; }
+}
+
+/* the tiny label floats over the pin on hover */
+.ppin__label {
+  position: absolute; left: 50%; bottom: calc(100% + 8px);
+  translate: -50% 4px; opacity: 0; pointer-events: none;
+  padding: 4px 10px; border-radius: var(--r-pill); white-space: nowrap;
+  background: rgba(30, 13, 26, .92); color: var(--peach);
+  font-size: 12px; font-weight: 750; line-height: 16px; letter-spacing: .005em;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, .34), var(--glass-edge);
+  transition: opacity var(--dur-quick) var(--ease-glide), translate var(--dur-quick) var(--ease-glide);
+}
+.ppin:hover .ppin__label, .ppin:focus-visible .ppin__label { opacity: 1; translate: -50% 0; }
+
+/* fresh from the generator (the last hour): a gold edge and a slow, soft ring breathing out */
+.ppin.fresh { color: var(--sun-core); box-shadow: var(--shadow-float), inset 0 0 0 1.5px rgba(255, 201, 63, .55); }
+.ppin.fresh::after {
+  content: ''; position: absolute; inset: 0; border-radius: 50%; pointer-events: none;
+  box-shadow: 0 0 0 1.5px rgba(255, 201, 63, .7);
+  opacity: 0;
+  animation: ppin-ring 2.8s var(--ease-glide) infinite;
+  animation-delay: calc(900ms + var(--i, 0) * 200ms);
+}
+@keyframes ppin-ring {
+  0% { opacity: .85; scale: 1; }
+  70%, 100% { opacity: 0; scale: 1.8; }
+}
+
+/* judges open links on phones: the pin stays 28 px, its tap target grows underneath */
+@media (max-width: 720px) {
+  .ppin::before { content: ''; position: absolute; inset: -8px; border-radius: 50%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ppin { animation: none; }
+  .ppin.fresh::after { animation: none; opacity: .5; scale: 1.25; }
+}

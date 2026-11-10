@@ -1,0 +1,66 @@
+/* The run of show (RunOfShow.tsx): a tl-fpop panel over the timeline's right end, one row per event down a hairline
+   rail, the row the night is inside lit, the ones already past quietened. Rows land in a stagger. */
+.tl-fpop.ros { width: 364px; max-height: calc(100vh - 190px); gap: 8px; padding-bottom: 10px; }
+.ros__list {
+  --rail: 70px;
+  position: relative; list-style: none; margin: 0 -4px; padding: 2px 4px 2px; display: flex; flex-direction: column; gap: 2px;
+  overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin;
+}
+/* the rail: a hairline down the glyph column, so the night reads top to bottom like a stage manager's sheet */
+.ros__list::before {
+  content: ''; position: absolute; left: calc(var(--rail) + 4px + 12px); top: 14px; bottom: 14px; width: 1px;
+  background: linear-gradient(rgba(255, 227, 207, 0), rgba(255, 227, 207, .16) 8%, rgba(255, 227, 207, .16) 92%, rgba(255, 227, 207, 0));
+}
+.ros__row {
+  position: relative; display: grid; grid-template-columns: var(--rail) 26px 1fr; align-items: start; column-gap: 8px; padding: 5px 6px 6px 0; border-radius: 12px;
+  animation: rise-in var(--dur-base) var(--ease-pop) both; animation-delay: calc(40ms + var(--i, 0) * 30ms);
+  transition: background var(--dur-quick) var(--ease-glide);
+}
+.ros__row time { padding-top: 5px; text-align: right; font-size: 12px; font-weight: 800; color: var(--peach-dim); font-variant-numeric: tabular-nums; }
+/* the toy, in its tone, a tap opens the editor; the row the night is in wears the live orange, the past ones go quiet */
+.ros__glyph {
+  --pin: var(--cream);
+  width: 26px; height: 26px; display: grid; place-items: center; border-radius: 8px;
+  background: color-mix(in srgb, var(--pin) 16%, var(--plum)); color: var(--pin);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--pin) 36%, transparent), inset 0 1px 0 rgba(255,255,255,.1), 0 2px 5px rgba(0,0,0,.35);
+  transition: transform var(--dur-quick) var(--ease-glide), box-shadow var(--dur-quick) var(--ease-glide);
+}
+.ros__glyph.tone-game { --pin: var(--tone-game, var(--sun)); }
+.ros__glyph.tone-moment { --pin: var(--tone-moment, var(--cream)); }
+.ros__glyph.tone-scare { --pin: var(--tone-scare, var(--moon)); }
+.ros__glyph:hover { transform: translateY(-1px) scale(1.06); box-shadow: 0 0 0 1.5px var(--pin), 0 4px 10px rgba(0,0,0,.4); }
+.ros__glyph:active { transform: scale(.92); }
+.ros__row.is-now .ros__glyph { --pin: var(--pumpkin); box-shadow: 0 0 0 1.5px var(--pumpkin), 0 0 14px rgba(255, 138, 61, .35), inset 0 1px 0 rgba(255,255,255,.12); }
+.ros__row.is-now time { color: var(--pumpkin); }
+.ros__row.is-done { opacity: .62; }
+.ros__row.is-done:hover { opacity: 1; }
+/* doors open: not an event, a dot on the rail */
+.ros__dot { width: 26px; height: 26px; display: grid; place-items: center; }
+.ros__dot::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--peach-dim); box-shadow: 0 0 0 3px var(--plum-deep); }
+.ros__text { display: flex; flex-direction: column; gap: 1px; min-width: 0; padding-top: 3px; line-height: 1.3; }
+.ros__text b { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 7px; font-size: 13.5px; font-weight: 850; color: var(--peach); }
+.ros__text b em { font-style: normal; font-size: 12px; font-weight: 800; color: var(--tone-game); }
+.ros__text small { font-size: 11.5px; font-weight: 650; color: var(--peach-dim); text-wrap: pretty; }
+/* the cues line: music and lights, what it needs, the prize, each its own clause, quieter than where and who. One line,
+   cut with an ellipsis, so every row stays three lines and the whole night fits; the row the clock is in, or the one
+   under the pointer, lets it wrap */
+.ros__text .ros__cues { display: block; overflow: hidden; white-space: nowrap; text-wrap: nowrap; text-overflow: ellipsis; color: var(--peach-faint); }
+.ros__row.is-now .ros__text .ros__cues, .ros__row:hover .ros__text .ros__cues, .ros__row:focus-within .ros__text .ros__cues { white-space: normal; text-wrap: pretty; }
+.ros__cues span::before { content: '·'; margin-right: 6px; color: var(--peach-faint); }
+.ros__cues span:first-child::before { content: none; }
+/* a surprise: the row is for the host only, said in lavender like every scare */
+.ros__secret { font-style: normal; font-size: 11px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; color: var(--tone-scare); }
+.ros__row.is-secret .ros__text small { color: var(--peach-faint); }
+.ros__foot { justify-content: space-between; align-items: center; gap: 10px; }
+.ros__foot .tl-fpop__hint { flex: 1; min-width: 0; }
+.ros__copy { display: inline-flex; align-items: center; gap: 6px; flex: none; }
+.ros__copy svg { width: 13px; height: 13px; }
+.ros__copy.is-copied { color: var(--peach); background: rgba(255, 227, 207, .14); animation: evpop-squash var(--dur-arrive) var(--ease-pop) both; }
+@media (max-width: 720px) {
+  .tl-fpop.ros { width: min(364px, calc(100vw - 2 * var(--pad))); max-height: calc(100svh - 250px); }
+  .ros__list { --rail: 64px; }
+  .ros__foot .tl-fpop__hint { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ros__row, .ros__copy.is-copied { animation: none; }
+}

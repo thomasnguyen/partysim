@@ -1,0 +1,50 @@
+// The app shell: one Canvas with the scene and the sim driver, and the guest page or the host HUD on top of it.
+// The canvas wrapper's data-canvas-root is how the invite and the recorder find the canvas.
+import { lazy, Suspense } from 'react'
+import { Canvas } from '@react-three/fiber'
+import { Scene } from './scene/Scene'
+import { RoomAnchor } from './ui/AnchorFrame'
+import { Hud } from './ui/Hud'
+import { useToy } from './state/store'
+import { SimDriver } from './scene/SimDriver'
+import { PerfProbe } from './ui/PerfProbe'
+import { GuestPage } from './ui/Invite'
+import { isGuestBoot } from './ui/inviteLink'
+import { useSound } from './audio/sfx'
+
+const PERF = typeof location !== 'undefined' && location.search.includes('perf')
+/** dev only: `?lineup` poses every costume on the lawn instead of running the party (src/scene/Lineup.tsx) */
+const LINEUP = import.meta.env.DEV && typeof location !== 'undefined' && new URLSearchParams(location.search).has('lineup')
+const LineupDriver = LINEUP ? lazy(() => import('./scene/Lineup').then((m) => ({ default: m.LineupDriver }))) : null
+/** `?invite=1` is a guest's phone: the house at night and the invite, no HUD */
+const GUEST = isGuestBoot()
+
+export default function App() {
+  const placing = useToy((s) => !!s.activeProp)
+  useSound(GUEST)
+  return (
+    <>
+      <div className={`canvas-root${placing ? ' placing' : ''}`} data-canvas-root>
+        <Canvas
+          orthographic
+          shadows
+          dpr={[1, 2]}
+          camera={{ position: [10, 9, 12], zoom: 60, near: 0.1, far: 100 }}
+          gl={{ antialias: true, preserveDrawingBuffer: true }}
+        >
+          <Scene />
+          {LineupDriver ? (
+            <Suspense fallback={null}>
+              <LineupDriver />
+            </Suspense>
+          ) : (
+            <SimDriver />
+          )}
+          <RoomAnchor />
+          {PERF && <PerfProbe />}
+        </Canvas>
+      </div>
+      {GUEST ? <GuestPage /> : LINEUP ? null : <Hud />}
+    </>
+  )
+}

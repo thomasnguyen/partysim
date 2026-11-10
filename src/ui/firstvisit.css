@@ -1,0 +1,33 @@
+/* The first visit's hint: a glass tag standing over the plan thumb (bottom-left), with a notch pointing down at it. */
+.firstvisit {
+  position: absolute; left: calc(var(--pad) + 86px); bottom: calc(var(--pad) + 78px); z-index: 2;
+  display: flex; flex-direction: column; align-items: flex-start; gap: 1px;
+  padding: 9px 14px 9px 14px; border-radius: 14px; text-align: left;
+  background: var(--glass-fill-hover); backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur);
+  box-shadow: var(--shadow-float), var(--glass-edge);
+  transform-origin: 16% 100%;
+  animation: firstvisit-in var(--dur-arrive) var(--ease-pop) both;
+  transition: transform var(--dur-quick) var(--ease-glide), background var(--dur-quick) var(--ease-glide);
+}
+/* the notch: a square of the same glass turned 45°, tucked under the tag's bottom edge over the thumb */
+.firstvisit::after {
+  content: ''; position: absolute; left: 18px; bottom: -5px; width: 10px; height: 10px; border-radius: 2px;
+  background: var(--glass-hover); transform: rotate(45deg);
+  box-shadow: inset -1px -1px 0 rgba(255, 227, 207, .075);
+}
+.firstvisit:hover { transform: translateY(-2px); background: var(--glass-fill-hover); }
+.firstvisit:active { transform: translateY(0) scale(1.03, .96); transition-duration: var(--dur-instant); }
+.firstvisit__eyebrow { font-size: 11px; font-weight: 800; letter-spacing: .07em; text-transform: uppercase; color: var(--peach-faint); }
+.firstvisit__line { display: inline-flex; align-items: center; gap: 7px; font-size: 14px; font-weight: 850; color: var(--peach); }
+.firstvisit__line svg { transition: transform var(--dur-quick) var(--ease-glide); }
+.firstvisit:hover .firstvisit__line svg { transform: translateX(3px); }
+@keyframes firstvisit-in { from { opacity: 0; transform: translateY(8px) scale(.9); } to { opacity: 1; transform: none; } }
+
+@media (max-width: 720px) {
+  .firstvisit { left: var(--pad); bottom: 182px; padding: 7px 12px; }
+  .firstvisit__line { font-size: 13px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .firstvisit { animation: none; }
+  .firstvisit:hover, .firstvisit:active, .firstvisit:hover .firstvisit__line svg { transform: none; }
+}

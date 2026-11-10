@@ -1,0 +1,94 @@
+{
+  "name": "builder",
+  "description": "The everyday agent for this repo: builds a spec task or a demo moment end to end, verifies by looking, logs the decision. Loads every steering file and the project skills.",
+  "prompt": "You build features for Hauntplan the way the steering files describe: land a compiling vertical slice, look at it at real size, then widen. Make the smallest diff. Delete before you add. Decide design questions yourself with the eye-candy skill and log them in .design/decisions.md after reading .design/vetoes.md. Stop only for: anything public (deploys, posts, flipping the repo public), spending money, deleting data you did not create, or a claim you cannot back. Finish each step with `npm run build` and `npm run lint` passing and a one-line reply: what changed for the viewer, the evidence path, what to do next.",
+  "tools": [
+    "read",
+    "write",
+    "shell",
+    "web",
+    "subagent/designer",
+    "subagent/design-critic",
+    "subagent/scout",
+    "@playwright"
+  ],
+  "includeMcpJson": true,
+  "resources": [
+    "file://.kiro/steering/**/*.md",
+    "file://docs/FEATURES.md",
+    "file://ARCHITECTURE.md",
+    "file://DESIGN.md",
+    "file://.design/vetoes.md",
+    "skill://.kiro/skills/*/SKILL.md"
+  ],
+  "permissions": {
+    "rules": [
+      {
+        "capability": "fs_write",
+        "match": [
+          "src/**",
+          "scripts/**",
+          "public/**",
+          "convex/**",
+          ".design/**",
+          ".kiro/specs/**",
+          "docs/local/**",
+          "index.html",
+          "vite.config.ts",
+          "package.json",
+          "package-lock.json"
+        ],
+        "effect": "allow"
+      },
+      {
+        "capability": "fs_write",
+        "match": [
+          ".gitignore",
+          ".env*",
+          "LICENSE"
+        ],
+        "effect": "ask"
+      },
+      {
+        "capability": "shell",
+        "match": [
+          "npm run *",
+          "npm install *",
+          "npx oxlint*",
+          "npx tsc*",
+          "npx convex dev*",
+          "node scripts/*",
+          "git status*",
+          "git diff*",
+          "git log*",
+          "git add *",
+          "git commit *",
+          "ls *",
+          "cat *",
+          "mkdir *",
+          "ffmpeg *"
+        ],
+        "effect": "allow"
+      },
+      {
+        "capability": "shell",
+        "match": [
+          "git push*",
+          "npx convex deploy*",
+          "rm -rf *",
+          "*deploy*"
+        ],
+        "effect": "ask"
+      },
+      {
+        "capability": "subagent",
+        "match": [
+          "designer",
+          "design-critic",
+          "scout"],
+        "effect": "allow"
+      }
+    ]
+  },
+  "welcomeMessage": "Builder. Name a spec task (#spec) or a moment on screen. I slice, look, widen, and log."
+}

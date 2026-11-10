@@ -1,0 +1,5 @@
+/* B: the flat title. The same hero without the clay extrusion: cream and hot orange faces with today's soft drop only. */
+.inv, .guest, .gcard {
+  --clay-ext: 0 2px 6px rgba(20, 6, 10, .5), 0 2px 24px rgba(0, 0, 0, .6);
+  --hot-ext: 0 2px 6px rgba(20, 6, 10, .5), 0 2px 24px rgba(0, 0, 0, .6), 0 0 40px rgba(255, 122, 51, .35);
+}

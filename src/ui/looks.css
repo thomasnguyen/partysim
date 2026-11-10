@@ -1,0 +1,113 @@
+/* Looks: three one-tap dressings for the house. Lives inside the rail's `.tray--looks` (rail.css). Same toy art as the shop's lines.
+   Each card is a little stage: the toys stand in a pool of light, the name under them, the price last. Applying one
+   lights the stage pumpkin and the card lands with a squash (the lane's one snap beat). */
+.looks { --look-pool: rgba(255, 227, 207, .2); display: flex; flex-direction: column; gap: 6px; }
+.looks__cards { display: flex; gap: 8px; align-items: flex-start; }
+.look-col { position: relative; display: flex; flex-direction: column; align-items: stretch; gap: 6px; width: 172px; flex: none; }
+
+.look {
+  position: relative; width: 100%; padding: 16px 8px 11px; border-radius: 14px; overflow: hidden;
+  display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center;
+  color: var(--peach-dim); background: rgba(255, 227, 207, .05);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .04);
+  transition: color var(--dur-quick) var(--ease-glide), background var(--dur-quick) var(--ease-glide), box-shadow var(--dur-base) var(--ease-glide), translate var(--dur-quick) var(--ease-glide);
+  animation: rise-in var(--dur-arrive) var(--ease-pop) both; animation-delay: calc(var(--i, 0) * 40ms);
+}
+/* the stage's pool of light behind the toys: faint when quiet, pumpkin when the look is on the house */
+.look::before {
+  content: ''; position: absolute; left: 50%; top: 56px; width: 140px; height: 52px; translate: -50% -50%; border-radius: 50%;
+  background: radial-gradient(closest-side, var(--look-pool), transparent);
+  transition: opacity var(--dur-base) var(--ease-glide), scale var(--dur-base) var(--ease-glide);
+}
+/* the lift rides on translate so the landing animation's filled transform does not swallow it */
+.look:hover { color: var(--peach); background: rgba(255, 227, 207, .09); translate: 0 -1px; }
+.look:hover::before { scale: 1.12; }
+.look:active { translate: 0 0; transition-duration: var(--dur-instant); }
+.look.on {
+  --look-pool: rgba(255, 138, 61, .5);
+  color: var(--peach); background: rgba(255, 138, 61, .1); box-shadow: inset 0 0 0 2px var(--pumpkin), 0 8px 22px -8px rgba(255, 138, 61, .35);
+  /* rise-in stays first so switching looks never replays the card's entrance; look-land is the lane's one snap beat */
+  animation: rise-in var(--dur-arrive) var(--ease-pop) both, look-land var(--dur-stage) var(--ease-snap) both; animation-delay: calc(var(--i, 0) * 40ms), 0ms;
+}
+.look.on::before { scale: 1.2; }
+@keyframes look-land { from { transform: scale(1.06, .93); } to { transform: none; } }
+
+/* the active card's caption: a small tab sitting on its ring (a live state, so it may be filled) */
+.look__applied {
+  position: absolute; left: 50%; top: 0; translate: -50% 0; z-index: 1;
+  display: inline-flex; align-items: center; gap: 3px; padding: 2px 9px 2px 7px; border-radius: 0 0 8px 8px;
+  font-size: 11px; font-weight: 800; line-height: 14px; color: var(--ink); background: var(--pumpkin); white-space: nowrap;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, .3);
+  animation: look-tab var(--dur-arrive) var(--ease-pop) both; animation-delay: 60ms;
+}
+@keyframes look-tab { from { opacity: 0; translate: -50% -100%; } to { opacity: 1; translate: -50% 0; } }
+
+.look__still {
+  position: relative; display: block; width: 72px; height: 72px; flex: none;
+  filter: drop-shadow(0 6px 6px rgba(0, 0, 0, .35));
+  transition: transform var(--dur-base) var(--ease-pop);
+}
+.look__still img {
+  position: absolute; left: var(--x); top: var(--y); height: var(--h); width: auto;
+  transform: translate(-50%, -100%) rotate(var(--rot)); transform-origin: 50% 100%;
+  -webkit-user-drag: none; pointer-events: none;
+}
+.look:hover .look__still { transform: translateY(-3px) rotate(-2deg); }
+.look:active .look__still { transform: translateY(-2px) scale(1.04, .94); transition-duration: var(--dur-instant); }
+.look.on .look__still { transform: translateY(-3px) scale(1.06); }
+/* on: the toys hop once as the look lands, taking turns */
+.look.on .look__still img { animation: look-hop calc(var(--dur-stage) + 60ms) var(--ease-glide) both; animation-delay: calc(var(--hop, 0) * 60ms); }
+@keyframes look-hop {
+  0% { translate: 0 0; }
+  32% { translate: 0 -10px; }
+  62% { translate: 0 0; }
+  78% { translate: 0 -3px; }
+  100% { translate: 0 0; }
+}
+
+.look__text { display: flex; flex-direction: column; gap: 2px; min-width: 0; width: 100%; }
+.look__name { font-size: 15px; font-weight: 800; line-height: 19px; color: var(--peach); }
+.look__line {
+  font-size: 12px; font-weight: 600; line-height: 16px; color: var(--peach-dim);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.look__price { display: inline-block; font-size: 12px; font-weight: 650; line-height: 16px; color: var(--peach-dim); font-variant-numeric: tabular-nums; }
+/* the price lands with the look: warm, then it settles into the caption */
+.look.on .look__price { color: var(--peach); animation: look-price var(--dur-hero) var(--ease-glide) both; animation-delay: 120ms; }
+@keyframes look-price {
+  0% { color: var(--pumpkin); transform: translateY(4px); opacity: .4; }
+  35% { color: var(--pumpkin); transform: none; opacity: 1; }
+  100% { color: var(--peach); }
+}
+
+/* hangs under the active card, in the foot row's band */
+.look__undo {
+  position: absolute; left: 0; right: 0; top: calc(100% + 7px); text-align: center; pointer-events: none;
+  font-size: 12px; font-weight: 650; line-height: 16px; color: var(--peach-dim); animation: look-undo var(--dur-arrive) var(--ease-glide) both; animation-delay: 240ms;
+}
+@keyframes look-undo { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+
+.looks__foot.flip { flex-direction: row-reverse; }
+.looks__foot { margin: 0 2px; min-height: 18px; display: flex; align-items: baseline; justify-content: space-between; gap: 12px; font-size: 12.5px; font-weight: 650; color: var(--peach-dim); }
+.looks__clear { font-size: 12.5px; font-weight: 700; color: var(--peach-faint); padding: 2px 4px; border-radius: 6px; transition: color var(--dur-quick) var(--ease-glide); }
+.looks__clear:hover { color: var(--peach); }
+
+@media (max-width: 720px) {
+  .looks__cards { flex-direction: column; align-items: stretch; gap: 6px; }
+  .look-col { width: auto; flex-direction: row; align-items: center; gap: 0; }
+  .look { flex-direction: row; align-items: center; text-align: left; gap: 12px; padding: 7px 12px 7px 8px; flex: 1; min-width: 0; }
+  .look::before { left: 32px; top: 50%; width: 72px; height: 40px; }
+  .look__still { width: 48px; height: 48px; }
+  .look__text { gap: 0; }
+  .look__applied { left: auto; right: 10px; top: 0; translate: none; border-radius: 0 0 8px 8px; }
+  @keyframes look-tab { from { opacity: 0; translate: 0 -100%; } to { opacity: 1; translate: 0 0; } }
+  /* the hint rides inside the active row on a phone: bottom right, across from the price */
+  .look-col .look__undo { left: auto; right: 12px; top: auto; bottom: 9px; font-size: 11.5px; }
+  .looks__foot.flip { flex-direction: row; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .look:hover .look__still, .look:active .look__still, .look.on .look__still { transform: none; }
+  .look, .look.on, .look.on .look__still img, .look.on .look__price, .look__applied, .look__undo { animation: none; }
+  .look:hover { translate: none; }
+}

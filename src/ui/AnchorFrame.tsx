@@ -1,0 +1,71 @@
+// Inside the Canvas: projects every HUD anchor (anchorBridge.ts) to screen pixels each frame, and publishes window.__project.
+import { useEffect } from 'react'
+import { useFrame, useThree } from '@react-three/fiber'
+import * as THREE from 'three'
+import { useToy } from '../state/store'
+import { toWorld } from '../layout/derive'
+import { groundY } from '../sim/elevation'
+import { anchors } from './anchorBridge'
+
+const v = new THREE.Vector3()
+
+/** Mounted inside the Canvas. Projects every registered HUD anchor (see anchorBridge) onto the screen each frame, clamped on screen. */
+export function RoomAnchor() {
+  const camera = useThree((s) => s.camera)
+  const size = useThree((s) => s.size)
+  // capture tooling, in every build (typed in src/dev.ts)
+  useEffect(() => {
+    window.__project = (x, y, h = 0) => {
+      const { layout } = useToy.getState()
+      const [X, Z] = toWorld(layout, x, y)
+      v.set(X, groundY(layout, x, y) + h, Z).project(camera)
+      return [((v.x + 1) / 2) * size.width, ((1 - v.y) / 2) * size.height]
+    }
+  }, [camera, size])
+  useFrame(() => {
+    const { layout } = useToy.getState()
+    for (let i = 0; i < anchors.length; i++) {
+      const a = anchors[i]
+      const el = a.el
+      if (a.follow && el && !a.follow(a)) {
+        el.style.opacity = '0'
+        continue
+      }
+      if (!el || !a.point) continue
+      const [X, Z] = toWorld(layout, a.point[0], a.point[1])
+      const gy = groundY(layout, a.point[0], a.point[1])
+      v.set(X, gy + a.height, Z).project(camera)
+      let px = ((v.x + 1) / 2) * size.width
+      let py = ((1 - v.y) / 2) * size.height
+      const pill = el.firstElementChild as HTMLElement | null
+      if (a.flip && pill) {
+        const f = a.flip
+        const h = pill.offsetHeight + f.lift
+        v.set(X, gy + f.height, Z).project(camera)
+        const pxB = ((v.x + 1) / 2) * size.width
+        const pyB = ((1 - v.y) / 2) * size.height
+        const roomAbove = py - h - f.top
+        const roomBelow = size.height - f.bottom - (pyB + h)
+        const was = el.dataset.below === '1'
+        // above while it fits (a little slack before going back, so a guest pacing at the line does not flip it every
+        // frame); else below if that fits or is roomier; then held inside the band between the top and bottom bars
+        const below = roomAbove < (was ? 24 : 0) && (roomBelow >= 0 || roomBelow > roomAbove)
+        const want = below ? pyB : py
+        if (below) {
+          px = pxB
+          py = Math.max(f.top - f.lift, Math.min(pyB, size.height - f.bottom - h))
+        } else py = Math.min(size.height - f.bottom + f.lift, Math.max(py, f.top + h))
+        if (was !== below) el.dataset.below = below ? '1' : ''
+        // held off its point: the tether would point at nothing, so the element can drop it
+        const held = Math.abs(py - want) > 1
+        if ((el.dataset.held === '1') !== held) el.dataset.held = held ? '1' : ''
+      }
+      const half = pill ? pill.offsetWidth / 2 : 0
+      const pad = 12
+      px = Math.min(size.width - pad - half, Math.max(pad + half, px))
+      el.style.transform = `translate(${px.toFixed(1)}px, ${py.toFixed(1)}px)`
+      el.style.opacity = '1'
+    }
+  })
+  return null
+}

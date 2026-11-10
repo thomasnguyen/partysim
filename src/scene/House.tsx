@@ -1,0 +1,344 @@
+// The shell: plinth, floors, walls, trim, windows. All from layout data.
+import { useMemo, useRef, useLayoutEffect } from 'react'
+import { useFrame, type ThreeEvent } from '@react-three/fiber'
+import * as THREE from 'three'
+import { WALL_DEFAULTS, type Layout, type Room } from '../layout/types'
+import { clampToRoom, toPlan, toWorld } from '../layout/derive'
+import { roomLight, useToy } from '../state/store'
+import { GROUND, useArrival, WALLS } from './arrival'
+import { buildHouse, type BuiltWall, type WindowSpec } from './buildHouse'
+import { bevelPrism, roundedRect, rect } from './geometry'
+import { damp, env, lampFlicker, lampThreshold, roomFlicker, roomOut, smoothstep, switchOn, twistFx } from './env'
+import { hash01 } from '../sim/rng'
+import { mats } from './materials'
+import { glowTexture } from './textures'
+import { interaction } from './interaction'
+import { EXTERIOR_GROW, FLOOR_Y, GROUND_Y, STAGE_Y } from '../layout/heights'
+
+function Rising({ wall, delay, dur }: { wall: BuiltWall; delay: number; dur: number }) {
+  const ref = useRef<THREE.Mesh>(null)
+  useArrival(ref, 'rise', delay, dur, 0)
+  return <mesh ref={ref} geometry={wall.geometry} material={mats.wall} castShadow receiveShadow />
+}
+
+function Plinth({ layout }: { layout: Layout }) {
+  const ref = useRef<THREE.Group>(null)
+  useArrival(ref, 'lift', GROUND.at, GROUND.dur, GROUND_Y)
+  const { upper, lower } = useMemo(() => {
+    const g = EXTERIOR_GROW * 2
+    const upper = bevelPrism(roundedRect(0, 0, layout.width + g + 0.42, layout.depth + g + 0.42, 0.3), {
+      y0: -0.2,
+      top: 0,
+      bevel: 0.07,
+    })
+    const lower = bevelPrism(roundedRect(0, 0, layout.width + g + 0.84, layout.depth + g + 0.84, 0.48), {
+      y0: STAGE_Y,
+      top: -0.17,
+      bevel: 0.1,
+    })
+    return { upper, lower }
+  }, [layout])
+  return (
+    <group ref={ref}>
+      <mesh geometry={lower} material={mats.plinthLow} castShadow receiveShadow />
+      <mesh geometry={upper} material={mats.plinth} castShadow receiveShadow />
+    </group>
+  )
+}
+
+/** One floor slab: hit target for clicks, hover lift, selection tint and outline, night lamp glow. */
+function Floor({ layout, room }: { layout: Layout; room: Room }) {
+  const ref = useRef<THREE.Group>(null)
+  const slab = useRef<THREE.Group>(null)
+  // floors ride up with the plinth as one ground body
+  useArrival(ref, 'lift', GROUND.at, GROUND.dur, GROUND_Y)
+
+  const [cx, cz] = toWorld(layout, room.x + room.w / 2, room.y + room.d / 2)
+  const { geo, ring, mat, ringMat } = useMemo(() => {
+    // run the slab to the wall centre lines so door thresholds stay floored
+    const geo = bevelPrism(rect(cx, cz, room.w + WALL_DEFAULTS.thickness, room.d + WALL_DEFAULTS.thickness), { y0: -0.03, top: FLOOR_Y, bevel: 0.012 })
+    const mat = new THREE.MeshStandardMaterial({
+      color: '#3f2046',
+      roughness: 0.9,
+      metalness: 0,
+      emissive: '#ff9a5a',
+      emissiveIntensity: 0,
+    })
+    const shape = new THREE.Shape()
+    const hw = room.w / 2 - 0.05, hd = room.d / 2 - 0.05, r = 0.22
+    const outline = (s: THREE.Shape | THREE.Path, hw: number, hd: number, r: number) => {
+      s.moveTo(-hw + r, -hd)
+      s.lineTo(hw - r, -hd)
+      s.quadraticCurveTo(hw, -hd, hw, -hd + r)
+      s.lineTo(hw, hd - r)
+      s.quadraticCurveTo(hw, hd, hw - r, hd)
+      s.lineTo(-hw + r, hd)
+      s.quadraticCurveTo(-hw, hd, -hw, hd - r)
+      s.lineTo(-hw, -hd + r)
+      s.quadraticCurveTo(-hw, -hd, -hw + r, -hd)
+    }
+    outline(shape, hw, hd, r)
+    const hole = new THREE.Path()
+    outline(hole, hw - 0.07, hd - 0.07, r * 0.75)
+    shape.holes.push(hole)
+    const ring = new THREE.ShapeGeometry(shape, 6)
+    const ringMat = new THREE.MeshBasicMaterial({
+      color: '#ffc08a',
+      transparent: true,
+      opacity: 0,
+      depthWrite: false,
+      toneMapped: false,
+    })
+    return { geo, ring, mat, ringMat }
+  }, [cx, cz, room.w, room.d])
+
+  const k = useRef({ hover: 0, sel: 0 })
+  useFrame((_, dt) => {
+    const s = useToy.getState()
+    const hovered = interaction.hoverRoomId === room.id
+    const selected = s.selectedRoomId === room.id
+    k.current.hover = damp(k.current.hover, hovered ? 1 : 0, 14, dt)
+    k.current.sel = damp(k.current.sel, selected ? 1 : 0, 10, dt)
+    mat.emissiveIntensity = k.current.hover * 0.1 + k.current.sel * 0.13
+    ringMat.opacity = k.current.sel * 0.85
+    if (slab.current) slab.current.position.y = k.current.hover * 0.025
+  })
+
+  const onMove = (e: ThreeEvent<PointerEvent>) => {
+    e.stopPropagation()
+    interaction.hoverRoomId = room.id
+    interaction.x = e.point.x
+    interaction.z = e.point.z
+    document.body.style.cursor = 'pointer'
+  }
+  const onOut = () => {
+    if (interaction.hoverRoomId === room.id) interaction.hoverRoomId = null
+    document.body.style.cursor = ''
+  }
+  const onClick = (e: ThreeEvent<MouseEvent>) => {
+    if (e.delta > 5) return
+    e.stopPropagation()
+    const s = useToy.getState()
+    if (s.cinematic) return
+    if (s.activeProp) {
+      const [px, py] = toPlan(layout, e.point.x, e.point.z)
+      const [x, y] = clampToRoom(room, px, py)
+      s.placeProp(room.id, x, y)
+    } else {
+      s.selectRoom(room.id)
+    }
+  }
+
+  return (
+    <group ref={ref}>
+      <group ref={slab}>
+        <mesh
+          geometry={geo}
+          material={mat}
+          receiveShadow
+          onPointerMove={onMove}
+          onPointerOut={onOut}
+          onClick={onClick}
+        />
+        <mesh
+          geometry={ring}
+          material={ringMat}
+          position={[cx, FLOOR_Y + 0.006, cz]}
+          rotation={[-Math.PI / 2, 0, 0]}
+          raycast={() => null}
+        />
+      </group>
+      <RoomGlow room={room} cx={cx} cz={cz} />
+    </group>
+  )
+}
+
+/**
+ * Tracks a lamp's switch: the moment its strength crosses half, the switch is thrown and the next 0.3 s run the
+ * stutter in `switchOn`. The first frame only records where the lamp already is, so a page that opens at night
+ * does not flicker on load. Reduced motion skips the stutter.
+ */
+function catchOn(sw: { lit: number; at: number }, k: number, reduced: boolean) {
+  const lit = k > 0.5 ? 1 : 0
+  if (sw.lit < 0) sw.lit = lit
+  else if (lit && !sw.lit) sw.at = env.time
+  sw.lit = lit
+  return reduced ? 1 : switchOn(env.time - sw.at)
+}
+
+/** Warm room light: a point light near the ceiling and a soft pool on the floor. */
+function RoomGlow({ room, cx, cz }: { room: Room; cx: number; cz: number }) {
+  const light = useRef<THREE.PointLight>(null)
+  const pool = useMemo(
+    () =>
+      new THREE.MeshBasicMaterial({
+        map: glowTexture(),
+        color: '#ff8f3e',
+        transparent: true,
+        opacity: 0,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+        toneMapped: false,
+      }),
+    [],
+  )
+  const on = useRef(1)
+  const sw = useRef({ lit: -1, at: -10 })
+  const area = Math.sqrt(room.w * room.d)
+  const ph = hash01(room.id)
+  const th = lampThreshold(ph)
+  useFrame((_, dt) => {
+    const s = useToy.getState()
+    on.current = damp(on.current, roomLight(s, room.id) === 'warm' ? 1 : 0, 6, dt)
+    // the switch: this room's lamp comes on at its own moment in the flip, then deepens with the night
+    // a lights-out twist throws each room's switch off in turn, a blackout turns every room down; coming back, the
+    // switch catches like the flip's
+    const k = smoothstep(th - 0.05, th + 0.03, env.haunt) * (0.7 + 0.3 * smoothstep(0.55, 0.95, env.haunt)) * on.current * roomOut(ph) * twistFx.rooms
+    const catching = catchOn(sw.current, k, s.reducedMotion)
+    // the same lamp breath as this room's windows, a little gentler on the walls it lights; a flicker twist stutters it
+    const f = (s.reducedMotion ? 1 : lampFlicker(env.time, ph, 0.045)) * catching * roomFlicker(ph)
+    if (light.current) light.current.intensity = k * area * 2.1 * f
+    pool.opacity = k * 0.34 * f
+  })
+  return (
+    <>
+      <pointLight
+        ref={light}
+        position={[cx, 1.9, cz]}
+        color="#ff9a4a"
+        intensity={0}
+        distance={area * 1.5}
+        decay={1.6}
+      />
+      <mesh
+        position={[cx, FLOOR_Y + 0.012, cz]}
+        rotation={[-Math.PI / 2, 0, 0]}
+        material={pool}
+        raycast={() => null}
+      >
+        <planeGeometry args={[room.w * 1.05, room.d * 1.05]} />
+      </mesh>
+    </>
+  )
+}
+
+const dayPane = new THREE.Color('#ab9dbf')
+/** amber with a gold heart: the bloom carries the warmth out onto the sill */
+const warmPane = new THREE.Color('#ffa036').multiplyScalar(2.2)
+const coolPane = new THREE.Color('#a48cf0')
+const tmp = new THREE.Color()
+
+/** A pane sits in every real window hole; day = pale sky, night = amber (or lavender if the room is off). */
+function WindowPane({ spec }: { spec: WindowSpec }) {
+  const paneMat = useMemo(
+    () => new THREE.MeshBasicMaterial({ color: '#cfc2dc', side: THREE.DoubleSide, toneMapped: false }),
+    [],
+  )
+  const haloMat = useMemo(
+    () =>
+      new THREE.MeshBasicMaterial({
+        map: glowTexture(),
+        color: '#ff9a3c',
+        transparent: true,
+        opacity: 0,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+        toneMapped: false,
+        side: THREE.DoubleSide,
+      }),
+    [],
+  )
+  const on = useRef(1)
+  const sw = useRef({ lit: -1, at: -10 })
+  const ph = hash01(spec.roomId ?? spec.id)
+  const th = lampThreshold(ph)
+  useFrame((_, dt) => {
+    const s = useToy.getState()
+    const lit = spec.roomId ? roomLight(s, spec.roomId) === 'warm' : true
+    on.current = damp(on.current, lit ? 1 : 0, 6, dt)
+    // the twists: lights-out throws the switch, a blackout turns the lamp down (the pane cools with it)
+    const lamp = on.current * roomOut(ph) * twistFx.rooms
+    // the pane goes from sky to lamp when its room throws the switch (the same threshold as the room's lamp)
+    const k = smoothstep(th - 0.05, th + 0.03, env.haunt)
+    const catching = catchOn(sw.current, k * lamp, s.reducedMotion)
+    // a lit window breathes with its room's lamp; a dark one holds still
+    const f = (s.reducedMotion ? 1 : 1 + (lampFlicker(env.time, ph, 0.07) - 1) * lamp * k) * (1 - (1 - catching) * lamp) * (1 - (1 - roomFlicker(ph)) * lamp)
+    tmp.copy(coolPane).lerp(warmPane, lamp)
+    paneMat.color.copy(dayPane).lerp(tmp, k).multiplyScalar(f)
+    haloMat.color.copy(tmp).multiplyScalar(0.45 * f)
+    haloMat.opacity = k * 0.46 * (0.75 + 0.25 * smoothstep(0.55, 0.95, env.haunt))
+  })
+  return (
+    <group position={spec.position} rotation={[0, spec.yaw, 0]}>
+      <mesh material={paneMat} raycast={() => null}>
+        <planeGeometry args={[spec.width * 0.98, spec.height * 0.98]} />
+      </mesh>
+      <mesh position={[0, 0, 0.2]} material={haloMat} raycast={() => null}>
+        <planeGeometry args={[spec.width * 2.2, spec.height * 2.2]} />
+      </mesh>
+      <mesh position={[0, 0, -0.2]} material={haloMat} raycast={() => null}>
+        <planeGeometry args={[spec.width * 2.2, spec.height * 2.2]} />
+      </mesh>
+    </group>
+  )
+}
+
+export function House({ layout }: { layout: Layout }) {
+  const built = useMemo(() => buildHouse(layout), [layout])
+  useLayoutEffect(
+    () => () => {
+      for (const w of built.walls) w.geometry.dispose()
+      built.trim?.dispose()
+    },
+    [built],
+  )
+
+  // Walls rise as one body, 60 ms apart by room along the house (left to right as the camera sees it, back
+  // rooms a touch ahead); each wall takes the slot of the room it borders. Trim and windows ride with the
+  // body's middle slot.
+  const { order, step, dur } = useMemo(() => {
+    const along = (r: Room) => r.x + r.w / 2 + 0.35 * (r.y + r.d / 2)
+    const sorted = [...layout.rooms].sort((a, b) => along(a) - along(b))
+    const order = new Map(sorted.map((r, i) => [r.id, i]))
+    const n = Math.max(1, sorted.length - 1)
+    const span = WALLS.end - WALLS.at
+    // keep 60 ms between rooms while each wall still gets ≥ 0.36 s to rise; big plans tighten the step
+    const step = Math.min(WALLS.step, (span - 0.36) / n)
+    return { order, step, dur: span - step * n }
+  }, [layout])
+  const wallDelay = (mid: [number, number]) => {
+    let best = layout.rooms[0]?.id
+    let bestD = Infinity
+    for (const r of layout.rooms) {
+      const dx = Math.max(r.x - mid[0], 0, mid[0] - (r.x + r.w))
+      const dy = Math.max(r.y - mid[1], 0, mid[1] - (r.y + r.d))
+      const d = Math.hypot(dx, dy)
+      if (d < bestD - 0.01) {
+        bestD = d
+        best = r.id
+      }
+    }
+    return WALLS.at + (order.get(best) ?? 0) * step
+  }
+
+  const trimRef = useRef<THREE.Group>(null)
+  useArrival(trimRef, 'rise', WALLS.at + step * Math.floor(layout.rooms.length / 2), dur, 0)
+
+  return (
+    <group>
+      <Plinth layout={layout} />
+      {layout.rooms.map((r) => (
+        <Floor key={r.id} layout={layout} room={r} />
+      ))}
+      {built.walls.map((w) => (
+        <Rising key={w.id} wall={w} delay={wallDelay(w.mid)} dur={dur} />
+      ))}
+      <group ref={trimRef}>
+        {built.trim && <mesh geometry={built.trim} material={mats.trim} castShadow />}
+        {built.windows.map((w) => (
+          <WindowPane key={w.id} spec={w} />
+        ))}
+      </group>
+    </group>
+  )
+}

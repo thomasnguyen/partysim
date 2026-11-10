@@ -1,0 +1,47 @@
+/* The crowd-flow sentence, standing over the place it is about (InsightTag.tsx, anchored by AnchorFrame). */
+.insight-anchor > .insight-tag { pointer-events: none; }
+.insight-tag {
+  display: flex; flex-direction: column; align-items: center;
+  transform: translate(-50%, -100%);
+  transform-origin: 50% 100%;
+  animation: insight-in var(--dur-arrive) var(--ease-pop) both;
+}
+.insight-tag__pill {
+  margin: 0; max-width: min(300px, calc(100vw - 48px)); width: max-content;
+  padding: 9px 14px 10px; border-radius: var(--r-card);
+  background: var(--glass-fill); backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur);
+  box-shadow: var(--shadow-float), var(--glass-edge);
+  color: var(--peach); font-weight: 800; font-size: 13.5px; line-height: 1.3; text-align: center; text-wrap: balance;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, .3);
+  transition: box-shadow var(--dur-base) var(--ease-glide);
+}
+/* the foot: a short stem and a pin on the spot itself */
+.insight-tag__pin { position: relative; width: 1.5px; height: 12px; background: linear-gradient(rgba(255, 227, 207, .55), rgba(255, 227, 207, .2)); transform-origin: 50% 0; animation: tether-in var(--dur-arrive) var(--ease-glide) 120ms both; }
+.insight-tag__pin::after {
+  content: ''; position: absolute; left: 50%; bottom: -4px; width: 8px; height: 8px; margin-left: -4px; border-radius: 50%;
+  background: var(--peach); box-shadow: 0 0 0 3px rgba(22, 10, 19, .55);
+}
+
+/* a real bottleneck: the edge and the pin take the pumpkin, the stem warms */
+.insight-tag.hot .insight-tag__pill { box-shadow: var(--shadow-float), inset 0 0 0 1.5px rgba(255, 138, 61, .62); }
+.insight-tag.hot .insight-tag__pin { background: rgba(255, 138, 61, .6); }
+.insight-tag.hot .insight-tag__pin::after { background: var(--pumpkin); }
+
+@keyframes insight-in {
+  from { opacity: 0; transform: translate(-50%, -100%) translateY(8px) scale(.9); }
+  to { opacity: 1; transform: translate(-50%, -100%); }
+}
+
+@media (max-width: 720px) {
+  .insight-tag__pill { font-size: 12.5px; padding: 8px 12px 9px; max-width: min(260px, calc(100vw - 48px)); }
+}
+
+/* the advice as a tap: one chip under the sentence; the only thing in the pill that takes the pointer */
+.insight-tag__act {
+  pointer-events: auto; display: flex; width: fit-content; margin: 8px auto 0; align-items: center; gap: 6px;
+  padding: 6px 12px; border-radius: var(--r-pill); background: var(--chip); color: var(--peach);
+  font-size: 13px; font-weight: 800; box-shadow: inset 0 0 0 1px rgba(255, 138, 61, .5);
+  transition: background var(--dur-quick) var(--ease-glide), transform var(--dur-quick) var(--ease-glide);
+}
+.insight-tag__act:hover { background: var(--chip-hover); transform: translateY(-1px); }
+.insight-tag__act:active { transform: scale(1.06, .94); }

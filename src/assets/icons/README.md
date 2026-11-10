@@ -1,0 +1,42 @@
+# Haunted toy UI assets
+
+Created with OpenAI's built-in image generator on 2026-11-07, using `../haunted-toy/mockup.png` as the style reference. Exact prompts: `prompts.json`.
+
+Assets: pumpkin, candles, ghost, fog, sun and moon. Originals are PNGs intended to preserve transparent backgrounds. They replace illustrative hand-authored UI icons in the separate POC workspace. They are raster UI artwork; the interactive house remains real 3D.
+
+Integration target: `src/assets/icons/`. Fable owns copying and integrating them. Keep labels as HTML text. Use contained image rendering, align the prop bases, and inspect at 64px desktop / 50px phone. Sun and moon are centered tokens for the day/night track. Preserve alpha when preparing smaller runtime assets; retain the originals and prompts here.
+# Party simulation icons
+
+OpenAI built-in image generation, 2026-11-07. Exact prompts: `prompts.json`. Style reference: `../haunted-toy/mockup.png`.
+
+- `animatronic.png`: original generic mechanical reaper attraction, not a replica of a retail product.
+- `drinks.png`: fictional Halloween punch station.
+
+Both are transparent PNG UI assets. The interactive in-scene attractions should be real simple 3D geometry, using these images as visual references. No brand, price or product-accuracy claim. Inspect at actual runtime icon sizes and preserve alpha when optimizing. Parent visually inspected both; Fable owns integration into the separate POC worktree.
+
+# Rail and shop icons (2026-11-08)
+
+OpenAI built-in image generation via Codex, 2026-11-08. Exact prompts, tool and reroll counts: the entries with a `date` in `prompts.json`; originals (1254 px) and their full notes in `output/imagegen/redesign-icons/`. Every prompt reuses the pumpkin's base prompt verbatim.
+
+- Rail tiles: `ticket.png` (Events), `trails.png` (Flow), `plan.png` (Plan), `bag.png` (Shop).
+- Shop pictures, one per `MapsTo` in `src/ui/shopArt.tsx`: `tombstones.png`, `pathlights.png`, `stringlights.png`, `lanterns.png`, `hay.png`, `firepit.png`, `cobwebs.png`, `fogfluid.png`.
+
+Runtime copies are 256 x 256 with alpha kept (`sips -Z 256`, checked with `sips -g hasAlpha`). The ticket and the tombstones were rerolled once (stray ornament, a translucent halo). Requested clusters (three wisps, two stones, three stakes) are one icon each. They replace the hand-drawn SVG rail and shop art; the house stays real 3D.
+
+# Game supply icons (2026-11-08)
+
+OpenAI built-in image generation via Codex, 2026-11-08. Exact prompts, tool and reroll counts: the game-supply entries in `prompts.json`; originals (1254 px) and their notes in `output/imagegen/supply-icons/`. Every prompt reuses the pumpkin's base prompt verbatim; style references were the pumpkin, candles, bag, hay and firepit icons.
+
+- Shop pictures for the Games group, one per `supply:<id>` in `src/ui/shopArt.tsx`: `cups.png`, `pingpong.png`, `glowballs.png`, `toiletpaper.png`, `carvingkit.png`, `apples.png`, `tub.png`, `mic.png`, `backdrop.png`, `glowsticks.png`, `markers.png`.
+
+Runtime copies are 256 x 256 with alpha kept (`sips -Z 256`, checked with `sips -g hasAlpha`). The cups were rerolled once (added decoration), the glow balls once (too much haze) and the carving kit once (haze between the handles, a bent poker); the rest are first generations. The apples are dark plum and gold to keep red out of the palette. They replace the hand-drawn SVG game-supply art.
+
+# Upload-flow icons (2026-11-09)
+
+OpenAI built-in image generation via Codex (Astra), 2026-11-09. Exact prompts, tool and reroll counts: the `2026-11-09` entries in `prompts.json`; originals (1254 px) and Astra's own alpha and fringe reports in `output/imagegen/upload-flow/`. Every prompt reuses the pumpkin's base prompt verbatim; references were the ghost, plan, pumpkin and candles.
+
+- Stage 1 drop marks: `blueprint.png` (a half-unrolled plan with a pencil, the floor-plan drop zone), `camera.png` (an instant camera, the photos drop zone).
+- The reader: `ghostpencil.png` and `ghostpencil-up.png`, two frames of one ghost drawing, swapped every 350 ms while a picture is read (`src/ui/PlanReader.tsx`).
+- The editor: `tracingpaper.png` on the tracing-paper row.
+
+Runtime copies are 256 x 256 with alpha kept. Each was rerolled twice; what Astra could not clear was cleaned at integration (`docs/local/evidence/upload-flow/clean-icons.mjs`): alpha below 40 to 0, specks with no solid pixel within 9 px to 0, 24 red fringe pixels on the camera despilled from their solid neighbours, and every silhouette fitted to 85 % of the square on a 90 % baseline (the two ghost frames share one fit so they swap in place).

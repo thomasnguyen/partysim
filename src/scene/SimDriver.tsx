@@ -1,0 +1,117 @@
+// The fixed-step driver with capped catch-up, mounted inside the Canvas. It feeds the store into the pure
+// world handle (src/sim/host.ts). Seeking replays the deterministic world from the start (or fast-forwards
+// from now) in chunks.
+import { useEffect, useRef } from 'react'
+import { useFrame } from '@react-three/fiber'
+import type { Layout } from '../layout/types'
+import { useToy } from '../state/store'
+import { makeHandle, simFrame, type HostInputs, type WorldHandle } from '../sim/host'
+import { MINUTES_PER_SECOND, PARTY_IDLE_MIN, PARTY_LENGTH_MIN, STEP_DT } from '../sim/types'
+
+/** most steps a seek runs in one animation frame: 30 simulated seconds, ~20–30 ms at 50 guests */
+const SEEK_CHUNK = 900
+const STEP_MIN = STEP_DT * MINUTES_PER_SECOND
+
+const readInputs = (): HostInputs => {
+  const s = useToy.getState()
+  return {
+    target: s.party.target,
+    events: s.party.events,
+    attraction: s.party.attraction,
+    guestNames: s.party.guestNames,
+    yardProps: s.yardProps,
+    leader: s.party.contestLeader?.name ?? null,
+  }
+}
+
+let cached: { key: string; world: WorldHandle } | null = null
+
+function worldFor(layout: Layout, seed: number, gen: number): WorldHandle {
+  const key = `${layout.id}:${seed}:${gen}`
+  if (!cached || cached.key !== key) {
+    const world = makeHandle(layout, seed, readInputs)
+    cached = { key, world }
+    simFrame.world = world
+    simFrame.alpha = 1
+  }
+  return cached.world
+}
+
+/** Mount inside the Canvas. Steps the world while playing, runs seeks, and publishes a low-frequency summary. */
+export function SimDriver() {
+  const layout = useToy((s) => s.layout)
+  const seed = useToy((s) => s.party.seed)
+  const gen = useToy((s) => s.party.generation)
+  const target = useToy((s) => s.party.target)
+  const acc = useRef(0)
+  const summaryAt = useRef(0)
+  const seekStart = useRef(0)
+
+  useEffect(() => {
+    worldFor(layout, seed, gen).setTarget(target)
+  }, [layout, seed, gen, target])
+
+  useFrame((_, dt) => {
+    const s = useToy.getState()
+    const world = worldFor(layout, seed, gen)
+    const a = s.party.attraction
+    if (a.x !== world.attraction.x || a.y !== world.attraction.y || a.yaw !== world.attraction.yaw) {
+      world.setAttraction(a.x, a.y, a.yaw)
+    }
+    // an event placed 'by the reaper' follows it once it is put down (not on every pointer move of a drag)
+    if (s.party.events !== world.appliedEvents || (a !== world.resolvedFor && !s.party.dragging)) world.setEvents(s.party.events)
+    if (s.party.guestNames !== world.appliedNames) world.setGuestNames(s.party.guestNames)
+    if (s.yardProps !== world.appliedYard) world.setYardProps(s.yardProps)
+    const leader = s.party.contestLeader?.name ?? null
+    if (leader !== world.appliedLeader) world.setContestLeader(leader)
+
+    // ---- seeking: rebuild from the start when going back, then fast-forward a chunk per frame ----
+    const seekTo = s.party.seekTo
+    if (seekTo !== null) {
+      const t0 = performance.now()
+      if (!seekStart.current) seekStart.current = t0
+      if (seekTo < world.minute - STEP_MIN) world.rebuild()
+      let n = 0
+      while (world.minute < seekTo - 1e-6 && n < SEEK_CHUNK) {
+        world.step()
+        n++
+      }
+      simFrame.simMs = performance.now() - t0
+      simFrame.alpha = 1
+      acc.current = 0
+      if (world.minute >= seekTo - 1e-6) {
+        simFrame.lastSeekMs = performance.now() - seekStart.current
+        seekStart.current = 0
+        summaryAt.current = 0
+        s.endSeek(world.summary())
+      }
+      return
+    }
+
+    const live = s.party.playing && !s.party.dragging && s.phase === 'live' && !s.cinematic && !s.editing
+    if (live) {
+      acc.current += Math.min(dt, 0.2)
+      let steps = 0
+      const t0 = performance.now()
+      while (acc.current >= STEP_DT && steps < 6) {
+        world.step()
+        acc.current -= STEP_DT
+        steps++
+      }
+      simFrame.simMs = performance.now() - t0
+      if (steps === 6) acc.current = 0
+      simFrame.clock += dt
+      if (world.minute >= PARTY_LENGTH_MIN && (world.guests.count === 0 || world.minute >= PARTY_IDLE_MIN)) {
+        s.pauseParty()
+        s.setPartySummary(world.summary())
+      }
+    } else simFrame.simMs = 0
+    simFrame.alpha = Math.min(1, acc.current / STEP_DT)
+    summaryAt.current += dt
+    if (summaryAt.current > 0.25) {
+      summaryAt.current = 0
+      s.setPartySummary(world.summary())
+    }
+  }, -1)
+  return null
+}

@@ -1,0 +1,120 @@
+/* The build rail down the left edge (the toolbox), and the tray each tile fans out beside it. */
+
+/* --tile-pitch is one tile plus the gap under it (the tray rows and the library nib read it) */
+.rail { position: absolute; left: var(--pad); top: calc(var(--pad) + 128px); --tile-pitch: 80px; --art: 44px; }
+.rail__tiles {
+  display: flex; flex-direction: column; gap: 6px; padding: 6px; border-radius: 22px;
+  background: var(--glass-fill); backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur);
+  box-shadow: var(--shadow-float), var(--glass-edge);
+}
+.rail__gap { height: 6px; margin: 2px 10px; border-top: 1px solid rgba(255, 227, 207, .12); }
+.rail__tile {
+  position: relative; width: 72px; padding: 7px 4px 6px; border-radius: 16px;
+  display: flex; flex-direction: column; align-items: center; gap: 3px;
+  color: var(--peach-dim); font-weight: 800; font-size: 11.5px; letter-spacing: .012em;
+  transition: background var(--dur-quick) var(--ease-glide), color var(--dur-quick) var(--ease-glide), transform var(--dur-quick) var(--ease-glide), box-shadow var(--dur-quick) var(--ease-glide);
+}
+.rail__label { line-height: 14px; text-shadow: 0 1px 2px rgba(0, 0, 0, .35); }
+/* hover lifts the whole tile on the glide and lights the toy from below; press squashes the toy like it landed,
+   then it springs back on release */
+.rail__tile:hover { background: var(--sheen), rgba(255, 227, 207, .09); color: var(--peach); transform: translateY(-2px); box-shadow: inset 0 1px 0 rgba(255, 196, 150, .12); }
+.rail__tile:hover .rail__art { transform: translateY(-1px) scale(1.04); }
+.rail__tile:active { transform: translateY(0); transition-duration: var(--dur-instant); }
+.rail__tile:active .rail__art { transform: scale(1.1, .9); transition-duration: var(--dur-instant); }
+.rail__tile.open { background: var(--sheen), rgba(255, 227, 207, .13); color: var(--peach); box-shadow: inset 0 1px 0 rgba(255, 196, 150, .14); }
+.rail__tile.on { color: var(--pumpkin); }
+/* the art box: every tile's toy sits in the same box on the same baseline, raster or SVG, so a swapped icon never shifts a label */
+.rail__art {
+  position: relative; isolation: isolate;
+  width: var(--art); height: var(--art); display: grid; place-items: center; transform-origin: 50% 92%;
+  transition: transform var(--dur-quick) var(--ease-glide);
+}
+/* a warm pool of light under the toy: a whisper on hover, full when the tile is on
+   (a glow filter would outline the art's soft shadow as a dark disc) */
+.rail__art::before {
+  content: ''; position: absolute; left: -8px; right: -8px; top: 30%; bottom: -22%; z-index: -1; border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(255, 138, 61, .46), rgba(255, 138, 61, 0));
+  opacity: 0; transition: opacity var(--dur-base) var(--ease-glide);
+}
+.rail__tile:hover .rail__art::before { opacity: .45; }
+.rail__tile.on .rail__art::before { opacity: 1; }
+.rail__tile.open::after, .rail__tile.on::after {
+  content: ''; position: absolute; left: -6px; top: 16px; bottom: 16px; width: 3px; border-radius: 2px; background: var(--pumpkin);
+  box-shadow: 0 0 6px rgba(255, 138, 61, .25);
+}
+/* the shadow sits on the toy itself, so the on-state light pool stays clean */
+.rail__art > * { filter: drop-shadow(0 5px 7px rgba(0, 0, 0, .45)); }
+.rail__art img { width: 100%; height: 100%; object-fit: contain; -webkit-user-drag: none; }
+
+/* desktops under 880 px tall: seven tiles still clear the plan thumb (smaller art, tighter rhythm) */
+@media (min-width: 721px) and (max-height: 880px) {
+  .rail { top: calc(var(--pad) + 116px); --tile-pitch: 72px; --art: 38px; }
+  .rail__tile { padding: 6px 4px 5px; gap: 2px; font-size: 11px; border-radius: 14px; }
+  .rail__label { line-height: 13px; }
+}
+@media (min-width: 721px) and (max-height: 820px) {
+  .rail { top: calc(var(--pad) + 108px); --tile-pitch: 63px; --art: 34px; }
+  .rail__tile { padding: 4px 4px 4px; }
+  .rail__gap { height: 4px; margin: 1px 10px; }
+}
+
+/* the tray fans out beside the tile that opened it */
+.tray {
+  position: absolute; left: 94px; top: calc(6px + var(--row) * var(--tile-pitch));
+  padding: 10px 12px 9px; border-radius: 18px; min-width: 200px;
+  background: var(--glass-fill-hover); backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur);
+  box-shadow: var(--shadow-tray);
+  animation: trayin var(--dur-arrive) var(--ease-pop) both; transform-origin: left center;
+}
+/* the nib points at the tile; the tile's art centre is 7 + art/2 from its top, the nib's centre 6 px under its own top */
+.tray::before {
+  content: ''; position: absolute; left: -6px; top: calc(1px + var(--art) / 2); width: 12px; height: 12px; transform: rotate(45deg);
+  background: var(--glass-fill-hover); border-radius: 2px; box-shadow: inset 1px 1px 0 rgba(255, 196, 150, .1);
+}
+@keyframes trayin { from { opacity: 0; transform: translateX(-10px) scale(.95); } to { opacity: 1; transform: none; } }
+.tray__items { display: flex; align-items: flex-end; gap: 6px; }
+.toy {
+  position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px;
+  padding: 6px 6px 4px; border-radius: 14px; color: var(--peach-dim); font-weight: 800; font-size: 11.5px; min-width: 64px;
+  transition: color var(--dur-quick) var(--ease-glide), background var(--dur-quick) var(--ease-glide);
+  animation: toyin var(--dur-arrive) var(--ease-pop) both; animation-delay: calc(60ms + var(--i, 0) * 40ms);
+}
+@keyframes toyin { from { opacity: 0; transform: translateY(8px) scale(.9); } to { opacity: 1; transform: none; } }
+.toy:hover { color: var(--peach); background: rgba(255, 227, 207, .07); }
+.toy__art { width: 48px; height: 48px; display: grid; place-items: center; filter: drop-shadow(0 6px 6px rgba(0,0,0,.4)); transition: transform var(--dur-base) var(--ease-pop), filter var(--dur-base) var(--ease-glide); }
+.toy__art--tall { width: 44px; height: 54px; }
+.toy__art img { width: 100%; height: 100%; object-fit: contain; object-position: center bottom; transform: scale(var(--art-scale, 1)); transform-origin: center bottom; -webkit-user-drag: none; }
+.toy:hover .toy__art { transform: translateY(-4px) rotate(-3deg); }
+.toy.active { color: var(--pumpkin); background: rgba(255, 138, 61, .12); }
+.toy.active .toy__art { transform: translateY(-6px) scale(1.06); filter: drop-shadow(0 12px 10px rgba(0,0,0,.4)) drop-shadow(0 0 12px rgba(255,138,61,.35)); }
+.toy:active .toy__art { transform: translateY(-4px) scale(1.04, .92); transition-duration: var(--dur-instant); }
+.tray__hint { margin: 8px 2px 0; font-size: 12.5px; font-weight: 700; color: var(--peach-dim); white-space: nowrap; }
+.tray__hint b { color: var(--pumpkin); }
+.tray__done { color: var(--peach); animation: rise-in var(--dur-arrive) var(--ease-pop) both; }
+/* in the rail: the tray sits one row up so the whole library clears the timeline; the nib still points at Events */
+.tray.tray--lib { z-index: 8; top: var(--tile-pitch); padding: 8px; --lib-max: calc(100vh - var(--pad) - 122px - var(--tile-pitch) - 140px); }
+.tray.tray--lib::before { top: calc(1px + var(--tile-pitch) + var(--art) / 2 + 6px); }
+/* the looks tray, like the events library, sits over the scene's anchored tags */
+.tray.tray--looks { z-index: 8; }
+
+@media (max-width: 720px) {
+  .rail { left: var(--pad); right: var(--pad); top: calc(var(--pad) + 96px); --art: 34px; }
+  .rail__tiles { flex-direction: row; justify-content: space-between; gap: 2px; padding: 4px; border-radius: 18px; }
+  .rail__gap { height: auto; width: 1px; margin: 8px 2px; border-top: 0; border-left: 1px solid rgba(255, 227, 207, .12); }
+  .rail__tile { width: auto; flex: 1; padding: 5px 2px 4px; font-size: 11px; gap: 2px; border-radius: 13px; }
+  .rail__label { line-height: 13px; }
+  .rail__tile.open::after, .rail__tile.on::after { left: 12px; right: 12px; top: auto; bottom: -3px; width: auto; height: 3px; }
+  .tray { left: 0; right: 0; top: calc(100% + 10px); min-width: 0; }
+  .tray::before { left: 36px; top: -6px; }
+  .tray__items { justify-content: space-around; }
+  .tray__hint { white-space: normal; }
+  .tray.tray--lib { top: calc(100% + 10px); --lib-max: calc(100svh - var(--pad) - 96px - 90px - 190px); }
+  .tray.tray--lib::before { top: -6px; left: calc(50% - 26px); }
+}
+@media (min-width: 721px) and (max-width: 1180px) {
+  .rail { top: calc(var(--pad) + 104px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rail__tile:hover, .rail__tile:active .rail__art, .rail__tile:hover .rail__art { transform: none; }
+}

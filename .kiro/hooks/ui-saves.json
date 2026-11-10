@@ -1,0 +1,12 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Count UI saves for the look-pass",
+      "description": "Counts saves of visible files since the last look-pass. After five, the design lead's status check says a look-pass is due; it resets the count when one is done. A command hook: costs no credits.",
+      "trigger": "PostFileSave",
+      "matcher": "\\.(tsx|jsx|vue|svelte|css|html)$",
+      "action": { "type": "command", "command": "node .kiro/skills/eye-candy/scripts/ui-saves.mjs tick" }
+    }
+  ]
+}

@@ -1,0 +1,1 @@
+{ "name": "eye-candy-scripts", "private": true, "type": "module", "dependencies": { "playwright-core": "^1.50.0" } }

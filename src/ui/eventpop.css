@@ -1,0 +1,299 @@
+/* The event editor over its pin (EventPopover.tsx), opening upward; a bottom sheet on the phone.
+   Opaque plum glass with grain; the rows pop in one after another; every control presses. */
+.tl-pop {
+  /* opens upward from the pin: there is no room under the bar at the foot of the screen */
+  position: absolute; z-index: 5;
+  bottom: calc(100% + 4px);
+  left: clamp(-20px, calc(var(--x) - 24px), calc(100% - var(--w) + 20px)); width: var(--w);
+  padding: 10px; border-radius: 18px; display: flex; flex-direction: column; gap: 8px;
+  background-color: var(--plum-deep); background-image: var(--grain), linear-gradient(var(--glass-pop), var(--glass-pop));
+  box-shadow: var(--shadow-pop), inset 0 0 0 1px rgba(255, 227, 207, .06);
+  animation: popin var(--dur-arrive) var(--ease-pop) both; transform-origin: bottom left;
+}
+.tl-pop__x { width: 26px; height: 26px; flex: none; display: grid; place-items: center; border-radius: 50%; color: var(--peach-dim); transition: background var(--dur-quick) var(--ease-glide), color var(--dur-quick) var(--ease-glide), transform var(--dur-instant) var(--ease-glide); }
+.tl-pop__x:hover { background: rgba(255, 227, 207, .1); color: var(--peach); }
+.tl-pop__x:active { transform: scale(.9); }
+/* a stepper: a sunken pill, two round buttons that press */
+.tl-pop__stepper { display: inline-flex; align-items: center; gap: 2px; padding: 2px; border-radius: var(--r-pill); background: rgba(255, 227, 207, .07); color: var(--peach); box-shadow: inset 0 1px 2px rgba(0,0,0,.3); }
+.tl-pop__stepper button {
+  width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; font-size: 15px; line-height: 1;
+  background: rgba(255, 227, 207, .06); box-shadow: inset 0 1px 0 rgba(255,255,255,.07);
+  transition: background var(--dur-quick) var(--ease-glide), transform var(--dur-instant) var(--ease-glide);
+}
+.tl-pop__stepper button:hover:not(:disabled) { background: rgba(255, 227, 207, .16); }
+.tl-pop__stepper button:active:not(:disabled) { transform: scale(.88); }
+.tl-pop__stepper button:disabled { opacity: .35; cursor: default; }
+.tl-pop__stepper input {
+  width: 30px; height: 24px; border: 0; background: none; color: var(--peach); text-align: right; font: inherit; font-weight: 850; font-size: 13px;
+  font-variant-numeric: tabular-nums; -moz-appearance: textfield; appearance: textfield;
+}
+.tl-pop__stepper input::-webkit-inner-spin-button, .tl-pop__stepper input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+.tl-pop__stepper input:focus { outline: none; color: var(--pumpkin); }
+.tl-pop__stepper span { padding-right: 4px; font-weight: 700; color: var(--peach-dim); }
+.tl-pop.evpop { gap: 10px; padding: 12px; border-radius: 20px; }
+/* a game with its rules open can outgrow a short laptop: the editor scrolls inside itself under the top bar */
+.tl-pop.evpop { max-height: calc(100dvh - 200px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+.evpop__head { display: flex; align-items: center; gap: 8px; }
+/* the event's toy chip, in its tone, the same rounded square as its pin */
+.evpop__glyph {
+  --pin: var(--cream);
+  width: 38px; height: 38px; flex: none; display: grid; place-items: center; border-radius: 12px;
+  background: color-mix(in srgb, var(--pin) 16%, var(--plum)); color: var(--pin);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--pin) 36%, transparent), inset 0 1px 0 rgba(255,255,255,.1), 0 3px 8px rgba(0,0,0,.35);
+  animation: evpop-glyph var(--dur-arrive) var(--ease-pop) both;
+}
+.evpop__glyph.tone-game { --pin: var(--tone-game, var(--sun)); }
+.evpop__glyph.tone-moment { --pin: var(--tone-moment, var(--cream)); }
+.evpop__glyph.tone-scare { --pin: var(--tone-scare, var(--moon)); }
+@keyframes evpop-glyph { from { transform: scale(.5) rotate(-18deg); opacity: 0; } to { transform: none; opacity: 1; } }
+.evpop__name {
+  flex: 1; min-width: 0; height: 36px; padding: 0 11px; border-radius: 11px; border: 1px solid rgba(255, 227, 207, .14);
+  background: rgba(255, 227, 207, .06); color: var(--peach); font: inherit; font-weight: 850; font-size: 15px;
+  box-shadow: inset 0 1px 2px rgba(0,0,0,.25);
+  transition: border-color var(--dur-quick) var(--ease-glide), background var(--dur-quick) var(--ease-glide);
+}
+.evpop__name:focus { outline: none; border-color: rgba(255, 138, 61, .75); background: rgba(255, 227, 207, .09); }
+
+/* the glyph shelf: every icon, the chosen one on a lit tile; they land in a quick stagger.
+   The whole editor has landed by about 380 ms: a host opens it over and over, so it pops, it does not load */
+.evpop__icons { display: grid; grid-template-columns: repeat(16, 1fr); margin: -2px -2px 0; }
+.evpop__icons button {
+  aspect-ratio: 1; border-radius: 7px; display: grid; place-items: center; color: var(--peach-faint);
+  animation: land var(--dur-base) var(--ease-pop) both; animation-delay: calc(30ms + var(--i, 0) * 10ms);
+  transition: color var(--dur-quick) var(--ease-glide), background var(--dur-quick) var(--ease-glide), transform var(--dur-quick) var(--ease-glide), box-shadow var(--dur-quick) var(--ease-glide);
+}
+.evpop__icons button:hover { color: var(--peach); background: rgba(255, 227, 207, .08); transform: translateY(-1px); }
+.evpop__icons button:active { transform: scale(.9); transition-duration: var(--dur-instant); }
+.evpop__icons button.on { color: var(--pumpkin); background: rgba(255, 138, 61, .14); box-shadow: inset 0 0 0 1.5px var(--pumpkin), inset 0 1px 0 rgba(255,255,255,.1); }
+
+.evpop__rows { display: flex; flex-direction: column; gap: 7px; padding-top: 2px; }
+.evpop__row, .evpop__note { animation: rise-in var(--dur-base) var(--ease-pop) both; animation-delay: calc(20ms + var(--i, 0) * 30ms); }
+.evpop__row { display: flex; align-items: center; gap: 8px; min-height: 30px; font-size: 12.5px; font-weight: 700; color: var(--peach-dim); white-space: nowrap; }
+.evpop__row--top { align-items: flex-start; }
+.evpop__row--top .evpop__key { line-height: 30px; }
+.evpop__key { width: 42px; flex: none; }
+.evpop__stack { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.evpop__cap { margin-left: auto; font-size: 11.5px; font-weight: 650; color: var(--peach-faint); font-variant-numeric: tabular-nums; }
+.evpop__stack .evpop__cap { margin-left: 4px; }
+.evpop__cap b { color: var(--peach); font-weight: 850; }
+.evpop__when b { min-width: 66px; text-align: center; color: var(--peach); font-weight: 850; font-size: 13px; font-variant-numeric: tabular-nums; }
+.evpop__note { margin: 0 0 0 50px; font-size: 12px; font-weight: 650; line-height: 1.4; color: var(--peach-dim); white-space: normal; text-wrap: pretty; }
+
+.evpop__ghost {
+  margin-left: auto; height: 28px; padding: 0 11px; border-radius: var(--r-pill); flex: none;
+  background: rgba(255, 227, 207, .08); color: var(--peach); font-weight: 750; font-size: 12px;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.06);
+  transition: background var(--dur-quick) var(--ease-glide), transform var(--dur-instant) var(--ease-glide);
+}
+.evpop__ghost:hover:not(:disabled) { background: rgba(255, 227, 207, .16); }
+.evpop__ghost:active:not(:disabled) { transform: scale(.95); }
+.evpop__ghost:disabled { opacity: .4; cursor: default; }
+
+/* where: a quiet select, or the pinned state */
+.evpop__select { position: relative; flex: 1; min-width: 0; display: flex; color: var(--peach-dim); }
+.evpop__select select {
+  width: 100%; height: 30px; padding: 0 28px 0 11px; border-radius: 10px; border: 1px solid rgba(255, 227, 207, .14);
+  background: rgba(255, 227, 207, .06); color: var(--peach); font: inherit; font-weight: 800; font-size: 13px;
+  box-shadow: inset 0 1px 2px rgba(0,0,0,.25);
+  appearance: none; -webkit-appearance: none; color-scheme: dark; cursor: pointer;
+  transition: border-color var(--dur-quick) var(--ease-glide), background var(--dur-quick) var(--ease-glide);
+}
+.evpop__select select:hover { background: rgba(255, 227, 207, .09); }
+.evpop__select select:focus { outline: none; border-color: rgba(255, 138, 61, .75); }
+.evpop__select select option { background: var(--plum); }
+.evpop__select svg { position: absolute; right: 10px; top: 10px; pointer-events: none; }
+.evpop__pinned { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.2; }
+.evpop__pinned b { color: var(--peach); font-weight: 850; font-size: 12.5px; }
+.evpop__pinned small { color: var(--peach-faint); font-weight: 650; font-size: 11.5px; overflow: hidden; text-overflow: ellipsis; }
+
+/* who and fun: three stops on one sunken pill, a raised peach thumb slides to the choice */
+.evpop__seg {
+  position: relative; flex: 1; min-width: 0; height: 30px; padding: 2px; border-radius: var(--r-pill);
+  display: grid; grid-template-columns: repeat(var(--n, 3), 1fr); background: rgba(255, 227, 207, .07);
+  box-shadow: inset 0 1px 2px rgba(0,0,0,.3);
+}
+.evpop__thumb {
+  position: absolute; left: 2px; top: 2px; bottom: 2px; width: calc((100% - 4px) / var(--n, 3)); border-radius: var(--r-pill);
+  background: linear-gradient(180deg, #fff0e3, var(--peach)); box-shadow: 0 2px 6px rgba(0, 0, 0, .35), inset 0 1px 0 #fff;
+  transform: translateX(calc(var(--on, 0) * 100%)); transition: transform var(--dur-base) var(--ease-glide);
+}
+.evpop__seg button {
+  position: relative; border-radius: var(--r-pill); font-size: 12.5px; font-weight: 800; color: var(--peach-dim);
+  transition: color var(--dur-quick) var(--ease-glide), transform var(--dur-instant) var(--ease-glide);
+}
+.evpop__seg button:hover:not(.on) { color: var(--peach); }
+.evpop__seg button:active { transform: scale(.94); }
+.evpop__seg button.on { color: var(--ink); }
+
+.evpop__foot { display: flex; align-items: center; gap: 6px; padding-top: 10px; border-top: 1px solid rgba(255, 227, 207, .08); animation: rise-in var(--dur-base) var(--ease-pop) both; animation-delay: 140ms; }
+.evpop__foot .evpop__ghost { margin-left: 0; height: 32px; padding: 0 13px; font-size: 12.5px; }
+.evpop__jump {
+  flex: 1; height: 32px; display: inline-flex; align-items: center; justify-content: center; gap: 7px; border-radius: var(--r-pill);
+  background: rgba(255, 227, 207, .14); color: var(--peach); font-weight: 850; font-size: 13px;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.08);
+  transition: background var(--dur-quick) var(--ease-glide), transform var(--dur-instant) var(--ease-glide);
+}
+.evpop__jump svg { color: var(--pumpkin); transition: transform var(--dur-base) var(--ease-pop); }
+.evpop__jump:hover { background: rgba(255, 227, 207, .22); }
+.evpop__jump:hover svg { transform: scale(.82); }
+.evpop__jump:active { transform: scale(.97); }
+.evpop__foot .evpop__delete { color: var(--pumpkin); background: rgba(255, 138, 61, .09); }
+.evpop__foot .evpop__delete:hover { background: rgba(255, 138, 61, .2); }
+.evpop__stack .evpop__seg { flex: none; }
+
+/* ---------- a game: its twist, and how to play ---------- */
+/* the twist chips: quiet pills in justified rows (each row fills the width, so a fourth chip never hangs alone),
+   landing in a quick stagger; the chosen one wears the same raised peach as a lit stop; the die at the end rolls one */
+.evpop__chips { display: flex; flex-wrap: wrap; gap: 4px; }
+.evpop__chips button {
+  flex: 1 1 auto; height: 28px; padding: 0 10px; border-radius: var(--r-pill); font-size: 12.5px; font-weight: 800; color: var(--peach-dim);
+  background: rgba(255, 227, 207, .07); box-shadow: inset 0 1px 2px rgba(0,0,0,.3);
+  animation: land var(--dur-base) var(--ease-pop) both; animation-delay: calc(120ms + var(--i, 0) * 35ms);
+  /* the ink swaps at once and only the fill glides: a crossfade of both leaves the label unreadable halfway */
+  transition: background var(--dur-quick) var(--ease-glide), box-shadow var(--dur-quick) var(--ease-glide), transform var(--dur-instant) var(--ease-glide);
+}
+.evpop__chips button:hover:not(.on):not(:disabled) { color: var(--peach); background: rgba(255, 227, 207, .13); }
+.evpop__chips button:active:not(:disabled) { transform: scale(.94); }
+.evpop__chips button.on {
+  color: var(--ink); background: linear-gradient(180deg, #fff0e3, var(--peach));
+  box-shadow: 0 2px 6px rgba(0, 0, 0, .35), inset 0 1px 0 #fff;
+}
+/* while the die runs, the lit fill hops with no glide so each stop reads as a beat */
+.evpop__chips.rolling button { transition-duration: 0s; }
+/* the die lands: the chip it stopped on squashes once */
+.evpop__chips button.landed { animation: evpop-squash var(--dur-arrive) var(--ease-snap) both; }
+@keyframes evpop-squash { 0% { transform: scale(1.1, .88); } 100% { transform: none; } }
+/* the die itself: a square chip that does not stretch; it spins while the fill hops */
+.evpop__chips .evpop__roll { flex: none; width: 28px; padding: 0; display: grid; place-items: center; border-radius: 9px; color: var(--tone-game); }
+.evpop__chips .evpop__roll:hover:not(:disabled) { color: var(--sun-core, var(--tone-game)); }
+.evpop__chips .evpop__roll:disabled { cursor: default; }
+.evpop__chips .evpop__roll svg { transition: transform var(--dur-base) var(--ease-glide); }
+.evpop__chips .evpop__roll:hover svg { transform: rotate(-20deg); }
+.evpop__chips.rolling .evpop__roll svg { animation: evpop-spin var(--dur-stage) var(--ease-glide) infinite; }
+@keyframes evpop-spin { from { transform: rotate(0); } to { transform: rotate(360deg); } }
+/* the chosen twist's one line, a dare in the game's tone; keyed on the twist so it rises in fresh on every pick.
+   Two lines are held open so a shorter twist never moves the chips under the pointer */
+.evpop__twist {
+  margin: 2px 0 0 4px; min-height: 2.8em; font-size: 12.5px; font-weight: 700; line-height: 1.4; color: var(--peach); white-space: normal; text-wrap: pretty;
+  animation: rise-in var(--dur-base) var(--ease-pop) both;
+}
+.evpop__dare::before { content: '\201C'; margin-right: 1px; color: var(--tone-game); font-weight: 900; }
+.evpop__dare::after { content: '\201D'; margin-left: 1px; color: var(--tone-game); font-weight: 900; }
+/* Classic is not a dare anyone made: no quote marks, quieter ink */
+.evpop__twist--plain { color: var(--peach-dim); font-weight: 650; }
+.evpop__twist--plain .evpop__dare::before, .evpop__twist--plain .evpop__dare::after { content: none; }
+/* what the house does while the twist is on: the house mark leads a clause in the game tone, after the closing quote */
+.evpop__fx { color: var(--tone-game); font-weight: 750; }
+.evpop__fx svg { display: inline-block; width: 13px; height: 13px; margin: -2px 4px 0 6px; vertical-align: middle; }
+/* the house mark on a chip that changes the house; lit, it keeps the chip's ink */
+.evpop__chips button .evpop__chip-fx { display: inline-block; width: 12px; height: 12px; margin: -1px 0 0 4px; vertical-align: middle; opacity: .75; }
+.evpop__chips button.on .evpop__chip-fx { opacity: 1; }
+/* the die lands on a twist that changes the house: its mark pops once */
+.evpop__chips button.landed .evpop__chip-fx { animation: evpop-fx-pop var(--dur-arrive) var(--ease-pop) both; animation-delay: 60ms; }
+@keyframes evpop-fx-pop { 0% { transform: scale(.3) rotate(-25deg); opacity: 0; } 100% { transform: none; opacity: 1; } }
+/* who: the teams, read off the rules, beside the headcount */
+.evpop__teams::before { content: '·'; margin: 0 5px; color: var(--peach-faint); }
+
+/* how to play: a fold on a row of its own; the rules wipe open under it (a clip and a lift, never height) */
+.evpop__howto { display: flex; flex-direction: column; gap: 6px; animation: rise-in var(--dur-base) var(--ease-pop) both; animation-delay: calc(20ms + var(--i, 0) * 30ms); }
+.evpop__fold {
+  display: flex; align-items: center; gap: 8px; min-height: 30px; width: 100%; text-align: left;
+  font-size: 12.5px; font-weight: 700; color: var(--peach-dim); white-space: nowrap; border-radius: 10px;
+  transition: color var(--dur-quick) var(--ease-glide);
+}
+.evpop__fold .evpop__key { width: auto; }
+.evpop__fold small { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: 11.5px; font-weight: 650; color: var(--peach-faint); font-variant-numeric: tabular-nums; }
+/* the custom game's heading: the same row, nothing to open; its count sits at the right like every other caption */
+.evpop__fold--still { cursor: default; }
+.evpop__fold--still small { text-align: right; }
+.evpop__fold svg { flex: none; color: var(--peach-faint); transition: transform var(--dur-base) var(--ease-glide), color var(--dur-quick) var(--ease-glide); }
+.evpop__fold:hover { color: var(--peach); }
+.evpop__fold:hover svg, .evpop__fold.open svg { color: var(--peach); }
+.evpop__fold.open svg { transform: rotate(180deg); }
+.evpop__rules {
+  margin: 0 0 2px 0; padding: 9px 11px 10px; border-radius: 12px; background: rgba(255, 227, 207, .05); box-shadow: inset 0 1px 2px rgba(0,0,0,.2);
+  font-size: 12px; font-weight: 650; line-height: 1.4; color: var(--peach-dim); white-space: normal; text-wrap: pretty;
+  animation: evpop-wipe var(--dur-arrive) var(--ease-glide) both;
+}
+.evpop__setup { margin: 0 0 7px; color: var(--peach); }
+.evpop__rules ol { margin: 0; padding: 0; list-style: none; counter-reset: step; display: flex; flex-direction: column; gap: 5px; }
+.evpop__rules li { position: relative; padding-left: 22px; counter-increment: step; animation: rise-in var(--dur-base) var(--ease-pop) both; animation-delay: calc(60ms + var(--i, 0) * 50ms); }
+/* the step number as a small clay bead in the game's tone */
+.evpop__rules li::before {
+  content: counter(step); position: absolute; left: 0; top: 1px; width: 15px; height: 15px; border-radius: 50%; display: grid; place-items: center;
+  font-size: 9.5px; font-weight: 900; color: var(--ink); background: var(--tone-game); box-shadow: inset 0 1px 0 rgba(255,255,255,.35);
+}
+@keyframes evpop-wipe { from { opacity: 0; clip-path: inset(0 0 100% 0 round 12px); transform: translateY(-4px); } to { opacity: 1; clip-path: inset(0 0 0 0 round 12px); transform: none; } }
+
+/* a custom game: the host writes the how-to; the count left is the caption */
+.evpop__notes {
+  width: 100%; padding: 7px 10px; border-radius: 10px; border: 1px solid rgba(255, 227, 207, .14); resize: none;
+  background: rgba(255, 227, 207, .06); color: var(--peach); font: inherit; font-weight: 700; font-size: 12.5px; line-height: 1.4;
+  box-shadow: inset 0 1px 2px rgba(0,0,0,.25); white-space: pre-wrap;
+  transition: border-color var(--dur-quick) var(--ease-glide), background var(--dur-quick) var(--ease-glide);
+}
+.evpop__notes::placeholder { color: var(--peach-faint); font-weight: 650; }
+.evpop__notes:focus { outline: none; border-color: rgba(255, 138, 61, .75); background: rgba(255, 227, 207, .09); }
+.evpop__cap--low { color: var(--pumpkin); }
+
+/* ---------- on the night: the run-of-show sheet, folded under the rules ---------- */
+/* a field: the key at the left, then a quiet input that reads as the sheet's own handwriting until it takes focus */
+.evpop__sheetin { display: flex; flex-direction: column; gap: 6px; padding: 8px 9px 9px; }
+.evpop__field { display: flex; align-items: center; gap: 8px; min-height: 28px; white-space: nowrap; }
+.evpop__field .evpop__key { width: 66px; display: inline-flex; align-items: center; gap: 5px; font-size: 12px; color: var(--peach-faint); }
+.evpop__field--chips { align-items: flex-start; }
+.evpop__field--chips .evpop__key { line-height: 26px; }
+.evpop__field input {
+  flex: 1; min-width: 0; height: 28px; padding: 0 9px; border-radius: 9px; border: 1px solid transparent;
+  background: rgba(255, 227, 207, .05); color: var(--peach); font: inherit; font-weight: 750; font-size: 12.5px; text-overflow: ellipsis;
+  transition: border-color var(--dur-quick) var(--ease-glide), background var(--dur-quick) var(--ease-glide);
+}
+.evpop__field--top { align-items: flex-start; }
+.evpop__field--top .evpop__key { line-height: 28px; }
+.evpop__field .evpop__pitch {
+  flex: 1; min-width: 0; padding: 6px 9px; border-radius: 9px; border: 1px solid transparent; resize: none;
+  background: rgba(255, 227, 207, .05); color: var(--peach); font: inherit; font-weight: 750; font-size: 12.5px; line-height: 1.4; white-space: normal;
+  transition: border-color var(--dur-quick) var(--ease-glide), background var(--dur-quick) var(--ease-glide);
+}
+.evpop__field .evpop__pitch::placeholder, .evpop__field input::placeholder { color: var(--peach-faint); font-weight: 650; }
+.evpop__field .evpop__pitch:hover { background: rgba(255, 227, 207, .08); }
+.evpop__field .evpop__pitch:focus { outline: none; border-color: rgba(255, 138, 61, .75); background: rgba(255, 227, 207, .09); }
+.evpop__field input:hover { background: rgba(255, 227, 207, .08); }
+.evpop__field input:focus { outline: none; border-color: rgba(255, 138, 61, .75); background: rgba(255, 227, 207, .09); }
+/* a field the host rewrote wears a gold dot by its key, so the sheet says at a glance what is theirs */
+.evpop__dot { width: 5px; height: 5px; border-radius: 50%; background: var(--tone-game); box-shadow: 0 0 6px color-mix(in srgb, var(--tone-game) 60%, transparent); animation: land var(--dur-base) var(--ease-pop) both; }
+/* run by: small quiet chips (the host first), the lit one in the raised peach, a short inline input for any other name */
+.evpop__chips--quiet { flex: 1; min-width: 0; gap: 3px; }
+.evpop__chips--quiet button { flex: 0 1 auto; height: 26px; padding: 0 9px; font-size: 12px; animation-delay: calc(var(--i, 0) * 25ms); }
+.evpop__field .evpop__chips--quiet .evpop__chipin {
+  flex: 1 1 56px; min-width: 56px; height: 26px; padding: 0 8px; border-radius: var(--r-pill); border: 1px dashed rgba(255, 227, 207, .22); background: none; font-size: 12px;
+}
+.evpop__field .evpop__chips--quiet .evpop__chipin:focus { border-style: solid; }
+.evpop__field .evpop__seg { height: 28px; }
+.evpop__field .evpop__seg button { font-size: 12px; }
+.evpop__reset { margin: 2px 0 0 auto; height: 26px; font-size: 11.5px; }
+
+/* ---------- phone: a bottom sheet ---------- */
+@media (max-width: 720px) {
+  .tl-pop.evpop {
+    position: fixed; z-index: 40; left: var(--pad); right: var(--pad); bottom: 0; width: auto;
+    padding: 18px 14px calc(14px + env(safe-area-inset-bottom)); border-radius: 22px 22px 0 0; gap: 11px;
+    box-shadow: 0 -16px 40px rgba(0, 0, 0, .5), inset 0 1px 0 rgba(255, 255, 255, .07);
+    animation: evpop-sheet var(--dur-arrive) var(--ease-glide) both;
+    /* a game with its rules open can outgrow a phone: the sheet scrolls inside itself */
+    max-height: calc(100dvh - 72px); overflow-y: auto; overscroll-behavior: contain;
+  }
+  /* a grabber, so it reads as a sheet */
+  .tl-pop.evpop::before {
+    content: ''; position: absolute; left: 50%; top: 7px; width: 36px; height: 4px; margin-left: -18px; border-radius: 2px;
+    background: rgba(255, 227, 207, .22);
+  }
+  .evpop__icons { grid-template-columns: repeat(16, 1fr); }
+  @keyframes evpop-sheet { from { transform: translateY(40px); opacity: 0; } to { transform: none; opacity: 1; } }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tl-pop, .evpop__glyph, .evpop__icons button, .evpop__row, .evpop__note, .evpop__foot, .evpop__chips button, .evpop__twist, .evpop__howto, .evpop__rules, .evpop__rules li, .evpop__dot { animation: none; }
+  .evpop__thumb, .evpop__fold svg { transition-duration: 0s; }
+  .evpop__chips button.landed, .evpop__chips button.landed .evpop__chip-fx, .evpop__chips.rolling .evpop__roll svg { animation: none; }
+}

@@ -1,0 +1,187 @@
+/* ---------- the mayor's readout: the night's vibe under the top-right row ---------- */
+@property --a { syntax: '<percentage>'; inherits: true; initial-value: 60%; }
+@property --b { syntax: '<percentage>'; inherits: true; initial-value: 90%; }
+
+.vibe {
+  position: absolute; top: calc(var(--pad) + 60px); right: var(--pad);
+  display: flex; flex-direction: column; align-items: flex-end;
+  opacity: 1; transition: --a var(--dur-stage) var(--ease-glide), --b var(--dur-stage) var(--ease-glide), opacity var(--dur-stage) var(--ease-glide);
+}
+@starting-style { .vibe { opacity: 0; } }
+
+.vibe__pill {
+  display: inline-flex; align-items: center; gap: 11px;
+  height: 48px; padding: 0 16px 0 6px; border-radius: var(--r-pill);
+  background-color: var(--glass); background-image: var(--grain);
+  /* the glass recipe, a hairline of light along the top, and a pool of the ring colour under the pill that brightens with the night */
+  box-shadow: var(--glass-edge), inset 0 1px 0 rgba(255, 227, 207, .09), var(--shadow-float), 0 12px 32px -12px color-mix(in srgb, var(--ring) calc(var(--halo) * 70%), transparent);
+  backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur);
+  transition: background-color var(--dur-quick) var(--ease-glide), transform var(--dur-quick) var(--ease-glide), box-shadow var(--dur-base) var(--ease-glide);
+}
+.vibe__pill:hover, .vibe.open .vibe__pill {
+  background-color: var(--glass-hover); transform: translateY(-1px);
+  box-shadow: var(--glass-edge), inset 0 1px 0 rgba(255, 227, 207, .12), var(--shadow-float), 0 14px 36px -10px color-mix(in srgb, var(--ring) calc(var(--halo) * 90%), transparent);
+}
+.vibe__pill:active { transform: scale(.98); transition-duration: var(--dur-instant); }
+
+/* the ring: an arc the length of the vibe, its stroke gold to lavender by value, a soft glow of the same colour under it, on a halo */
+.vibe__ring { position: relative; width: 36px; height: 36px; flex: none; display: grid; place-items: center; }
+.vibe__halo {
+  position: absolute; inset: -7px; border-radius: 50%;
+  background: radial-gradient(circle, color-mix(in srgb, var(--ring) 42%, transparent) 0%, color-mix(in srgb, var(--ring) 12%, transparent) 46%, transparent 70%);
+  opacity: var(--halo); transition: opacity var(--dur-stage) var(--ease-glide), background var(--dur-stage) var(--ease-glide);
+}
+.vibe__ring svg { position: absolute; inset: 0; transform: rotate(-90deg); overflow: visible; }
+.vibe__track { fill: none; stroke: rgba(255, 227, 207, .1); stroke-width: 4; }
+.vibe__glow {
+  fill: none; stroke: var(--ring); stroke-width: 9; stroke-linecap: round; opacity: .28; filter: blur(2.5px);
+  transition: stroke-dashoffset var(--dur-stage) var(--ease-glide), stroke var(--dur-stage) var(--ease-glide);
+}
+.vibe__arc {
+  fill: none; stroke: var(--ring); stroke-width: 4; stroke-linecap: round;
+  filter: drop-shadow(0 0 2px color-mix(in srgb, var(--ring) 60%, transparent));
+  transition: stroke-dashoffset var(--dur-stage) var(--ease-glide), stroke var(--dur-stage) var(--ease-glide);
+}
+/* the winner moment: a gold pie sweeps the whole disc in 900 ms, then fades back to the ring */
+.vibe__pie {
+  fill: none; stroke: var(--sun); stroke-width: 18; stroke-dashoffset: var(--pie); opacity: 0;
+  transition: opacity var(--dur-stage) var(--ease-glide), stroke-dashoffset 0s linear var(--dur-stage);
+}
+.vibe.win .vibe__pie { stroke-dashoffset: 0; opacity: 1; transition: stroke-dashoffset var(--dur-hero) var(--ease-glide), opacity var(--dur-quick) var(--ease-glide); }
+/* the score is a caption inside the ring, in the ring's own colour: the mood reads first, the number second */
+.vibe__num {
+  position: relative; font-weight: 900; font-size: 12.5px; letter-spacing: -0.04em; line-height: 1;
+  font-variant-numeric: tabular-nums; color: color-mix(in srgb, var(--ring) 78%, var(--peach));
+  animation: vibe-tick var(--dur-quick) var(--ease-pop);
+  transition: color var(--dur-arrive) var(--ease-glide);
+}
+.vibe.win .vibe__num { color: var(--plum-deep); transition-delay: 420ms; }
+@keyframes vibe-tick { from { transform: scale(1.32); } to { transform: none; } }
+
+/* the label stacks: a quiet eyebrow, then the read on the night in the mayor's words, coloured by mood */
+.vibe__text { display: grid; gap: 3px; min-width: 88px; text-align: left; }
+.vibe__word { font-weight: 800; font-size: 10px; line-height: 1; letter-spacing: .14em; text-transform: uppercase; color: var(--peach-faint); }
+.vibe__state {
+  font-weight: 850; font-size: 15.5px; line-height: 1.1; letter-spacing: -0.01em; color: var(--peach); white-space: nowrap;
+  animation: vibe-state var(--dur-arrive) var(--ease-pop) both;
+  transition: color var(--dur-stage) var(--ease-glide);
+}
+.vibe.sour .vibe__state { color: var(--moon); }
+.vibe.buzz .vibe__state, .vibe.win .vibe__state { color: var(--sun); text-shadow: 0 0 12px rgba(255, 201, 63, .35); }
+@keyframes vibe-state { from { opacity: 0; transform: translateY(6px) scale(.96); } to { opacity: 1; transform: none; } }
+
+/* the crowd: ten of the sim's guests in miniature, standing on the pill's floor; flat colour, dot eyes, like the ones in the yard.
+   Happy ones hop in turn, okay ones stand, grumpy ones slump. The one loop in the pill. */
+.vibe__crowd { position: relative; display: flex; align-items: flex-end; gap: 2.5px; height: 14px; margin-left: 4px; padding: 0 1px 1px; }
+/* the floor they stand on */
+.vibe__crowd::after { content: ''; position: absolute; left: -2px; right: -2px; bottom: -1px; height: 1px; border-radius: 1px; background: rgba(255, 227, 207, .14); }
+.vibe__guest {
+  position: relative; width: 7px; height: var(--h); border-radius: 3.5px 3.5px 2.5px 2.5px; flex: none;
+  transform-origin: 50% 100%;
+  transition: background var(--dur-stage) var(--ease-glide), transform var(--dur-stage) var(--ease-glide);
+}
+/* two dot eyes */
+.vibe__guest::before, .vibe__guest::after {
+  content: ''; position: absolute; top: 3px; width: 1.5px; height: 1.5px; border-radius: 50%; background: var(--plum-deep);
+}
+.vibe__guest::before { left: 1.6px; }
+.vibe__guest::after { right: 1.6px; }
+.vibe__guest.happy { background: var(--sun); animation: vibe-hop 1.5s ease-in-out infinite; animation-delay: calc(var(--i) * -170ms); }
+.vibe__guest.okay { background: var(--cream); }
+.vibe__guest.grumpy { background: var(--moon); transform: scaleY(.86) rotate(calc((var(--i) - 4.5) * 1.2deg)); }
+.vibe__guest.grumpy::before, .vibe__guest.grumpy::after { top: 4px; }
+/* the winner's moment: everyone hops */
+.vibe.win .vibe__guest { animation: vibe-hop .9s ease-in-out infinite; animation-delay: calc(var(--i) * -90ms); transform: none; }
+@keyframes vibe-hop {
+  0%, 60%, 100% { transform: translateY(0) scale(1, 1); }
+  30% { transform: translateY(-3px) scale(.94, 1.06); }
+  65% { transform: translateY(0) scale(1.06, .94); }
+}
+
+/* ---------- the popover: opaque plum glass with grain, hanging from the pill ---------- */
+.vibe__pop {
+  position: absolute; top: calc(100% + 8px); right: 0; width: 276px;
+  padding: 14px 16px 12px; border-radius: 18px;
+  background-color: var(--plum-deep); background-image: var(--grain), linear-gradient(var(--glass-pop), var(--glass-pop));
+  box-shadow: var(--shadow-pop), inset 0 0 0 1px rgba(255, 227, 207, .06);
+  backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur);
+  transform-origin: top right;
+  transition: opacity var(--dur-arrive) var(--ease-pop), transform var(--dur-arrive) var(--ease-pop);
+}
+@starting-style { .vibe__pop { opacity: 0; transform: translateY(-6px) scale(.95); } }
+/* a bridge over the 8 px gap so the hover survives the trip down */
+.vibe__pop::before { content: ''; position: absolute; left: 0; right: 0; top: -8px; height: 8px; }
+
+/* who feels what: three rounded bands, proportions = moods, gold / peach / lavender, 2 px gaps; the gold band glows a little */
+.vibe__split {
+  position: relative; height: 10px; margin: 0 0 13px; border-radius: var(--r-pill); overflow: hidden;
+  background: linear-gradient(90deg,
+    var(--sun) 0 calc(var(--a) - 1px), transparent 0 calc(var(--a) + 1px),
+    var(--peach-dim) 0 calc(var(--b) - 1px), transparent 0 calc(var(--b) + 1px),
+    var(--moon) 0);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .22), inset 0 -1px 0 rgba(0, 0, 0, .18);
+}
+.vibe__cols { display: grid; grid-template-columns: 1fr 1fr; gap: 0 18px; }
+.vibe__list { list-style: none; margin: 0; padding: 0; display: grid; gap: 5px; }
+.vibe__list li {
+  display: flex; align-items: center; gap: 7px;
+  font-weight: 650; font-size: 13px; color: var(--peach-dim);
+  animation: rise-in var(--dur-arrive) var(--ease-pop) both; animation-delay: calc(60ms + var(--i, 0) * 40ms);
+}
+.vibe__list b, .vibe__early b { margin-left: auto; font-weight: 800; color: var(--peach); font-variant-numeric: tabular-nums; }
+.vibe__list.gripes { padding-left: 18px; border-left: 1px solid rgba(255, 227, 207, .1); }
+.sw { width: 8px; height: 8px; border-radius: 50%; flex: none; }
+.sw.happy { background: var(--sun); box-shadow: 0 0 6px rgba(255, 201, 63, .5); }
+.sw.okay { background: var(--peach-dim); }
+.sw.grumpy { background: var(--moon); }
+.sw.gripe { background: none; box-shadow: inset 0 0 0 1.6px var(--moon); }
+
+.vibe__early { display: flex; margin: 8px 0 0; padding-right: calc(50% + 9px); font-weight: 650; font-size: 13px; color: var(--peach-dim); }
+
+.vibe__advice {
+  margin-top: 12px; padding-top: 11px; border-top: 1px solid rgba(255, 227, 207, .1);
+  animation: vibe-advice var(--dur-arrive) var(--ease-pop) both; animation-delay: 180ms;
+}
+@keyframes vibe-advice { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: none; } }
+.vibe__advice p { margin: 0; font-weight: 750; font-size: 14px; line-height: 1.3; color: var(--peach); text-wrap: pretty; }
+.vibe__act {
+  margin-top: 9px; display: inline-flex; align-items: center; gap: 7px;
+  height: 30px; padding: 0 13px 0 11px; border-radius: var(--r-pill);
+  background: var(--chip); color: var(--peach); font-weight: 800; font-size: 13px;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.07);
+  transition: background var(--dur-quick) var(--ease-glide), transform var(--dur-quick) var(--ease-glide);
+}
+.vibe__act svg { color: var(--pumpkin); }
+.vibe__act:hover { background: var(--chip-hover); transform: translateY(-1px); }
+.vibe__act:active { transform: scale(.97); transition-duration: var(--dur-instant); }
+
+.vibe__note { margin: 11px 0 0; font-weight: 600; font-size: 11px; line-height: 1.3; color: var(--peach-faint); }
+.vibe__lens { margin: 10px 0 0; font-weight: 700; font-size: 12px; line-height: 1.3; color: var(--peach-dim); }
+
+/* ---------- phone: ring + number in the top strip, the popover becomes a bottom sheet ---------- */
+@media (max-width: 720px) {
+  .vibe { top: calc(var(--pad) + 52px); }
+  .vibe__pill { width: 48px; padding: 0; justify-content: center; }
+  .vibe__text, .vibe__crowd { display: none; }
+  .vibe__pop {
+    position: fixed; top: auto; left: 10px; right: 10px; bottom: 10px; width: auto; z-index: 40;
+    padding: 16px 18px calc(14px + env(safe-area-inset-bottom));
+    transform-origin: bottom center;
+    transition-timing-function: var(--ease-glide);
+  }
+  @starting-style { .vibe__pop { opacity: 0; transform: translateY(24px); } }
+  .vibe__pop::before { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vibe__guest, .vibe__list li, .vibe__advice, .vibe__state, .vibe__num { animation: none !important; }
+}
+
+/* a tally row points at its guests: hovered or held, the house rings only them (scene/GuestPick.tsx) */
+.vibe__row {
+  display: flex; align-items: center; gap: 7px; width: calc(100% + 12px); margin: -3px -6px; padding: 3px 6px; border-radius: 8px;
+  font: inherit; color: inherit; text-align: left;
+  transition: background var(--dur-quick) var(--ease-glide), color var(--dur-quick) var(--ease-glide);
+}
+.vibe__row:hover, .vibe__row.on { background: var(--chip); color: var(--peach); }
+.vibe__row[aria-pressed='true'] { box-shadow: inset 0 0 0 1px rgba(255, 227, 207, .22); }

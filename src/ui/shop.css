@@ -1,0 +1,261 @@
+/* What to buy: a right-side glass sheet (a bottom sheet on a phone), and the budget chip the timeline hosts.
+   The picture is the shopping list: every line's toy stands on a small cream paper tag, the sheet has the stage's grain. */
+
+/* the paper tag, shared with the photo rail's tiles (photo.css): a cream lit from the top-left, shaded at the foot */
+:root {
+  --tag-hi: #fbe8d8;
+  --tag-mid: var(--cream, #f3dcc8);
+  --tag-lo: #e9c4a7;
+}
+
+.shop {
+  position: absolute; z-index: 8; right: var(--pad); top: calc(var(--pad) + 56px); max-height: calc(100% - 2 * var(--pad) - 164px);
+  width: 384px; display: flex; flex-direction: column; border-radius: 20px; overflow: hidden;
+  background: var(--glass-hover); backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur);
+  box-shadow: 0 18px 48px rgba(0, 0, 0, .5), var(--glass-edge);
+  animation: shop-in var(--dur-stage) var(--ease-pop) both;
+}
+/* the sheet's material: the glass grain (no blend mode: the scene under the blur redraws every frame), and a warm pool of light where the list starts */
+.shop::before {
+  content: ''; position: absolute; inset: 0; z-index: 0; pointer-events: none; border-radius: inherit;
+  background: radial-gradient(90% 40% at 18% 0%, rgba(255, 170, 110, .13), rgba(255, 170, 110, 0) 70%);
+}
+.shop::after {
+  content: ''; position: absolute; inset: 0; z-index: 0; pointer-events: none; border-radius: inherit;
+  background: var(--grain); opacity: .55;
+}
+.shop > * { position: relative; z-index: 1; }
+.shop.is-leaving { animation: shop-out var(--dur-base) var(--ease-glide) both; pointer-events: none; }
+@keyframes shop-in { from { opacity: 0; transform: translateX(28px) scale(.98); } to { opacity: 1; transform: none; } }
+@keyframes shop-out { to { opacity: 0; transform: translateX(20px); } }
+
+.shop__head { display: flex; align-items: center; justify-content: space-between; padding: 16px 12px 4px 20px; }
+.shop__head h2 { margin: 0; font-size: 19px; font-weight: 900; letter-spacing: -.01em; color: var(--peach); text-shadow: 0 1px 10px rgba(0, 0, 0, .3); }
+.shop__close {
+  width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; color: var(--peach-dim);
+  transition: background var(--dur-quick) var(--ease-glide), color var(--dur-quick) var(--ease-glide), transform var(--dur-instant) var(--ease-glide);
+}
+.shop__close:hover { background: var(--chip); color: var(--peach); }
+.shop__close:active { transform: scale(1.08, .92); }
+
+/* the list scrolls under a fade deep enough that the last row clears the foot instead of being cut by it */
+.shop__body { flex: 1; min-height: 0; overflow-y: auto; padding: 0 10px 18px; scrollbar-width: thin; scrollbar-color: rgba(255, 227, 207, .18) transparent;
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 28px), transparent); -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 28px), transparent); }
+
+/* every arriving thing shares one beat per row: the line, its tag, the header. A line that arrives later (--late) skips the queue. */
+.shop__group h3, .shop__line, .shop__empty--group { --d: calc(var(--i, 0) * 34ms + 90ms); }
+.shop__line--late { --d: 0ms; }
+
+/* a group's header: the name, a hairline, the group's subtotal. It sticks to the top while its lines scroll, on the
+   sheet's own plum so the rows pass under it; the shadow fades its foot into the list. */
+.shop__group h3 {
+  position: sticky; top: 0; z-index: 2; margin: 0; padding: 14px 10px 5px; display: flex; align-items: center; gap: 10px;
+  font-size: 11px; font-weight: 800; letter-spacing: .09em; text-transform: uppercase; color: var(--peach-faint);
+  /* solid plum, not glass: a translucent band lets the rows passing under ghost through it */
+  background: var(--plum); box-shadow: 0 8px 10px -6px var(--plum);
+  animation: shop-line var(--dur-arrive) var(--ease-glide) both; animation-delay: var(--d);
+}
+/* the first band sits in the sheet's warm pool (.shop::before), so it carries the same light instead of cutting it */
+.shop__group:first-child h3 { padding-top: 8px; background: linear-gradient(90deg, rgba(255, 170, 110, .09), rgba(255, 170, 110, 0) 85%), var(--plum); }
+.shop__group h3 i { flex: 1; height: 1px; background: linear-gradient(90deg, rgba(255, 227, 207, .16), rgba(255, 227, 207, .05)); }
+.shop__group h3 small {
+  font-size: 12px; font-weight: 750; letter-spacing: 0; text-transform: none; color: var(--peach-dim);
+  font-variant-numeric: tabular-nums;
+}
+.shop__group ul { list-style: none; margin: 0; padding: 0; }
+
+/* a line: the paper tag with the toy, name and its detail, price over the retailer */
+.shop__line { animation: shop-line var(--dur-arrive) var(--ease-pop) both; animation-delay: var(--d); }
+@keyframes shop-line { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+.shop__line a {
+  display: grid; grid-template-columns: 48px 1fr auto; grid-template-rows: auto auto; column-gap: 12px; row-gap: 2px; align-items: center;
+  padding: 7px 10px; border-radius: var(--r-tile); color: inherit; text-decoration: none;
+  transition: background var(--dur-quick) var(--ease-glide), transform var(--dur-instant) var(--ease-glide);
+}
+.shop__line a:hover { background: rgba(255, 227, 207, .07); }
+.shop__line a:active { transform: scale(.985); }
+.shop__line a:hover .shop__retailer { color: var(--pumpkin); background: rgba(255, 138, 61, .14); }
+/* the tilt rides on the individual properties, so the landing animation's filled transform does not swallow it */
+.shop__line a:hover .shop__art { rotate: -3deg; translate: 0 -1px; }
+
+/* the paper tag: cream, a punched hole at the corner, the toy standing on it */
+.shop__art {
+  position: relative; grid-row: 1 / 3; align-self: center; width: 48px; height: 48px; border-radius: 12px;
+  display: grid; place-items: center; isolation: isolate;
+  background: linear-gradient(170deg, var(--tag-hi) 0%, var(--tag-mid) 48%, var(--tag-lo) 100%);
+  box-shadow: 0 3px 7px rgba(0, 0, 0, .38), inset 0 1px 0 rgba(255, 255, 255, .6), inset 0 -1px 0 rgba(120, 60, 40, .14);
+  transition: rotate var(--dur-base) var(--ease-pop), translate var(--dur-base) var(--ease-pop), box-shadow var(--dur-base) var(--ease-glide);
+  animation: shop-tag var(--dur-stage) var(--ease-pop) both; animation-delay: var(--d);
+}
+.shop__art::before {
+  content: ''; position: absolute; left: 5px; top: 5px; width: 5px; height: 5px; border-radius: 50%;
+  background: rgba(60, 24, 40, .42); box-shadow: inset 0 0 0 1px rgba(60, 24, 40, .5), inset 0 1px 1px rgba(0, 0, 0, .3), 0 1px 0 rgba(255, 255, 255, .55);
+}
+.shop__pic {
+  display: block; width: 28px; height: 28px; object-fit: contain; transform-origin: 50% 90%; scale: 1.3;
+  filter: drop-shadow(0 2px 3px rgba(60, 24, 40, .45));
+}
+.shop__pic.is-wide { scale: 1.55; }
+@keyframes shop-tag {
+  0% { opacity: 0; transform: translateY(-8px) scale(.72); }
+  55% { opacity: 1; transform: translateY(0) scale(1.1, .9); }
+  78% { transform: scale(.97, 1.03); }
+  100% { transform: none; }
+}
+.shop__name { font-size: 14px; font-weight: 750; color: var(--peach); min-width: 0; line-height: 18px; align-self: end; text-wrap: pretty; }
+.shop__cost { font-size: 14px; font-weight: 800; color: var(--peach); font-variant-numeric: tabular-nums; white-space: nowrap; justify-self: end; align-self: end; }
+.shop__detail { font-size: 12px; font-weight: 600; color: var(--peach-faint); line-height: 16px; align-self: start; }
+/* the game a supply serves: its timeline glyph in the games' gold, the name a step brighter than the count */
+.shop__for { display: inline; color: var(--peach-dim); font-weight: 700; }
+.shop__for svg { display: inline-block; vertical-align: -1px; margin-right: 4px; color: var(--tone-game); }
+/* a game being played right now: its glyph turns pumpkin (a live state) and hops every few seconds, and the toy on
+   the tag tilts and wobbles with it. Loops ride on glide, never on an overshoot. */
+.shop__line--live .shop__for svg { color: var(--pumpkin); animation: shop-hop 2600ms var(--ease-glide) infinite; }
+@keyframes shop-hop {
+  0%, 76%, 100% { transform: none; }
+  83% { transform: translateY(-3px) scale(1.2); }
+  91% { transform: translateY(0) scale(1.05, .9); }
+}
+.shop__line--live .shop__art { rotate: -3deg; translate: 0 -1px; }
+.shop__line--live .shop__pic { animation: shop-wobble 2600ms var(--ease-glide) infinite; }
+@keyframes shop-wobble {
+  0%, 74%, 100% { rotate: 0deg; }
+  81% { rotate: 7deg; }
+  88% { rotate: -5deg; }
+  94% { rotate: 2deg; }
+}
+/* the retailer is the link's handle: a small chip that warms on hover */
+.shop__retailer {
+  display: inline-flex; align-items: center; gap: 3px; justify-self: end; align-self: start;
+  padding: 1px 7px 1px 8px; border-radius: var(--r-pill); background: rgba(255, 227, 207, .08);
+  font-size: 11px; font-weight: 700; line-height: 15px; color: var(--peach-dim); white-space: nowrap;
+  transition: color var(--dur-quick) var(--ease-glide), background var(--dur-quick) var(--ease-glide);
+}
+/* the newest line: the toy lands on its tag with a squash while a warm ring fades off the tag; the price warms to pumpkin
+   and settles. shop-tag stays first in the tag's list so dropping the class never restarts it. The ring's length is the
+   fresh window ShopList keeps (1100 ms). */
+.shop__line--fresh .shop__art { animation: shop-tag var(--dur-stage) var(--ease-pop) both, shop-ring 1100ms var(--ease-glide) both; animation-delay: var(--d), 0ms; }
+.shop__line--fresh .shop__pic { animation: shop-squash calc(var(--dur-stage) + 120ms) var(--ease-pop) both; }
+.shop__line--fresh .shop__cost { animation: shop-warm var(--dur-hero) var(--ease-glide) both; }
+@keyframes shop-squash {
+  0% { transform: translateY(-9px) scale(.6); opacity: 0; }
+  45% { transform: translateY(0) scale(1.18, .8); opacity: 1; }
+  72% { transform: scale(.94, 1.06); }
+  100% { transform: none; }
+}
+@keyframes shop-ring {
+  0%, 35% { box-shadow: 0 3px 7px rgba(0, 0, 0, .38), 0 0 0 3px rgba(255, 138, 61, .55), inset 0 1px 0 rgba(255, 255, 255, .6); }
+  100% { box-shadow: 0 3px 7px rgba(0, 0, 0, .38), 0 0 0 0 rgba(255, 138, 61, 0), inset 0 1px 0 rgba(255, 255, 255, .6); }
+}
+@keyframes shop-warm { 0%, 30% { color: var(--pumpkin); } 100% { color: var(--peach); } }
+/* the price in flight: a clone of the line's cost that ShopList FLIPs into the total (pumpkin: it is a live state) */
+.shop__fly {
+  position: fixed; z-index: 70; pointer-events: none; transform-origin: 100% 50%;
+  font: 900 15px/18px var(--font); color: var(--pumpkin); font-variant-numeric: tabular-nums; white-space: nowrap;
+  text-shadow: 0 1px 8px rgba(255, 138, 61, .35);
+}
+
+.shop__empty { margin: 6px 10px 4px; font-size: 13px; font-weight: 650; color: var(--peach-dim); }
+.shop__empty--group { padding: 9px 0; margin: 0 10px; animation: shop-line var(--dur-arrive) var(--ease-glide) both; animation-delay: var(--d); }
+
+/* the foot: the total, the meter against the budget, what is left, the honesty line */
+.shop__foot { padding: 12px 20px 14px; border-top: 1px solid rgba(255, 227, 207, .1); }
+.shop__total { display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; font-size: 15px; }
+.shop__total b { font-weight: 900; font-size: 17px; color: var(--peach); font-variant-numeric: tabular-nums; animation: shop-tick var(--dur-arrive) var(--ease-pop); display: inline-block; }
+@keyframes shop-tick { from { transform: translateY(4px); opacity: .4; } to { transform: none; opacity: 1; } }
+/* the total takes the hit: a squash as the flying price lands on it */
+.shop__total b.hit { animation: shop-hit var(--dur-arrive) var(--ease-pop); }
+@keyframes shop-hit { 0% { transform: scale(1.04, .84); } 100% { transform: none; } }
+.shop__of { font-weight: 650; color: var(--peach-dim); display: inline-flex; align-items: baseline; gap: 4px; }
+.shop__budget {
+  font-weight: 800; color: var(--peach); padding: 1px 6px; margin: 0 -2px; border-radius: 8px;
+  background: var(--chip); font-variant-numeric: tabular-nums;
+  transition: background var(--dur-quick) var(--ease-glide);
+}
+.shop__budget:hover { background: var(--chip-hover); }
+.shop__budget-edit {
+  display: inline-flex; align-items: baseline; padding: 1px 6px; margin: 0 -2px; border-radius: 8px;
+  font-weight: 800; color: var(--peach); background: var(--chip-hover); box-shadow: inset 0 0 0 1.5px var(--pumpkin);
+}
+.shop__budget-edit input {
+  font: inherit; color: inherit; background: none; border: 0; outline: 0; padding: 0; margin: 0;
+  font-variant-numeric: tabular-nums; width: auto;
+}
+/* the meter: gold fill scaled by transform, the tick is the budget. Over it, the fill stays gold up to the tick and runs past in pumpkin. */
+.shop__meter { position: relative; height: 6px; margin: 9px 0 7px; border-radius: 3px; background: rgba(255, 227, 207, .1); box-shadow: inset 0 1px 1px rgba(0, 0, 0, .25); }
+.shop__meter i {
+  position: absolute; inset: 0; border-radius: inherit; transform-origin: left center; transform: scaleX(var(--fill, 0));
+  background: linear-gradient(180deg, var(--sun-core), var(--sun)); box-shadow: 0 0 10px rgba(255, 201, 63, .25);
+  transition: transform var(--dur-stage) var(--ease-glide), background var(--dur-arrive) var(--ease-glide), box-shadow var(--dur-arrive) var(--ease-glide);
+  animation: shop-meter var(--dur-hero) var(--ease-glide) both; animation-delay: 160ms;
+}
+@keyframes shop-meter { from { transform: scaleX(0); } }
+/* the tick: a full-width carrier slid by translate (never left), the 2 px line drawn at its left edge */
+.shop__meter b {
+  position: absolute; inset: -3px 0; pointer-events: none; translate: calc(var(--mark, 1) * 100%) 0;
+  transition: translate var(--dur-stage) var(--ease-glide);
+}
+.shop__meter b::after { content: ''; position: absolute; left: -1px; top: 0; bottom: 0; width: 2px; border-radius: 1px; background: var(--peach); opacity: .7; }
+.shop__foot.over .shop__meter i {
+  /* the fill is scaled to the whole bar, so the tick's share of it is mark / fill */
+  background: linear-gradient(90deg, var(--sun) 0 calc(var(--mark, 1) / var(--fill, 1) * 100%), var(--pumpkin) calc(var(--mark, 1) / var(--fill, 1) * 100%));
+  box-shadow: 0 0 10px rgba(255, 138, 61, .3);
+}
+.shop__foot.over .shop__total b { color: var(--pumpkin); }
+.shop__room { font-size: 12.5px; font-weight: 700; color: var(--peach-dim); animation: shop-line var(--dur-arrive) var(--ease-glide) both; }
+/* over: only the overrun is pumpkin; the advice stays a caption */
+.shop__over { animation-timing-function: var(--ease-pop); }
+.shop__over b { color: var(--pumpkin); font-weight: 800; }
+.shop__fine { margin: 8px 0 0; font-size: 11px; font-weight: 600; color: var(--peach-faint); }
+
+/* ---------- the budget chip, hosted by the timeline: "$318 of $400" over a hairline ---------- */
+.budget {
+  display: inline-flex; flex-direction: column; align-items: stretch; gap: 4px; padding: 5px 10px 6px;
+  border-radius: 10px; color: var(--peach-faint); font-size: 12px; font-weight: 700; line-height: 14px; white-space: nowrap;
+  background: rgba(255, 227, 207, .06);
+  transition: background var(--dur-quick) var(--ease-glide), color var(--dur-quick) var(--ease-glide), transform var(--dur-instant) var(--ease-glide);
+}
+.budget:hover, .budget.open { background: var(--chip); color: var(--peach-dim); }
+.budget:active { transform: scale(1.05, .94); }
+.budget b { color: var(--peach-dim); font-weight: 800; font-variant-numeric: tabular-nums; display: inline-block; animation: shop-tick var(--dur-arrive) var(--ease-pop); }
+.budget:hover b, .budget.open b { color: var(--peach); }
+.budget__bar { position: relative; height: 2px; border-radius: 1px; background: rgba(255, 227, 207, .12); overflow: hidden; }
+.budget__bar i {
+  position: absolute; inset: 0; border-radius: inherit; background: var(--sun); opacity: .85; transform-origin: left center;
+  transition: transform var(--dur-stage) var(--ease-glide), background var(--dur-arrive) var(--ease-glide);
+}
+.budget.over b { color: var(--pumpkin); }
+.budget.over .budget__bar i { background: var(--pumpkin); opacity: 1; }
+/* hosted by the timeline: out in the bottom-left cluster, under the plan caption, placed by BudgetChip */
+.tl__budget { position: absolute; z-index: 1; flex-direction: row; align-items: center; gap: 8px; }
+.tl__budget .budget__bar { width: 40px; flex: none; }
+
+@media (max-width: 720px) {
+  .shop {
+    left: 0; right: 0; bottom: 0; top: auto; width: auto; max-height: 54vh; border-radius: 20px 20px 0 0;
+    padding-bottom: env(safe-area-inset-bottom);
+    animation-name: shop-up;
+  }
+  .shop.is-leaving { animation-name: shop-down; }
+  .shop__head { padding-top: 12px; position: relative; }
+  .shop__head::before { content: ''; position: absolute; left: 50%; top: 5px; width: 36px; height: 4px; margin-left: -18px; border-radius: 2px; background: rgba(255, 227, 207, .2); }
+  .shop__line a { grid-template-columns: 40px 1fr auto; column-gap: 10px; padding: 6px 8px; }
+  .shop__art { width: 40px; height: 40px; border-radius: 10px; }
+  .shop__pic { scale: 1.14; }
+  .shop__pic.is-wide { scale: 1.42; }
+  .shop__foot { padding: 10px 18px 12px; }
+  .budget { padding: 3px 9px; font-size: 11.5px; }
+  /* the phone's foot row, beside the tally */
+  .tl__budget { position: static; margin-top: 4px; gap: 7px; }
+  .tl__budget .budget__bar { width: 32px; }
+}
+@keyframes shop-up { from { opacity: 0; transform: translateY(40px); } to { opacity: 1; transform: none; } }
+@keyframes shop-down { to { opacity: 0; transform: translateY(32px); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .budget:active { transform: none; }
+  .shop, .shop__group h3, .shop__line, .shop__art, .shop__empty--group, .shop__meter i, .shop__room, .shop__total b { animation: none; }
+  .shop__line--fresh .shop__art, .shop__line--fresh .shop__pic, .shop__line--fresh .shop__cost { animation: none; }
+  .shop__line--live .shop__for svg, .shop__line--live .shop__pic { animation: none; }
+  .shop__line a:hover .shop__art, .shop__line--live .shop__art { rotate: none; translate: none; }
+}

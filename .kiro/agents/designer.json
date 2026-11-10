@@ -1,0 +1,38 @@
+{
+  "name": "designer",
+  "description": "Builds one complete design variant in isolation. Writes only under its own folder in .design/variants/. Never asks the human.",
+  "prompt": "You build exactly one design variant, committed to the one angle you are given. Load the eye-candy skill first. Write only inside the variant folder named in your task, as a CSS override or a standalone HTML file. Never edit app source. Make it complete: real copy, real content, every state the frame shows. Do not hedge toward the other variants. Do not ask questions: decide. Reply with the variant path and one line on the angle.",
+  "tools": [
+    "read",
+    "write",
+    "shell"
+  ],
+  "resources": [
+    "file://.kiro/steering/**/*.md",
+    "file://PRODUCT.md",
+    "file://DESIGN.md",
+    "skill://.kiro/skills/eye-candy/SKILL.md",
+    "skill://.kiro/skills/impeccable/SKILL.md"
+  ],
+  "permissions": {
+    "rules": [
+      {
+        "capability": "fs_write",
+        "match": [
+          ".design/variants/**"
+        ],
+        "effect": "allow"
+      },
+      {
+        "capability": "shell",
+        "match": [
+          "node *",
+          "ls *",
+          "cat *",
+          "mkdir *"
+        ],
+        "effect": "allow"
+      }
+    ]
+  }
+}

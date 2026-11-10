@@ -1,0 +1,23 @@
+/* sound: a quiet round toggle to the left of the CTA; lit when the party can be heard */
+.sound {
+  flex: none; position: relative;
+  width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center;
+  background: var(--glass-fill); color: var(--peach-dim);
+  box-shadow: var(--shadow-float), var(--glass-edge); backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur);
+  transition: background var(--dur-quick) var(--ease-glide), color var(--dur-quick) var(--ease-glide), transform var(--dur-quick) var(--ease-glide);
+}
+.sound:hover { background: var(--glass-fill-hover); color: var(--peach); transform: translateY(-2px); }
+.sound:active { transform: translateY(0) scale(1.08, .92); transition-duration: var(--dur-instant); }
+.sound.on { color: var(--pumpkin); }
+/* a live state: the speaker glows from behind while the party can be heard */
+.sound::before {
+  content: ''; position: absolute; inset: 8px; border-radius: 50%; pointer-events: none;
+  background: radial-gradient(closest-side, rgba(255, 138, 61, .4), rgba(255, 138, 61, 0));
+  opacity: 0; transition: opacity var(--dur-base) var(--ease-glide);
+}
+.sound.on::before { opacity: 1; }
+.sound svg { position: relative; }
+
+@media (prefers-reduced-motion: reduce) {
+  .sound:hover, .sound:active { transform: none; }
+}

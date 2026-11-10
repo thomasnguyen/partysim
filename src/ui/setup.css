@@ -1,0 +1,408 @@
+/* Stage 1, "Your house": the plan card is the hero, a sheet of drafting paper with the house inked on it; the photos
+   are Polaroids; the night is a date you can read. Phone: an accordion. */
+
+/* paper: the one material of this stage, a cream drafting sheet with plum ink (taste sheet .design/sheets/setup-editor
+   picked it over a translucent wash: a thing on the table, not a third dark box). The paper tokens live in index.css. */
+.setup {
+  --clay: #d9b89c;                              /* the shaded side of a cream clay bead */
+  --stagger: 55ms;                              /* one step of a Polaroid landing; ticks take two */
+}
+/* the stage behind: a shade lighter than the other stages' scrim so the toy stays a toy, not a backdrop */
+.setup .stage-scrim {
+  background:
+    radial-gradient(90% 75% at 52% 34%, rgba(28, 15, 26, .18) 0%, rgba(20, 9, 17, .62) 100%),
+    linear-gradient(180deg, rgba(20, 9, 17, .08) 30%, rgba(20, 9, 17, .5) 100%);
+}
+
+/* the readiness line sits under the stepper, centred: what is done, in one breath */
+.setup__ready {
+  position: absolute; left: 50%; top: calc(var(--pad) + 54px); transform: translateX(-50%); z-index: 2;
+  display: flex; align-items: center; gap: 8px; margin: 0; white-space: nowrap;
+  font-size: 13px; font-weight: 700; color: var(--peach-faint); font-variant-numeric: tabular-nums;
+  /* a quiet glass strip so it reads over the house's roofline, with no pill edge to look clickable */
+  height: 26px; padding: 0 12px; border-radius: var(--r-pill);
+  background: rgba(22, 10, 19, .5); backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur);
+  animation: setup-fade var(--dur-arrive) var(--ease-glide) both; animation-delay: 60ms;
+}
+.setup__ready > span { display: inline-flex; align-items: center; gap: 5px; }
+.setup__ready > span.on { color: var(--peach-dim); }
+.setup__ready i { font-style: normal; color: var(--peach-faint); }
+/* each tick is a tiny gold seal that pops in, one after the other, once the cards have landed */
+.setup__ready .tick {
+  width: 13px; height: 13px; padding: 2.5px; border-radius: 50%; background: var(--sun); color: var(--plum-pool);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, .35);
+  animation: tick-pop var(--dur-arrive) var(--ease-pop) both; animation-delay: calc(var(--dur-stage) + var(--i, 0) * var(--stagger) * 2);
+}
+@keyframes tick-pop { from { opacity: 0; transform: scale(.3) rotate(-25deg); } to { opacity: 1; transform: none; } }
+
+/* ---------- the three cards ---------- */
+.setup__cards {
+  position: absolute; left: 50%; bottom: calc(var(--pad) + 4px); transform: translateX(-50%);
+  width: min(1240px, calc(100vw - var(--pad) * 2));
+  /* the plan card stands taller than the other two, which is the point; the two share one height */
+  display: grid; grid-template-columns: 1.5fr 2fr; gap: 18px; align-items: end;
+}
+.setup__pair { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; align-items: stretch; }
+.setup__card {
+  display: flex; flex-direction: column; gap: 12px; min-width: 0;
+  padding: 16px 18px 18px; border-radius: 20px;
+  background: var(--glass-hover); backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur);
+  /* a hair of lamplight along the top edge keeps the glass from reading flat */
+  box-shadow: 0 18px 48px rgba(0, 0, 0, .45), inset 0 1px 0 rgba(255, 227, 207, .07), var(--glass-edge);
+  animation: setup-card-in var(--dur-arrive) var(--ease-pop) both; animation-delay: calc(var(--i, 0) * 60ms + 90ms);
+}
+@keyframes setup-card-in { from { opacity: 0; transform: translateY(18px) scale(.98); } to { opacity: 1; transform: none; } }
+@keyframes setup-fade { from { opacity: 0; } to { opacity: 1; } }
+.setup__body { display: flex; flex-direction: column; gap: 10px; flex: 1; min-height: 0; }
+
+.setup__head {
+  display: flex; align-items: baseline; gap: 8px; width: 100%; margin: 0; padding: 0; background: none; text-align: left;
+  font-size: 12px; font-weight: 800; letter-spacing: .07em; text-transform: uppercase; color: var(--peach-faint);
+}
+.setup__head small { margin-left: auto; font-size: 12px; font-weight: 700; letter-spacing: 0; text-transform: none; font-variant-numeric: tabular-nums; }
+.setup__help { margin: -4px 0 2px; font-size: 13px; font-weight: 650; line-height: 1.35; color: var(--peach-dim); }
+.setup__note { margin: auto 0 0; font-size: 12px; font-weight: 600; line-height: 1.35; color: var(--peach-faint); }
+.setup__note.is-error, .setup__error { color: var(--moon); font-weight: 700; }
+.setup__error { margin: 0; font-size: 12.5px; }
+
+/* ---------- the plan: a sheet of drafting paper, the house inked on it ---------- */
+.setup__planart {
+  position: relative; height: 244px; padding: 8px 10px; border-radius: 6px;
+  background:
+    /* grain, so the sheet is paper and not a tint */
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 .89 0 0 0 0 .81 0 0 0 .16 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23g)'/%3E%3C/svg%3E") repeat,
+    /* the drafting grid, a major line every fifth */
+    repeating-linear-gradient(90deg, var(--paper-grid-major) 0 1px, transparent 1px 110px),
+    repeating-linear-gradient(0deg, var(--paper-grid-major) 0 1px, transparent 1px 110px),
+    repeating-linear-gradient(90deg, var(--paper-grid) 0 1px, transparent 1px 22px),
+    repeating-linear-gradient(0deg, var(--paper-grid) 0 1px, transparent 1px 22px),
+    /* flat cream, a touch warmer where the lamp lands top-left; no vignette, the sheet is lit evenly */
+    linear-gradient(150deg, var(--paper-hi) 0%, var(--paper) 45%);
+  background-position: 0 0, 10px 10px, 10px 10px, 10px 10px, 10px 10px, 0 0;
+  /* a sheet lying on the glass: a crisp edge shadow and a soft one under it */
+  box-shadow: 0 2px 0 rgba(0, 0, 0, .28), 0 12px 24px -8px rgba(0, 0, 0, .6), inset 0 0 0 1px rgba(90, 45, 75, .12);
+  animation: paper-light var(--dur-stage) var(--ease-glide) both; animation-delay: calc(var(--draw-at) - 120ms);
+}
+@keyframes paper-light { from { opacity: 0; transform: scale(.985); } to { opacity: 1; transform: none; } }
+/* a strip of tape holds the sheet at one corner, both ends over the paper's edge */
+.setup__tape {
+  position: absolute; left: -14px; top: 0; width: 54px; height: 16px; transform: rotate(-32deg);
+  background: rgba(255, 250, 244, .6); box-shadow: 0 1px 2px rgba(0, 0, 0, .2);
+  backdrop-filter: blur(1px); pointer-events: none;
+}
+.setup__scale { position: absolute; right: 12px; bottom: 8px; font-size: 11px; font-weight: 750; letter-spacing: .04em; color: rgba(74, 38, 64, .62); font-variant-numeric: tabular-nums; pointer-events: none; }
+.planart { display: block; width: 100%; height: 100%; overflow: visible; }
+.planart__rooms rect { fill: rgba(90, 45, 75, .07); }
+.planart__walls line { stroke: var(--pen); stroke-opacity: .92; stroke-linecap: square; }
+.planart__walls line.sill { stroke-opacity: .42; }
+/* a doorway is a dotted threshold, so a gap in the ink reads as a door and not a mistake */
+.planart__doors line { stroke: var(--pen); stroke-opacity: .45; stroke-linecap: round; }
+.planart__names text { font-family: var(--font); font-weight: 800; letter-spacing: .01em; fill: var(--pen-dim); }
+.planart__glyph { color: var(--pen-dim); }
+/* a pin is the gold wash a Polaroid lights on the sheet: its room, or the yard band along the front or back edge */
+.planart__pins rect { fill: var(--sun); opacity: 0; transition: opacity var(--dur-base) var(--ease-glide); }
+.planart__pins rect.is-hot { opacity: .3; }
+.planart.draw .planart__walls line {
+  stroke-dasharray: 1 1; stroke-dashoffset: 1;
+  animation: plan-draw var(--dur-stage) var(--ease-glide) forwards; animation-delay: calc(var(--draw-at) + var(--i, 0) * 220ms);
+}
+@keyframes plan-draw { to { stroke-dashoffset: 0; } }
+.planart.draw .planart__rooms, .planart.draw .planart__doors { animation: setup-fade var(--dur-arrive) var(--ease-glide) both; animation-delay: calc(var(--draw-at) + var(--dur-arrive)); }
+/* the names are lettered on after the ink has set, one room at a time */
+.planart.draw .planart__names text, .planart.draw .planart__glyph { animation: setup-fade var(--dur-arrive) var(--ease-glide) both; animation-delay: calc(var(--draw-at) + var(--dur-arrive) + var(--i, 0) * 35ms); }
+/* each photo that is in points at its place once the names are on and the Polaroids have landed; backwards, so the
+   hover wash can take over afterwards */
+.planart.draw .planart__pins rect.pin { animation: pin-flash var(--dur-stage) var(--ease-glide) backwards; animation-delay: calc(var(--draw-at) + var(--dur-arrive) + var(--dur-stage) + var(--i, 0) * var(--stagger) * 2); }
+@keyframes pin-flash { 0% { opacity: 0; } 25% { opacity: .38; } 100% { opacity: 0; } }
+
+/* while a picture is read the sheet holds the picture (planreader.css); the ink waits */
+.setup__planart.is-reading .setup__tape { opacity: .75; }
+
+/* ---------- files over the stage: both cards show where a drop lands; the one under the pointer lights ---------- */
+.dropveil {
+  position: absolute; inset: 4px; z-index: 3; display: grid; place-content: center; justify-items: center; gap: 4px;
+  border-radius: 5px; text-align: center; pointer-events: none;
+  background: rgba(239, 217, 195, .82); color: var(--pen);
+  box-shadow: inset 0 0 0 2px rgba(74, 38, 64, .35);
+  animation: dropveil-in var(--dur-base) var(--ease-pop) both;
+}
+.dropveil img { width: 72px; height: 72px; object-fit: contain; filter: drop-shadow(0 8px 10px rgba(40, 15, 30, .3)); transition: transform var(--dur-base) var(--ease-glide); }
+.dropveil b { font-size: 16px; font-weight: 900; letter-spacing: -.01em; }
+.dropveil span { font-size: 12px; font-weight: 700; color: var(--pen-dim); }
+@keyframes dropveil-in { from { opacity: 0; transform: scale(.97); } to { opacity: 1; transform: none; } }
+/* the dashed edge becomes solid and the mark lifts when the files are over this card */
+.setup__planart.is-over .dropveil { box-shadow: inset 0 0 0 2.5px var(--pen); background: rgba(248, 231, 214, .94); }
+.setup__planart.is-over .dropveil img, .slots.is-over .dropveil img { transform: translateY(-4px) scale(1.06); }
+.setup__planart.can-drop { transition: transform var(--dur-base) var(--ease-glide); }
+.setup__planart.is-over { transform: scale(1.012); }
+/* the photos' veil is glass over the Polaroids, in the card's own dark */
+.dropveil--photos { inset: -6px -4px; border-radius: 14px; background: rgba(30, 13, 25, .84); color: var(--peach); box-shadow: inset 0 0 0 1.5px rgba(255, 227, 207, .22); }
+.dropveil--photos img { width: 64px; height: 64px; }
+.dropveil--photos span { color: var(--peach-dim); }
+.slots { position: relative; }
+.slots.is-over .dropveil--photos { box-shadow: inset 0 0 0 2px var(--peach); background: rgba(42, 17, 35, .92); }
+
+.setup__planline { display: flex; align-items: center; justify-content: space-between; gap: 14px; }
+.setup__plantext { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.setup__plantext b { font-size: 19px; font-weight: 900; letter-spacing: -.015em; color: var(--peach); }
+.setup__plantext span { font-size: 13px; font-weight: 650; color: var(--peach-dim); }
+.setup__btn {
+  flex: none; display: inline-flex; align-items: center; gap: 7px;
+  height: 36px; padding: 0 15px 0 13px; border-radius: var(--r-pill);
+  background: var(--chip); color: var(--peach); font-weight: 800; font-size: 13.5px;
+  box-shadow: inset 0 0 0 1px rgba(255, 227, 207, .1);
+  transition: background var(--dur-quick) var(--ease-glide), transform var(--dur-instant) var(--ease-glide);
+}
+.setup__btn:hover { background: var(--chip-hover); }
+.setup__btn:active { transform: scale(.96); }
+.setup__btn svg { width: 14px; height: 14px; }
+/* a plan just read has things to check: the button wears a gold edge, a state the reader set, not a live one */
+.setup__btn--check { box-shadow: inset 0 0 0 1.5px rgba(255, 201, 63, .55); color: var(--sun-core); }
+/* for strangers with no plan: one quiet line under the tiles */
+.setup__trysample {
+  align-self: flex-start; margin: -2px 0 0; padding: 4px 2px; border-radius: 6px;
+  font-size: 12.5px; font-weight: 700; color: var(--peach-faint); text-align: left;
+  transition: color var(--dur-quick) var(--ease-glide);
+}
+.setup__trysample:hover { color: var(--peach); }
+.setup__trysample span { display: inline-block; transition: transform var(--dur-quick) var(--ease-glide); }
+.setup__trysample:hover span { transform: translateX(3px); }
+
+/* ---------- three houses, one of them yours: toy tiles with the plan drawn on each ---------- */
+.houses { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 4px; }
+.house {
+  position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0;
+  padding: 10px 8px 9px; border-radius: var(--r-tile); text-align: center;
+  background: var(--chip); color: var(--peach-dim);
+  box-shadow: inset 0 0 0 1px rgba(255, 227, 207, .06);
+  animation: house-in var(--dur-arrive) var(--ease-pop) backwards; animation-delay: calc(var(--dur-base) + var(--i, 0) * var(--stagger));
+  transition: background var(--dur-quick) var(--ease-glide), box-shadow var(--dur-base) var(--ease-glide), color var(--dur-quick) var(--ease-glide), transform var(--dur-quick) var(--ease-glide);
+}
+@keyframes house-in { from { opacity: 0; transform: translateY(8px) scale(.96); } to { opacity: 1; transform: none; } }
+button.house:hover { background: var(--chip-hover); color: var(--peach); transform: translateY(-2px); }
+button.house:active { transform: translateY(0) scale(1.04, .96); transition-duration: var(--dur-instant); }
+/* the chosen house is the lit tile, cream like a chosen pill: a setting, so no orange (the CTA keeps it) */
+.house.on { color: var(--ink); background: var(--peach); box-shadow: 0 4px 12px rgba(0, 0, 0, .3); }
+.house.on .house__art svg line { stroke: var(--pen); }
+.house.on .house__art svg rect[fill='rgba(255,230,210,0.08)'] { fill: rgba(74, 38, 64, .14); }
+.house b { font-size: 12.5px; font-weight: 800; letter-spacing: -.005em; line-height: 1.1; max-width: 100%; text-wrap: balance; }
+.house small { font-size: 11px; font-weight: 650; color: var(--peach-faint); white-space: nowrap; }
+.house.on small { color: rgba(42, 21, 38, .7); }
+/* the plan on the tile: the thumb's hairline walls lifted to peach, as the bottom-left thumb does */
+.house__art { display: grid; place-items: center; width: 64px; height: 64px; margin-bottom: 2px; transition: transform var(--dur-base) var(--ease-glide); }
+.house__art svg line { stroke: var(--peach); stroke-opacity: 1; stroke-width: .5; }
+.house__art svg rect[fill='rgba(255,230,210,0.08)'] { fill: rgba(255, 227, 207, .2); }
+button.house:hover .house__art { transform: translateY(-2px) scale(1.04); }
+/* "My house" before there is one: the drop zone, a dashed tile with the rolled plan on it and the two ways in */
+.house--new { justify-content: center; gap: 2px; padding-top: 6px; background: none; box-shadow: inset 0 0 0 1.5px rgba(255, 227, 207, .16); border-radius: var(--r-tile); transition: box-shadow var(--dur-base) var(--ease-glide), background var(--dur-base) var(--ease-glide); }
+.house--new b { color: var(--peach-dim); }
+.house--new.can-drop { box-shadow: inset 0 0 0 1.5px rgba(255, 227, 207, .4); background: rgba(255, 227, 207, .05); }
+.house__mark { width: 48px; height: 48px; object-fit: contain; margin-bottom: 2px; filter: drop-shadow(0 6px 8px rgba(0, 0, 0, .4)); animation: mark-settle var(--dur-stage) var(--ease-pop) backwards; animation-delay: calc(var(--dur-base) + 3 * var(--stagger)); }
+@keyframes mark-settle { from { opacity: 0; transform: translateY(-8px) scale(.9); } to { opacity: 1; transform: none; } }
+.house--new:hover .house__mark { animation: mark-nod var(--dur-stage) var(--ease-glide); }
+@keyframes mark-nod { 0%, 100% { transform: none; } 40% { transform: translateY(-3px) rotate(-4deg); } }
+.house__ways { display: flex; flex-direction: column; gap: 4px; margin-top: 6px; width: 100%; }
+.house__ways button:disabled { opacity: .4; cursor: default; }
+/* the tiles step back while a picture is read */
+.houses.is-busy { opacity: .45; pointer-events: none; transition: opacity var(--dur-base) var(--ease-glide); }
+.houses { transition: opacity var(--dur-base) var(--ease-glide); }
+.house__ways button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 26px; padding: 0 8px; border-radius: var(--r-pill);
+  background: var(--chip); color: var(--peach); font-size: 11.5px; font-weight: 750; white-space: nowrap;
+  transition: background var(--dur-quick) var(--ease-glide), transform var(--dur-instant) var(--ease-glide);
+}
+.house__ways button:hover { background: var(--chip-hover); }
+.house__ways button:active { transform: scale(.96); }
+.house__ways svg { width: 11px; height: 11px; flex: none; }
+
+/* ---------- the photos: four Polaroids pulled from a drawer ---------- */
+.slots { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; padding: 4px 2px 2px; margin: auto 0; }
+.setup__card--photos .setup__note { margin-top: 0; }
+.slot {
+  position: relative; min-width: 0;
+  transform: rotate(var(--tilt, 0deg));
+  /* backwards, not both: once landed the static tilt takes over, so the hover below can straighten it */
+  animation: slot-land var(--dur-stage) var(--ease-pop) backwards; animation-delay: calc(var(--dur-base) + var(--i, 0) * var(--stagger));
+  transition: transform var(--dur-base) var(--ease-glide);
+}
+.slot:hover { transform: rotate(0deg) translateY(-4px); z-index: 1; }
+@keyframes slot-land {
+  from { opacity: 0; transform: translateY(16px) rotate(calc(var(--tilt, 0deg) * 3)) scale(1.06); }
+  to { opacity: 1; transform: rotate(var(--tilt, 0deg)); }
+}
+.slot__frame {
+  position: relative; display: flex; flex-direction: column; width: 100%; padding: 5px 5px 0; border-radius: 3px;
+  background: var(--polaroid); color: var(--polaroid-ink);
+  box-shadow: 0 8px 18px -4px rgba(0, 0, 0, .5), 0 1px 2px rgba(0, 0, 0, .25), inset 0 0 0 1px rgba(255, 255, 255, .35);
+  transition: box-shadow var(--dur-base) var(--ease-glide), background var(--dur-quick) var(--ease-glide);
+}
+.slot:hover .slot__frame { box-shadow: 0 14px 26px -6px rgba(0, 0, 0, .55), 0 2px 4px rgba(0, 0, 0, .25), inset 0 0 0 1px rgba(255, 255, 255, .35); }
+.slot__frame.over { background: var(--polaroid-lit); }
+.slot__pic {
+  position: relative; display: grid; place-items: center; aspect-ratio: 4 / 5; border-radius: 1.5px; overflow: hidden;
+  background: var(--film); color: rgba(255, 227, 207, .55);
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .18);
+  transition: color var(--dur-quick) var(--ease-glide), background var(--dur-quick) var(--ease-glide);
+}
+.slot__frame:not(.has):hover .slot__pic, .slot__frame.over .slot__pic { background: var(--plum-pool); color: var(--peach); }
+.slot__pic img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: transform var(--dur-base) var(--ease-glide); }
+.slot__frame.has:hover img { transform: scale(1.05); }
+/* a photo that just went in develops like instant film: dark and milky, then the picture comes up over ~2 s, while
+   the frame straightens for a moment as if it had just been set down, and its seal pops once the picture is there */
+.slot__pic img.develop { animation: photo-develop 2.2s var(--ease-glide) both; }
+@keyframes photo-develop {
+  0% { opacity: .15; filter: brightness(.25) contrast(.4) saturate(0) blur(5px) sepia(.6); }
+  35% { opacity: .7; filter: brightness(.6) contrast(.7) saturate(.3) blur(2px) sepia(.5); }
+  100% { opacity: 1; filter: none; }
+}
+.slot.is-fresh { animation: slot-setdown var(--dur-stage) var(--ease-pop) both; }
+@keyframes slot-setdown { 0% { transform: rotate(0deg) translateY(-10px) scale(1.04); } 100% { transform: rotate(var(--tilt, 0deg)); } }
+.slot__ok.is-fresh { animation: tick-pop var(--dur-arrive) var(--ease-pop) both; animation-delay: 1.9s; }
+.slot__empty { display: grid; place-items: center; }
+/* the caption lives in the Polaroid's lip, as it would in pen */
+.slot__label { display: block; height: 22px; line-height: 22px; font-size: 11.5px; font-weight: 800; letter-spacing: .01em; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.slot__ok {
+  position: absolute; left: -4px; top: -4px; width: 15px; height: 15px; border-radius: 50%; display: grid; place-items: center;
+  background: var(--sun); color: var(--plum-pool); box-shadow: 0 2px 5px rgba(0, 0, 0, .35);
+}
+.slot__ok .tick { width: 9px; height: 9px; }
+.slot__x {
+  position: absolute; top: -6px; right: -6px; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center;
+  background: var(--glass); color: var(--peach); backdrop-filter: var(--glass-blur); box-shadow: var(--glass-edge);
+  opacity: 0; transition: opacity var(--dur-quick) var(--ease-glide);
+}
+.slot:hover .slot__x, .slot__x:focus-visible { opacity: 1; }
+.slot__x svg { width: 10px; height: 10px; }
+
+/* ---------- the night: the date you can read, then the controls ---------- */
+.setup__date { display: flex; align-items: baseline; gap: 8px; margin: -4px 0 -4px; min-width: 0; }
+.setup__date b { font-size: 19px; font-weight: 900; letter-spacing: -.015em; color: var(--peach); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.setup__date span { font-size: 12.5px; font-weight: 700; color: var(--peach-faint); white-space: nowrap; }
+.sfield { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.sfield > span:first-child { font-size: 12px; font-weight: 700; color: var(--peach-faint); }
+.sfield--pills { gap: 5px; }
+.sfield--pills > span:first-child { display: flex; align-items: baseline; justify-content: space-between; }
+.sfield--pills > span:first-child b { font-size: 13px; font-weight: 850; color: var(--peach); font-variant-numeric: tabular-nums; }
+.sfield__names {
+  height: 38px; width: 100%; min-width: 0; padding: 0 10px; border: 0; border-radius: 10px;
+  background: rgba(255, 227, 207, .08); color: var(--peach); color-scheme: dark;
+  font: 750 14px/1.2 var(--font);
+  box-shadow: inset 0 0 0 1px rgba(255, 227, 207, .06);
+  transition: background var(--dur-quick) var(--ease-glide), box-shadow var(--dur-quick) var(--ease-glide);
+}
+.sfield__names:focus-visible {
+  outline: none; background: rgba(255, 227, 207, .11); box-shadow: inset 0 0 0 1.5px rgba(255, 201, 63, .6);
+}
+
+/* ---------- pills: a setting you tap, not a field you fill. The chosen one is lit peach, never orange ---------- */
+.pills { display: flex; flex-wrap: wrap; gap: 5px; position: relative; }
+.pill {
+  display: inline-flex; align-items: center; justify-content: center; gap: 3px; min-height: 30px; padding: 0 10px; border-radius: var(--r-pill);
+  background: var(--chip); color: var(--peach-dim); font-size: 12.5px; font-weight: 750; white-space: nowrap; font-variant-numeric: tabular-nums;
+  box-shadow: inset 0 0 0 1px rgba(255, 227, 207, .05);
+  animation: house-in var(--dur-arrive) var(--ease-pop) backwards; animation-delay: calc(var(--dur-base) + var(--i, 0) * 30ms);
+  transition: background var(--dur-quick) var(--ease-glide), color var(--dur-quick) var(--ease-glide), box-shadow var(--dur-quick) var(--ease-glide), transform var(--dur-quick) var(--ease-glide);
+}
+.pill:hover { background: var(--chip-hover); color: var(--peach); }
+.pill:active { transform: scale(1.06, .94); transition-duration: var(--dur-instant); }
+.pill.on { background: var(--peach); color: var(--ink); box-shadow: 0 2px 6px rgba(0, 0, 0, .3); }
+.pill.on:hover { background: #fff0e4; }
+.pill small { font-size: 10.5px; font-weight: 700; opacity: .72; }
+/* the date pills stack their words: the day over the month; the chosen one stands a little taller in the row */
+.pills--dates { gap: 5px; }
+.pill--date, .pill--other { flex-direction: column; gap: 0; min-width: 52px; height: 42px; padding: 0 8px; line-height: 1.1; }
+.pill--date b { font-weight: 850; font-size: 12.5px; }
+.pill--other { color: var(--peach-faint); box-shadow: inset 0 0 0 1.5px rgba(255, 227, 207, .14); background: none; }
+.pill--other svg { width: 13px; height: 13px; }
+.pill--other:hover { color: var(--peach); background: var(--chip); }
+/* the native date picker lives under the row, out of sight: showPicker() opens it anchored here */
+.pills__native { position: absolute; left: 0; bottom: 0; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+/* the hours are a tight row of discs; the chosen one widens to say its whole time */
+.pill--start { min-width: 32px; padding: 0 9px; }
+.pill--start.on { padding: 0 11px; gap: 4px; }
+.pill--budget { flex: 1 1 0; min-width: 0; padding: 0 6px; }
+/* the guest list grows with what is typed, up to a few lines, then scrolls */
+.sfield__names {
+  height: auto; min-height: 58px; max-height: 128px; field-sizing: content;
+  padding: 8px 10px; resize: none; font-size: 13.5px; font-weight: 650; line-height: 1.4;
+}
+.sfield__names::placeholder { color: var(--peach-faint); opacity: .7; }
+.sfield--count { flex-direction: row; align-items: center; gap: 12px; }
+.sfield--count > span:first-child { width: 86px; flex: none; }
+.sfield--count b { min-width: 24px; text-align: right; font-weight: 850; font-size: 15px; font-variant-numeric: tabular-nums; }
+/* the slider: a groove filled to the count in peach, and a cream clay bead for a thumb with a plum notch for grip; the
+   count is a setting, not a live state, so it takes no orange (the CTA is the one bright thing) */
+.setup__guests .sfield--count input[type='range'] {
+  flex: 1; min-width: 0; height: 22px; margin: 0; appearance: none; -webkit-appearance: none; background: none; cursor: pointer;
+}
+.setup__guests input[type='range']::-webkit-slider-runnable-track {
+  height: 6px; border-radius: 3px;
+  background: linear-gradient(90deg, rgba(255, 227, 207, .55) 0 var(--fill, 0%), rgba(255, 227, 207, .14) var(--fill, 0%) 100%);
+  box-shadow: inset 0 1px 1px rgba(0, 0, 0, .3);
+}
+.setup__guests input[type='range']::-moz-range-track { height: 6px; border-radius: 3px; background: rgba(255, 227, 207, .14); }
+.setup__guests input[type='range']::-moz-range-progress { height: 6px; border-radius: 3px; background: rgba(255, 227, 207, .55); }
+.setup__guests input[type='range']::-webkit-slider-thumb {
+  appearance: none; -webkit-appearance: none; width: 20px; height: 20px; margin-top: -7px; border-radius: 50%; border: 0;
+  background:
+    linear-gradient(var(--plum), var(--plum)) 50% 50% / 2px 8px no-repeat,
+    radial-gradient(circle at 35% 30%, #fff6ee 0%, var(--polaroid) 50%, var(--clay) 100%);
+  box-shadow: 0 2px 5px rgba(0, 0, 0, .45), inset 0 -2px 0 rgba(0, 0, 0, .12), 0 0 0 2px rgba(42, 21, 38, .9);
+  transition: transform var(--dur-quick) var(--ease-glide);
+}
+.setup__guests input[type='range']::-moz-range-thumb {
+  width: 20px; height: 20px; border-radius: 50%; border: 0;
+  background:
+    linear-gradient(var(--plum), var(--plum)) 50% 50% / 2px 8px no-repeat,
+    radial-gradient(circle at 35% 30%, #fff6ee 0%, var(--polaroid) 50%, var(--clay) 100%);
+  box-shadow: 0 2px 5px rgba(0, 0, 0, .45), inset 0 -2px 0 rgba(0, 0, 0, .12), 0 0 0 2px rgba(42, 21, 38, .9);
+}
+.setup__guests input[type='range']:hover::-webkit-slider-thumb { transform: scale(1.1); }
+.setup__guests input[type='range']:active::-webkit-slider-thumb { transform: scale(1.08, .92); transition-duration: var(--dur-instant); }
+.setup__guests input[type='range']:focus-visible { outline: none; }
+.setup__guests input[type='range']:focus-visible::-webkit-slider-thumb { box-shadow: 0 2px 5px rgba(0, 0, 0, .45), inset 0 -2px 0 rgba(0, 0, 0, .12), 0 0 0 2px rgba(42, 21, 38, .9), 0 0 0 4px var(--sun); }
+.sfield--budget { margin-top: auto; }
+.pills--budget { flex-wrap: nowrap; }
+
+/* ---------- when it moves ---------- */
+/* opened straight into stage 1 (?stage=setup): hold every entrance until the house has risen */
+.hud.settle-pre .setup, .hud.settle-pre .setup * { animation-play-state: paused !important; }
+/* back from the plan editor: the stage was never left, so nothing arrives again */
+.setup--still .setup__card, .setup--still .slot, .setup--still .house, .setup--still .pill, .setup--still .setup__ready, .setup--still .setup__ready .tick, .setup--still .setup__planart, .setup--still .planart__pins rect, .setup--still .house__mark { animation: none; }
+
+/* ---------- phone: an accordion, one card open at a time ---------- */
+@media (max-width: 720px) {
+  .setup__ready { display: none; }
+  /* the accordion hangs from the bottom so the house keeps the top of the screen; the spacer gives way when the
+     open card needs the room, and the whole column scrolls */
+  .setup__cards {
+    left: 0; right: 0; top: 104px; bottom: 0; width: auto; transform: none; overflow-y: auto; overscroll-behavior: contain;
+    display: flex; flex-direction: column; align-items: stretch; gap: 10px; padding: 0 var(--pad) 20px;
+  }
+  .setup__cards::before { content: ''; flex: 1 0 0; min-height: 0; }
+  .setup__card { flex: none; }
+  .setup__pair { display: contents; }
+  .setup__card { padding: 0 14px; gap: 0; border-radius: 18px; }
+  .setup__card.open { padding-bottom: 16px; }
+  .setup__head { align-items: center; height: 50px; cursor: pointer; color: var(--peach-dim); }
+  .setup__head small { color: var(--peach-faint); }
+  .setup__chev { flex: none; color: var(--peach-faint); transition: transform var(--dur-base) var(--ease-glide); }
+  .setup__card.open .setup__chev { transform: rotate(180deg); }
+  .setup__body { animation: setup-open var(--dur-base) var(--ease-glide) both; }
+  .setup__planart { height: 212px; }
+  .setup__planline { flex-wrap: wrap; }
+  .houses { gap: 6px; }
+  .house { padding: 8px 6px 8px; }
+  .house__art { width: 56px; height: 56px; }
+  .slots { gap: 8px; }
+  .slot__label { font-size: 11px; }
+  .setup__note { margin-top: 2px; }
+  .sfield--budget { margin-top: 2px; }
+}
+@keyframes setup-open { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .setup__ready, .setup__ready .tick, .setup__card, .setup__body, .slot, .house, .pill, .setup__planart, .planart.draw .planart__walls line, .planart.draw .planart__rooms, .planart.draw .planart__doors, .planart.draw .planart__names text, .planart.draw .planart__glyph, .planart.draw .planart__pins rect, .slot__pic img.develop, .slot.is-fresh, .slot__ok.is-fresh, .house__mark, .house--new:hover .house__mark, .dropveil { animation: none; }
+  .slot, .slot__frame, .slot__pic img, .planart__pins rect, .setup__planart.can-drop, .houses { transition: none; }
+  .planart.draw .planart__walls line { stroke-dashoffset: 0; }
+}

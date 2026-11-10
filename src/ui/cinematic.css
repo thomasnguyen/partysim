@@ -1,0 +1,117 @@
+/* ---------- the trailer: letterbox, the breathing vignette, film grain, title cards, skip / save, the recording chip ---------- */
+/* the grade's numbers live in trailer/timeline.ts (GRAIN_OPACITY, VIGNETTE_*), and the recorder draws the same; keep these equal */
+.cine { --cine-grain: 0.34; --cine-bar: #050204; }
+.cine { position: fixed; inset: 0; z-index: 20; overflow: hidden; pointer-events: auto; transition: opacity var(--dur-stage) var(--ease-glide); }
+.cine.out { opacity: 0; pointer-events: none; }
+/* a take that ran to its end holds the closed iris for a beat before the HUD dissolves back in */
+.cine.out.ended { transition-delay: var(--dur-arrive); }
+.cine.out.ended .cine__bar { transition-delay: var(--dur-arrive); }
+.cine__bar { position: absolute; left: 0; right: 0; height: 12vh; background: var(--cine-bar); transition: transform var(--dur-hero) var(--ease-glide); }
+.cine__bar.top { top: 0; transform: translateY(-100%); }
+.cine__bar.bottom { bottom: 0; transform: translateY(100%); }
+.cine.in .cine__bar { transform: none; }
+.cine.out .cine__bar { transform: translateY(var(--bar-out, -100%)); transition-duration: var(--dur-stage); }
+.cine.out .cine__bar.bottom { --bar-out: 100%; }
+
+/* the vignette's scale is sampled per frame from trailer/timeline.ts (vignetteScale): one slow breath every 7 s */
+.cine__vignette {
+  position: absolute; inset: 0; will-change: transform;
+  background: radial-gradient(70% 70% at 50% 55%, rgba(0,0,0,0) 34%, rgba(10,3,6,.72) 100%), linear-gradient(180deg, rgba(40,10,20,.18), rgba(60,20,10,.12));
+  opacity: 0; transition: opacity var(--dur-hero) var(--ease-glide);
+}
+.cine.in .cine__vignette { opacity: 1; }
+
+/* fine stock grain: a warm 160 px speckle tile, shifted in steps at 12 fps so it flickers like film and not like static.
+   The layer only overhangs by one tile: any offset modulo 160 px looks the same, so the steps stay inside ±150 px */
+.cine__grain {
+  position: absolute; inset: -160px; pointer-events: none; will-change: transform;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.15' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 .92 0 0 0 0 .84 .9 0 0 0 -.42'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
+  opacity: 0; transition: opacity var(--dur-hero) var(--ease-glide);
+  animation: cineGrain .667s steps(1) infinite;
+}
+.cine.in .cine__grain { opacity: var(--cine-grain); }
+.cine.still .cine__grain { animation: none; }
+@keyframes cineGrain {
+  0% { transform: translate3d(0, 0, 0); }
+  12.5% { transform: translate3d(-90px, 60px, 0); }
+  25% { transform: translate3d(50px, -110px, 0); }
+  37.5% { transform: translate3d(-140px, -30px, 0); }
+  50% { transform: translate3d(110px, 90px, 0); }
+  62.5% { transform: translate3d(-40px, 130px, 0); }
+  75% { transform: translate3d(80px, -70px, 0); }
+  87.5% { transform: translate3d(-120px, -120px, 0); }
+}
+
+/* the iris: the film opens from black and, over the last 0.9 s, closes to black on the house under the sign-off.
+   Its opacity and pocket are sampled per frame from trailer/timeline.ts (iris); the cards sit above it and stay lit */
+.cine__iris { position: absolute; inset: 0; pointer-events: none; background: var(--cine-bar); }
+
+/* a card's arrival and exit are sampled per frame from trailer/timeline.ts (cardPose per block, linePose per line:
+   blur-in, lift, settle, a stagger between lines; the end title rises under a mask, the sign-off spreads its tracking),
+   the same curves the recorder draws, so the screen and the export cannot drift apart. Sizes, weights, tracking and
+   colours come inline from lineStyle; the rules here are the shadow stacks and the layout. */
+.cine__card {
+  position: absolute; left: 50%; top: var(--y, 50%);
+  font-weight: 900; font-size: clamp(34px, 7vw, 92px); letter-spacing: -0.02em; line-height: 1;
+  color: #ffd9b4; text-align: center; white-space: nowrap;
+  text-shadow: 0 2px 6px rgba(20, 6, 10, .5), 0 2px 24px rgba(0, 0, 0, .6), 0 6px 48px rgba(0, 0, 0, .7), 0 0 80px rgba(255, 138, 61, .22);
+  will-change: transform, opacity, filter;
+}
+/* the legibility plate: a soft dark ellipse sized to the text block, never a box (recorder.ts draws the same one) */
+.cine__card::before {
+  content: ''; position: absolute; inset: -50% -26%; z-index: -1; pointer-events: none;
+  background: radial-gradient(ellipse, rgba(10, 4, 9, .64), rgba(10, 4, 9, .5) 35%, transparent 70%);
+}
+.cine__card > span { display: block; will-change: opacity; }
+.cine__card > span > span { display: block; will-change: transform, filter; }
+/* the rising lines climb through their own line box: nothing shows until the glyphs cross into it; the mask lifts once
+   a line has landed, so its drop shadow is whole */
+.cine__card.rise > span.rising { clip-path: inset(-0.45em -30% -0.14em -30%); }
+.cine__card.hot { text-shadow: 0 2px 6px rgba(20, 6, 10, .5), 0 2px 24px rgba(0, 0, 0, .6), 0 6px 48px rgba(0, 0, 0, .7), 0 0 90px rgba(255, 122, 51, .45); }
+.cine__card.hot .eyebrow, .cine__card.info .eyebrow, .cine__card.last { text-shadow: 0 2px 6px rgba(20, 6, 10, .5), 0 2px 24px rgba(0, 0, 0, .6), 0 6px 48px rgba(0, 0, 0, .7); }
+.cine__card.info::before { inset: -40% -22%; background: radial-gradient(ellipse, rgba(10, 4, 9, .74), rgba(10, 4, 9, .58) 35%, transparent 70%); }
+
+.cine__skip, .cine__save {
+  position: absolute; bottom: calc(12vh + 14px); padding: 8px 14px; border-radius: var(--r-pill);
+  color: var(--peach-dim); font-weight: 700; font-size: 14px; background: var(--chip);
+  backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur);
+  opacity: 0; transform: translateY(6px);
+  transition: background var(--dur-quick) var(--ease-glide), color var(--dur-quick) var(--ease-glide), opacity var(--dur-stage) var(--ease-glide), transform var(--dur-stage) var(--ease-glide);
+}
+.cine.in .cine__skip, .cine.in .cine__save { opacity: 1; transform: none; transition-delay: 0s, 0s, var(--dur-stage), var(--dur-stage); }
+/* the pills step back while the pointer rests, so the film is the frame; a move brings them back at once */
+.cine.in.idle .cine__skip, .cine.in.idle .cine__save { opacity: 0; transform: translateY(6px); transition-delay: 0s; }
+.cine.in.idle .cine__skip:focus-visible, .cine.in.idle .cine__save:focus-visible { opacity: 1; transform: none; }
+.cine__skip { right: var(--pad); }
+.cine__save { left: var(--pad); display: inline-flex; align-items: center; gap: 7px; }
+.cine__skip:hover, .cine__save:hover { color: var(--peach); background: var(--chip-hover); }
+
+.cine__rec {
+  position: absolute; left: var(--pad); top: calc(6vh - 15px); height: 30px; padding: 0 12px 0 10px;
+  display: inline-flex; align-items: center; gap: 8px; border-radius: var(--r-pill);
+  font-weight: 750; font-size: 13px; letter-spacing: .01em; color: var(--peach); background: rgba(255, 227, 207, .08);
+  font-variant-numeric: tabular-nums; pointer-events: none;
+}
+.cine__rec i { width: 8px; height: 8px; border-radius: 50%; background: var(--pumpkin); box-shadow: 0 0 10px color-mix(in srgb, var(--pumpkin) 80%, transparent); animation: recdot 1.2s ease-in-out infinite; }
+@keyframes recdot { 50% { opacity: .35; } }
+
+/* the HUD's export pill, beside the CTA */
+.trailer-export {
+  height: 46px; padding: 0 16px 0 14px;
+  display: inline-flex; align-items: center; gap: 8px; border-radius: var(--r-pill);
+  color: var(--peach-dim); font-weight: 750; font-size: 14.5px;
+  background: var(--glass-fill); box-shadow: var(--glass-edge), var(--shadow-float);
+  backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur);
+  transition: background var(--dur-quick) var(--ease-glide), color var(--dur-quick) var(--ease-glide), transform var(--dur-quick) var(--ease-glide);
+}
+.trailer-export:hover { color: var(--peach); background: var(--glass-fill-hover); transform: translateY(-1px); }
+.trailer-export:active { transform: scale(.98); transition-duration: var(--dur-instant); }
+.trailer-export.done { color: var(--pumpkin); }
+
+@media (prefers-reduced-motion: reduce) {
+  .cine__grain { animation: none; }
+}
+@media (max-width: 720px) {
+  .cine__skip, .cine__save { bottom: calc(12vh + 10px); }
+  .trailer-export { display: none; }
+}

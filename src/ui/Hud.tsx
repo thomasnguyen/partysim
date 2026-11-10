@@ -1,0 +1,128 @@
+// The host's HUD over the house: the wordmark and hero, the stages, the rail, the tags, the timeline and the trailer layer.
+import { useEffect, useState } from 'react'
+import { useToy } from '../state/store'
+import { SoundToggle } from './SoundToggle'
+import { BuildRail } from './BuildRail'
+import { PlanThumb } from './PlanThumb'
+import { FirstVisit } from './FirstVisit'
+import { Cinematic } from './Cinematic'
+import { RoomTags } from './RoomTags'
+import { PhotoPins } from './PhotoPins'
+import { InsightTag } from './InsightTag'
+import { AttractionTag } from './AttractionTag'
+import { Timeline } from './Timeline'
+import { Vibe } from './Vibe'
+import { EventTag } from './EventTag'
+import { GuestCard } from './GuestCard'
+import { Editor } from '../editor/Editor'
+import { Arrow } from './icons'
+import markPng from '../assets/brand/mark.png'
+import { TrailerExport } from '../trailer/TrailerExport'
+import { Stages, StageCta } from './Stages'
+import { DUR_HERO } from './motion'
+import { cssVars } from './cssVars'
+
+/** the title settles in once per page load, not every time the hero remounts */
+let settled = false
+/** the whole settle choreography (index.css): the last rail tile lands near 900 ms, the strip near 800, and the CTA's
+ *  sheen pass runs --settle-cta (820 ms) + --dur-hero, ending near 1720. This must stay at least that long. */
+const SETTLE_MS = DUR_HERO * 2
+
+export function Hud() {
+  const cinematic = useToy((s) => s.cinematic)
+  const setCinematic = useToy((s) => s.setCinematic)
+  const editing = useToy((s) => s.editing)
+  const stage = useToy((s) => s.stage)
+  const setStage = useToy((s) => s.setStage)
+  // 'pre' holds the title hidden until the canvas has painted its first frame, so the
+  // stagger plays where a viewer can see it instead of behind the WebGL start-up stall
+  const [settle, setSettle] = useState<'pre' | 'on' | 'off'>(settled ? 'off' : 'pre')
+  useEffect(() => {
+    if (settle === 'off') return
+    if (settle === 'on') {
+      const t = setTimeout(() => setSettle('off'), SETTLE_MS)
+      return () => clearTimeout(t)
+    }
+    // the scene fires 'hauntplan:scene-ready' once its shaders are compiled and the house is about to rise;
+    // the title follows ~150 ms later so the plinth leads. 1500 ms fallback in case the event never comes.
+    let timer = 0
+    const go = () => {
+      window.clearTimeout(timer)
+      timer = window.setTimeout(() => {
+        settled = true
+        setSettle('on')
+      }, 150)
+    }
+    if (window.__sceneReady) go()
+    else window.addEventListener('hauntplan:scene-ready', go, { once: true })
+    const fallback = window.setTimeout(go, 1500)
+    return () => {
+      window.removeEventListener('hauntplan:scene-ready', go)
+      window.clearTimeout(timer)
+      window.clearTimeout(fallback)
+    }
+  }, [settle])
+
+  // Escape puts a toy down, then closes the room, in that order.
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return
+      const s = useToy.getState()
+      if (s.editing) return
+      if (s.activeProp) s.setActiveProp(null)
+      else if (s.party.attractionSelected) s.selectAttraction(false)
+      else if (s.selectedRoomId) s.selectRoom(null)
+    }
+    window.addEventListener('keydown', key)
+    return () => window.removeEventListener('keydown', key)
+  }, [])
+
+  return (
+    <>
+      <div className="stage-fx" aria-hidden="true" />
+      <div className={`hud${editing ? ' editing' : ''}${settle === 'off' ? '' : ` settle-${settle}`}`} data-stage={stage} aria-hidden={cinematic} style={cinematic ? { opacity: 0, transition: 'opacity var(--dur-stage) var(--ease-glide)' } : { transition: 'opacity var(--dur-stage) var(--ease-glide)' }}>
+        <a className="wordmark" href="#" onClick={(e) => { e.preventDefault(); if (!editing) setStage('plan') }} aria-label="Hauntplan, back to the night" data-testid="wordmark" style={cssVars({ '--i': 0 })}>
+          <img className="wordmark__mark" src={markPng} alt="" draggable={false} />
+          <span className="wordmark__text">{'Haunt\nplan'}</span>
+        </a>
+        {/* one stepper across all three stages, in one place: it never remounts and never moves on its own */}
+        {!editing && <Stages />}
+        {editing ? (
+          <Editor />
+        ) : stage !== 'plan' ? (
+          // stages 1 and 3 keep only the wordmark and the stepper; the stage brings its own screen and CTA
+          <div className="topright" style={cssVars({ '--i': 5 })}>
+            <SoundToggle />
+            <StageCta />
+          </div>
+        ) : (
+          <>
+            <div className="hero">
+              <h1 style={cssVars({ '--i': 2 })}>Your place. After dark.</h1>
+              <p style={cssVars({ '--i': 3 })}>Haunt it first. Then invite them.</p>
+            </div>
+            <BuildRail />
+            <div className="topright" style={cssVars({ '--i': 5 })}>
+              <SoundToggle />
+              <TrailerExport />
+              <button className="cta" onClick={() => setCinematic(true)} data-testid="preview-invite">
+                Preview my invite <Arrow />
+              </button>
+            </div>
+            <RoomTags />
+            <PhotoPins />
+            <InsightTag />
+            <AttractionTag />
+            <EventTag />
+            <GuestCard />
+            <Vibe />
+            <Timeline />
+            <PlanThumb />
+            <FirstVisit />
+          </>
+        )}
+      </div>
+      <Cinematic />
+    </>
+  )
+}

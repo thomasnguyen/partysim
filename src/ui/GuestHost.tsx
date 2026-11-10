@@ -1,0 +1,237 @@
+// Stage 3's "Pulse" beside the phone: the same party record the guest page writes,
+// read live (a second tab on this browser updates it through the db's storage events). Closed, it is one line per
+// feature and fits at 1440x900; "See all" opens the detail in place.
+import { useState, type ReactNode } from 'react'
+import { useCollection } from '../party/db'
+import type { CommentDoc, PollDoc, ReplyDoc, SlotDoc, VoteDoc } from '../party/seed'
+import { useToy } from '../state/store'
+import { ContestTop3, CrownSwitch, useContestBoard } from './Contest'
+import { Disc, countVotes, gamesOf, timeAgo, useFresh, useReady, useSignups } from './guestKit'
+import { cssVars } from './cssVars'
+import './guest.css'
+
+const KINDS = [
+  { id: 'going', label: 'Going' },
+  { id: 'maybe', label: 'Maybe' },
+  { id: 'cant', label: "Can't" },
+] as const
+
+/** "Scary movie at 11?" reads as "Movie", "Theme?" as "Theme" */
+const shortQ = (q: string) => {
+  const s = q.replace(/[?!.]+$/, '').trim()
+  if (/movie|film/i.test(s)) return 'Movie'
+  if (/music|song|playlist/i.test(s)) return 'Music'
+  const w = s.split(/\s+/)[0] ?? s
+  return w.charAt(0).toUpperCase() + w.slice(1)
+}
+
+interface Line {
+  id: string
+  label: string
+  value: ReactNode
+  /** the meter, 0..1; null for none */
+  v: number | null
+  /** changes whenever the line has news: a new signature rings the line gold once */
+  sig: string
+  extra?: ReactNode
+}
+
+export function Pulse() {
+  const replies = useCollection<ReplyDoc>('replies')
+  const slots = useCollection<SlotDoc>('potluck')
+  const polls = useCollection<PollDoc>('polls')
+  const votes = useCollection<VoteDoc>('votes')
+  const comments = useCollection<CommentDoc>('comments')
+  const events = useToy((s) => s.party.events)
+  const games = gamesOf(events)
+  const signups = useSignups()
+  const board = useContestBoard()
+  const [open, setOpen] = useState(false)
+  const going = replies.filter((r) => r.answer === 'going').length
+
+  const wall = [...comments].sort((a, b) => a.at.localeCompare(b.at))
+  const last = wall[wall.length - 1]
+  const claimed = slots.filter((s) => s.claimedBy)
+
+  const lines: Line[] = []
+  if (slots.length)
+    lines.push({ id: 'potluck', label: 'Potluck', value: `${claimed.length} of ${slots.length}`, v: claimed.length / slots.length, sig: `p:${claimed.map((s) => s.id + s.claimedBy).join()}:${slots.length}` })
+  // one line per game with sign-ups; the meter is the sign-ups against those going, so "8 in" of 6 going fills it
+  for (const g of games) {
+    const ins = signups.forEvent(g.ev.id)
+    if (!ins.length) continue
+    lines.push({ id: `game-${g.ev.id}`, label: g.ev.label, value: `${ins.length} in`, v: Math.min(1, ins.length / Math.max(1, going)), sig: `g:${g.ev.id}:${ins.map((s) => s.id).join()}` })
+  }
+  for (const p of polls) {
+    const n = countVotes(p, votes)
+    const total = n.reduce((a, b) => a + b, 0)
+    const top = n.indexOf(Math.max(...n))
+    const tied = n.filter((x) => x === n[top]).length > 1
+    lines.push({
+      id: `poll-${p.id}`,
+      label: shortQ(p.q),
+      value: !total ? 'No votes yet' : tied ? `Tied · ${total} votes` : `${p.options[top]} leads`,
+      v: total ? n[top] / total : 0,
+      sig: `v:${p.id}:${total}`,
+    })
+  }
+  lines.push({
+    id: 'contest',
+    label: 'Contest',
+    value: board.lead ? `${board.lead.entry.by} leads · ${board.votes} ${board.votes === 1 ? 'vote' : 'votes'}` : board.rows.length ? `${board.rows.length} entered` : 'No entries yet',
+    v: board.lead ? board.lead.votes / Math.max(1, board.votes) : 0,
+    sig: `c:${board.votes}:${board.rows.length}`,
+    extra: <CrownSwitch crown={board.crown} toggle={board.toggle} />,
+  })
+  lines.push({ id: 'wall', label: 'Wall', value: last ? `${comments.length} · last: ${last.by}` : 'Nothing yet', v: null, sig: `w:${comments.length}` })
+
+  // the card's counts and lines enter once the record has arrived (hosted, it hydrates a moment after mount), and only
+  // what changes after that is news: hydration itself never rings
+  const ready = useReady(replies.length + slots.length + polls.length + votes.length + comments.length + signups.all.length > 0)
+  const fresh = useFresh([...lines.map((l) => l.sig), ...replies.map((r) => `${r.id}:${r.answer}`)], ready)
+  const freshComment = useFresh(comments.map((c) => c.id), ready)
+
+  return (
+    <aside className={`pulse${open ? ' is-open' : ''}${ready ? ' is-ready' : ''}`} data-testid="pulse">
+      <p className="pulse__head">
+        <span>
+          <i className="pulse__live" aria-hidden="true" /> Pulse
+        </span>
+        <small>{replies.length} answered</small>
+      </p>
+
+      <div className="pulse__counts">
+        {KINDS.map((k, i) => {
+          const who = replies.filter((r) => r.answer === k.id)
+          const ring = who.some((r) => fresh(`${r.id}:${r.answer}`))
+          return (
+            <div key={k.id} className={`pulse__count pulse__count--${k.id}`} style={cssVars({ '--i': i })} title={who.map((r) => r.by).join(', ')} data-testid={`replies-${k.id}`}>
+              <b key={who.length} className={ring ? 'is-bumped' : ''}>
+                {who.length}
+              </b>
+              <span>{k.label}</span>
+              {ring && <i key={`r${who.length}`} className="pulse__ring" aria-hidden="true" />}
+            </div>
+          )
+        })}
+      </div>
+
+      <ul className="pulse__lines">
+        {lines.map((l, i) => (
+          <li key={l.id} className={`pulse__line${l.extra ? ' has-extra' : ''}`} style={cssVars({ '--i': i })} data-testid={`pulse-${l.id}`}>
+            <span className="pulse__text">
+              <span>{l.label}</span> · <b>{l.value}</b>
+            </span>
+            {l.extra}
+            {l.v !== null && (
+              <span className="pulse__meter" aria-hidden="true">
+                <i style={{ transform: `scaleX(${l.v})` }} />
+              </span>
+            )}
+            {fresh(l.sig) && <i key={l.sig} className="pulse__ring" aria-hidden="true" />}
+          </li>
+        ))}
+      </ul>
+
+      <button className="pulse__all" onClick={() => setOpen((o) => !o)} aria-expanded={open} data-testid="pulse-see-all">
+        {open ? 'Less' : 'See all'}
+        <span className="pulse__chev" aria-hidden="true" />
+      </button>
+
+      <div className="pulse__more" aria-hidden={!open} inert={!open}>
+        <div className="pulse__morein">
+          <div className="pulse__block">
+            <p className="pulse__label">Who</p>
+            {KINDS.map((k) => {
+              const who = replies.filter((r) => r.answer === k.id)
+              if (!who.length) return null
+              return (
+                <p key={k.id} className="pulse__who">
+                  <small>{k.label}</small>
+                  {who.map((r) => (
+                    <span key={r.id} title={r.costume || undefined}>
+                      <Disc name={r.by} /> {r.by}
+                    </span>
+                  ))}
+                </p>
+              )
+            })}
+          </div>
+
+          {slots.length > 0 && (
+            <div className="pulse__block">
+              <p className="pulse__label">Potluck</p>
+              <p className="pulse__line2">
+                {claimed.length ? claimed.map((s) => `${s.item}: ${s.claimedBy}`).join(' · ') : 'Nothing claimed yet'}
+              </p>
+              {slots.length > claimed.length && (
+                <p className="pulse__fine">
+                  Open: {slots.filter((s) => !s.claimedBy).map((s) => s.item).join(', ')}
+                </p>
+              )}
+            </div>
+          )}
+
+          {games.some((g) => signups.forEvent(g.ev.id).length > 0) && (
+            <div className="pulse__block" data-testid="pulse-play">
+              <p className="pulse__label">Play</p>
+              {games.map((g) => {
+                const ins = signups.forEvent(g.ev.id)
+                if (!ins.length) return null
+                return (
+                  <p key={g.ev.id} className="pulse__who">
+                    <small>{g.ev.label}</small>
+                    {ins.map((s) => (
+                      <span key={s.id}>
+                        <Disc name={s.by} /> {s.by}
+                      </span>
+                    ))}
+                  </p>
+                )
+              })}
+            </div>
+          )}
+
+          {polls.length > 0 && (
+            <div className="pulse__block">
+              <p className="pulse__label">Polls</p>
+              {polls.map((p) => {
+                const n = countVotes(p, votes)
+                return (
+                  <p key={p.id} className="pulse__line2">
+                    <span>{p.q}</span> {p.options.map((o, i) => `${o} ${n[i]}`).join(' · ')}
+                  </p>
+                )
+              })}
+            </div>
+          )}
+
+          <div className="pulse__block">
+            <p className="pulse__label">Contest</p>
+            <ContestTop3 rows={board.rows} lead={board.lead} />
+            <p className="pulse__fine">{board.caption}</p>
+          </div>
+
+          {wall.length > 0 && (
+            <div className="pulse__block" data-testid="replies-comments">
+              <p className="pulse__label">Wall</p>
+              <ol className="pulse__wall">
+                {wall.slice(-3).map((c) => (
+                  <li key={c.id} className={freshComment(c.id) ? 'is-fresh' : ''}>
+                    <Disc name={c.by} />
+                    <p>
+                      <b>{c.by}</b> <time dateTime={c.at}>{timeAgo(c.at)}</time>
+                      <span>{c.text}</span>
+                    </p>
+                  </li>
+                ))}
+              </ol>
+            </div>
+          )}
+
+          <p className="pulse__fine">Live from this browser. Replies from other phones arrive once there is a backend.</p>
+        </div>
+      </div>
+    </aside>
+  )
+}

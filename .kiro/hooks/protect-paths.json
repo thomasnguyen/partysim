@@ -1,0 +1,16 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Protected files stay untouched",
+      "description": "The north star is read-only for agents and env files hold secrets. Refuses a write to either before it happens, so the rule holds in unattended runs too. A command hook: costs no credits.",
+      "trigger": "PreToolUse",
+      "matcher": "write",
+      "action": {
+        "type": "command",
+        "command": "node scripts/kiro-protect.mjs"
+      },
+      "timeout": 10
+    }
+  ]
+}

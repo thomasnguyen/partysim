@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "playwright": {
+      "command": "npx",
+      "args": ["@playwright/mcp@latest", "--headless", "--viewport-size", "1440,900"],
+      "disabled": false,
+      "autoApprove": ["browser_navigate", "browser_snapshot", "browser_take_screenshot", "browser_resize", "browser_click", "browser_hover", "browser_wait_for", "browser_console_messages"]
+    }
+  }
+}

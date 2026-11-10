@@ -1,0 +1,65 @@
+/* The tag pill over a place (a room, the reaper, an event, a photo pin's anchor), positioned by AnchorFrame each frame. */
+.tag-anchor { position: absolute; left: 0; top: 0; will-change: transform; pointer-events: none; }
+.tag-anchor > * { pointer-events: auto; }
+/* a tag with controls stands above the photo pins (their anchors are DOM-later siblings) and under the timeline bar */
+.tag-anchor:has(> .tag) { z-index: 1; }
+/* the pill stands a little above its point on a hairline tether with a dot on the spot itself, so it reads as pinned to
+   the place, not floating near it. --tag-lift is the tether's length; .evtag sets its own (eventtag.css) */
+.tag {
+  position: relative; --tag-lift: 12px;
+  display: inline-flex; align-items: center; gap: 6px; transform: translate(-50%, calc(-100% - var(--tag-lift)));
+  transform-origin: 50% calc(100% + var(--tag-lift));
+  padding: 7px 12px 7px 14px; border-radius: var(--r-pill); white-space: nowrap;
+  background: var(--glass-fill); color: var(--peach); font-weight: 800; font-size: 14px;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, .3);
+  backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur);
+  box-shadow: var(--shadow-float), var(--glass-edge);
+  transition: background var(--dur-quick) var(--ease-glide), transform var(--dur-base) var(--ease-pop);
+  /* backwards, not both: once it has popped in, the press squash applies again */
+  animation: tagin var(--dur-arrive) var(--ease-pop) backwards;
+}
+/* the tether draws down from the pill as it lands; the dot sits on the point */
+.tag::before {
+  content: ''; position: absolute; left: 50%; top: 100%; width: 1.5px; height: var(--tag-lift); margin-left: -0.75px;
+  background: linear-gradient(rgba(255, 227, 207, .55), rgba(255, 227, 207, .15)); pointer-events: none;
+  transform-origin: 50% 0; animation: tether-in var(--dur-arrive) var(--ease-glide) 120ms both;
+}
+.tag::after {
+  content: ''; position: absolute; left: 50%; top: calc(100% + var(--tag-lift) - 3px); width: 6px; height: 6px; margin-left: -3px; border-radius: 50%;
+  background: var(--peach); box-shadow: 0 0 0 2.5px rgba(26, 11, 22, .6); pointer-events: none;
+  /* the dot lands, then sends one pool of light out across the ground, once: the tag is placed, not floating */
+  animation: tether-dot var(--dur-arrive) var(--ease-pop) 200ms backwards, tether-ripple var(--dur-stage) var(--ease-glide) 300ms backwards;
+}
+.tag:hover { background: var(--glass-fill-hover); }
+button.tag:active { transform: translate(-50%, calc(-100% - var(--tag-lift))) scale(1.06, .94); transition-duration: var(--dur-instant); }
+.tag__plus { color: var(--peach-dim); margin-left: 2px; transition: transform var(--dur-quick) var(--ease-glide), color var(--dur-quick) var(--ease-glide); }
+button.tag:hover .tag__plus { color: var(--peach); transform: rotate(90deg); }
+.tag.open { padding: 6px 6px 6px 14px; gap: 10px; cursor: default; }
+.tag.open .tag__name { margin-right: 2px; }
+.tag__btn {
+  display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border-radius: var(--r-pill);
+  background: var(--chip); color: var(--peach); font-weight: 750; font-size: 13px;
+  box-shadow: inset 0 1px 0 rgba(255, 227, 207, .06);
+  transition: background var(--dur-quick) var(--ease-glide), transform var(--dur-instant) var(--ease-glide);
+}
+.tag__btn:hover { background: var(--chip-hover); }
+.tag__btn:active, .tag__x:active { transform: scale(1.08, .92); transition-duration: var(--dur-instant); }
+.tag__btn.on { background: rgba(255, 150, 60, .24); color: #ffd9a8; box-shadow: inset 0 0 0 1px rgba(255, 150, 60, .3); }
+.tag__x { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; color: var(--peach-dim); transition: background var(--dur-quick) var(--ease-glide), color var(--dur-quick) var(--ease-glide), transform var(--dur-quick) var(--ease-glide); }
+.tag__x:hover { background: rgba(255,227,207,.12); color: var(--peach); }
+@keyframes tagin {
+  from { opacity: 0; transform: translate(-50%, calc(-100% - var(--tag-lift) + 10px)) scale(.86); }
+  to { opacity: 1; transform: translate(-50%, calc(-100% - var(--tag-lift))) scale(1); }
+}
+@keyframes tether-in { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+@keyframes tether-dot { from { opacity: 0; transform: scale(.4); } to { opacity: 1; transform: none; } }
+@keyframes tether-ripple {
+  from { box-shadow: 0 0 0 2.5px rgba(26, 11, 22, .6), 0 0 0 0 rgba(255, 227, 207, .62); }
+  to { box-shadow: 0 0 0 2.5px rgba(26, 11, 22, .6), 0 0 0 15px rgba(255, 227, 207, 0); }
+}
+.tag__hint { color: var(--peach-dim); font-weight: 650; font-size: 12.5px; padding: 0 4px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .tag__btn:active, .tag__x:active, button.tag:hover .tag__plus { transform: none; }
+  button.tag:active { transform: translate(-50%, calc(-100% - var(--tag-lift))); }
+}

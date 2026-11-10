@@ -1,0 +1,15 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Invented content check",
+      "description": "Sample guests, seeds and layouts are fiction. When one of those files changes, the agent re-reads what it added and confirms no real person, address or phone number slipped in.",
+      "trigger": "PostFileSave",
+      "matcher": "src/(sim/names|party/seed|layout/samples)\\.ts$",
+      "action": {
+        "type": "agent",
+        "prompt": "A sample-content file was just saved. Re-read the lines you added or changed in it. Confirm every guest name is invented and not a recognisable real person, and that no street address, phone number or real photo path was added. If something looks real, replace it now and say what you changed in one line. If all is invented, say so in one line and continue."
+      }
+    }
+  ]
+}

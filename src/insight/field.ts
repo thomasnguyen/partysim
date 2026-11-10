@@ -1,0 +1,267 @@
+// The crowd-flow accumulator: where guests have been, over the sim's own walk grid.
+// One module-level field, fed O(guests) per frame from Heatmap.tsx; the heatmap texture and the insight sentence
+// both read it. Pure TypeScript, no three.js; no allocations per frame (arrays are sized once per world/grid).
+import { S, STEP_DT, type SimGrid, type World } from '../sim/types'
+
+/** the decayed "recent flow" window, sim seconds (= party minutes): what "around 10 pm" means */
+export const RECENT_TAU = 20
+/** a guest trying to walk who covers less than this (m/s) is held up */
+const STUCK_SPEED = 0.3
+/** log scale knee for the picture, guest-seconds per cell */
+export const LOG_K = 0.6
+
+export interface HeatField {
+  world: World | null
+  grid: SimGrid | null
+  cols: number
+  rows: number
+  cell: number
+  x0: number
+  y0: number
+  n: number
+  /** static obstacles (walls, plinth, furniture, trees, tables, fence); never painted */
+  blocked: Uint8Array
+  /** guest-seconds per cell, every guest (the picture) */
+  occ: Float32Array
+  /** guest-seconds of guests on the move or in a line, held-up ones weighted 4x (the insight) */
+  flow: Float32Array
+  /** guest-seconds spent held up while trying to walk */
+  jam: Float32Array
+  /** flow decayed with RECENT_TAU, updated lazily on deposit */
+  recent: Float32Array
+  recentT: Float32Array
+  /** the largest `recent` a cell ever reached, and the party minute it happened */
+  peak: Float32Array
+  peakMin: Float32Array
+  /** sim time last seen, to catch backward seeks */
+  lastTime: number
+  /** sim seconds accumulated since the last reset */
+  elapsed: number
+  /** bumps on every deposit and reset, so the texture knows when to re-upload */
+  version: number
+  /** bumps on reset */
+  epoch: number
+  /** display scratch */
+  tmp: Float32Array
+  norm: Float32Array
+  hist: Uint32Array
+}
+
+const EMPTY = new Float32Array(0)
+
+export const heat: HeatField = {
+  world: null,
+  grid: null,
+  cols: 0,
+  rows: 0,
+  cell: 0.25,
+  x0: 0,
+  y0: 0,
+  n: 0,
+  blocked: new Uint8Array(0),
+  occ: EMPTY,
+  flow: EMPTY,
+  jam: EMPTY,
+  recent: EMPTY,
+  recentT: EMPTY,
+  peak: EMPTY,
+  peakMin: EMPTY,
+  lastTime: 0,
+  elapsed: 0,
+  version: 0,
+  epoch: 0,
+  tmp: EMPTY,
+  norm: EMPTY,
+  hist: new Uint32Array(256),
+}
+
+function reset(world: World) {
+  const g = world.grid
+  const n = g.cols * g.rows
+  if (heat.n !== n) {
+    heat.occ = new Float32Array(n)
+    heat.flow = new Float32Array(n)
+    heat.jam = new Float32Array(n)
+    heat.recent = new Float32Array(n)
+    heat.recentT = new Float32Array(n)
+    heat.peak = new Float32Array(n)
+    heat.peakMin = new Float32Array(n)
+    heat.tmp = new Float32Array(n)
+    heat.norm = new Float32Array(n)
+  } else {
+    heat.occ.fill(0)
+    heat.flow.fill(0)
+    heat.jam.fill(0)
+    heat.recent.fill(0)
+    heat.recentT.fill(0)
+    heat.peak.fill(0)
+    heat.peakMin.fill(0)
+    heat.norm.fill(0)
+  }
+  heat.world = world
+  heat.grid = g
+  heat.cols = g.cols
+  heat.rows = g.rows
+  heat.cell = g.cell
+  heat.x0 = g.x0
+  heat.y0 = g.y0
+  heat.n = n
+  heat.blocked = g.blockedStatic
+  heat.lastTime = world.time
+  heat.elapsed = 0
+  heat.epoch++
+  heat.version++
+}
+
+/**
+ * Add the live guests into the field. Weighted by the sim time that passed since the last call, so a paused party
+ * adds nothing and a fast-forward seek (a big jump) is skipped rather than smeared. Resets on a new world, a rebuilt
+ * grid, or the clock going backwards.
+ */
+export function accumulate(world: World | null) {
+  if (!world) return
+  if (world !== heat.world || world.grid !== heat.grid || world.time < heat.lastTime - 1e-6) reset(world)
+  const dt = world.time - heat.lastTime
+  heat.lastTime = world.time
+  if (dt <= 0 || dt > 0.25) return
+  const g = world.guests
+  const { cols, rows, cell, x0, y0, blocked, occ, flow, jam, recent, recentT, peak, peakMin } = heat
+  const t = world.time
+  const minute = world.minute
+  const inv = 1 / cell
+  for (let i = 0; i < g.count; i++) {
+    const x = g.x[i]
+    const y = g.y[i]
+    const c = Math.floor((x - x0) * inv)
+    const r = Math.floor((y - y0) * inv)
+    if (c < 0 || r < 0 || c >= cols || r >= rows) continue
+    const k = r * cols + c
+    if (blocked[k]) continue
+    occ[k] += dt
+    const st = g.state[i]
+    if (st !== S.arriving && st !== S.walking && st !== S.queuing) continue
+    const v = Math.hypot(x - g.px[i], y - g.py[i]) / STEP_DT
+    const held = v < STUCK_SPEED ? 1 : 0
+    const w = dt * (1 + 3 * held)
+    flow[k] += w
+    if (held) jam[k] += dt
+    const rv = recent[k] * Math.exp(-(t - recentT[k]) / RECENT_TAU) + w
+    recent[k] = rv
+    recentT[k] = t
+    if (rv > peak[k]) {
+      peak[k] = rv
+      peakMin[k] = minute
+    }
+  }
+  heat.elapsed += dt
+  heat.version++
+}
+
+/**
+ * Masked separable blur of `src` into `dst` (5-tap binomial, walkable cells only, renormalised so walls neither
+ * darken nor bleed). Uses heat.tmp as scratch.
+ */
+export function blurMasked(src: Float32Array, dst: Float32Array) {
+  const { cols, rows, blocked, tmp } = heat
+  for (let r = 0; r < rows; r++) {
+    const row = r * cols
+    for (let c = 0; c < cols; c++) {
+      const k = row + c
+      if (blocked[k]) {
+        tmp[k] = 0
+        continue
+      }
+      let s = 0
+      let w = 0
+      for (let d = -2; d <= 2; d++) {
+        const cc = c + d
+        if (cc < 0 || cc >= cols || blocked[row + cc]) continue
+        const wt = d === 0 ? 6 : d === 1 || d === -1 ? 4 : 1
+        s += src[row + cc] * wt
+        w += wt
+      }
+      tmp[k] = s / w
+    }
+  }
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      const k = r * cols + c
+      if (blocked[k]) {
+        dst[k] = 0
+        continue
+      }
+      let s = 0
+      let w = 0
+      for (let d = -2; d <= 2; d++) {
+        const rr = r + d
+        if (rr < 0 || rr >= rows) continue
+        const kk = rr * cols + c
+        if (blocked[kk]) continue
+        const wt = d === 0 ? 6 : d === 1 || d === -1 ? 4 : 1
+        s += tmp[kk] * wt
+        w += wt
+      }
+      dst[k] = s / w
+    }
+  }
+}
+
+/** the q-quantile of the positive walkable values in `a`, via a 256-bin histogram (no sort, no allocation) */
+export function quantile(a: Float32Array, q: number): number {
+  const { n, blocked, hist } = heat
+  let max = 0
+  for (let k = 0; k < n; k++) if (!blocked[k] && a[k] > max) max = a[k]
+  if (max <= 0) return 0
+  hist.fill(0)
+  let count = 0
+  const s = 255.999 / max
+  for (let k = 0; k < n; k++) {
+    const v = a[k]
+    if (blocked[k] || v <= 1e-6) continue
+    hist[Math.floor(v * s)]++
+    count++
+  }
+  const want = q * count
+  let acc = 0
+  for (let b = 0; b < 256; b++) {
+    acc += hist[b]
+    if (acc >= want) return ((b + 1) / 256) * max
+  }
+  return max
+}
+
+/**
+ * Fill heat.norm with the picture: log-scaled occupancy, softened, normalised by the 98th percentile, 0..1.
+ * Then write it into an RGBA8 buffer: R = heat, G = walkable mask. O(cells); run at most a few times a second.
+ */
+export function paint(out: Uint8Array) {
+  const { n, occ, blocked, norm } = heat
+  if (n === 0) return
+  for (let k = 0; k < n; k++) norm[k] = blocked[k] ? 0 : Math.log1p(occ[k] / LOG_K)
+  blurMasked(norm, norm)
+  const p98 = quantile(norm, 0.98)
+  const inv = p98 > 0 ? 1 / p98 : 0
+  for (let k = 0; k < n; k++) {
+    const v = Math.min(1, norm[k] * inv)
+    norm[k] = v
+    const o = k * 4
+    out[o] = Math.round(v * 255)
+    out[o + 1] = blocked[k] ? 0 : 255
+    out[o + 2] = 0
+    out[o + 3] = 255
+  }
+  // blocked texels borrow their brightest walkable neighbour's heat, so bilinear filtering does not dim the
+  // walkable edge next to a wall (the G mask still keeps the blocked texel itself transparent)
+  const { cols, rows } = heat
+  for (let k = 0; k < n; k++) {
+    if (!blocked[k]) continue
+    const c = k % cols
+    const r = (k - c) / cols
+    let m = 0
+    if (c > 0 && !blocked[k - 1]) m = Math.max(m, out[(k - 1) * 4])
+    if (c < cols - 1 && !blocked[k + 1]) m = Math.max(m, out[(k + 1) * 4])
+    if (r > 0 && !blocked[k - cols]) m = Math.max(m, out[(k - cols) * 4])
+    if (r < rows - 1 && !blocked[k + cols]) m = Math.max(m, out[(k + cols) * 4])
+    out[k * 4] = m
+  }
+}

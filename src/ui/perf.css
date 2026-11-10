@@ -1,0 +1,8 @@
+/* The ?perf frame probe chip. */
+.perf {
+  position: fixed; top: calc(var(--pad) + 64px); right: var(--pad); z-index: 30; padding: 6px 10px; border-radius: 8px;
+  background: rgba(0,0,0,.6); color: #fff; font: 600 12px/1.2 ui-monospace, monospace; pointer-events: none;
+}
+@media (max-width: 720px) {
+  .perf { top: 118px; font-size: 10px; padding: 4px 8px; }
+}

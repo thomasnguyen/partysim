@@ -1,0 +1,355 @@
+/* The night timeline: one bar along the bottom edge, SimCity's strip. Same language as the rest of the HUD:
+   dark blurred glass, peach type, pumpkin for the playhead and whatever is happening now.
+   Left: play, restart, new guests. Middle: the six-hour rail from the party's start (6 to 10 pm) with the events pinned on it.
+   Right: add an event, the date, the guest count. Under it: one short tally caption.
+   The rail is the sky: sunset at the party's start, indigo by the first hour, so the flip reads in the strip. */
+.tl {
+  /* the sim mirrors its clock every 250 ms; the playhead glides between mirrors */
+  --tl-follow: 250ms;
+  /* the sky along the night: the last of the sun, a mauve dusk by half past, indigo by the first hour, deepening to midnight */
+  --sky: linear-gradient(90deg, color-mix(in srgb, var(--sun) 55%, var(--pumpkin)) 0%, var(--orange) 4.5%, var(--sky-dusk) 9%, var(--sky-evening) 15%, var(--sky-night) 40%, var(--sky-late) 100%);
+  position: absolute; right: var(--pad); bottom: calc(var(--pad) - 10px);
+  /* the plan thumb and its caption own the bottom-left corner */
+  left: calc(var(--pad) + 404px);
+  max-width: 980px; margin-left: auto;
+  display: flex; flex-direction: column; align-items: center;
+}
+.hud .tl { pointer-events: none; }
+.tl > * { pointer-events: auto; }
+
+/* ---------- the bar ---------- */
+.tl__bar {
+  position: relative; z-index: 2; width: 100%;
+  display: grid; grid-template-columns: 40px auto minmax(200px, 1fr) auto auto; align-items: center; gap: 10px;
+  padding: 6px; border-radius: var(--r-pill);
+  background-color: rgba(24, 10, 20, .76); background-image: var(--grain); backdrop-filter: blur(10px);
+  box-shadow: 0 10px 28px rgba(0,0,0,.36), inset 0 1px 0 rgba(255,255,255,.07), inset 0 0 0 1px rgba(255, 227, 207, .05);
+}
+/* paused: a peach glass disc with a pumpkin glyph; playing: the hot fill, orange because the night is live (the CTA stays the one bright thing) */
+.tl__play {
+  width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center;
+  background: rgba(255, 227, 207, .14); color: var(--pumpkin);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.1), 0 2px 6px rgba(0,0,0,.3);
+  transition: filter var(--dur-quick) var(--ease-glide), transform var(--dur-instant) var(--ease-glide), background var(--dur-base) var(--ease-glide), color var(--dur-base) var(--ease-glide);
+}
+.tl__play:hover { background: rgba(255, 227, 207, .22); }
+.tl__play.on { background: var(--fill-hot); color: #fff4ea; box-shadow: inset 0 1px 0 rgba(255,255,255,.22), inset 0 -1px 0 rgba(0,0,0,.12), 0 2px 6px rgba(0,0,0,.3); }
+.tl__play.on:hover { filter: brightness(1.08); }
+.tl__play:active { transform: scale(.92); }
+.tl__play svg { transition: transform var(--dur-quick) var(--ease-pop); }
+.tl__play:hover svg { transform: scale(1.1); }
+.tl__side { display: flex; align-items: center; gap: 2px; margin-left: -4px; }
+.tl__ico {
+  width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; color: var(--peach-dim);
+  transition: background var(--dur-quick) var(--ease-glide), color var(--dur-quick) var(--ease-glide), transform var(--dur-instant) var(--ease-glide);
+}
+.tl__ico:hover { background: rgba(255, 227, 207, .1); color: var(--peach); }
+.tl__ico:active { transform: scale(.9) rotate(-20deg); }
+
+/* ---------- the rail ---------- */
+/* 56 px: the bubble row (19), the rail (5 + 8), the event tails and ticks under it, then the hour labels with 2 px clear under a lifted chip */
+.tl__track { position: relative; height: 56px; padding: 0 14px; cursor: pointer; touch-action: none; user-select: none; -webkit-user-select: none; }
+.tl__scale { position: relative; height: 100%; }
+.tl__readout-row { position: relative; height: 19px; }
+/* the clock bubble over the knob, a crisp pointer down to it. Clock only: the event's name is on its tag in the world
+   and on its lit pin here; the one exception is the winner's three minutes */
+.tl__readout {
+  position: absolute; left: 0; top: 0; z-index: 3; padding: 2px 9px; border-radius: var(--r-pill); white-space: nowrap;
+  background: var(--pumpkin); color: var(--ink); font-size: 11.5px; font-weight: 650; line-height: 13px;
+  box-shadow: 0 2px 8px rgba(0,0,0,.3), inset 0 1px 0 rgba(255,255,255,.3);
+  transition: transform var(--tl-follow) linear, background var(--dur-base) var(--ease-glide);
+  transform-origin: var(--tip, 50%) 100%;
+}
+.tl__readout::after {
+  content: ''; position: absolute; left: calc(var(--tip, 50%) - 4px); bottom: -4px; width: 8px; height: 8px;
+  background: inherit; border-radius: 1.5px; rotate: 45deg; clip-path: polygon(100% 0, 100% 100%, 0 100%);
+}
+.tl__readout b { font-weight: 850; font-variant-numeric: tabular-nums; }
+.tl__readout span { font-weight: 700; }
+.tl__readout strong { font-weight: 900; }
+.tl.scrubbing .tl__readout, .tl.seeking .tl__readout { transition: background var(--dur-base) var(--ease-glide); }
+.tl.scrubbing .tl__readout { background: var(--peach); }
+/* the seek has landed: the bubble drops onto the knob (no forwards fill: the end frame is the base state, and a held
+   animation would beat the scrub and hover rules) */
+.tl__readout.land { animation: tl-bubble-land var(--dur-arrive) var(--ease-pop) backwards; }
+@keyframes tl-bubble-land { from { translate: 0 -5px; scale: 1.08; } to { translate: 0 0; scale: 1; } }
+
+.tl__rail {
+  position: relative; height: 8px; margin-top: 5px; border-radius: var(--r-pill);
+  background: rgba(255, 227, 207, .06);
+  box-shadow: inset 0 1px 2px rgba(0,0,0,.35), inset 0 0 0 1px rgba(255, 227, 207, .05);
+}
+/* the sky ahead, dimmed; the part the party has lived is the same sky lit */
+.tl__sky { position: absolute; inset: 0; border-radius: inherit; background: var(--sky); opacity: .42; }
+.tl__past {
+  position: absolute; inset: 0; border-radius: inherit;
+  background: var(--sky);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .18);
+  clip-path: inset(0 calc(100% - var(--p, 0%)) 0 0 round 999px);
+  transition: clip-path var(--tl-follow) linear;
+}
+/* an event's span: a thin tail under the rail from its pin to its end, in the event's tone. Under, not on, the rail:
+   the sky stays one continuous gradient and the lit part is the only thing that says "elapsed" */
+.tl__span {
+  --pin: var(--cream);
+  position: absolute; top: calc(100% + 2px); height: 3px; border-radius: var(--r-pill);
+  background: color-mix(in srgb, var(--pin) 50%, transparent);
+  transition: background var(--dur-quick) var(--ease-glide), box-shadow var(--dur-quick) var(--ease-glide);
+}
+.tl__span.tone-game { --pin: var(--tone-game); }
+.tl__span.tone-moment { --pin: var(--tone-moment); }
+.tl__span.tone-scare { --pin: var(--tone-scare); }
+.tl__span.sel { background: color-mix(in srgb, var(--pin) 85%, transparent); }
+.tl__span.on { background: var(--pumpkin); box-shadow: 0 0 8px rgba(255, 138, 61, .6); }
+.tl__rail i { position: absolute; top: 14px; width: 1px; height: 4px; margin-left: -.5px; background: var(--peach-faint); }
+.tl__rail i.half { height: 2px; opacity: .6; }
+.tl__hours { position: relative; height: 12px; margin-top: 11px; }
+.tl__hours span {
+  position: absolute; top: 0; transform: translateX(-50%); white-space: nowrap;
+  font-size: 10.5px; font-weight: 750; line-height: 12px; color: var(--peach-faint);
+}
+
+.tl__head {
+  /* the playhead's disc: the sun at the party's start, the moon once the house has flipped. --flip (0..1) is written by
+     Timeline.tsx on this element, so --knob must be declared here too (a custom property resolves where it is declared) */
+  --flip: 1;
+  --knob: color-mix(in srgb, var(--moon) calc(var(--flip) * 100%), var(--sun));
+  position: absolute; left: 0; top: 17px; z-index: 2; width: 0; height: 22px; pointer-events: none;
+  transition: transform var(--tl-follow) linear;
+}
+.tl__head::before { content: ''; position: absolute; left: -1px; top: 0; bottom: 0; width: 2px; border-radius: 1px; background: var(--knob); transition: background var(--tl-follow) linear; }
+/* the knob carries the flip: a sun disc at the start of the night, a crescent moon once the house is dark. The dark side
+   (::after) slides across the disc between minutes 0 and 50, the same curve the scene's haunt follows */
+.tl__knob {
+  position: absolute; left: -8px; top: 3px; width: 16px; height: 16px; border-radius: 50%; overflow: hidden;
+  background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--knob) 70%, white), var(--knob) 55%, color-mix(in srgb, var(--knob) 72%, var(--plum)));
+  box-shadow: 0 0 0 3px var(--plum-deep), 0 2px 8px rgba(0,0,0,.45), 0 0 12px -2px color-mix(in srgb, var(--knob) 65%, transparent);
+  transition: scale var(--dur-quick) var(--ease-glide), background var(--tl-follow) linear, box-shadow var(--tl-follow) linear;
+}
+.tl__knob::after {
+  content: ''; position: absolute; inset: 0; border-radius: 50%; background: var(--plum-deep);
+  translate: calc(17px - var(--flip) * 10.5px) -2.5px;
+  transition: translate var(--tl-follow) linear, opacity var(--dur-quick) var(--ease-glide);
+}
+.tl__track:hover .tl__knob { scale: 1.12; }
+.tl.scrubbing .tl__head, .tl.seeking .tl__head { transition: none; }
+.tl.scrubbing .tl__knob { scale: 1.25; background: var(--peach); }
+.tl.scrubbing .tl__knob::after, .tl.seeking .tl__knob::after { opacity: 0; }
+/* the seek has landed: the knob pops and squashes onto the rail (no forwards fill, so the scrub scale still applies) */
+.tl__knob.land { animation: tl-knob-land var(--dur-arrive) var(--ease-pop) backwards; }
+@keyframes tl-knob-land { 0% { scale: 1.45; } 55% { scale: .9 1.08; } 100% { scale: 1; } }
+/* replaying the night: a light sweeps the knob while the sim catches up */
+.tl.seeking .tl__knob {
+  background: linear-gradient(110deg, var(--pumpkin) 30%, color-mix(in srgb, var(--peach) 70%, white) 50%, var(--pumpkin) 70%) 0 0 / 300% 100%;
+  animation: tl-shimmer 700ms linear infinite;
+}
+.tl.seeking .tl__readout { animation: tl-breathe 700ms ease-in-out infinite alternate; }
+@keyframes tl-shimmer { from { background-position: 100% 0; } to { background-position: -50% 0; } }
+@keyframes tl-breathe { from { opacity: .35; } to { opacity: 1; } }
+
+/* ---------- pins: the events, as toys on the rail ---------- */
+@property --s { syntax: '<number>'; inherits: false; initial-value: 1; }
+/* no z-index on the row: each pin stacks on its own in the bar, so the live, hovered or dragged one can sit over the playhead */
+.tl__pins { position: absolute; left: 0; right: 0; top: 17px; height: 22px; pointer-events: none; }
+.tl-pin {
+  --pin: var(--cream);
+  position: absolute; left: 0; top: 0; width: 22px; height: 22px; border-radius: 7px; display: grid; place-items: center; z-index: 1;
+  transform: translateX(calc(var(--x) - 11px)) scale(var(--s, 1));
+  background: color-mix(in srgb, var(--pin) 20%, var(--plum)); color: var(--pin);
+  box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--pin) 58%, transparent), 0 2px 6px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.12);
+  pointer-events: auto; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none;
+  transition: transform var(--dur-quick) var(--ease-glide), background var(--dur-quick) var(--ease-glide), color var(--dur-quick) var(--ease-glide), box-shadow var(--dur-quick) var(--ease-glide);
+}
+.tl-pin.tone-game { --pin: var(--tone-game); }
+.tl-pin.tone-moment { --pin: var(--tone-moment); }
+.tl-pin.tone-scare { --pin: var(--tone-scare); }
+/* a bigger target than the chip */
+.tl-pin::before { content: ''; position: absolute; inset: -7px; border-radius: 50%; }
+.tl-pin svg { position: relative; }
+.tl-pin:hover, .tl-pin:focus-visible { --s: 1.18; background: color-mix(in srgb, var(--pin) 30%, var(--plum)); box-shadow: 0 0 0 1.5px var(--pin), 0 4px 10px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.14); z-index: 3; }
+.tl-pin.sel { --s: 1.18; background: var(--pin); color: var(--ink); box-shadow: 0 0 0 1.5px var(--pin), 0 4px 10px rgba(0,0,0,.5); z-index: 3; }
+.tl-pin.dragging { cursor: grabbing; --s: 1.3; z-index: 4; transition: background var(--dur-quick) var(--ease-glide), color var(--dur-quick) var(--ease-glide); }
+/* the live one sits over the playhead: for the first minutes of an event the toy is the playhead, and the knob comes out from behind it */
+.tl-pin.on {
+  z-index: 3;
+  background: var(--fill-hot); color: var(--ink);
+  box-shadow: 0 0 0 1.5px rgba(255, 138, 61, .9), 0 0 16px rgba(255, 138, 61, .55), inset 0 1px 0 rgba(255,255,255,.3);
+  animation: tl-pin-on var(--dur-arrive) var(--ease-pop) backwards, tl-pin-breathe 2.2s ease-in-out var(--dur-arrive) infinite alternate;
+}
+/* the one personality move: the pin for what is happening now breathes and sends out a ring */
+.tl-pin.on::after {
+  content: ''; position: absolute; inset: -2px; border-radius: 9px; pointer-events: none;
+  border: 1.5px solid rgba(255, 138, 61, .8);
+  animation: tl-pulse 2.2s var(--ease-glide) infinite;
+}
+@keyframes tl-pin-on { from { --s: .6; } to { --s: 1; } }
+@keyframes tl-pin-breathe { from { --s: 1; } to { --s: 1.07; } }
+@keyframes tl-pulse { 0% { transform: scale(1); opacity: .7; } 70% { transform: scale(1.9); opacity: 0; } 100% { transform: scale(1.9); opacity: 0; } }
+
+/* the single floating label, above the pin under the pointer (or the one being dragged) */
+.tl__tip {
+  position: absolute; left: 0; bottom: calc(100% - 2px); z-index: 7; pointer-events: none;
+  transform: translateX(calc(var(--x) - 50%));
+  display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 10px 0 8px; border-radius: var(--r-pill); white-space: nowrap;
+  background-color: var(--glass-pop); background-image: var(--grain); color: var(--peach); font-size: 12px; font-weight: 700; backdrop-filter: blur(8px);
+  box-shadow: 0 6px 16px rgba(0,0,0,.4), inset 0 0 0 1px rgba(255, 227, 207, .14);
+  animation: tl-tip var(--dur-base) var(--ease-pop) both;
+}
+.tl__tip::after {
+  content: ''; position: absolute; left: 50%; bottom: -4px; width: 8px; height: 8px; margin-left: -4px; rotate: 45deg;
+  background: var(--glass-pop); border-right: 1px solid rgba(255, 227, 207, .14); border-bottom: 1px solid rgba(255, 227, 207, .14);
+}
+.tl__tip svg { color: var(--pumpkin); flex: none; }
+.tl__tip b { font-weight: 850; }
+.tl__tip span { color: var(--peach-dim); font-variant-numeric: tabular-nums; }
+.tl__tip.dragging { background: var(--peach); color: var(--ink); box-shadow: 0 6px 16px rgba(0,0,0,.4); transition: transform var(--dur-base) var(--ease-glide); }
+.tl__tip.dragging::after { background: var(--peach); border-color: transparent; }
+.tl__tip.dragging span, .tl__tip.dragging svg { color: var(--ink); }
+@keyframes tl-tip { from { opacity: 0; translate: 0 6px; scale: .94; } to { opacity: 1; translate: 0 0; scale: 1; } }
+
+/* ---------- add ---------- */
+.tl__add-wrap { position: relative; }
+.tl__add {
+  height: 36px; padding: 0 14px 0 11px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; border-radius: var(--r-pill);
+  background: rgba(255, 227, 207, .1); color: var(--peach); font-weight: 750; font-size: 13.5px; white-space: nowrap;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.06);
+  transition: background var(--dur-quick) var(--ease-glide), transform var(--dur-instant) var(--ease-glide);
+}
+.tl__add:hover, .tl__add.open { background: rgba(255, 227, 207, .18); }
+.tl__add:active { transform: scale(.96); }
+.tl__add svg { color: var(--pumpkin); transition: transform var(--dur-base) var(--ease-glide); }
+.tl__add.open svg { transform: rotate(45deg); }
+.tl-menu {
+  position: absolute; right: -6px; bottom: calc(100% + 14px); width: 228px; padding: 6px; border-radius: 16px; z-index: 4;
+  background-color: var(--plum-deep); background-image: var(--grain), linear-gradient(var(--glass-pop), var(--glass-pop)); box-shadow: var(--shadow-pop);
+  animation: popin var(--dur-arrive) var(--ease-pop) both; transform-origin: bottom right;
+}
+/* the event library (EventLibrary) opens up from + Event in this menu */
+.tl-menu.tl-menu--lib { z-index: 8; width: auto; padding: 8px; transform-origin: bottom right; --lib-max: calc(100vh - 170px); }
+@keyframes tl-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+
+/* ---------- the night: date + guests, quiet pills on the right ---------- */
+.tl__night { display: flex; align-items: center; gap: 4px; padding-right: 4px; }
+.tl-fwrap { position: relative; display: inline-flex; }
+.tl__pill {
+  display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 11px 0 9px; border-radius: var(--r-pill);
+  color: var(--peach-dim); font-weight: 750; font-size: 12.5px; white-space: nowrap; font-variant-numeric: tabular-nums;
+  transition: background var(--dur-quick) var(--ease-glide), color var(--dur-quick) var(--ease-glide), transform var(--dur-instant) var(--ease-glide), box-shadow var(--dur-quick) var(--ease-glide);
+}
+.tl__pill svg { color: var(--peach-faint); flex: none; transition: color var(--dur-quick) var(--ease-glide); }
+.tl__pill i { font-style: normal; color: var(--peach-faint); margin: 0 -2px; }
+.tl__pill:hover { background: rgba(255, 227, 207, .1); color: var(--peach); }
+.tl__pill:hover svg { color: var(--pumpkin); }
+.tl__pill:active { transform: scale(.96); }
+.tl__pill.open { background: rgba(255, 227, 207, .14); color: var(--peach); box-shadow: inset 0 0 0 1.5px rgba(255, 227, 207, .35); }
+.tl__pill.open svg { color: var(--pumpkin); }
+
+/* the date and guests panels: opaque plum glass with grain (plum-deep under the pop glass, so nothing bleeds through), popping up from their pill */
+.tl-fpop {
+  position: absolute; right: 0; bottom: calc(100% + 12px); z-index: 6;
+  display: flex; flex-direction: column; gap: 9px; padding: 12px; border-radius: 18px; white-space: normal;
+  background-color: var(--plum-deep); background-image: var(--grain), linear-gradient(var(--glass-pop), var(--glass-pop));
+  box-shadow: var(--shadow-pop), inset 0 0 0 1px rgba(255, 227, 207, .06);
+  animation: popin var(--dur-arrive) var(--ease-pop) both; transform-origin: bottom right;
+}
+.tl-fpop--date { width: 252px; }
+.tl-fpop--guests { width: 272px; }
+.tl-fpop > * { animation: rise-in var(--dur-arrive) var(--ease-pop) both; animation-delay: calc(var(--i, 0) * 40ms + 40ms); }
+.tl-fpop > :nth-child(2) { --i: 1; }
+.tl-fpop > :nth-child(3) { --i: 2; }
+.tl-fpop > :nth-child(4) { --i: 3; }
+.tl-fpop__title { display: flex; align-items: baseline; justify-content: space-between; font-weight: 850; font-size: 14px; color: var(--peach); }
+.tl-fpop__title small { font-size: 11.5px; font-weight: 700; color: var(--peach-faint); }
+.tl-fpop__field { display: grid; grid-template-columns: 46px 1fr; align-items: center; gap: 8px; font-size: 12.5px; font-weight: 700; color: var(--peach-dim); }
+.tl-fpop__field input, .tl-fpop__field select, .tl-fpop textarea {
+  height: 32px; padding: 0 10px; border-radius: 10px; border: 1px solid rgba(255, 227, 207, .14);
+  background: rgba(255, 227, 207, .06); color: var(--peach); font: inherit; font-weight: 800; font-size: 13.5px;
+  box-shadow: inset 0 1px 2px rgba(0,0,0,.25);
+  color-scheme: dark; transition: border-color var(--dur-quick) var(--ease-glide), background var(--dur-quick) var(--ease-glide);
+}
+.tl-fpop__field input:focus, .tl-fpop__field select:focus, .tl-fpop textarea:focus { outline: none; border-color: rgba(255, 138, 61, .7); background: rgba(255, 227, 207, .09); }
+.tl-fpop__field select option { background: var(--plum); }
+.tl-fpop__hint { margin: 0; font-size: 11.5px; font-weight: 650; line-height: 1.35; color: var(--peach-faint); }
+.tl-fpop__hint b { color: var(--peach-dim); font-weight: 800; }
+/* the guest count slider lives in the guests panel */
+.tl-fpop__count { display: grid; grid-template-columns: 66px 1fr 26px; align-items: center; gap: 8px; font-size: 12.5px; font-weight: 700; color: var(--peach-dim); }
+.tl-fpop__count input[type='range'] { width: 100%; accent-color: var(--pumpkin); cursor: pointer; }
+.tl-fpop__count b { text-align: right; color: var(--peach); font-weight: 850; font-size: 13.5px; font-variant-numeric: tabular-nums; }
+.tl-fpop textarea { height: auto; min-height: 118px; padding: 8px 10px; resize: none; font-weight: 700; font-size: 13px; line-height: 1.45; }
+.tl-fpop textarea::placeholder { color: var(--peach-faint); font-weight: 650; }
+.tl-fpop__row { display: flex; justify-content: flex-end; gap: 6px; }
+.tl-fpop__ghost, .tl-fpop__go {
+  height: 30px; padding: 0 14px; border-radius: var(--r-pill); font-weight: 800; font-size: 12.5px;
+  transition: background var(--dur-quick) var(--ease-glide), transform var(--dur-instant) var(--ease-glide), filter var(--dur-quick) var(--ease-glide);
+}
+.tl-fpop__ghost { color: var(--peach-dim); background: rgba(255, 227, 207, .07); }
+.tl-fpop__ghost:hover { background: rgba(255, 227, 207, .14); color: var(--peach); }
+/* peach, not orange: the one bright thing on this screen is the invite CTA */
+.tl-fpop__go { color: var(--ink); background: linear-gradient(180deg, #fff0e3, var(--peach)); box-shadow: inset 0 1px 0 #fff, 0 2px 6px rgba(0,0,0,.3); }
+.tl-fpop__go:hover:not(:disabled) { filter: brightness(1.04); }
+.tl-fpop__go:active:not(:disabled) { transform: scale(.96); }
+.tl-fpop__go:disabled { opacity: .45; cursor: default; }
+
+/* ---------- the tally: one short caption under the bar; the rest on hover or tap ---------- */
+.tl__tally {
+  display: inline-flex; align-items: center; gap: 7px; height: 18px; margin-top: 5px; padding: 0 8px; border-radius: var(--r-pill);
+  font-size: 12px; font-weight: 650; color: var(--peach-dim); text-shadow: 0 1px 8px rgba(0,0,0,.35); white-space: nowrap; cursor: default;
+  transition: background var(--dur-quick) var(--ease-glide), color var(--dur-quick) var(--ease-glide);
+}
+.tl__tally:hover, .tl__tally.open { background: rgba(24, 10, 20, .5); color: var(--peach); }
+.tl__tally b { color: var(--peach); font-weight: 850; font-size: 13px; font-variant-numeric: tabular-nums; }
+.tl__tally em { font-style: normal; color: var(--pumpkin); font-weight: 800; }
+.tl__tally i { display: inline-block; width: 3px; height: 3px; border-radius: 50%; background: var(--peach-faint); margin-right: 7px; }
+.tl__tally span { display: inline-flex; align-items: center; }
+.tl__tally .tl__detail { display: none; }
+.tl__tally:hover .tl__detail, .tl__tally.open .tl__detail { display: inline-flex; animation: tl-in var(--dur-quick) var(--ease-glide) both; }
+.tl__note {
+  width: 13px; height: 13px; margin-left: 1px; border-radius: 50%; justify-content: center;
+  font: 800 9px/1 ui-serif, Georgia, serif; font-style: italic; color: var(--peach-faint); box-shadow: inset 0 0 0 1px var(--peach-faint);
+}
+
+/* ---------- narrower: the bar wraps to two rows, the night pills go under the rail ---------- */
+@media (max-width: 1180px) {
+  .tl__bar {
+    grid-template-columns: 36px auto 1fr auto; grid-template-areas: 'play side track add' 'night night night night';
+    row-gap: 4px; column-gap: 8px; border-radius: 26px; padding: 6px 6px 5px;
+  }
+  .tl__play { grid-area: play; width: 36px; height: 36px; }
+  .tl__side { grid-area: side; margin-left: -2px; }
+  .tl__track { grid-area: track; }
+  .tl__add-wrap { grid-area: add; }
+  .tl__night { grid-area: night; justify-content: flex-end; padding-right: 0; }
+  .tl__pill { height: 28px; }
+}
+@media (max-width: 720px) {
+  .tl { left: var(--pad); right: var(--pad); bottom: calc(var(--pad) - 6px); max-width: none; }
+  .tl__bar {
+    grid-template-columns: 36px 1fr 36px; grid-template-areas: 'play track add' 'side night night';
+    column-gap: 6px;
+  }
+  /* the foot row: the tally and the budget chip (shop.css) side by side under the bar */
+  .tl { flex-flow: row wrap; justify-content: center; align-items: center; column-gap: 10px; }
+  .tl__side { margin-left: 2px; }
+  .tl__track { padding: 0 10px; }
+  .tl__add { width: 36px; padding: 0; }
+  .tl__add span { display: none; }
+  .tl__show { padding: 0 8px; }
+  .tl__show span { display: none; }
+  .tl__pill { padding: 0 9px 0 8px; font-size: 12px; }
+  .tl-menu { right: 0; }
+  .tl-menu.tl-menu--lib { width: calc(100vw - 2 * var(--pad)); right: -6px; --lib-max: calc(100svh - 320px); }
+  /* panels hang from the bar's right edge, not the pill, so they never cross the screen edge */
+  .tl-fwrap { position: static; }
+  .tl-fpop { right: 4px; bottom: calc(100% + 10px); }
+  .tl-fpop--guests, .tl-fpop--date { width: min(272px, calc(100vw - 40px)); }
+  .tl__tally { margin-top: 4px; font-size: 11.5px; }
+  /* smaller toys on a short track, and only every other hour named */
+  .tl-pin { width: 18px; height: 18px; border-radius: 5px; top: 2px; transform: translateX(calc(var(--x) - 9px)) scale(var(--s, 1)); }
+  .tl-pin:hover, .tl-pin:focus-visible, .tl-pin.sel { --s: 1.12; }
+  .tl__hours span:nth-child(even) { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tl-pin.on, .tl-pin.on::after, .tl__knob.land, .tl__readout.land, .tl.seeking .tl__knob, .tl.seeking .tl__readout { animation: none; }
+  .tl__past, .tl__head, .tl__head::before, .tl__readout, .tl__knob, .tl__knob::after { transition-duration: 0s; }
+}

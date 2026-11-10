@@ -1,0 +1,166 @@
+// The left build rail and its trays: decor, scares, events, looks, shop, crowd flow and the plan editor.
+import { useEffect, useState } from 'react'
+import { useToy } from '../state/store'
+import { useInsight } from '../insight/store'
+import type { PropKind } from '../layout/types'
+import { EventLibrary } from './EventLibrary'
+import { ShopList } from './ShopList'
+import { LooksTray } from './LooksTray'
+import pumpkinPng from '../assets/icons/pumpkin.png'
+import candlesPng from '../assets/icons/candles.png'
+import ghostPng from '../assets/icons/ghost.png'
+import fogPng from '../assets/icons/fog.png'
+import animatronicPng from '../assets/icons/animatronic.png'
+import ticketPng from '../assets/icons/ticket.png'
+import trailsPng from '../assets/icons/trails.png'
+import planPng from '../assets/icons/plan.png'
+import bagPng from '../assets/icons/bag.png'
+import { cssVars } from './cssVars'
+import './rail.css'
+
+/* Toy art: generated raster set (provenance in src/assets/icons/prompts.json). */
+const TOYS: { kind: PropKind; label: string; one: string; src: string; scale?: number }[] = [
+  { kind: 'pumpkin', label: 'Pumpkins', one: 'pumpkin', src: pumpkinPng },
+  { kind: 'candle', label: 'Candles', one: 'candle cluster', src: candlesPng },
+  { kind: 'ghost', label: 'Ghosts', one: 'ghost', src: ghostPng },
+  { kind: 'fog', label: 'Fog', one: 'fog puff', src: fogPng, scale: 1.2 },
+]
+
+type Group = 'decor' | 'scares' | 'events' | 'looks' | null
+
+/**
+ * The left rail: everything you can put into the world, SimCity-style. One tile per family;
+ * a tile opens a tray of its toys beside it. Crowd flow and the plan editor live here too.
+ */
+export function BuildRail() {
+  const [open, setOpen] = useState<Group>(null)
+  const activeProp = useToy((s) => s.activeProp)
+  const setActiveProp = useToy((s) => s.setActiveProp)
+  const attractionSelected = useToy((s) => s.party.attractionSelected)
+  const selectAttraction = useToy((s) => s.selectAttraction)
+  const setEditing = useToy((s) => s.setEditing)
+  const lastPlacedId = useToy((s) => s.lastPlacedId)
+  const props = useToy((s) => s.props)
+  const layout = useToy((s) => s.layout)
+  const showFlow = useInsight((s) => s.show)
+  const toggleFlow = useInsight((s) => s.toggle)
+  const shopOpen = useToy((s) => s.shopOpen)
+  const setShopOpen = useToy((s) => s.setShopOpen)
+  const [dropped, setDropped] = useState<string | null>(null)
+
+  useEffect(() => {
+    if (!lastPlacedId) return
+    const p = props.find((x) => x.id === lastPlacedId)
+    if (!p) return
+    const room = layout.rooms.find((r) => r.id === p.roomId)
+    setDropped(`Dropped a ${TOYS.find((t) => t.kind === p.kind)?.one ?? p.kind} in the ${room?.name.toLowerCase() ?? 'room'}`)
+    const t = setTimeout(() => setDropped(null), 2200)
+    return () => clearTimeout(t)
+  }, [lastPlacedId, props, layout])
+
+  const toggleGroup = (g: Group) => {
+    setOpen((o) => (o === g ? null : g))
+    if (g !== 'decor' && activeProp) setActiveProp(null)
+  }
+
+  // i is the tile's place in the rail, for the settle-in stagger (index.css)
+  const tile = (i: number, g: Exclude<Group, null>, label: string, art: React.ReactNode, on = false, testid?: string) => (
+    <button
+      className={`rail__tile${open === g ? ' open' : ''}${on ? ' on' : ''}`}
+      onClick={() => toggleGroup(g)}
+      aria-expanded={open === g}
+      data-testid={testid ?? `rail-${g}`}
+      style={cssVars({ '--i': i })}
+    >
+      <span className="rail__art">{art}</span>
+      <span className="rail__label">{label}</span>
+    </button>
+  )
+
+  return (
+    <>
+    <div className="rail" data-testid="build-rail" style={cssVars({ '--i': 3 })}>
+      <div className="rail__tiles">
+        {tile(0, 'decor', 'Decor', <img src={pumpkinPng} alt="" draggable={false} />, !!activeProp)}
+        {tile(1, 'scares', 'Scares', <img src={animatronicPng} alt="" draggable={false} />, attractionSelected)}
+        {tile(2, 'events', 'Events', <img src={ticketPng} alt="" draggable={false} />)}
+        {tile(3, 'looks', 'Looks', <img src={ghostPng} alt="" draggable={false} />)}
+        <span className="rail__gap" />
+        <button className={`rail__tile${showFlow ? ' on' : ''}`} onClick={toggleFlow} aria-pressed={showFlow} data-testid="insight-toggle" style={cssVars({ '--i': 4 })}>
+          <span className="rail__art"><img src={trailsPng} alt="" draggable={false} /></span>
+          <span className="rail__label">Flow</span>
+        </button>
+        <button className="rail__tile" onClick={() => setEditing(true)} data-testid="edit-house" style={cssVars({ '--i': 5 })}>
+          <span className="rail__art"><img src={planPng} alt="" draggable={false} /></span>
+          <span className="rail__label">Plan</span>
+        </button>
+        <button
+          className={`rail__tile${shopOpen ? ' open' : ''}`}
+          onClick={() => {
+            setOpen(null)
+            setShopOpen(!shopOpen)
+          }}
+          aria-expanded={shopOpen}
+          data-testid="rail-shop"
+          style={cssVars({ '--i': 6 })}
+        >
+          <span className="rail__art"><img src={bagPng} alt="" draggable={false} /></span>
+          <span className="rail__label">Shop</span>
+        </button>
+      </div>
+
+      {open === 'decor' && (
+        <div className="tray" data-testid="tray-decor" style={cssVars({ '--row': 0 })}>
+          <div className="tray__items">
+            {TOYS.map(({ kind, label, src, scale }, i) => (
+              <button
+                key={kind}
+                className={`toy${activeProp === kind ? ' active' : ''}`}
+                aria-pressed={activeProp === kind}
+                data-testid={`toy-${kind}`}
+                onClick={() => setActiveProp(activeProp === kind ? null : kind)}
+                style={cssVars({ '--i': i })}
+              >
+                <span className="toy__art"><img src={src} alt="" draggable={false} style={scale ? cssVars({ '--art-scale': scale }) : undefined} /></span>
+                <span>{label}</span>
+              </button>
+            ))}
+          </div>
+          <p className="tray__hint" aria-live="polite">
+            {dropped ? <span className="tray__done">{dropped}</span> : activeProp ? <>Tap a room to drop a <b>{TOYS.find((t) => t.kind === activeProp)?.one}</b> · Esc puts it down</> : 'Pick a toy, then tap a room.'}
+          </p>
+        </div>
+      )}
+
+      {open === 'scares' && (
+        <div className="tray" data-testid="tray-scares" style={cssVars({ '--row': 1 })}>
+          <div className="tray__items">
+            <button
+              className={`toy${attractionSelected ? ' active' : ''}`}
+              aria-pressed={attractionSelected}
+              data-testid="toy-reaper"
+              onClick={() => selectAttraction(!attractionSelected)}
+            >
+              <span className="toy__art toy__art--tall"><img src={animatronicPng} alt="" draggable={false} /></span>
+              <span>Reaper</span>
+            </button>
+          </div>
+          <p className="tray__hint">{attractionSelected ? 'Drag it anywhere in the yard. Rotate from its tag.' : 'Select it to move or turn it. It fires when a guest wanders close.'}</p>
+        </div>
+      )}
+
+      {open === 'events' && (
+        <div className="tray tray--lib" data-testid="tray-events">
+          <EventLibrary testPrefix="rail" onDone={() => setOpen(null)} />
+        </div>
+      )}
+      {open === 'looks' && (
+        <div className="tray tray--looks" data-testid="tray-looks" style={cssVars({ '--row': 3 })}>
+          <LooksTray />
+        </div>
+      )}
+    </div>
+    <ShopList />
+    </>
+  )
+}

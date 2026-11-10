@@ -1,0 +1,27 @@
+{
+  "ghostpencil-up": {
+    "saturated_red_pixel_count": 1882,
+    "max_red_alpha": 2,
+    "red_pixels_alpha_ge_128": 0
+  },
+  "blueprint": {
+    "saturated_red_pixel_count": 1305,
+    "max_red_alpha": 2,
+    "red_pixels_alpha_ge_128": 0
+  },
+  "tracingpaper": {
+    "saturated_red_pixel_count": 2807,
+    "max_red_alpha": 5,
+    "red_pixels_alpha_ge_128": 0
+  },
+  "ghostpencil": {
+    "saturated_red_pixel_count": 1743,
+    "max_red_alpha": 2,
+    "red_pixels_alpha_ge_128": 0
+  },
+  "camera": {
+    "saturated_red_pixel_count": 1998,
+    "max_red_alpha": 253,
+    "red_pixels_alpha_ge_128": 24
+  }
+}

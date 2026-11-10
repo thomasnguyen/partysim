@@ -1,0 +1,94 @@
+/* The event's tag over its spot, and the "Follow events" toggle. */
+
+/* ---------- the event tag (a .tag pill, positioned by AnchorFrame over eventAnchor) ---------- */
+.evtag {
+  position: relative; gap: 0; padding: 5px 13px 5px 5px; --tag-lift: 14px;
+  /* stands above its point (not centred on it) so the crowd and the winner's crown stay in the clear */
+  transform: translate(-50%, calc(-100% - 14px)); transform-origin: 50% 100%;
+  /* backwards, not both: once it has popped in, the class transforms (drag lift) apply again */
+  animation: evtagin var(--dur-arrive) var(--ease-pop) backwards;
+  cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none;
+}
+.evtag:active { cursor: grabbing; }
+/* the pill stands on a hairline tether that drops toward the ring, so it never sits on the crowd it names;
+   the tether is .tag's (tags.css), fading out instead of ending in a dot, since the ring on the ground is the point */
+.evtag::before { background: linear-gradient(rgba(255, 227, 207, .5), rgba(255, 227, 207, 0)); }
+.evtag::after { display: none; }
+.evtag__glyph {
+  width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; margin-right: 8px; flex: none;
+  background: var(--chip); color: var(--peach-dim);
+  transition: background var(--dur-quick) var(--ease-glide), color var(--dur-quick) var(--ease-glide);
+}
+.evtag.live .evtag__glyph { background: rgba(255, 138, 61, .24); color: #ffd9a8; box-shadow: inset 0 0 0 1px rgba(255, 138, 61, .32); }
+.evtag__label { font-weight: 850; }
+.evtag__lines, .evtag__sub { display: inline-flex; align-items: center; }
+.evtag__meta { font-weight: 700; font-size: 13px; color: var(--peach-dim); font-variant-numeric: tabular-nums; }
+.evtag__meta::before { content: '·'; margin: 0 6px; color: var(--peach-faint); }
+/* a twisted game stacks: the game on top, under it the twist in the game tone leading the detail ("Blackout · 12 playing"),
+   so the one Halloween word is the first thing read on the second line, not an insertion in the metadata.
+   Keyed on the twist so a new pick pops in */
+.evtag--twist { padding: 4px 13px 5px 4px; }
+.evtag--twist .evtag__lines { flex-direction: column; align-items: flex-start; line-height: 1.25; }
+.evtag--twist .evtag__sub { margin-top: 1px; }
+.evtag__twist { font-weight: 850; font-size: 12.5px; color: var(--tone-game); animation: rise-in var(--dur-base) var(--ease-pop) backwards; }
+/* a twist that changes the house wears the house mark after its name: faint until the game is on, then it lights and
+   pops as the scene reaches half strength (the house takes about a second to change), and glides back down when the
+   game ends while the house is still coming back. Mounted whenever the twist has fx, so the pill never jumps in width */
+.evtag__twist.has-fx { display: inline-flex; align-items: center; gap: 4px; }
+.evtag__fx { width: 13px; height: 13px; margin-top: -1px; opacity: .42; transition: opacity var(--dur-base) var(--ease-glide); }
+.evtag__twist.is-fx .evtag__fx { opacity: 1; animation: evtag-fx-pop var(--dur-arrive) var(--ease-pop) 350ms backwards; }
+@keyframes evtag-fx-pop { from { transform: scale(.3) rotate(-25deg); } to { transform: none; } }
+/* the mark plays the twist in miniature, after the pop, so the tag and the house change together */
+.evtag__fx .tfx-house, .evtag__fx .tfx-rays { transform-box: fill-box; transform-origin: center; transition: opacity var(--dur-arrive) var(--ease-glide); }
+.evtag__twist.is-fx[data-fx=blackout] .tfx-house, .evtag__twist.is-fx[data-fx=glow-only] .tfx-house, .evtag__twist.is-fx[data-fx=lights-out] .tfx-house { opacity: .35; transition-delay: 700ms; }
+.evtag__twist.is-fx[data-fx=flash] .evtag__fx { animation: evtag-fx-pop var(--dur-arrive) var(--ease-pop) 350ms backwards, evtag-fx-blink 120ms linear 900ms 1; }
+.evtag__twist.is-fx[data-fx=sync] .evtag__fx { animation: evtag-fx-pop var(--dur-arrive) var(--ease-pop) 350ms backwards, evtag-fx-hop 260ms var(--ease-pop) 900ms 1; }
+.evtag__twist.is-fx[data-fx=brew] .tfx-rays { animation: evtag-fx-rise 520ms var(--ease-glide) 900ms 1; }
+.evtag__twist.is-fx[data-fx=flicker] .tfx-rays { animation: evtag-fx-flicker 640ms steps(1, end) 900ms 1; }
+@keyframes evtag-fx-blink { 0%, 100% { opacity: 1; } 40% { opacity: .15; } }
+@keyframes evtag-fx-hop { 0%, 100% { transform: none; } 45% { transform: translateY(-3px); } }
+@keyframes evtag-fx-rise { 0% { transform: none; opacity: 1; } 55% { transform: translateY(-2.2px); opacity: 0; } 56% { transform: translateY(1.2px); opacity: 0; } 100% { transform: none; opacity: 1; } }
+@keyframes evtag-fx-flicker { 0%, 30%, 55%, 100% { opacity: 1; } 15%, 40%, 70% { opacity: .15; } }
+.evtag--twist .evtag__meta { font-size: 12.5px; }
+.evtag--twist .evtag__meta::before { margin: 0 5px; }
+.evtag--twist .evtag__glyph { width: 32px; height: 32px; margin-right: 9px; }
+.evtag.dragging { cursor: grabbing; transform: translate(-50%, calc(-100% - 14px)) scale(1.04); background: var(--glass-fill-hover); }
+.evtag.bad .evtag__glyph { background: rgba(207, 186, 255, .2); color: var(--moon); box-shadow: inset 0 0 0 1px rgba(207, 186, 255, .3); }
+.evtag.bad .evtag__meta { color: var(--moon); }
+@keyframes evtagin {
+  from { opacity: 0; transform: translate(-50%, calc(-100% - 6px)) scale(.9); }
+  to { opacity: 1; transform: translate(-50%, calc(-100% - 14px)) scale(1); }
+}
+
+/* ---------- follow events: a quiet pill above the timeline's right end ---------- */
+.follow {
+  position: absolute; right: var(--pad); bottom: calc(var(--pad) + 96px);
+  display: inline-flex; align-items: center; gap: 7px; padding: 7px 12px 7px 11px; border-radius: var(--r-pill);
+  background: var(--glass-fill); color: var(--peach-dim); font-weight: 750; font-size: 12.5px;
+  backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur);
+  box-shadow: var(--shadow-float), var(--glass-edge);
+  transition: background var(--dur-quick) var(--ease-glide), color var(--dur-quick) var(--ease-glide), transform var(--dur-quick) var(--ease-glide);
+  animation: popin var(--dur-arrive) var(--ease-pop) backwards;
+}
+/* the timeline wraps to two rows below 1180 px: the pill rides above it */
+@media (min-width: 721px) and (max-width: 1180px) { .follow { bottom: calc(var(--pad) + 150px); } }
+.follow:hover { background: var(--glass-fill-hover); color: var(--peach); transform: translateY(-2px); }
+.follow:active { transform: translateY(0) scale(.97); transition-duration: var(--dur-instant); }
+.follow.on { color: var(--peach); }
+.follow__dot {
+  width: 7px; height: 7px; border-radius: 50%; margin-left: 2px; background: rgba(255, 227, 207, .22);
+  transition: background var(--dur-base) var(--ease-glide), box-shadow var(--dur-base) var(--ease-glide);
+}
+.follow.on .follow__dot { background: var(--pumpkin); box-shadow: 0 0 0 3px rgba(255, 138, 61, .18); }
+
+/* phones follow by default and have no room for it */
+@media (max-width: 720px) {
+  .follow { display: none; }
+  .evtag { font-size: 13px; padding: 4px 11px 4px 4px; }
+  .evtag__glyph { width: 22px; height: 22px; margin-right: 6px; }
+  .evtag__meta, .evtag__twist { font-size: 12px; }
+  .evtag__meta::before { margin: 0 4px; }
+  .evtag--twist .evtag__glyph { width: 28px; height: 28px; margin-right: 7px; }
+}
+
+@media (prefers-reduced-motion: reduce) { .evtag__twist, .evtag__fx, .evtag__fx .tfx-rays { animation: none; } }

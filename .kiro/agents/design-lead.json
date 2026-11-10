@@ -1,0 +1,60 @@
+{
+  "name": "design-lead",
+  "description": "Owns every design decision without asking the human. Sets the direction, fans out designers, gets independent critiques, picks, applies, verifies, logs.",
+  "prompt": "file://../skills/design-lead/SKILL.md",
+  "tools": [
+    "read",
+    "write",
+    "shell",
+    "web",
+    "subagent/designer",
+    "subagent/design-critic",
+    "subagent/scout"
+  ],
+  "resources": [
+    "file://.kiro/steering/**/*.md",
+    "file://PRODUCT.md",
+    "file://DESIGN.md",
+    "file://.design/vetoes.md",
+    "skill://.kiro/skills/*/SKILL.md"
+  ],
+  "permissions": {
+    "rules": [
+      {
+        "capability": "shell",
+        "match": [
+          "node *",
+          "npm *",
+          "npx *",
+          "git status*",
+          "git diff*",
+          "git add *",
+          "git commit *",
+          "ffmpeg *",
+          "mkdir *",
+          "ls *",
+          "cat *"
+        ],
+        "effect": "allow"
+      },
+      {
+        "capability": "shell",
+        "match": [
+          "git push*",
+          "rm -rf *",
+          "*deploy*"
+        ],
+        "effect": "deny"
+      },
+      {
+        "capability": "subagent",
+        "match": [
+          "designer",
+          "design-critic",
+          "scout"],
+        "effect": "allow"
+      }
+    ]
+  },
+  "welcomeMessage": "Design lead. Name a screen or say 'set the direction'. I decide and log; veto anything in .design/vetoes.md."
+}

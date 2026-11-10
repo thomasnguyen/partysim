@@ -1,0 +1,116 @@
+/* The event page's three stages: the stepper, and the screen frame stages 1 and 3 share (scrim, headline).
+   Stage 1 is setup.css, stage 3 and the guest page are invite.css. */
+
+/* ---- stepper ---- */
+/* Three glass pills, top-centre in the top row in every stage, desktop and phone. Placed once and painted still:
+   no transition on the box, no settle, no offset per stage. The active pill carries its stage's live status. */
+.stepper {
+  position: absolute; z-index: 3; left: 50%; top: calc(var(--pad) + 5px); transform: translateX(-50%);
+  display: flex; gap: 6px;
+}
+.stepper__pill {
+  position: relative; isolation: isolate;
+  display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 15px 0 6px; border-radius: var(--r-pill);
+  color: var(--peach-dim); font-weight: 800; font-size: 13.5px; white-space: nowrap;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, .3);
+  transition: color var(--dur-quick) var(--ease-glide), transform var(--dur-instant) var(--ease-glide);
+}
+/* the glass is its own layer, so a pill can grow from its old width (Stages.tsx) without animating a layout box */
+.stepper__pill::before {
+  content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit;
+  background: var(--glass-fill); backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur);
+  box-shadow: var(--shadow-float), var(--glass-edge);
+  transition: background var(--dur-quick) var(--ease-glide), box-shadow var(--dur-base) var(--ease-glide);
+}
+.stepper__pill b {
+  flex: none; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center;
+  background: var(--chip); font-size: 12px; font-weight: 850; font-variant-numeric: tabular-nums;
+  transition: background var(--dur-base) var(--ease-glide), color var(--dur-base) var(--ease-glide), box-shadow var(--dur-base) var(--ease-glide);
+}
+.stepper__pill:hover { color: var(--peach); }
+.stepper__pill:hover::before { background: var(--glass-fill-hover); }
+.stepper__pill:active { transform: scale(1.04, .94); }
+.stepper__pill.on { color: var(--peach); }
+.stepper__pill.on::before { box-shadow: var(--shadow-float), inset 0 0 0 1.5px rgba(255, 138, 61, .8), inset 0 1px 0 rgba(255, 196, 150, .22); }
+.stepper__pill.on b { background: var(--peach); color: var(--ink); box-shadow: 0 1px 4px rgba(0, 0, 0, .3); }
+.stepper__short { display: none; }
+/* the active pill says its whole name; the others say the short one, so the row fits beside the top-right cluster */
+.stepper__pill:not(.on) .stepper__long { display: none; }
+.stepper__pill:not(.on) .stepper__short { display: inline; }
+
+/* the live status, after a dot: "7 rooms", the sky and the party clock, "6 going". The number ticks, it never animates. */
+.stepper__status { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; color: var(--peach-dim); }
+.stepper__status::before, .stepper__phase::before { content: '\00b7'; color: var(--peach-faint); font-weight: 800; }
+.stepper__phase::before { margin-right: 6px; }
+.stepper__count, .stepper__time { color: var(--peach); font-weight: 850; font-variant-numeric: tabular-nums; }
+.stepper__count { margin-right: -2px; }
+/* the generated sun sets and the moon takes over inside the pill; only the moon's halo breathes, slowly.
+   --sun-k / --moon-k are 0..1 weights SkyClock.tsx sets (not the --sun / --moon colours) */
+.stepper__sky { position: relative; flex: none; width: 22px; height: 22px; margin: 0 -1px; }
+.stepper__sky::before, .stepper__sky::after { content: ''; position: absolute; inset: -6px; border-radius: 50%; pointer-events: none; }
+.stepper__sky::before { background: radial-gradient(closest-side, rgba(255, 201, 63, .4), rgba(255, 201, 63, 0)); opacity: var(--sun-k); }
+.stepper__sky::after { background: radial-gradient(closest-side, rgba(207, 186, 255, .42), rgba(207, 186, 255, 0)); opacity: var(--moon-k); }
+.stepper__sky.night::after { animation: stepper-halo 6s ease-in-out infinite alternate; }
+@keyframes stepper-halo { from { opacity: calc(var(--moon-k) * .55); } to { opacity: var(--moon-k); } }
+.stepper__sky img { position: absolute; left: 50%; top: 50%; z-index: 1; transform: translate(-50%, -50%); -webkit-user-drag: none; }
+.stepper__sun { width: 23px; height: 23px; opacity: var(--sun-k); }
+.stepper__moon { width: 17px; height: 17px; opacity: var(--moon-k); }
+
+/* narrower desktops: the inactive pills shrink to their number in a ring (as on phone), then the phase goes, then
+   the active pill's name; the stepper stays top-centre and clear of the top-right cluster */
+@media (min-width: 721px) and (max-width: 1439px) {
+  .stepper__pill:not(.on) { width: 36px; padding: 0; justify-content: center; }
+  .stepper__pill:not(.on) .stepper__name { display: none; }
+  .stepper__pill:not(.on) b { background: none; box-shadow: inset 0 0 0 1.5px rgba(255, 227, 207, .26); }
+}
+@media (min-width: 721px) and (max-width: 1100px) {
+  .stepper__phase { display: none; }
+}
+@media (min-width: 721px) and (max-width: 900px) {
+  .stepper__pill.on .stepper__name { display: none; }
+}
+
+/* phone: one strip under the wordmark, clear of the vibe ring; the active pill takes the free width and the
+   others shrink to their number in a ring */
+@media (max-width: 720px) {
+  .stepper { left: var(--pad); right: calc(var(--pad) + 56px); top: calc(var(--pad) + 46px); transform: none; gap: 5px; }
+  .stepper__pill { flex: none; width: 32px; height: 32px; padding: 0; justify-content: center; gap: 6px; font-size: 12.5px; }
+  .stepper__pill b { width: 22px; height: 22px; font-size: 11.5px; background: none; box-shadow: inset 0 0 0 1.5px rgba(255, 227, 207, .26); }
+  .stepper__name { display: none; }
+  .stepper__pill.on { flex: 1 1 auto; width: auto; min-width: 0; justify-content: flex-start; padding: 0 12px 0 5px; }
+  .stepper__pill.on .stepper__name { display: inline; }
+  .stepper__pill.on b { box-shadow: none; }
+  .stepper__long { display: none; }
+  .stepper__short { display: inline; }
+  .stepper__phase::before { margin-right: 5px; }
+  /* the pill's width is the strip's, not its words': a phase that does not fit ("after dark" on a narrow phone)
+     wraps onto a hidden second line instead of running out of the glass */
+  .stepper__status { flex: 0 1 auto; min-width: 0; flex-wrap: wrap; gap: 14px 5px; height: 22px; overflow: clip; overflow-clip-margin: 8px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .stepper__sky.night::after { animation: none; }
+}
+/* ---- end stepper ---- */
+
+/* stages 1 and 3 put their own screen under the wordmark, the stepper and the CTA */
+.hud:not([data-stage='plan']) .wordmark,
+.hud:not([data-stage='plan']) .topright { z-index: 3; }
+.stage-screen { position: absolute; inset: 0; z-index: 1; }
+.stage-scrim {
+  position: absolute; inset: 0;
+  background:
+    radial-gradient(90% 75% at 52% 34%, rgba(28, 15, 26, .28) 0%, rgba(20, 9, 17, .74) 100%),
+    linear-gradient(180deg, rgba(20, 9, 17, .12) 30%, rgba(20, 9, 17, .6) 100%);
+  animation: stage-scrim var(--dur-stage) var(--ease-glide) both;
+}
+@keyframes stage-scrim { from { opacity: 0; } to { opacity: 1; } }
+.stage-hero { max-width: 560px; }
+.invite .stage-scrim { background: radial-gradient(60% 70% at 50% 50%, rgba(20, 9, 17, .5) 0%, rgba(16, 7, 14, .84) 100%); }
+.stage-hero h1, .stage-hero p { animation: settle var(--dur-arrive) var(--ease-pop) both; }
+.stage-hero p { animation-delay: 70ms; }
+/* back from the plan editor stage 1 was never left, so its scrim and headline do not arrive again (Setup.tsx) */
+.setup--still .stage-scrim, .setup--still .stage-hero h1, .setup--still .stage-hero p { animation: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .stepper, .stage-scrim, .stage-hero h1, .stage-hero p { animation: none; transition: none; }
+}

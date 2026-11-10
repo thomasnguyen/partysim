@@ -1,0 +1,303 @@
+/* Stage 3 (The invite) and the guest page it sends (Invite.tsx): the guest page inside a phone, Pulse on its left
+   (guest.css), "For" on its right; and the guest card itself. The card's hero lands like a poster: kicker, then the
+   name arriving with weight, the date a beat later, the film button last. The title is clay: a solid face over layered
+   hard shadows, the same material as the toy icons. */
+
+/* lane-local tokens: the clay and hot-clay title materials, the phone's metal, the porch-light pool, the stagger step */
+.inv, .guest, .gcard {
+  --clay-face: #ffd9b4;
+  --clay-ext: 0 .018em 0 #e3ab86, 0 .036em 0 #b77c60, 0 .054em 0 #7e5046, 0 .072em 0 #4a2a2d, 0 .11em .3em rgba(0, 0, 0, .55);
+  --hot-face: #ff9a4d;
+  --hot-shade: #8a3c1a;
+  --hot-ext: 0 .02em 0 #d4591f, 0 .04em 0 var(--hot-shade), 0 .06em 0 #4a2016, 0 .1em .28em rgba(0, 0, 0, .5), 0 0 .9em rgba(255, 122, 51, .28);
+  --porch: radial-gradient(90% 42% at 50% 0%, rgba(255, 138, 61, .11), transparent 72%);
+  --rim-hi: #2b1522;
+  --rim-mid: #140811;
+  --rim-lo: #0c0509;
+  --bezel: #070305;
+  --btn-hi: #3a1f30;
+  --btn-lo: #1a0d17;
+  --stagger: 40ms;
+}
+
+/* "For": whose invite the phone shows */
+.scard__kicker {
+  display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin: 0;
+  font-size: 12px; font-weight: 800; letter-spacing: .07em; text-transform: uppercase; color: var(--peach-faint);
+}
+.scard__kicker small { font-size: 12px; font-weight: 700; letter-spacing: 0; text-transform: none; }
+.scard__sample {
+  display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 13px; border-radius: var(--r-pill);
+  background: var(--chip); color: var(--peach-dim); font-weight: 750; font-size: 13px;
+  transition: background var(--dur-quick) var(--ease-glide), color var(--dur-quick) var(--ease-glide), box-shadow var(--dur-base) var(--ease-glide), transform var(--dur-instant) var(--ease-glide);
+}
+.scard__sample:hover { background: var(--chip-hover); color: var(--peach); }
+.scard__sample:active { transform: scale(.96); }
+.scard__sample.on { color: var(--peach); box-shadow: inset 0 0 0 1.5px rgba(255, 138, 61, .75); }
+
+.inv {
+  --phone-h: min(664px, 100%);
+  position: absolute; left: 50%; top: calc(var(--pad) + 60px); bottom: var(--pad); transform: translateX(-50%);
+  display: flex; align-items: center;
+}
+/* the phone: a device. A brushed rim, a black bezel, a dynamic island, side buttons, and one reflection sweep across the
+   glass after it lands */
+.inv__phone {
+  position: relative; height: var(--phone-h); aspect-ratio: 9 / 19; padding: 9px; border-radius: 46px;
+  background: linear-gradient(165deg, var(--rim-hi) 0%, var(--rim-mid) 38%, var(--rim-lo) 100%);
+  box-shadow:
+    0 34px 90px rgba(0, 0, 0, .62), 0 8px 24px rgba(0, 0, 0, .4),
+    inset 0 0 0 1.5px rgba(255, 227, 207, .2), inset 0 0 0 3px var(--rim-lo), inset 0 0 0 3.5px rgba(255, 227, 207, .05);
+  animation: inv-phone-in var(--dur-stage) var(--ease-pop) both; animation-delay: var(--dur-instant);
+}
+@keyframes inv-phone-in { from { opacity: 0; transform: translateY(26px) scale(.97); } to { opacity: 1; transform: none; } }
+/* the buttons on the device's edges: volume up and down on the left, power on the right, in the rim's tone */
+.inv__phone::before, .inv__phone::after { content: ''; position: absolute; width: 3px; background: linear-gradient(180deg, var(--btn-hi), var(--btn-lo)); pointer-events: none; }
+.inv__phone::before { left: -3px; top: 17%; height: 42px; border-radius: 2px 0 0 2px; box-shadow: 0 54px 0 0 var(--rim-hi); }
+.inv__phone::after { right: -3px; top: 21%; height: 66px; border-radius: 0 2px 2px 0; }
+.inv__screen {
+  height: 100%; border-radius: 37px; overflow-x: hidden; overflow-y: auto; background: var(--plum-deep);
+  scrollbar-width: none;
+}
+.inv__screen::-webkit-scrollbar { display: none; }
+.inv__island {
+  position: absolute; z-index: 3; top: 19px; left: 50%; width: 84px; height: 24px; transform: translateX(-50%); border-radius: var(--r-pill);
+  background: var(--bezel); box-shadow: inset 0 0 0 1px rgba(255, 227, 207, .04), 0 0 0 2px rgba(7, 3, 5, .5); pointer-events: none;
+}
+.inv__glass { position: absolute; z-index: 2; inset: 9px; border-radius: 37px; overflow: hidden; pointer-events: none; }
+/* the standing highlight: glass catches the light at its top edge */
+.inv__glass::before {
+  content: ''; position: absolute; inset: 0;
+  background: radial-gradient(70% 22% at 26% -4%, rgba(255, 227, 207, .09), transparent 70%);
+}
+/* the sweep: once, when the picture of the house lands on the screen (Invite.tsx sets has-poster), then never again */
+.inv__glass::after {
+  content: ''; position: absolute; top: -20%; bottom: -20%; left: -40%; width: 60%;
+  background: linear-gradient(100deg, rgba(255, 227, 207, 0) 20%, rgba(255, 227, 207, .07) 42%, rgba(255, 227, 207, .16) 50%, rgba(255, 227, 207, 0) 80%);
+  transform: translateX(0) skewX(-8deg);
+}
+.inv__phone.has-poster .inv__glass::after { animation: inv-sweep calc(var(--dur-hero) + var(--dur-stage)) var(--ease-glide) var(--dur-arrive) both; }
+@keyframes inv-sweep { from { transform: translateX(0) skewX(-8deg); } to { transform: translateX(300%) skewX(-8deg); } }
+.inv__side {
+  position: absolute; left: calc(100% + 34px); top: 50%; transform: translateY(-50%); width: 248px;
+  display: flex; flex-direction: column; gap: 10px;
+  animation: inv-side-in var(--dur-arrive) var(--ease-pop) both; animation-delay: var(--dur-base);
+}
+@keyframes inv-side-in { from { opacity: 0; transform: translateY(calc(-50% + 18px)) scale(.98); } to { opacity: 1; transform: translateY(-50%); } }
+.inv__chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.inv__link {
+  margin: 2px 0 0; padding: 9px 11px; border-radius: 10px; background: rgba(255, 227, 207, .06);
+  font-size: 12px; font-weight: 650; line-height: 1.35; color: var(--peach-dim);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.inv__link b { color: var(--pumpkin); font-weight: 800; }
+.stage-copy { gap: 9px; }
+
+/* ---------- the guest card (in the phone, and on the guest's own phone) ---------- */
+.gcard { container-type: inline-size; display: flex; flex-direction: column; min-height: 100%; color: var(--peach); }
+.gcard__cover {
+  position: relative; height: 340px; flex: none; display: flex; flex-direction: column; justify-content: flex-end; gap: 12px;
+  padding: 18px 18px 16px; overflow: hidden; background: #160a14;
+}
+.gcard__cover > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 54% 50%; animation: poster-in var(--dur-hero) var(--ease-glide) both; }
+@keyframes poster-in { from { opacity: 0; transform: scale(1.06); filter: blur(8px); } to { opacity: 1; transform: none; filter: none; } }
+.gcard__cover::after {
+  content: ''; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(180deg, rgba(28, 15, 26, 0) 30%, rgba(28, 15, 26, .55) 62%, var(--plum-deep) 100%);
+}
+.gcard__shimmer {
+  position: absolute; inset: 0;
+  background: linear-gradient(110deg, rgba(255, 227, 207, .02) 30%, rgba(255, 227, 207, .07) 50%, rgba(255, 227, 207, .02) 70%) 0 0 / 300% 100%;
+  animation: shimmer 1.4s linear infinite;
+}
+@keyframes shimmer { to { background-position: -150% 0; } }
+.gcard__title, .gcard__play { position: relative; z-index: 1; }
+
+/* the poster: kicker, name, date, the rule, in that order and on that beat. Entrances fill backwards, so once landed
+   the element is its natural self and hover and press still move it. will-change: the blur animations run on the
+   compositor, and without a layer up front Chrome can leave the text unpainted until the next main-thread repaint;
+   Invite.tsx drops it on animationend */
+.gcard__kicker, .gcard__name, .gcard__date { will-change: transform, opacity, filter; }
+.gcard__kicker {
+  margin: 0 0 6px; font-size: 11.5px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: rgba(255, 217, 180, .82); text-shadow: 0 1px 10px rgba(0, 0, 0, .6);
+  animation: hero-kick var(--dur-stage) var(--ease-glide) backwards;
+}
+@keyframes hero-kick { from { opacity: 0; transform: translateY(6px); filter: blur(6px); } to { opacity: 1; transform: none; filter: none; } }
+.gcard__head { margin: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; font-weight: 1000; letter-spacing: -.02em; line-height: .95; }
+/* the name is clay: a solid cream face, four hard steps of shadow darkening into the plum, then a drop into the night.
+   A long name shrinks to the line (--chars, Invite.tsx) instead of clipping: ~.65em a glyph, the line ~87cqi */
+.gcard__name {
+  font-size: min(clamp(36px, 15cqi, 64px), calc(130cqi / var(--chars, 6))); color: var(--clay-face);
+  text-shadow: var(--clay-ext);
+  animation: hero-name var(--dur-hero) var(--ease-pop) backwards; animation-delay: var(--dur-instant);
+}
+@keyframes hero-name {
+  0% { opacity: 0; transform: translateY(28px) scale(1.07); filter: blur(14px); }
+  50% { opacity: 1; filter: blur(0); }
+  100% { transform: none; }
+}
+.gcard__date {
+  font-size: clamp(20px, 7.5cqi, 34px); color: var(--hot-face);
+  text-shadow: var(--hot-ext);
+  animation: hero-date var(--dur-stage) var(--ease-pop) backwards; animation-delay: var(--dur-arrive);
+}
+@keyframes hero-date { from { opacity: 0; transform: translateY(14px); filter: blur(8px); } to { opacity: 1; transform: none; filter: none; } }
+/* the poster ends on a mark: once the date has landed, a short hot rule wipes in under it, in the date's own clay */
+.gcard__rule {
+  display: block; width: 52px; height: 4px; margin-top: 10px; border-radius: 2px;
+  background: var(--hot-face); box-shadow: 0 2px 0 var(--hot-shade), 0 4px 10px rgba(0, 0, 0, .4);
+  animation: hero-rule var(--dur-stage) var(--ease-glide) backwards; animation-delay: calc(var(--dur-arrive) + var(--dur-stage));
+}
+@keyframes hero-rule { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
+
+/* the film button: a glass pill with a cream reel hub for the play; the glyph nudges forward on hover */
+.gcard__play {
+  align-self: flex-start; display: inline-flex; align-items: center; gap: 9px; height: 38px; padding: 0 16px 0 5px; border-radius: var(--r-pill);
+  background: rgba(22, 10, 19, .62); backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur);
+  box-shadow: var(--glass-edge), 0 8px 22px -10px rgba(0, 0, 0, .6); font-weight: 800; font-size: 13.5px; color: var(--peach);
+  transition: background var(--dur-quick) var(--ease-glide), transform var(--dur-instant) var(--ease-glide);
+  animation: hero-play var(--dur-arrive) var(--ease-pop) backwards; animation-delay: calc(var(--dur-stage) + var(--dur-base));
+}
+@keyframes hero-play { from { opacity: 0; transform: translateY(10px) scale(.94); } to { opacity: 1; transform: none; } }
+.gcard__play:hover { background: rgba(38, 16, 32, .82); }
+.gcard__play:active { transform: scale(.97); }
+.gcard__playdot {
+  width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: var(--peach); color: var(--ink);
+  box-shadow: inset 0 0 0 1.5px rgba(42, 21, 38, .18), inset 0 -2px 3px rgba(42, 21, 38, .18), inset 0 2px 2px rgba(255, 255, 255, .6);
+  transition: transform var(--dur-quick) var(--ease-glide);
+}
+.gcard__playdot svg { width: 12px; height: 12px; margin-left: 2px; transition: transform var(--dur-quick) var(--ease-glide); }
+.gcard__play:hover .gcard__playdot { transform: scale(1.06); }
+.gcard__play:hover .gcard__playdot svg { transform: translateX(3px); }
+
+/* the body: the lines under the hero arrive in a stagger (--i, Invite.tsx) after the title has landed */
+.gcard__body { --sheet-pad: 18px; position: relative; display: flex; flex-direction: column; gap: 10px; padding: 6px 18px 22px; }
+.gcard__body h2 { margin: 0; font-size: 23px; font-weight: 900; letter-spacing: -.02em; line-height: 1.1; }
+.gcard__when { margin: -4px 0 0; font-size: 14.5px; font-weight: 800; color: var(--pumpkin); }
+.gcard__events { margin: -4px 0 2px; font-size: 13.5px; font-weight: 650; line-height: 1.35; color: var(--peach-dim); }
+.gcard__body > h2, .gcard__when, .gcard__events, .gcard__body > .gstick {
+  animation: g-rise var(--dur-arrive) var(--ease-glide) backwards; animation-delay: calc(var(--dur-stage) + var(--i, 0) * 2 * var(--stagger));
+}
+.gcard__rsvp { flex: 1; min-width: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.gcard__rsvp button {
+  min-width: 0; height: 40px; padding: 0 4px; border-radius: var(--r-pill); background: var(--chip); color: var(--peach); font-weight: 800; font-size: 14px;
+  transition: background var(--dur-quick) var(--ease-glide), color var(--dur-quick) var(--ease-glide), transform var(--dur-instant) var(--ease-glide), box-shadow var(--dur-quick) var(--ease-glide);
+}
+.gcard__rsvp button:hover { background: var(--chip-hover); }
+.gcard__rsvp button:active { transform: scale(1.06, .94); }
+/* a chosen answer is the live state, so it may take the orange; it lands with a squash */
+.gcard__rsvp button.on {
+  background: var(--fill-hot); color: #fff6ee;
+  box-shadow: 0 8px 20px -6px rgba(255, 112, 40, .55), inset 0 1px 0 rgba(255, 255, 255, .28);
+  animation: rsvp-squash var(--dur-arrive) var(--ease-glide) backwards;
+}
+@keyframes rsvp-squash { 0% { transform: scale(1.1, .88); } 55% { transform: scale(.97, 1.04); } 100% { transform: none; } }
+@container (max-width: 300px) { .gcard__rsvp button { font-size: 13px; } }
+/* the honest line, once, at the bottom */
+.gcard__fine { margin: 10px 0 0; font-size: 12px; font-weight: 600; line-height: 1.4; color: var(--peach-faint); }
+.gcard__brand { display: flex; align-items: center; gap: 6px; margin: 0; font-size: 12px; font-weight: 700; color: var(--peach-faint); }
+.gcard__brand img { width: 18px; height: 18px; object-fit: contain; }
+
+/* ---------- the guest page: ?invite=1, full screen over the live house ---------- */
+.guest {
+  position: fixed; inset: 0; z-index: 6; overflow-y: auto; overscroll-behavior: contain;
+  transition: opacity var(--dur-stage) var(--ease-glide);
+  pointer-events: none;
+}
+.guest.is-hidden { opacity: 0; }
+.guest:not(.is-hidden) .gcard__play, .guest:not(.is-hidden) .gcard__body { pointer-events: auto; }
+.gcard--live { min-height: 100%; }
+.gcard--live .gcard__cover {
+  flex: 1; height: auto; min-height: 54vh; justify-content: space-between; background: none;
+  padding: calc(var(--pad) + 4px) var(--pad) 16px;
+}
+.gcard--live .gcard__cover::after { background: linear-gradient(180deg, rgba(20, 9, 17, .55) 0%, rgba(20, 9, 17, 0) 26%); }
+/* the sheet: glass with a porch-light pool under the headline */
+.gcard--live .gcard__body {
+  --sheet-pad: var(--pad);
+  padding: 20px var(--pad) 22px; border-radius: 26px 26px 0 0;
+  background: var(--porch), var(--glass-hover); backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur);
+  box-shadow: 0 -18px 48px rgba(0, 0, 0, .35), var(--glass-edge);
+}
+/* a link opened without a name: the date alone is the headline, in the name's cream, balanced over two lines */
+.gcard__head.is-dateonly .gcard__name { text-wrap: balance; }
+
+/* the guest page on a desktop: one glass invite pane down the left, the live house framed into the rest
+   (CameraRig's guest band starts right of it, so nothing sits behind the pane). The pane is paper: a warm pool at the
+   top, grain over the whole sheet. Below 721 px the phone layout above stands. */
+@media (min-width: 721px) {
+  .guest {
+    --pane-w: 440px; --pane-pad: 28px;
+    inset: 24px auto 24px 24px; width: var(--pane-w); pointer-events: auto;
+    border-radius: var(--r-card);
+    background: radial-gradient(120% 34% at 20% 0%, rgba(255, 138, 61, .2), transparent 70%), rgba(22, 10, 19, .87);
+    backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur);
+    box-shadow: 0 24px 64px rgba(0, 0, 0, .42), var(--glass-edge);
+    scrollbar-width: none;
+    /* the pane's foot fades, so a judge sees there is more below */
+    -webkit-mask-image: linear-gradient(180deg, #000 calc(100% - 36px), transparent);
+    mask-image: linear-gradient(180deg, #000 calc(100% - 36px), transparent);
+  }
+  .guest::-webkit-scrollbar { display: none; }
+  .gcard--live { position: relative; min-height: 0; }
+  .gcard--live::before {
+    content: ''; position: absolute; inset: 0; z-index: 0; pointer-events: none; opacity: .4; mix-blend-mode: overlay;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 .9 0 0 0 0 .84 .45 0 0 0 -.16'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+  .gcard--live .gcard__cover {
+    flex: none; min-height: 0; justify-content: flex-start; gap: 18px; overflow: visible;
+    padding: calc(var(--pane-pad) + 2px) var(--pane-pad) 0;
+  }
+  .gcard--live .gcard__cover::after { content: none; }
+  .gcard--live .gcard__kicker { margin-bottom: 10px; font-size: 12px; color: var(--peach-faint); text-shadow: none; }
+  /* the poster at poster size here too: the pane is the guest's whole first read on a laptop */
+  .gcard--live .gcard__head { font-weight: 950; gap: 5px; line-height: 1; }
+  .gcard--live .gcard__name { font-size: min(clamp(44px, 15cqi, 64px), calc(130cqi / var(--chars, 6))); }
+  .gcard--live .gcard__date { font-size: clamp(26px, 7cqi, 32px); }
+  .gcard--live .gcard__rule { margin-top: 12px; }
+  .gcard--live .gcard__play {
+    height: 40px; padding-right: 18px; background: rgba(255, 227, 207, .07); backdrop-filter: none; -webkit-backdrop-filter: none;
+    box-shadow: inset 0 0 0 1px rgba(255, 227, 207, .1);
+  }
+  .gcard--live .gcard__play:hover { background: rgba(255, 227, 207, .12); }
+  .gcard--live .gcard__body {
+    --sheet-pad: var(--pane-pad);
+    padding: 30px var(--pane-pad) 44px; margin: 0; border-radius: 0;
+    background: none; backdrop-filter: none; -webkit-backdrop-filter: none; box-shadow: none;
+  }
+  .gcard--live .gcard__body > h2 { font-size: 22px; }
+  /* the three answers take the full width; who's coming (guest.css) drops to its own line under them */
+  .guest .gcard__rsvp { flex: 1 0 100%; }
+  .guest .gcard__rsvp button { height: 42px; font-size: 14.5px; }
+}
+/* a narrow desktop or a tablet: the same pane, a little slimmer */
+@media (min-width: 721px) and (max-width: 899px) {
+  .guest { --pane-w: 400px; --pane-pad: 24px; }
+}
+
+/* stage 3 on a phone: it already is a phone, so the frame goes; the card runs full-bleed, Pulse and "For" below */
+@media (max-width: 720px) {
+  .inv {
+    --phone-h: auto;
+    left: 0; right: 0; top: 104px; bottom: 0; transform: none; display: flex; flex-direction: column; align-items: stretch;
+    overflow-y: auto; overscroll-behavior: contain; padding: 0 0 28px; scrollbar-width: none;
+  }
+  .inv::-webkit-scrollbar { display: none; }
+  .inv__phone { height: auto; aspect-ratio: auto; padding: 0; border-radius: 0; background: none; box-shadow: none; animation-name: inv-fade-in; }
+  .inv__phone::before, .inv__phone::after, .inv__island, .inv__glass { display: none; }
+  .inv__screen { height: auto; border-radius: 0; overflow: visible; }
+  .inv .gcard__cover { border-radius: 22px 22px 0 0; }
+  .inv__side { position: static; order: 3; transform: none; width: auto; margin: 16px var(--pad) 0; animation-name: inv-fade-in; }
+}
+@keyframes inv-fade-in { from { opacity: 0; } to { opacity: 1; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .inv__phone, .inv__side, .inv__phone.has-poster .inv__glass::after, .gcard__cover > img, .gcard__rsvp button.on,
+  .gcard__kicker, .gcard__name, .gcard__date, .gcard__rule, .gcard__play, .gcard__body > h2, .gcard__when, .gcard__events, .gcard__body > .gstick { animation: none; }
+  .gcard--live .gcard__title, .gcard--live .gcard__body, .gcard__playdot, .gcard__playdot svg { animation: none; transition: none; }
+}
+
+/* the guest's phone has no HUD to frame around: lift the house into the gap between the headline and the sheet */
+@media (max-width: 720px) {
+  body:has(.guest:not(.is-hidden)) .canvas-root { transform: translateY(-6%) scale(1.14); transition: transform var(--dur-stage) var(--ease-glide); }
+}

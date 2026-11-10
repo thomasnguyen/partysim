@@ -1,0 +1,39 @@
+import { defineSchema, defineTable } from 'convex/server'
+import { v } from 'convex/values'
+
+// The shared party record. See .kiro/specs/shared-party-record/design.md.
+export default defineSchema({
+  docs: defineTable({
+    partyId: v.string(),
+    collection: v.string(), // 'replies' | 'comments' | 'potluck' | 'polls' | 'contest' | 'votes' | 'signups'
+    docId: v.string(), // the client-side id (newDocId) so optimistic docs match server docs
+    at: v.string(), // ISO time
+    by: v.string(),
+    body: v.any(), // the rest of the Doc; validated per collection in the mutation
+  })
+    .index('by_party_collection', ['partyId', 'collection'])
+    .index('by_party_doc', ['partyId', 'collection', 'docId']),
+
+  seeds: defineTable({ partyId: v.string() }).index('by_party', ['partyId']),
+
+  // The host's house and night, so a guest's phone shows the real party. See "The house and the night" in design.md.
+  parties: defineTable({
+    partyId: v.string(),
+    house: v.union(v.object({ sample: v.string() }), v.object({ plan: v.any() })),
+    night: v.object({
+      date: v.string(),
+      startMin: v.number(),
+      target: v.number(),
+      events: v.any(),
+      attraction: v.object({ x: v.number(), y: v.number(), yaw: v.number() }),
+    }),
+    decor: v.object({
+      lookId: v.union(v.string(), v.null()),
+      decorLevel: v.number(),
+      props: v.any(),
+      yardProps: v.any(),
+      budget: v.number(),
+    }),
+    updatedAt: v.number(),
+  }).index('by_party', ['partyId']),
+})

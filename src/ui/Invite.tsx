@@ -1,0 +1,261 @@
+/**
+ * Stage 3, "The invite", and the guest page it sends. The host sees the guest page inside a phone; the link opens
+ * the same page full screen over the live house at night (`?invite=1`), with no HUD and no account. The night
+ * itself rides in the link (inviteLink.ts: date, start, the two headline events, the guest's first name) so a second
+ * phone shows the same party. Replies, potluck, polls and the wall live in the party record (`partyDb`, localStorage today).
+ */
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { useToy } from '../state/store'
+import { useTrailer } from '../trailer/store'
+import { dateLine, eventsLine } from '../trailer/timeline'
+import { parseDate } from '../sim/clock'
+import { Cinematic } from './Cinematic'
+import { Play } from './icons'
+import markPng from '../assets/brand/mark.png'
+import { partyDb, useCollection } from '../party/db'
+import { ensureSeed, type ReplyDoc } from '../party/seed'
+import { GuestSections, JumpStrip, WhoChip, WhoList } from './GuestSheet'
+import { firstOf, sameName, useWho, type Who } from './guestKit'
+import { inviteLink, readLink, useAddressee, useInvite } from './inviteLink'
+import { cssVars } from './cssVars'
+import { hasRestoredNight } from '../state/partySync'
+import { Pulse } from './GuestHost'
+import './invite.css'
+
+/* ---------- replies: the party record (src/party/db.ts) ---------- */
+
+type Answer = ReplyDoc['answer']
+
+/** the guest's reply, read live from the party; the costume comes from their contest entry (one costume per guest) */
+function useReply(w: Who) {
+  const replies = useCollection<ReplyDoc>('replies')
+  const mine = replies.find((r) => sameName(r.by, w.who)) ?? null
+  const answer = (a: Answer) =>
+    w.need('rsvp', (by) => {
+      const cur = partyDb.list<ReplyDoc>('replies').find((r) => sameName(r.by, by))
+      const entered = partyDb.list('contest').find((e) => sameName(e.by, by))
+      const costume = cur?.costume || (typeof entered?.costume === 'string' ? entered.costume : '')
+      if (cur) partyDb.update<ReplyDoc>('replies', cur.id, { answer: a, costume })
+      else partyDb.add<ReplyDoc>('replies', { by, answer: a, costume })
+    })
+  return { answer: mine?.answer ?? null, setAnswer: answer }
+}
+
+/* ---------- the guest card: the same page in the host's phone frame and on the guest's phone ---------- */
+
+const ANSWERS: { id: Answer; label: string }[] = [
+  { id: 'going', label: 'Going' },
+  { id: 'maybe', label: 'Maybe' },
+  { id: 'cant', label: "Can't" },
+]
+
+/** "SATURDAY NOV 14." */
+const shoutDate = (iso: string) => {
+  const d = parseDate(iso)
+  return `${d.toLocaleDateString('en-US', { weekday: 'long' })} ${d.toLocaleDateString('en-US', { month: 'short' })} ${d.getDate()}.`.toUpperCase()
+}
+
+function GuestCard({ to, date, startMin, events, cover, live }: { to: string; date: string; startMin: number; events: string | null; cover?: string | null; live?: boolean }) {
+  const w = useWho(to)
+  const reply = useReply(w)
+  const card = useRef<HTMLElement>(null)
+  const stick = useRef<HTMLDivElement>(null)
+  const [whoOpen, setWhoOpen] = useState(false)
+  // the RSVP row is sticky; a 1 px pin just above it says when it has left the top, so the row takes a backing
+  const pin = useRef<HTMLSpanElement>(null)
+  const [stuck, setStuck] = useState(false)
+  useEffect(() => {
+    const el = pin.current
+    if (!el) return
+    const io = new IntersectionObserver(([e]) => setStuck(!e.isIntersecting && e.boundingClientRect.top < window.innerHeight / 2))
+    io.observe(el)
+    return () => io.disconnect()
+  }, [])
+  // with a name: the name in cream, the date in hot orange under it; without one the date alone takes the cream line.
+  // --chars lets the CSS shrink a long name to the line rather than clip it
+  const name = to ? `${to.toUpperCase()}.` : shoutDate(date)
+  return (
+    <article ref={card} className={`gcard${live ? ' gcard--live' : ''}`} data-testid="guest-card">
+      <div className="gcard__cover">
+        {!live && (cover ? <img src={cover} alt="The house at night" draggable={false} /> : <span className="gcard__shimmer" aria-hidden="true" />)}
+        {/* the title lines keep a compositor layer only while they blur in (invite.css); after that it goes */}
+        <div className="gcard__title" onAnimationEnd={(e) => ((e.target as HTMLElement).style.willChange = 'auto')}>
+          <p className="gcard__kicker">You're invited</p>
+          <h1 className={`gcard__head${to ? '' : ' is-dateonly'}`} style={to ? cssVars({ '--chars': name.length }) : undefined}>
+            <span key={name} className="gcard__name">{name}</span>
+            {to && <span className="gcard__date">{shoutDate(date)}</span>}
+            <i className="gcard__rule" aria-hidden="true" />
+          </h1>
+        </div>
+        <button className="gcard__play" onClick={() => useTrailer.getState().play(false)} data-testid="guest-trailer">
+          <span className="gcard__playdot">
+            <Play />
+          </span>
+          Watch the trailer
+        </button>
+      </div>
+      <div className="gcard__body">
+        <h2 style={cssVars({ '--i': 0 })}>Coming to your house.</h2>
+        <p className="gcard__when" style={cssVars({ '--i': 1 })}>
+          {dateLine(date, startMin)}
+        </p>
+        {events && (
+          <p className="gcard__events" style={cssVars({ '--i': 2 })}>
+            {events}
+          </p>
+        )}
+        <span ref={pin} className="gsec__pin" aria-hidden="true" />
+        <div ref={stick} className={`gstick${stuck ? ' is-stuck' : ''}`} style={cssVars({ '--i': 3 })} data-testid="guest-rsvp">
+          <div className="gstick__row">
+            <div className="gcard__rsvp" role="radiogroup" aria-label="Are you coming?">
+              {ANSWERS.map((a) => (
+                <button key={a.id} role="radio" aria-checked={reply.answer === a.id} className={reply.answer === a.id ? 'on' : ''} onClick={() => reply.setAnswer(a.id)} data-testid={`rsvp-${a.id}`}>
+                  {a.label}
+                </button>
+              ))}
+            </div>
+            <WhoChip open={whoOpen} onToggle={() => setWhoOpen((o) => !o)} />
+          </div>
+          <JumpStrip card={card} stick={stick} />
+        </div>
+        {w.asking === 'rsvp' && w.ask}
+        {whoOpen && <WhoList me={w.who} />}
+        <GuestSections w={w} startMin={startMin} />
+        <p className="gcard__fine">No account. Your replies stay on this device for now.</p>
+        {live && (
+          <p className="gcard__brand">
+            <img src={markPng} alt="" draggable={false} /> Made with Hauntplan
+          </p>
+        )}
+      </div>
+    </article>
+  )
+}
+
+/* ---------- stage 3: the host's preview ---------- */
+
+/** the WebGL canvas (preserveDrawingBuffer) scaled into a JPEG: the poster costs one drawImage */
+const grabPoster = (): string | null => {
+  const c = document.querySelector<HTMLCanvasElement>('[data-canvas-root] canvas')
+  if (!c || !c.width) return null
+  const w = Math.min(900, c.width)
+  const o = document.createElement('canvas')
+  o.width = w
+  o.height = Math.round((c.height * w) / c.width)
+  o.getContext('2d')?.drawImage(c, 0, 0, o.width, o.height)
+  try {
+    return o.toDataURL('image/jpeg', 0.86)
+  } catch {
+    return null
+  }
+}
+
+export function InviteStage() {
+  const party = useToy((s) => s.party)
+  const names = party.guestNames
+  const to = useAddressee()
+  const pick = useInvite((s) => s.to)
+  const setTo = useInvite((s) => s.setTo)
+  const poster = useInvite((s) => s.poster)
+  const copied = useInvite((s) => s.copied)
+  useState(() => ensureSeed(partyDb))
+  const events = useMemo(() => eventsLine(party.events, party.startMin), [party.events, party.startMin])
+
+  // grab the poster once the house has gone dark (and any fast-forward has landed)
+  useEffect(() => {
+    let timer = 0
+    const tryGrab = () => {
+      if (useToy.getState().party.seeking) {
+        timer = window.setTimeout(tryGrab, 200)
+        return
+      }
+      const p = grabPoster()
+      if (p) useInvite.setState({ poster: p })
+    }
+    timer = window.setTimeout(tryGrab, 1400)
+    return () => window.clearTimeout(timer)
+  }, [])
+
+  const chips = names.slice(0, 5).map(firstOf)
+  return (
+    <div className="stage-screen invite" data-testid="invite-screen">
+      <div className="stage-scrim" aria-hidden="true" />
+      <div className="hero stage-hero">
+        <h1>Send it.</h1>
+        <p>This is the page your guests open. No app, no account.</p>
+      </div>
+      <div className="inv">
+        <div className={`inv__phone${poster ? ' has-poster' : ''}`}>
+          <span className="inv__island" aria-hidden="true" />
+          <div className="inv__screen">
+            <GuestCard to={to} date={party.date} startMin={party.startMin} events={events} cover={poster} />
+          </div>
+          <span className="inv__glass" aria-hidden="true" />
+        </div>
+        <aside className="inv__side">
+          <p className="scard__kicker">For</p>
+          <div className="inv__chips" role="radiogroup" aria-label="Whose invite">
+            {chips.map((n, i) => (
+              <button key={`${n}-${i}`} role="radio" aria-checked={to === n} className={`scard__sample${to === n ? ' on' : ''}`} onClick={() => setTo(n)} data-testid={`invite-for-${n.toLowerCase()}`}>
+                {n}
+              </button>
+            ))}
+            <button role="radio" aria-checked={pick === '' || (!chips.length && !to)} className={`scard__sample${to === '' ? ' on' : ''}`} onClick={() => setTo('')} data-testid="invite-for-anyone">
+              Anyone
+            </button>
+          </div>
+          <p className="inv__link" data-testid="invite-link" title={inviteLink(to)}>
+            {copied && <b>Copied · </b>}
+            {inviteLink(to).replace(/^https?:\/\//, '')}
+          </p>
+        </aside>
+        <Pulse />
+      </div>
+    </div>
+  )
+}
+
+/* ---------- the guest page: ?invite=1 ---------- */
+
+/** a guest's phone (the house behind, the card over it) or laptop (a glass invite pane on the left, the house framed into the rest); the trailer one tap away */
+export function GuestPage() {
+  useState(() => ensureSeed(partyDb))
+  const cinematic = useToy((s) => s.cinematic)
+  const party = useToy((s) => s.party)
+  const link = useMemo(() => readLink(), [])
+  const date = link.date ?? party.date
+  const startMin = link.startMin ?? party.startMin
+  const events = link.events ?? eventsLine(party.events, startMin)
+
+  // the house at night with the party going, the camera holding still
+  useEffect(() => {
+    const s = useToy.getState()
+    s.setHaunt(1)
+    s.setFollow(false)
+    // a saved party's real night already won at boot (restorePartyNight); the link's own params are only the fallback
+    if (!hasRestoredNight()) {
+      if (link.date) s.setPartyDate(link.date)
+      if (link.startMin !== undefined) s.setStartMin(link.startMin)
+    }
+    let timer = 0
+    const go = () => {
+      timer = window.setTimeout(() => useToy.getState().seekParty(150), 2200)
+    }
+    if (window.__sceneReady) go()
+    else window.addEventListener('hauntplan:scene-ready', go, { once: true })
+    return () => {
+      window.removeEventListener('hauntplan:scene-ready', go)
+      window.clearTimeout(timer)
+    }
+  }, [link])
+
+  return (
+    <>
+      <div className="stage-fx" aria-hidden="true" />
+      <div className={`guest${cinematic ? ' is-hidden' : ''}`} data-testid="guest-page" aria-hidden={cinematic}>
+        <GuestCard to={link.to} date={date} startMin={startMin} events={events} live />
+      </div>
+      <Cinematic />
+    </>
+  )
+}

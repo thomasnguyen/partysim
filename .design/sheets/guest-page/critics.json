@@ -1,0 +1,66 @@
+[
+  {
+    "model": "claude:claude-fable-5-1",
+    "pick": "B",
+    "ranking": [
+      "B",
+      "A"
+    ],
+    "variants": {
+      "A": {
+        "works": "The clay extrusion on 'MABEL.' is the right instinct: the title becomes the same material as the toy house, chunky and poster-ish, and the stacked plum shadow gives it physical lift on a 390 screen.",
+        "fails": "The hero scene is dead: flat teal and purple slabs, blurred orange blobs, no walls, no guests, no lights. The key moment is gone, so the title floats over nothing. The orange 'SATURDAY OCT 31.' extrusion also fights 'Going' for the one saturated orange."
+      },
+      "B": {
+        "works": "The house renders: lit rooms, string lights, campfire, forty-odd guests, a ghost on the stairs. The title sits on top without stealing from it, and the whole frame reads in two seconds: name, date, a party already happening.",
+        "fails": "The flat title with a soft drop shadow is the generic choice. 'MABEL.' looks like any app's hero text, not a horror-poster credit, and has no material kinship with the clay house below it."
+      }
+    },
+    "steal": "A's extruded lettering, but tamed: a 3px hard extrude in --plum-deep under 'MABEL.' only, with the date line left flat in --orange. One clay word, not two, so it stays poster not arcade.",
+    "fix_before_ship": "Make the scene render deterministically before the hero paints (A's slab render is a blocker). Pull the date line's orange down to --peach or --pumpkin at 80% so 'Going' remains the one bright fill. Bump the avatar initials from 10.5px to 12px.",
+    "one_line": "B ships because its house is alive; A has the better title but its stage is a blank slab, so steal the extrusion and keep B's scene."
+  },
+  {
+    "model": "codex:gpt-6-astra",
+    "pick": "A",
+    "ranking": [
+      "A",
+      "B"
+    ],
+    "variants": {
+      "A": {
+        "works": "The chunky cream extrusion makes MABEL feel cast from the toy house itself. It has the theatrical weight of a playful horror title and lands harder on a phone.",
+        "fails": "The stacked highlight bands along the letter bottoms approach candy packaging. Extruding the date too makes both lines compete. The nearly empty house also weakens this particular frame."
+      },
+      "B": {
+        "works": "The flat lettering reads immediately and lets the illuminated dollhouse supply the depth. The populated scene makes this the stronger overall still, independent of typography.",
+        "fails": "The title feels like rounded app branding laid over a scene. It is clean but lacks the physical, collectible quality that makes A specific to a haunted toy house."
+      }
+    },
+    "steal": "Steal B's flat date treatment: reserve the dimensional material for MABEL so the name gets the poster billing.",
+    "fix_before_ship": "Keep A's cream title face; compress its extrusion into one shallow clay edge and a darker underside. Flatten the date. Pair it with B's populated night scene so the invite never opens on an apparently unfinished yard.",
+    "one_line": "A wins the title decision: haunted toy lettering with poster weight. Trim the candy-like ridges before they turn it into a confectionery logo."
+  },
+  {
+    "model": "claude:claude-sonnet-5-5",
+    "pick": "A",
+    "ranking": [
+      "A",
+      "B"
+    ],
+    "variants": {
+      "A": {
+        "works": "The extruded cream MABEL with a hard warm shadow and the orange date reads as dimensional lettering, close to a poster title and matching the clay toy language. It has visible weight and punch against the indigo at thumb size, and the name-then-date stack reads in 2 seconds.",
+        "fails": "The extrusion is subtle at 390 wide, so it lands as a soft bevel and not a bold poster block. The hero house is a dark, unreadable tilted slab with no lit rooms, so the title carries everything. The tiny avatar initials (10.5px) are a fault."
+      },
+      "B": {
+        "works": "The house hero is far better here: lit rooms, string lights, fire pit and guests make the toy-house idea legible instantly. The flat title is clean and does not compete with the scene.",
+        "fails": "The title with a soft drop shadow looks like default app type, with no poster attitude and no material tie to the toy house. It floats on the sky instead of feeling built. The same 10.5px avatar initials fault applies."
+      }
+    },
+    "steal": "Take B's lit, populated house render as the hero image, because the haunted toy is the whole pitch and A's version shows a dark empty roof.",
+    "fix_before_ship": "Pair A's clay title with B's hero house. Deepen the extrusion so it is 4 to 6 layered steps and add a thin dark outline, so it reads as a solid object on a phone. Raise the avatar initials to at least 12px.",
+    "one_line": "A's clay title is the right poster instinct, but B's lit house is the better image, so ship A's lettering over B's scene.",
+    "tiebreak": true
+  }
+]

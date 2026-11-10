@@ -1,0 +1,159 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": [
+    "react",
+    "typescript",
+    "oxc"
+  ],
+  "rules": {
+    "react/rules-of-hooks": "error",
+    "react/only-export-components": "off",
+    "typescript/switch-exhaustiveness-check": "error",
+    "typescript/no-floating-promises": "error",
+    "typescript/no-misused-promises": "error",
+    "typescript/no-unnecessary-type-assertion": "error",
+    "react/set-state-in-effect": "off",
+    "react/void-use-memo": "off",
+    "react/use-memo": "off",
+    "react/purity": "off"
+  },
+  "overrides": [
+    {
+      "files": [
+        "src/scene/**"
+      ],
+      "rules": {
+        "react/immutability": "off"
+      }
+    },
+    {
+      "files": [
+        "src/layout/**"
+      ],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": [
+                  "**/sim/*",
+                  "**/party/*",
+                  "**/shop/*",
+                  "**/insight/*",
+                  "**/trailer/*",
+                  "**/editor/*",
+                  "**/state/*",
+                  "**/scene/*",
+                  "**/scene/**",
+                  "**/ui/*",
+                  "**/ui/**",
+                  "react",
+                  "react-dom",
+                  "three",
+                  "three/**",
+                  "@react-three/*",
+                  "zustand"
+                ],
+                "message": "layout/ is the pure plan model: it imports nothing else from src (see ARCHITECTURE.md, Layers)."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": [
+        "src/sim/**"
+      ],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": [
+                  "**/party/*",
+                  "**/shop/*",
+                  "**/insight/*",
+                  "**/trailer/*",
+                  "**/editor/*",
+                  "**/state/*",
+                  "**/scene/*",
+                  "**/scene/**",
+                  "**/ui/*",
+                  "**/ui/**",
+                  "react",
+                  "react-dom",
+                  "three",
+                  "three/**",
+                  "@react-three/*",
+                  "zustand"
+                ],
+                "message": "sim/ is pure and may import only layout/ (see ARCHITECTURE.md, Layers)."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": [
+        "src/party/**",
+        "src/shop/catalog.ts",
+        "src/shop/decorPlan.ts",
+        "src/shop/looks.ts",
+        "src/insight/analyze.ts",
+        "src/insight/field.ts",
+        "src/trailer/timeline.ts",
+        "src/trailer/framing.ts",
+        "src/trailer/flight.ts",
+        "src/editor/compile.ts",
+        "src/editor/ops.ts",
+        "src/editor/geom.ts",
+        "src/editor/readDraft.ts"
+      ],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": [
+                  "**/state/*",
+                  "**/scene/*",
+                  "**/scene/**",
+                  "**/ui/*",
+                  "**/ui/**",
+                  "zustand"
+                ],
+                "message": "Domain code: no stores, scene or ui (see ARCHITECTURE.md, Layers). React only for a data hook (party/db.ts useCollection), three only for camera math."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": [
+        "src/scene/**"
+      ],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": [
+                  "**/ui/*",
+                  "**/ui/**"
+                ],
+                "message": "scene/ never imports ui/; talk through a store or ui/anchorBridge.ts (see ARCHITECTURE.md)."
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

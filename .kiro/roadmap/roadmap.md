@@ -1,0 +1,78 @@
+# Roadmap
+
+The ordered work toward `north_star.md`. Phases run in order; inside a phase, items run top to bottom. The next
+item for an autonomous session is the first `ready` item in the first unfinished phase; `running` and `blocked`
+items are skipped. Statuses: `idea` · `specified` · `ready` · `running` · `blocked` · `in review` · `done`.
+Agents may move an item forward as far as `in review`; only the owner marks `done`. Updated 2026-11-09.
+
+## Phase 1 · The guest loop is real
+
+The host's party and the guests' replies live in one hosted record, so a reply on a phone reaches the host.
+
+| Item | Status | Spec | Acceptance |
+|---|---|---|---|
+| Convex adapter behind `PartyDb`; party id in every link; seed once per party | `in review` | `shared-party-record` tasks 2–6 | Two browsers, one party id: an RSVP on one appears on the other without a reload |
+| Host's house, night and decor travel to the guest and survive a reload | `in review` | `shared-party-record` tasks 7–8 | Reload the host tab: events, date, guests, budget, props and look are back; the guest's phone shows the host's house |
+| Contest photos in Convex storage | `in review` | `shared-party-record` task 6.3 | A photo entered on a phone shows on the host's Pulse |
+| Two-browser check on the dev deployment, recorded | `in review` | `shared-party-record` task 8 | A recording under `docs/local/evidence/` of phone to laptop |
+
+## Phase 2 · A live URL
+
+| Item | Status | Spec | Acceptance |
+|---|---|---|---|
+| Convex production deployment and host environment | `in review` | `convex-prod-deploy` | `VITE_CONVEX_URL` points at prod in the host's env; `npx convex deploy` from CI or by hand |
+| Static host (Netlify) serving `dist/` with the sample house, no private files | `in review` | `convex-prod-deploy` | A stranger's first load is the sample cottage in The Night stage at sunset; `/__local/*` returns no private data |
+| Stranger's first minute: which house boots, what to tap first, where the invite is | `idea` | none yet | A first-time viewer reaches "Preview my invite" without help, at 1440x900 and 390x844 |
+
+## Phase 3 · The invite says the guest's name
+
+| Item | Status | Spec | Acceptance |
+|---|---|---|---|
+| Guest-name title card in the trailer, on screen and in the MP4, any name fits | `specified` | `invite-title-cards` | "MABEL. SATURDAY THE 31ST." lands in both renderers; a 14-letter name does not clip |
+
+## Phase 4 · The payoffs
+
+| Item | Status | Spec | Acceptance |
+|---|---|---|---|
+| The costume winner's photo appears on the stage at the end of the contest | `idea` | none yet | At 10:55 pm the winner's photo is on the event stage in the 3D yard, not only their name |
+| The decision beat: a jam, the one-tap fix, replay the same seed, before and after number on screen | `idea` | none yet | One uninterrupted take shows the number fall after the fix on the same seed |
+| Trailer audio: a low hit under the date card, a riser into the scare | `idea` | none yet | The exported MP4 carries both cues in sync with the cards |
+| Scavenger hunt "Lights out": hunters walk the rooms so the glow sticks read indoors | `in review` | none (small sim change: `huntPoint` in `sim/world.ts`) | During the twist, at least a third of the attending guests are inside the house |
+
+## Phase 5 · Wow moments
+
+The owner's picks of 2026-11-09 from a four-model brainstorm (the merge and the raw answers are in
+`docs/local/overnight/wow-shortlist.md` and `wow-plan.html`). Each is one spec, built by Kiro, with a still or a
+clip under `docs/local/evidence/` as its proof. All stay illustrative and honest: no second storey, no new
+shadow light, no per-guest allocation, no number the sim cannot back.
+
+| Item | Status | Spec | Acceptance |
+|---|---|---|---|
+| The picture is the shopping list: hover a shop line and its props pulse gold with price tags; click a prop and its line scrolls into view | `idea` | none yet | Hover "Jack-o'-lanterns x6" and all six pumpkins lift and glow; click one pumpkin and the shop sheet opens on its line |
+| Three trailer beats: one lightning frame on the scare beat, a bat flock across the date card, a lights-out ending driven by departures with one porch light left on | `idea` | none yet | All three show on screen and in the exported MP4; windows go dark as their guests go home, not on a timer |
+| Your RSVP walks into the house: a Going tap on the phone adds one clay figure in the chosen costume walking up the path under a name flag on the host's screen (fallback: one porch candle per yes) | `idea` | none yet | Two browsers: tap Going on the phone, the figure enters on the laptop within a second, without a reload |
+| The music: the bar becomes movable (a second one allowed), a `dj` event preset with a booth, a speaker yard prop with a reach ring, guests inside the ring bob on the beat | `idea` | none yet | Drag the speaker, replay the same seed, more guests join the dance floor; the bar line shortens with a second bar; every caption says "illustrative"; no dB figure anywhere |
+| Plan ink becomes the house: a match cut from the confirmed plan to the same geometry at night, as the stage 1 to 2 transition and the trailer's opener | `idea` | none yet | Walls rise out of the plan's lines with no visible offset on both sample houses and an imported plan |
+| Room close-up: tap a room tag and the camera punches in, the rest of the house dims, the room's furniture, props and guests read at toy scale; tap again to come back | `idea` | none yet | Every room in both samples has a framed close-up at 1440x900; the frame budget holds while in close |
+| Path fog on cue: the fog machine's roll advances up the front path toward the door at a chosen time | `idea` | none yet | At the cue the fog reaches the doorstep within 10 party minutes and reads in a still from the street |
+| Pumpkin eyes: on the trailer's scare beat every step pumpkin's eyes snap to the camera for one beat | `idea` | none yet | Visible in the MP4 at 1440x900 without a punch-in |
+| Arrival wave: a headlight sweep across the facade and fence, one car stopping at the gate, a group walking up the path with phone lights | `idea` | none yet | One uninterrupted take from the street at 8 pm; no new light rig, the headlight pool is painted |
+
+## Phase 6 · Fit and finish
+
+| Item | Status | Spec | Acceptance |
+|---|---|---|---|
+| Phone tier on a real device: fewer effects, lower DPR, 30 fps acceptable | `ready` | none yet | The perf probe at 390x844 reports under 16 ms render on the phone tier |
+| Public build has no story that needs the owner's private photos | `ready` | none yet | Photo pins and previews hide or use sample media when `/__local/*` is absent |
+| README rewrite for the public repo | `ready` | none yet | README matches `docs/FEATURES.md` and the live URL |
+
+## Done
+
+- Three-stage host flow; plan editor; two sample houses.
+- 50-guest seeded simulation with moods, gripes, emotes, events, Vibe and the one-tap insight.
+- Decor toys, looks, catalog with real prices, budget, photo previews.
+- In-engine trailer with title cards, exported as MP4 with audio.
+- Guest page: RSVP, potluck, polls, contest, wall, game sign-ups.
+- Games with rules, Halloween twists and supplies; twists that change the house while the game is live.
+- The 2026-11-08 redesign pass: trailer grade, HUD chrome, timeline, guest poster, drafting-sheet setup, shop
+  flights, night atmosphere, generated clay-toy icons.

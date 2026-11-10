@@ -1,0 +1,252 @@
+/* Hauntplan: haunted toy POC. One open canvas, HTML overlay on a 3D stage. */
+:root {
+  /* the ground: deep plum-black, a warmer pool toward the house */
+  --plum: #2a1526;
+  --plum-deep: #1c0f1a;
+  --plum-pool: #3a1c30;
+  --peach: #ffe3cf;
+  --peach-dim: rgba(255, 227, 207, 0.76);
+  --peach-faint: rgba(255, 227, 207, 0.54);
+  --cream: #f3dcc8;
+  --orange: #e2612a;
+  --orange-hot: #ff7a33;
+  --pumpkin: #ff8a3d;
+  --sun: #ffc93f;
+  --sun-core: #ffe08a;
+  --moon: #cfbaff;
+  --ink: #2a1526;
+
+  /* paper (stage 1 and the editor): a cream drafting sheet with plum ink; the editor's sheet is the --paper-dim pair */
+  --paper: #efd9c3;                             /* the sheet */
+  --paper-hi: #f8e7d6;                          /* where the lamp catches it */
+  --paper-dim: #ead3bc;                         /* the editor's sheet, a shade toned down (it covers half the panel) */
+  --paper-dim-hi: #f5e4d2;                      /* the lamp on the editor's sheet */
+  --paper-grid: rgba(90, 45, 75, .12);          /* the drafting grid, plum pencil */
+  --paper-grid-major: rgba(90, 45, 75, .22);
+  --pen: #4a2640;                               /* the ink */
+  --pen-dim: rgba(74, 38, 64, .85);
+  --polaroid: #f3e4d6;                          /* the frame of a Polaroid: cream, never pure white */
+  --polaroid-ink: #4a2640;                      /* its caption */
+  --polaroid-lit: #fbeee2;                      /* a frame with a photo held over it */
+  --film: #2b1c2a;                              /* an empty Polaroid: film that never got light */
+
+  /* the night's tones and sky: event tones (games gold, moments peach, scares lavender) and the sky stops after sunset */
+  --tone-game: var(--sun);
+  --tone-moment: var(--cream);
+  --tone-scare: var(--moon);
+  --sky-dusk: #8a3d5e;
+  --sky-evening: #4a2a66;
+  --sky-night: #2c2458;
+  --sky-late: #1f1b4a;
+
+  --ease-glide: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-pop: cubic-bezier(0.2, 0.9, 0.3, 1.18);
+  --ease-snap: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --dur-instant: 120ms;
+  --dur-quick: 160ms;
+  --dur-base: 220ms;
+  --dur-arrive: 360ms;
+  --dur-stage: 500ms;
+  --dur-hero: 900ms;
+  /* when the CTA's one sheen pass starts inside the load settle (Hud.tsx SETTLE_MS must outlast --settle-cta + --dur-hero) */
+  --settle-cta: 820ms;
+
+  /* one surface recipe for every floating thing: pills, tiles, the picker */
+  --r-pill: 999px;
+  --r-card: 16px;
+  --r-tile: 12px;
+  --glass: rgba(26, 11, 22, 0.76);
+  --glass-hover: rgba(42, 17, 35, 0.88);
+  --glass-blur: blur(12px);
+  /* the edge is lit from above like the house's windows light the yard: a hairline all round, a warm rim on top,
+     a darker lip underneath. One value, so every pill in the product is lacquered the same way */
+  --glass-edge: inset 0 0 0 1px rgba(255, 227, 207, 0.075), inset 0 1px 0 rgba(255, 196, 150, 0.17), inset 0 -1px 0 rgba(10, 3, 8, 0.28);
+  /* the inner sheen: a faint warm light pooling along the top third of the glass */
+  --sheen: linear-gradient(180deg, rgba(255, 214, 180, 0.085) 0%, rgba(255, 214, 180, 0.03) 42%, rgba(255, 214, 180, 0) 68%);
+  /* grain on the glass itself (the stage grain is .stage-fx); a tile of fine peach noise at low alpha */
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.1' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 .9 0 0 0 0 .82 .2 0 0 0 -.1'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
+  /* the full material in one word: sheen over grain over the plum glass. Use these where a pill paints its own background */
+  --glass-fill: var(--sheen), var(--grain) var(--glass);
+  --glass-fill-hover: var(--sheen), var(--grain) var(--glass-hover);
+  --shadow-float: 0 10px 26px rgba(0, 0, 0, 0.38), 0 1px 2px rgba(0, 0, 0, 0.3);
+  --chip: rgba(255, 227, 207, 0.1);
+  --chip-hover: rgba(255, 227, 207, 0.18);
+  /* the one bright fill: the CTA, and a live orange state (a chosen RSVP) */
+  --fill-hot: linear-gradient(180deg, #ff9148 0%, #ec6a2c 100%);
+  /* popovers that open off the timeline (event editor, date and guest panels): an opaque plum glass */
+  --glass-pop: rgba(30, 12, 26, .95);
+  --shadow-pop: 0 16px 38px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.07);
+  /* trays and pickers that fan out of the HUD's edges (rail trays, the plan picker) on --glass-hover */
+  --shadow-tray: 0 16px 40px rgba(0, 0, 0, .45), var(--glass-edge);
+
+  --pad: clamp(18px, 2.6vw, 40px);
+  --font: 'Nunito Variable', ui-rounded, 'SF Pro Rounded', system-ui, sans-serif;
+}
+
+* { box-sizing: border-box; }
+html, body, #root { margin: 0; height: 100%; }
+body {
+  background: radial-gradient(70% 80% at 56% 52%, var(--plum-pool) 0%, var(--plum) 40%, var(--plum-deep) 100%) var(--plum-deep);
+  color: var(--peach);
+  font-family: var(--font);
+  font-size: 15px;
+  line-height: 1.3;
+  overflow: hidden;
+  -webkit-font-smoothing: antialiased;
+  overscroll-behavior: none;
+}
+::selection { background: var(--pumpkin); color: var(--ink); }
+:focus-visible { outline: 2px solid var(--sun); outline-offset: 3px; }
+:where(:focus-visible) { border-radius: 6px; }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+svg { display: block; }
+
+.canvas-root { position: fixed; inset: 0; }
+.canvas-root canvas { touch-action: none; }
+.canvas-root.placing canvas { cursor: copy; }
+
+/* ---------- HUD ---------- */
+.hud { position: fixed; inset: 0; pointer-events: none; z-index: 5; }
+.hud > * { pointer-events: auto; }
+
+/* stage: grain + a falloff toward the frame edge, over the canvas and under the HUD */
+.stage-fx {
+  position: fixed; inset: 0; z-index: 4; pointer-events: none;
+  background: radial-gradient(120% 100% at 56% 50%, rgba(10, 4, 9, 0) 50%, rgba(10, 4, 9, 0.38) 100%);
+}
+.stage-fx::after {
+  content: ''; position: absolute; inset: 0; opacity: 0.5;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 .9 0 0 0 0 .84 .45 0 0 0 -.16'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+.wordmark {
+  position: absolute; top: var(--pad); left: var(--pad);
+  display: flex; align-items: flex-start; gap: 10px;
+  text-decoration: none; color: var(--peach);
+}
+/* the mark's doorway runs 4..37 px of its 40 px box; the two-line stack spans cap-top of "Haunt" to the
+   baseline of "plan" over exactly that run, so the word stands on the same step as the door */
+.wordmark__text {
+  font-weight: 900; font-size: 21px; line-height: 18px; letter-spacing: -0.025em;
+  white-space: pre-line; margin-top: 1px;
+  text-shadow: 0 2px 14px rgba(0, 0, 0, .45), 0 1px 0 rgba(0, 0, 0, .25);
+}
+.wordmark__mark { flex: none; width: 40px; height: 40px; object-fit: contain; filter: drop-shadow(0 4px 8px rgba(0, 0, 0, .45)); -webkit-user-drag: none; transition: transform var(--dur-base) var(--ease-glide); transform-origin: 50% 90%; }
+.wordmark:hover .wordmark__mark { transform: translateY(-2px); }
+.wordmark:active .wordmark__mark { transform: scale(1.06, .94); transition-duration: var(--dur-instant); }
+
+/* wordmark, title and subline read as one block on an 8 px rhythm: 40 mark, 16 gap, 26 title, 8 gap, line */
+.hero {
+  position: absolute; left: var(--pad); top: calc(var(--pad) + 56px);
+  max-width: 380px;
+}
+.hero h1 {
+  margin: 0; font-weight: 900; font-size: 27px; line-height: 28px;
+  letter-spacing: -0.022em; color: var(--peach);
+  text-shadow: 0 2px 18px rgba(0, 0, 0, .42), 0 1px 0 rgba(0, 0, 0, .25);
+}
+.hero p { margin: 5px 0 0 1px; font-size: 14px; line-height: 18px; color: var(--peach-dim); font-weight: 700; letter-spacing: -0.003em; text-shadow: 0 1px 12px rgba(0, 0, 0, .4); }
+
+/* the one personality move: the house lands first, then the chrome settles in around it as one choreography,
+   once per load. Each piece carries --i (Hud.tsx, BuildRail.tsx; a wrapper's --i reaches its children); the order is
+   wordmark, stepper, title, line, rail column, rail tiles one by one, the top-right cluster with the vibe, the plan
+   thumb, then the strip along the bottom. Everything is transforms, opacity and blur.
+   Glass animates itself, never through a wrapper: a parent at partial opacity leaves a pill's backdrop blur with
+   nothing behind it until the animation ends, so the targets are the pills, not .topright, .stepper, .plan, .vibe, .tl.
+   backwards, not both: once a piece has landed, its own hover and press transforms apply again. */
+.hud.settle-pre .wordmark, .hud.settle-pre .hero h1, .hud.settle-pre .hero p,
+.hud.settle-pre .stepper__pill, .hud.settle-pre .rail__tiles, .hud.settle-pre .rail__tile, .hud.settle-pre .topright > *,
+.hud.settle-pre .plan > *, .hud.settle-pre .vibe > *, .hud.settle-pre .tl > * { opacity: 0; }
+.hud.settle-on .wordmark, .hud.settle-on .hero h1, .hud.settle-on .hero p,
+.hud.settle-on .stepper__pill, .hud.settle-on .rail__tiles, .hud.settle-on .rail__tile, .hud.settle-on .topright > *,
+.hud.settle-on .plan > *, .hud.settle-on .vibe > *, .hud.settle-on .tl > * {
+  animation: settle var(--dur-arrive) var(--ease-pop) backwards;
+  animation-delay: calc(var(--i, 0) * 60ms);
+}
+/* glass pills arrive without the blur filter (a filter on a blurred pill is the same trap as a wrapper's opacity) */
+.hud.settle-on .topright > *, .hud.settle-on .plan > *, .hud.settle-on .vibe > * { animation-name: settle-glass; }
+/* the stepper is placed once and never moves: its pills only fade up; the rail's glass column and the bottom strip too */
+.hud.settle-on .stepper__pill, .hud.settle-on .rail__tiles, .hud.settle-on .tl > * { animation-name: settle-still; }
+/* the rail tiles stand up one after the other, shortly after the title */
+.hud.settle-on .rail__tile { animation-name: settle-tile; animation-delay: calc(240ms + var(--i, 0) * 45ms); }
+/* the vibe and the timeline carry no --i of their own: the vibe lands with the top-right cluster, the strip last */
+.hud.settle-on .vibe > * { animation-delay: calc(5 * 60ms); }
+.hud.settle-on .tl > * { animation-delay: calc(7 * 60ms); }
+@keyframes settle {
+  from { opacity: 0; transform: translateY(12px) scale(.97); filter: blur(6px); }
+  to { opacity: 1; transform: none; filter: none; }
+}
+@keyframes settle-glass {
+  from { opacity: 0; transform: translateY(10px) scale(.97); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes settle-still { from { opacity: 0; } to { opacity: 1; } }
+@keyframes settle-tile {
+  from { opacity: 0; transform: translateY(10px) scale(.9); }
+  to { opacity: 1; transform: none; }
+}
+
+/* the single bright thing on screen */
+.topright { position: absolute; top: var(--pad); right: var(--pad); display: flex; align-items: center; gap: 10px; }
+/* below 1280 the trailer pill folds to its glyph (the title says what it does) so the top row keeps the stepper clear */
+@media (min-width: 721px) and (max-width: 1280px) {
+  .topright > .trailer-export { width: 46px; padding: 0; gap: 0; justify-content: center; font-size: 0; }
+}
+.cta {
+  position: relative; isolation: isolate; overflow: hidden;
+  display: inline-flex; align-items: center; gap: 10px;
+  padding: 13px 19px 13px 22px; border-radius: var(--r-pill);
+  background: var(--fill-hot); color: #fff6ee; font-weight: 850; font-size: 16px;
+  text-shadow: 0 1px 0 rgba(120, 40, 10, .25);
+  box-shadow: 0 10px 30px -6px rgba(255, 112, 40, .55), 0 4px 12px rgba(0, 0, 0, .35), inset 0 1px 0 rgba(255, 255, 255, .32), inset 0 -1px 0 rgba(140, 40, 10, .25);
+  transition: transform var(--dur-quick) var(--ease-glide), filter var(--dur-quick) var(--ease-glide), box-shadow var(--dur-quick) var(--ease-glide);
+}
+/* the lacquer: grain in the pumpkin so it sits in the same material as the glass around it */
+.cta::before { content: ''; position: absolute; inset: 0; z-index: -1; background: var(--grain); opacity: .5; pointer-events: none; }
+/* one sheen pass, once, as the HUD settles (never looping); the pass crosses the pill after the chrome has landed */
+.cta::after {
+  content: ''; position: absolute; top: -40%; bottom: -40%; left: 0; width: 46%; z-index: 1; pointer-events: none;
+  background: linear-gradient(100deg, rgba(255, 255, 255, 0) 0%, rgba(255, 246, 236, .42) 50%, rgba(255, 255, 255, 0) 100%);
+  transform: translateX(-160%) skewX(-16deg); opacity: 0;
+}
+.hud.settle-on .cta::after { animation: cta-sheen var(--dur-hero) var(--ease-glide) var(--settle-cta) both; }
+@keyframes cta-sheen {
+  0% { transform: translateX(-160%) skewX(-16deg); opacity: 0; }
+  12% { opacity: 1; }
+  100% { transform: translateX(300%) skewX(-16deg); opacity: 1; }
+}
+.cta:hover { filter: brightness(1.08); transform: translateY(-2px); box-shadow: 0 16px 40px -6px rgba(255, 112, 40, .7), 0 6px 16px rgba(0, 0, 0, .38), inset 0 1px 0 rgba(255, 255, 255, .36), inset 0 -1px 0 rgba(140, 40, 10, .25); }
+.cta:active { transform: translateY(0) scale(0.98); transition-duration: var(--dur-instant); }
+.cta svg { position: relative; z-index: 2; transition: transform var(--dur-quick) var(--ease-glide); }
+.cta:hover svg { transform: translateX(3px); }
+
+/* ---------- editing: the HUD trims to the wordmark and the editor panel ---------- */
+.hud.editing .wordmark { z-index: 2; }
+
+/* ---------- keyframes more than one feature uses ---------- */
+@keyframes rise-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@keyframes popin { from { opacity: 0; transform: translateY(8px) scale(.96); } to { opacity: 1; transform: none; } }
+@keyframes land { from { opacity: 0; transform: translateY(8px) scale(.82); } to { opacity: 1; transform: none; } }
+
+/* ---------- phone ---------- */
+@media (max-width: 720px) {
+  :root { --pad: 16px; }
+  .cta { padding: 10px 14px 10px 16px; font-size: 14px; }
+  .wordmark { gap: 8px; }
+  .wordmark__text { font-size: 17px; line-height: 14.5px; margin-top: 1px; }
+  .wordmark__mark { width: 32px; height: 32px; }
+  .hero { top: calc(var(--pad) + 44px); max-width: 64vw; }
+  .hero h1 { font-size: 18px; line-height: 22px; }
+  .hero p { font-size: 12.5px; line-height: 16px; margin-top: 2px; }
+  /* the stepper takes the tagline's slot under the wordmark in every stage */
+  .hud .hero { display: none; }
+}
+@media (min-width: 721px) and (max-width: 1180px) {
+  .hero p { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 1ms !important; animation-iteration-count: 1 !important; transition-duration: 1ms !important; }
+  .cta:hover, .cta:active, .wordmark:hover .wordmark__mark, .wordmark:active .wordmark__mark { transform: none; }
+  .cta::after { display: none; }
+}

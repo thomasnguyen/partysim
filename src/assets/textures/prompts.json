@@ -1,0 +1,193 @@
+[
+  {
+    "slug": "lawn-grain",
+    "prompt": "Use case: stylized-concept. Asset type: seamless lawn material texture for a low-poly toy house. Generate one square 512x512 PNG texture, full bleed, perfectly tileable on both axes: opposite borders must match. Two very close moss/olive greens #7d8240 and #858846 arranged in large irregular flat faceted triangles, with a faint warm yellow-green #8a8b4b highlight on just a few facets. Extremely LOW CONTRAST; matte, soft flat-shaded feeling. Intended to multiply softly over flat lawn, not a scenic illustration. Orthographic top-down material only, uniform illumination, no shadows, no vignette, no border, no objects, no blades of grass, no photorealism, no text, no logos, no brands, no watermark. Generic invented original texture.",
+    "model": "OpenAI built-in image_gen (underlying model identifier not exposed)",
+    "date": "2026-11-07",
+    "file": "lawn-grain.png",
+    "original_file": "originals/lawn-grain.png",
+    "original_dimensions": [
+      1254,
+      1254
+    ],
+    "dimensions": [
+      512,
+      512
+    ],
+    "generated_file_id": "exec-81e097f9-c663-49d5-9142-ee98ee1e493b.png",
+    "preparation": [
+      "Downscaled from original to requested runtime dimensions.",
+      "Discarded unintended surface alpha; RGB artwork retained as opaque material."
+    ]
+  },
+  {
+    "slug": "pavers",
+    "prompt": "Use case: stylized-concept. Asset type: material texture for a low-poly toy Halloween house. Generate one 512x512 square PNG, orthographic top-down material only. Matte, LOW CONTRAST, muted soft flat-shaded feeling, broad simple shapes, no photorealism, no lighting gradients or cast shadows. No text, logos, brands, people, watermark, perspective, or surrounding scene. Generic invented original work. Seamless tileable warm sand/terracotta flagstones in close shades #b48c73, #bc967d, #b18b76 with narrow soft grass-coloured #85815b joints. Big softly irregular stones, subtle edges. Full bleed, no framing border; stone shapes continue perfectly across opposite edges so a 2x2 repeat has no seams.",
+    "model": "OpenAI built-in image_gen (underlying model identifier not exposed)",
+    "date": "2026-11-07",
+    "file": "pavers.png",
+    "original_file": "originals/pavers.png",
+    "original_dimensions": [
+      1254,
+      1254
+    ],
+    "dimensions": [
+      512,
+      512
+    ],
+    "generated_file_id": "exec-409d2438-102c-43a5-bf1a-9f29024873cb.png",
+    "preparation": [
+      "Downscaled from original to requested runtime dimensions.",
+      "Preserved generated alpha where present."
+    ]
+  },
+  {
+    "slug": "deck-planks",
+    "prompt": "Use case: stylized-concept. Asset type: material texture for a low-poly toy Halloween house. Generate one 512x512 square PNG, orthographic top-down material only. Matte, LOW CONTRAST, muted soft flat-shaded feeling, broad simple shapes, no photorealism, no lighting gradients or cast shadows. No text, logos, brands, people, watermark, perspective, or surrounding scene. Generic invented original work. Seamless tileable warm weathered wood planks in muted brown #a47b64 and #ae866e, thin soft joints #94735f. Five or six broad parallel vertical planks, restrained faint broad grain, minimal knots. Full bleed, no framing border, no obvious crosswise end joints; perfectly continuous opposite edges.",
+    "model": "OpenAI built-in image_gen (underlying model identifier not exposed)",
+    "date": "2026-11-07",
+    "file": "deck-planks.png",
+    "original_file": "originals/deck-planks.png",
+    "original_dimensions": [
+      1254,
+      1254
+    ],
+    "dimensions": [
+      512,
+      512
+    ],
+    "generated_file_id": "exec-72043037-8524-4172-bec7-26610b7e20d8.png",
+    "preparation": [
+      "Downscaled from original to requested runtime dimensions.",
+      "Discarded unintended surface alpha; RGB artwork retained as opaque material."
+    ]
+  },
+  {
+    "slug": "rug-warm",
+    "prompt": "Use case: stylized-concept. Asset type: material texture for a low-poly toy Halloween house. Generate one 512x512 square PNG, orthographic top-down material only. Matte, LOW CONTRAST, muted soft flat-shaded feeling, broad simple shapes, no photorealism, no lighting gradients or cast shadows. No text, logos, brands, people, watermark, perspective, or surrounding scene. Generic invented original work. One square folk Halloween felt rug pattern fills the canvas. Dark grape #57354f background, muted apricot #d99a78 and pumpkin #c8865d geometric motifs. Large central diamond with four simple pumpkin-like medallions and an understated geometric border inset 7 percent. Tactile toy felt with soft edges, large motifs readable when the whole rug is 80 pixels, no fringe, no transparency, no shadows.",
+    "model": "OpenAI built-in image_gen (underlying model identifier not exposed)",
+    "date": "2026-11-07",
+    "file": "rug-warm.png",
+    "original_file": "originals/rug-warm.png",
+    "original_dimensions": [
+      1254,
+      1254
+    ],
+    "dimensions": [
+      512,
+      512
+    ],
+    "generated_file_id": "exec-393aa374-b40d-48eb-b03c-0428cf5a211b.png",
+    "preparation": [
+      "Downscaled from original to requested runtime dimensions.",
+      "Preserved generated alpha where present."
+    ]
+  },
+  {
+    "slug": "rug-cool",
+    "prompt": "Use case: stylized-concept. Asset type: material texture for a low-poly toy Halloween house. Generate one 512x512 square PNG, orthographic top-down material only. Matte, LOW CONTRAST, muted soft flat-shaded feeling, broad simple shapes, no photorealism, no lighting gradients or cast shadows. No text, logos, brands, people, watermark, perspective, or surrounding scene. Generic invented original work. One square folk Halloween felt rug pattern fills the canvas. Muted indigo #41405e background, soft lavender #a493bc and moon cream #c5b8d4 geometric motifs. Large central diamond with simple crescent moons and small diamonds, an understated geometric border inset 7 percent. Tactile toy felt with soft edges, large motifs readable when the whole rug is 80 pixels, no fringe, no transparency, no shadows.",
+    "model": "OpenAI built-in image_gen (underlying model identifier not exposed)",
+    "date": "2026-11-07",
+    "file": "rug-cool.png",
+    "original_file": "originals/rug-cool.png",
+    "original_dimensions": [
+      1254,
+      1254
+    ],
+    "dimensions": [
+      512,
+      512
+    ],
+    "generated_file_id": "exec-b64b2679-69e3-48c1-8175-7eb77853fc5c.png",
+    "preparation": [
+      "Downscaled from original to requested runtime dimensions.",
+      "Preserved generated alpha where present."
+    ]
+  },
+  {
+    "slug": "bulb-glow",
+    "prompt": "Use case: stylized-concept. Asset type: PNG sprite for a low-poly toy Halloween house scene. GENUINELY TRANSPARENT background with real alpha, never a painted checkerboard or opaque dark/white backdrop. No text, logos, brands, people, watermark, frame, scene, or unrelated objects. Generic invented original work. 256x256 square. One perfectly centered soft warm bulb glow, radial amber #ffb56c fading into fully transparent canvas. Tiny brighter cream #ffe3b3 core, broad smooth very soft low-opacity falloff. No actual glass bulb, socket, starburst, rays, flare streaks, ring or hard edge. Core radius 3 percent, glow fades to zero by radius 40 percent, all four edges fully transparent. Intended at 12–24 pixels on string lights.",
+    "model": "OpenAI built-in image_gen (underlying model identifier not exposed)",
+    "date": "2026-11-07",
+    "file": "bulb-glow.png",
+    "original_file": "originals/bulb-glow.png",
+    "original_dimensions": [
+      1254,
+      1254
+    ],
+    "dimensions": [
+      256,
+      256
+    ],
+    "generated_file_id": "exec-096276e2-a7d0-4c11-8d5d-cf71ff2d1a90.png",
+    "preparation": [
+      "Downscaled from original to requested runtime dimensions.",
+      "Preserved generated alpha where present."
+    ]
+  },
+  {
+    "slug": "ember",
+    "prompt": "Use case: stylized-concept. Asset type: PNG sprite for a low-poly toy Halloween house scene. GENUINELY TRANSPARENT background with real alpha, never a painted checkerboard or opaque dark/white backdrop. No text, logos, brands, people, watermark, frame, scene, or unrelated objects. Generic invented original work. 128x128 square. A single small soft orange ember spark centered, tiny rounded slightly elongated teardrop of muted orange #e98548 with brighter apricot core #ffc189 and very faint soft halo. Whole ember occupies central 30 percent. All four edges fully transparent. No flame cluster, fire trail, extra particles, starburst, ring or hard edge. Intended at 4–8 pixels.",
+    "model": "OpenAI built-in image_gen (underlying model identifier not exposed)",
+    "date": "2026-11-07",
+    "file": "ember.png",
+    "original_file": "originals/ember.png",
+    "original_dimensions": [
+      1254,
+      1254
+    ],
+    "dimensions": [
+      128,
+      128
+    ],
+    "generated_file_id": "exec-e2efbaca-affb-4b47-8925-c5aa6011131f.png",
+    "preparation": [
+      "Downscaled from original to requested runtime dimensions.",
+      "Preserved generated alpha where present."
+    ]
+  },
+  {
+    "slug": "cobweb",
+    "prompt": "Use case: stylized-concept. Asset type: PNG sprite for a low-poly toy Halloween house scene. GENUINELY TRANSPARENT background with real alpha, never a painted checkerboard or opaque dark/white backdrop. No text, logos, brands, people, watermark, frame, scene, or unrelated objects. Generic invented original work. 512x512 square. One toy-like pale lavender-cream #d7c8da cobweb corner decal, anchored near upper-left corner with 8 percent safe transparent padding. Quarter-circle web spreads down and right to cover 80 percent of the canvas; five simple radial spokes and four or five gently scalloped connecting arcs. All lines share one medium soft stroke weight, about 7 pixels at 512, clean and readable at 72 pixels. Flat felt-like linework, understated, no spider, no dimensional shading, no glow, no background, no rectangular border.",
+    "model": "OpenAI built-in image_gen (underlying model identifier not exposed)",
+    "date": "2026-11-07",
+    "file": "cobweb.png",
+    "original_file": "originals/cobweb.png",
+    "original_dimensions": [
+      1254,
+      1254
+    ],
+    "dimensions": [
+      512,
+      512
+    ],
+    "generated_file_id": "exec-31b9a0ec-3e10-40fc-a13e-31787d2232d2.png",
+    "preparation": [
+      "Downscaled from original to requested runtime dimensions.",
+      "Preserved generated alpha where present."
+    ]
+  },
+  {
+    "slug": "moon-haze",
+    "prompt": "Create only a single abstract radial atmospheric gradient texture. 1024x1024 PNG with genuine alpha transparency. Center is muted lavender #9580ae at very low opacity (maximum 35 percent), smoothly fading through muted indigo #55496b to fully transparent in all directions before reaching the outer 10 percent margin. A feather-soft luminous haze with no hard edges, no visible rings, no opaque disc. Nothing else. Absolutely no house, building, toy, window, door, pumpkin, moon, star, landscape, object, illustration, text, logo, checkerboard or solid background. This is a blank special-effects compositing sprite, just gently coloured transparent mist. Only the radial haze is allowed; the alpha channel carries the falloff.",
+    "model": "OpenAI built-in image_gen (underlying model identifier not exposed)",
+    "date": "2026-11-07",
+    "rejected_prompt": "Use case: stylized-concept. Asset type: PNG sprite for a low-poly toy Halloween house scene. GENUINELY TRANSPARENT background with real alpha, never a painted checkerboard or opaque dark/white backdrop. No text, logos, brands, people, watermark, frame, scene, or unrelated objects. Generic invented original work. 1024x1024 square. A very soft centered radial lavender/indigo atmospheric haze for a halo behind a toy house at night. Low-opacity muted lavender #9580ae center gently becoming muted indigo #55496b then fully transparent, smoothly feathered with no visible rings, no hard edges, no disc. Wispy almost imperceptible variation only. Center maximum opacity about 35 percent, fading continuously to zero before outer 10 percent of all edges. No moon disc, stars, planets, clouds with hard contours or scenery. The entire canvas edge must be fully transparent.",
+    "rejection_reason": "Initial generation included an unwanted house. Replaced with an abstract haze-only generation.",
+    "file": "moon-haze.png",
+    "original_file": "originals/moon-haze.png",
+    "original_dimensions": [
+      1254,
+      1254
+    ],
+    "dimensions": [
+      1024,
+      1024
+    ],
+    "generated_file_id": "exec-cecc0547-5b95-4d87-860b-26929fe6e850.png",
+    "preparation": [
+      "Downscaled from original to requested runtime dimensions.",
+      "Preserved generated alpha where present."
+    ]
+  }
+]

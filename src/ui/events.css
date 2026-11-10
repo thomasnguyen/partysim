@@ -1,0 +1,191 @@
+/* Events: the library (the rail's tray and the timeline's add menu share it); the editor over a pin is eventpop.css.
+   Same glass as every floating thing; peach type. Each group wears its tone, the same one its pin wears on the rail:
+   games gold, moments peach, scares lavender. Pumpkin is kept for the one that is live.
+   Under Scares, the game card (.evcard): the back of the box for the row under the pointer; on the phone it opens in place.
+   Its twists are pills you can press: the rule flips onto the setup line. */
+
+/* ---------- the library ---------- */
+.evlib {
+  display: grid; grid-template-columns: 272px 376px; grid-template-rows: auto auto 1fr; column-gap: 12px;
+  max-height: var(--lib-max, none); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: rgba(255, 227, 207, .2) transparent;
+}
+.evlib__group { display: flex; flex-direction: column; gap: 1px; min-width: 0; --pin: var(--tone-moment); }
+.evlib__group--games { grid-column: 1; grid-row: 1 / span 3; --pin: var(--tone-game); }
+.evlib__group--moments { grid-column: 2; grid-row: 1; }
+.evlib__group--scares { grid-column: 2; grid-row: 2; margin-top: 5px; --pin: var(--tone-scare); }
+.evlib__head {
+  margin: 3px 10px 2px; font-size: 12px; font-weight: 850; line-height: 16px; color: var(--peach-dim);
+  display: flex; align-items: center; gap: 8px;
+  animation: rise-in var(--dur-base) var(--ease-pop) both; animation-delay: calc(var(--i, 0) * 18ms);
+}
+/* a dot of the group's tone before the word, a short rule after it: groups read apart without a box round them */
+.evlib__head::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--pin); box-shadow: 0 0 6px color-mix(in srgb, var(--pin) 60%, transparent); }
+.evlib__head::after { content: ''; flex: 1; height: 1px; background: rgba(255, 227, 207, .1); }
+
+.evlib__row {
+  display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; align-items: center; gap: 11px;
+  padding: 3px 10px 3px 3px; border-radius: 13px; text-align: left; color: var(--peach);
+  animation: rise-in var(--dur-base) var(--ease-pop) both; animation-delay: calc(var(--i, 0) * 18ms);
+  transition: background var(--dur-quick) var(--ease-glide), transform var(--dur-quick) var(--ease-glide), box-shadow var(--dur-quick) var(--ease-glide);
+}
+.evlib__row:hover, .evlib__row.is-shown { background: rgba(255, 227, 207, .09); transform: translateY(-1px); box-shadow: 0 6px 14px -8px rgba(0,0,0,.6), inset 0 1px 0 rgba(255,255,255,.05); }
+.evlib__row:active { background: rgba(255, 227, 207, .13); transform: translateY(0) scale(.99); transition-duration: var(--dur-instant); }
+/* the toy chip: the same rounded square the pin is on the rail, in the group's tone */
+.evlib__glyph {
+  width: 36px; height: 36px; border-radius: 11px; display: grid; place-items: center;
+  background: color-mix(in srgb, var(--pin) 14%, var(--plum)); color: var(--pin);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--pin) 28%, transparent), inset 0 1px 0 rgba(255,255,255,.08), 0 2px 5px rgba(0,0,0,.3);
+  transition: transform var(--dur-base) var(--ease-pop), background var(--dur-quick) var(--ease-glide), box-shadow var(--dur-quick) var(--ease-glide);
+}
+.evlib__row:hover .evlib__glyph { transform: translateY(-1px) rotate(-8deg) scale(1.1); background: color-mix(in srgb, var(--pin) 26%, var(--plum)); box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--pin) 70%, transparent), inset 0 1px 0 rgba(255,255,255,.12), 0 4px 10px rgba(0,0,0,.4); }
+.evlib__row:active .evlib__glyph { transform: scale(1.06, .92); transition-duration: var(--dur-instant); }
+.evlib__text { display: flex; flex-direction: column; min-width: 0; }
+.evlib__text b { font-size: 13.5px; font-weight: 800; line-height: 17px; }
+.evlib__text small {
+  font-size: 11.5px; font-weight: 650; line-height: 15px; color: var(--peach-faint); text-wrap: pretty;
+}
+.evlib__dur { font-size: 11.5px; font-weight: 700; color: var(--peach-faint); font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* the blank one: a dashed socket you fill in */
+.evlib__row--new .evlib__glyph { background: none; box-shadow: none; border: 1.5px dashed rgba(255, 138, 61, .7); color: var(--pumpkin); }
+.evlib__row--new .evlib__glyph svg { width: 15px; height: 15px; }
+.evlib__row--new b { color: var(--pumpkin); }
+.evlib__row--new:hover .evlib__glyph { border-style: solid; background: rgba(255, 138, 61, .14); transform: rotate(90deg); box-shadow: none; }
+
+/* the fine print, one line under the games on the desktop (the pane needs every pixel), under the Games head on the phone */
+.evlib__hint {
+  margin: 6px 10px 2px; text-wrap: pretty; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  font-size: 11.5px; font-weight: 650; line-height: 15px; color: var(--peach-faint);
+  animation: rise-in var(--dur-base) var(--ease-pop) both; animation-delay: calc(var(--i, 0) * 18ms);
+}
+.evlib__hint b { color: var(--peach); font-weight: 850; font-variant-numeric: tabular-nums; }
+
+
+/* ---------- the pane under Scares: the card on show over the one fading out ---------- */
+.evlib__pane {
+  grid-column: 2; grid-row: 3; display: flex; flex-direction: column; min-width: 0; margin: 2px 0 0; padding-top: 5px;
+  border-top: 1px solid rgba(255, 227, 207, .1);
+  animation: rise-in var(--dur-base) var(--ease-pop) both; animation-delay: calc(var(--i, 0) * 18ms);
+}
+/* the floor is the tallest game's card, so the tray's bottom edge holds still as the pointer sweeps the rows */
+.evlib__stack { display: grid; min-height: 249px; }
+.evlib__stack > .evcard { grid-area: 1 / 1; }
+
+/* the card sits straight on the tray's glass, no box of its own; the group's tone paints the tile, the numerals and the twist pills */
+.evcard { --pin: var(--tone-moment); display: flex; flex-direction: column; gap: 4px; min-width: 0; padding: 4px 6px 2px; color: var(--peach); }
+.evcard.tone-game { --pin: var(--tone-game); }
+.evcard.tone-scare { --pin: var(--tone-scare); }
+.evcard--in { animation: card-in var(--dur-base) var(--ease-pop) both; }
+.evcard--out { animation: card-out var(--dur-quick) var(--ease-glide) both; pointer-events: none; }
+/* the leaving card never replays its entrance: only the root fades */
+.evcard--out .evcard__tile, .evcard--out .evcard__steps li, .evcard--out .evcard__setup { animation: none; }
+@keyframes card-in { from { opacity: 0; transform: translateY(5px) scale(.97); } to { opacity: 1; transform: none; } }
+@keyframes card-out { from { opacity: 1; } to { opacity: 0; } }
+
+.evcard__top { display: grid; grid-template-columns: 54px minmax(0, 1fr); gap: 13px; align-items: center; margin-bottom: 1px; }
+/* the clay tile: the row's toy chip grown up, lit from above, a little tilt so it reads as a thing and not an icon */
+.evcard__tile {
+  width: 54px; height: 54px; border-radius: 17px; display: grid; place-items: center; color: var(--pin); transform: rotate(-6deg);
+  background: linear-gradient(165deg, color-mix(in srgb, var(--pin) 32%, var(--plum)) 0%, color-mix(in srgb, var(--pin) 12%, var(--plum)) 100%);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--pin) 34%, transparent), inset 0 1px 0 rgba(255,255,255,.14), inset 0 -2px 0 rgba(0,0,0,.25), 0 8px 14px -5px rgba(0,0,0,.6);
+  animation: tile-in var(--dur-arrive) var(--ease-pop) both;
+}
+@keyframes tile-in { from { transform: rotate(-14deg) scale(.8); } to { transform: rotate(-6deg) scale(1); } }
+.evcard__title { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.evcard__title b { font-size: 17px; font-weight: 900; line-height: 20px; letter-spacing: -.01em; }
+/* who plays (a game) or how long and where (a moment): one line with the guests glyph in the tone, no pill; pills are for things you can press */
+.evcard__players {
+  display: flex; align-items: center; gap: 6px; min-width: 0; font-size: 12px; font-weight: 700; line-height: 16px; color: var(--peach-dim);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.evcard__players svg { flex: none; width: 14px; height: 14px; color: var(--pin); }
+.evcard__players i { font-style: normal; opacity: .5; }
+
+/* the setup line holds two lines and never moves; a hot twist flips its rule over it in the tone */
+.evcard__setup {
+  margin: 0; font-size: 12px; font-weight: 650; line-height: 15.5px; min-height: 31px; color: var(--peach-dim); text-wrap: pretty;
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden;
+  transform-origin: 50% 0; animation: flip-in var(--dur-base) var(--ease-pop) both;
+}
+/* a game with a twist that changes the house keeps a third line open, so the clause never moves the card under the pointer */
+.evcard--fx .evcard__setup { min-height: 46.5px; -webkit-line-clamp: 3; }
+.evcard__setup.is-twist { color: color-mix(in srgb, var(--pin) 80%, var(--peach)); font-weight: 700; }
+/* when the house clause follows, the rule steps back to a pale mix so the gold clause stands apart (as on the guest card) */
+.evcard__setup.has-fx { color: color-mix(in srgb, var(--pin) 40%, var(--peach)); }
+/* what the house does: the house mark leads the clause, both in the tone, run on after the rule */
+.evcard__fx { color: var(--pin); font-weight: 750; }
+.evcard__fx svg { display: inline-block; width: 13px; height: 13px; margin: -2px 3px 0 5px; vertical-align: middle; }
+@keyframes flip-in { from { opacity: 0; transform: perspective(600px) rotateX(-55deg); } to { opacity: 1; transform: none; } }
+.evcard__happens { margin: 0; font-size: 13px; font-weight: 650; line-height: 17px; color: var(--peach); text-wrap: pretty; }
+/* three steps, each on a numeral in the tone, as a tipsy guest would read them */
+.evcard__steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 3px; }
+.evcard__steps li {
+  display: grid; grid-template-columns: 17px minmax(0, 1fr); gap: 8px; align-items: start; font-size: 12.5px; font-weight: 650; line-height: 16px; color: var(--peach); text-wrap: pretty;
+  animation: rise-in var(--dur-base) var(--ease-pop) both; animation-delay: calc(40ms + var(--i, 0) * 45ms);
+}
+.evcard__steps i {
+  font-style: normal; font-size: 11px; font-weight: 900; line-height: 16px; text-align: center; color: var(--plum-deep); border-radius: 5px;
+  background: var(--pin); box-shadow: inset 0 -1px 0 rgba(0,0,0,.2);
+}
+/* twists as little pills ringed in the tone; press or hover one and its rule flips onto the setup line */
+.evcard__twists { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; margin-top: 1px; }
+.evcard__lab { font-size: 10px; font-weight: 850; letter-spacing: .06em; text-transform: uppercase; color: var(--peach-faint); margin-right: 2px; }
+.evcard__twist {
+  display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 9px; border-radius: var(--r-pill); font-size: 11.5px; font-weight: 750; line-height: 22px; white-space: nowrap;
+  color: color-mix(in srgb, var(--pin) 85%, var(--peach)); background: color-mix(in srgb, var(--pin) 10%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--pin) 30%, transparent);
+  transition: background var(--dur-quick) var(--ease-glide), box-shadow var(--dur-quick) var(--ease-glide), transform var(--dur-quick) var(--ease-glide);
+}
+.evcard__twist svg { width: 12px; height: 12px; margin-left: -2px; }
+/* the house mark after a twist that changes the house */
+.evcard__twist .evcard__twist-fx { margin: 0 -2px 0 0; opacity: .8; }
+.evcard__twist:hover .evcard__twist-fx, .evcard__twist.is-on .evcard__twist-fx { opacity: 1; }
+.evcard__twist:hover, .evcard__twist.is-on { background: color-mix(in srgb, var(--pin) 24%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--pin) 65%, transparent); transform: translateY(-1px); }
+.evcard__twist:active { transform: scale(.97); transition-duration: var(--dur-instant); }
+.evcard__needs { margin: 0; font-size: 11.5px; font-weight: 650; line-height: 15px; color: var(--peach-faint); text-wrap: pretty; }
+.evcard__needs i { font-style: normal; opacity: .6; }
+
+/* ---------- phone: a tap opens the card in place; the add button is glass with the live pumpkin, not a second CTA ---------- */
+.evlib--open { display: flex; flex-direction: column; gap: 10px; animation: card-in var(--dur-base) var(--ease-pop) both; }
+.evlib__back {
+  align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 12px 0 8px; border-radius: var(--r-pill);
+  font-size: 12.5px; font-weight: 750; color: var(--peach-dim); background: rgba(255, 227, 207, .08); box-shadow: inset 0 0 0 1px rgba(255, 227, 207, .1);
+  transition: background var(--dur-quick) var(--ease-glide), color var(--dur-quick) var(--ease-glide);
+}
+.evlib__back svg { transform: rotate(180deg); width: 14px; height: 14px; }
+.evlib__back:active { background: rgba(255, 227, 207, .14); color: var(--peach); }
+.evlib__add {
+  display: flex; align-items: center; justify-content: center; gap: 8px; height: 44px; border-radius: var(--r-pill);
+  font-size: 14px; font-weight: 800; color: var(--peach); background: var(--glass-fill); box-shadow: var(--glass-edge), 0 8px 20px -10px rgba(0,0,0,.6);
+  transition: transform var(--dur-instant) var(--ease-glide), background var(--dur-quick) var(--ease-glide);
+}
+.evlib__add svg { color: var(--pumpkin); }
+.evlib__add b { color: var(--pumpkin); font-weight: 850; font-variant-numeric: tabular-nums; }
+.evlib__add:active { transform: scale(.98); }
+.evlib--open .evcard { padding: 8px 8px 6px; gap: 10px; }
+.evlib--open .evcard__top { grid-template-columns: 60px minmax(0, 1fr); }
+.evlib--open .evcard__tile { width: 60px; height: 60px; border-radius: 19px; }
+.evlib--open .evcard__title b { font-size: 19px; line-height: 23px; }
+.evlib--open .evcard__players { white-space: normal; font-size: 13px; line-height: 17px; }
+.evlib--open .evcard__setup { -webkit-line-clamp: 5; min-height: 0; }
+.evlib--open .evcard__setup, .evlib--open .evcard__steps li, .evlib--open .evcard__happens { font-size: 14px; line-height: 19px; }
+.evlib--open .evcard__steps { gap: 6px; }
+.evlib--open .evcard__steps li { grid-template-columns: 19px minmax(0, 1fr); }
+.evlib--open .evcard__steps li i { line-height: 19px; font-size: 12px; }
+.evlib--open .evcard__twist { height: 26px; line-height: 26px; font-size: 12.5px; padding: 0 11px; }
+.evlib--open .evcard__needs { font-size: 12.5px; line-height: 17px; }
+
+/* ---------- phone: one column ---------- */
+@media (max-width: 720px) {
+  .evlib { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; }
+  .evlib__group--games, .evlib__group--moments, .evlib__group--scares, .evlib__hint { grid-column: 1; grid-row: auto; }
+  .evlib__hint { white-space: normal; margin: 0 10px 4px; }
+  .evlib__group--moments, .evlib__group--scares { margin-top: 6px; }
+  /* the list scrolls on the phone: its foot fades so the cut reads as more, not as broken */
+  .evlib { mask-image: linear-gradient(to bottom, #000 calc(100% - 28px), transparent); padding-bottom: 18px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .evlib__row, .evlib__head, .evlib__hint, .evlib__pane, .evcard--in, .evcard__tile, .evcard__steps li, .evcard__setup, .evlib--open { animation: none; }
+  .evcard--out { animation-duration: 1ms; }
+  .evlib__row:hover, .evlib__row:hover .evlib__glyph, .evcard__twist:hover, .evcard__twist.is-on { transform: none; }
+}

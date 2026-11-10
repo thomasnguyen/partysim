@@ -1,0 +1,813 @@
+// Furniture kit keyed by room.kind. Pieces are placed against wall spans that are free of doors, so a new
+// layout furnishes itself. Nothing refers to a specific room name.
+import { useLayoutEffect, useMemo, useRef, type ReactNode } from 'react'
+import { useFrame } from '@react-three/fiber'
+import { RoundedBox } from '@react-three/drei'
+import * as THREE from 'three'
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
+import { roomLight, useToy } from '../state/store'
+import { damp, env, smoothstep } from './env'
+import { glowTexture } from './textures'
+import { WALL_DEFAULTS, type Layout, type Room } from '../layout/types'
+import { FLOOR_Y } from '../layout/heights'
+import { alongWall, toWorld } from '../layout/derive'
+import { useArrival, WAVE, waveAt } from './arrival'
+import { mats } from './materials'
+import { fileTexture } from './textures'
+import rugWarmUrl from '../assets/textures/rug-warm.png'
+import rugCoolUrl from '../assets/textures/rug-cool.png'
+import { hash01 } from '../sim/rng'
+
+const feltWarm = new THREE.MeshStandardMaterial({ map: fileTexture(rugWarmUrl), roughness: 0.97, metalness: 0 })
+const feltCool = new THREE.MeshStandardMaterial({ map: fileTexture(rugCoolUrl), roughness: 0.97, metalness: 0 })
+
+type Mat = THREE.Material
+type Side = 'n' | 'e' | 's' | 'w'
+const YAW: Record<Side, number> = { n: 0, s: Math.PI, w: Math.PI / 2, e: -Math.PI / 2 }
+
+interface Spot {
+  side: Side
+  /** plan point on the wall face at the middle of the piece */
+  x: number
+  y: number
+  yaw: number
+  width: number
+  a: number
+  b: number
+  /** room depth available from this wall */
+  reach: number
+}
+
+/** Tracks which stretches of each room edge are still free. */
+class Planner {
+  spans: Record<Side, [number, number][]>
+  windows: Record<Side, [number, number][]> = { n: [], e: [], s: [], w: [] }
+  private room: Room
+  constructor(layout: Layout, room: Room) {
+    this.room = room
+    const r = room
+    this.spans = {
+      n: [[r.x, r.x + r.w]],
+      s: [[r.x, r.x + r.w]],
+      w: [[r.y, r.y + r.d]],
+      e: [[r.y, r.y + r.d]],
+    }
+    const near = 0.42
+    const edge = (x: number, y: number): [Side, number] | null => {
+      if (x < r.x - near || x > r.x + r.w + near || y < r.y - near || y > r.y + r.d + near) return null
+      if (Math.abs(y - r.y) < near) return ['n', x]
+      if (Math.abs(y - (r.y + r.d)) < near) return ['s', x]
+      if (Math.abs(x - r.x) < near) return ['w', y]
+      if (Math.abs(x - (r.x + r.w)) < near) return ['e', y]
+      return null
+    }
+    for (const w of layout.walls) {
+      for (const o of w.openings ?? []) {
+        const [px, py] = alongWall(w, o.at)
+        const hit = edge(px, py)
+        if (!hit) continue
+        const pad = o.front ? 0.7 : 0.22
+        const range: [number, number] = [hit[1] - o.width / 2 - pad, hit[1] + o.width / 2 + pad]
+        if (o.kind === 'window') this.windows[hit[0]].push(range)
+        else this.block(hit[0], range[0], range[1])
+      }
+    }
+    for (const f of layout.features) {
+      if (f.kind !== 'chimney') continue
+      const hit = edge(f.x, f.y)
+      if (hit) this.block(hit[0], hit[1] - 0.72, hit[1] + 0.72)
+    }
+  }
+  /** length of the longest free span on a side */
+  spanLen(side: Side) {
+    const s = this.longest(side)
+    return s ? s[1] - s[0] : 0
+  }
+  /** a wall-face spot of `width` centred at `at` along `side`, blocking it */
+  spotAt(side: Side, at: number, width: number): Spot {
+    const r = this.room
+    const horizontal = side === 'n' || side === 's'
+    const c = Math.min((horizontal ? r.x + r.w : r.y + r.d) - width / 2 - 0.05, Math.max((horizontal ? r.x : r.y) + width / 2 + 0.05, at))
+    this.block(side, c - width / 2 - 0.1, c + width / 2 + 0.1)
+    return {
+      side,
+      x: horizontal ? c : side === 'w' ? r.x : r.x + r.w,
+      y: horizontal ? (side === 'n' ? r.y : r.y + r.d) : c,
+      yaw: YAW[side],
+      width,
+      a: c - width / 2,
+      b: c + width / 2,
+      reach: horizontal ? r.d : r.w,
+    }
+  }
+  /** longest free span on a side; near-equal spans resolve to the far one, which walls hide less */
+  private longest(side: Side) {
+    return [...this.spans[side]].sort((p, q) => {
+      const diff = q[1] - q[0] - (p[1] - p[0])
+      return Math.abs(diff) > 0.05 ? diff : p[0] - q[0]
+    })[0]
+  }
+  block(side: Side, a: number, b: number) {
+    const out: [number, number][] = []
+    for (const [s, e] of this.spans[side]) {
+      if (b <= s || a >= e) out.push([s, e])
+      else {
+        if (a > s) out.push([s, a])
+        if (b < e) out.push([b, e])
+      }
+    }
+    this.spans[side] = out
+  }
+  /** the longest stretch of [a, b] with no window over it */
+  clearOfWindows(side: Side, a: number, b: number): [number, number] {
+    let parts: [number, number][] = [[a, b]]
+    for (const [ws, we] of this.windows[side]) {
+      const next: [number, number][] = []
+      for (const [s, e] of parts) {
+        if (we <= s || ws >= e) next.push([s, e])
+        else {
+          if (ws > s) next.push([s, ws])
+          if (we < e) next.push([we, e])
+        }
+      }
+      parts = next
+    }
+    return parts.sort((p, q) => q[1] - q[0] - (p[1] - p[0]))[0] ?? [a, a]
+  }
+  /** take `width` from the first side that fits; shrink onto the largest span if none does */
+  take(width: number, prefs: Side[], align: 'center' | 'start' = 'center', minWidth = 0.4): Spot | null {
+    const margin = 0.1
+    let pick: { side: Side; s: number; e: number } | null = null
+    for (const side of prefs) {
+      const span = this.longest(side)
+      if (span && span[1] - span[0] >= width + margin * 2) {
+        pick = { side, s: span[0], e: span[1] }
+        break
+      }
+    }
+    if (!pick) {
+      // nothing fits at full size: shrink onto the first preferred side that can still hold the piece
+      for (const side of prefs) {
+        const span = this.longest(side)
+        if (span && span[1] - span[0] - margin * 2 >= minWidth) {
+          pick = { side, s: span[0], e: span[1] }
+          width = Math.min(width, span[1] - span[0] - margin * 2)
+          break
+        }
+      }
+      if (!pick) return null
+    }
+    const { side, s, e } = pick
+    const c = align === 'center' ? (s + e) / 2 : s + margin + width / 2
+    const a = c - width / 2
+    const b = c + width / 2
+    this.block(side, a - 0.06, b + 0.06)
+    const r = this.room
+    const horizontal = side === 'n' || side === 's'
+    return {
+      side,
+      x: horizontal ? c : side === 'w' ? r.x : r.x + r.w,
+      y: horizontal ? (side === 'n' ? r.y : r.y + r.d) : c,
+      yaw: YAW[side],
+      width,
+      a,
+      b,
+      reach: horizontal ? r.d : r.w,
+    }
+  }
+}
+
+function Block({ size, at, mat, r = 0.07, castShadow = true }: { size: [number, number, number]; at: [number, number, number]; mat: Mat; r?: number; castShadow?: boolean }) {
+  const radius = Math.min(r, Math.min(...size) / 2 - 0.002)
+  return (
+    <RoundedBox
+      args={size}
+      radius={radius}
+      smoothness={2}
+      position={[at[0], at[1] + size[1] / 2, at[2]]}
+      material={mat}
+      castShadow={castShadow}
+      receiveShadow
+    />
+  )
+}
+
+function Pop({ delay, position, yaw = 0, children }: { delay: number; position: [number, number, number]; yaw?: number; children: ReactNode }) {
+  const ref = useRef<THREE.Group>(null)
+  useArrival(ref, 'pop', delay, WAVE.dur)
+  return (
+    <group ref={ref} position={position} rotation={[0, yaw, 0]}>
+      {children}
+    </group>
+  )
+}
+
+/* ---- pieces: origin on the floor at the middle of the back edge, front faces +Z ---- */
+
+function Sofa({ w, mat = mats.apricot, cushion = mats.apricotDeep }: { w: number; mat?: Mat; cushion?: Mat }) {
+  const d = 1.04
+  const arm = 0.28
+  return (
+    <>
+      <Block size={[w, 0.34, d]} at={[0, 0, d / 2]} mat={cushion} r={0.09} />
+      <Block size={[w - arm * 2 - 0.02, 0.2, d - 0.3]} at={[0, 0.3, d / 2 + 0.13]} mat={mat} r={0.09} />
+      <Block size={[w, 0.74, 0.3]} at={[0, 0.02, 0.17]} mat={mat} r={0.13} />
+      <Block size={[arm, 0.54, d]} at={[-w / 2 + arm / 2, 0, d / 2]} mat={mat} r={0.1} />
+      <Block size={[arm, 0.54, d]} at={[w / 2 - arm / 2, 0, d / 2]} mat={mat} r={0.1} />
+    </>
+  )
+}
+
+function Armchair({ w = 1.05 }: { w?: number }) {
+  return <Sofa w={w} mat={mats.lavender} cushion={mats.lavenderDeep} />
+}
+
+function Counter({ w, upper }: { w: number; upper: [number, number] }) {
+  const d = 0.62
+  const units = Math.max(2, Math.round(w / 0.72))
+  const uw = (w - 0.02) / units
+  const upperLen = upper[1] - upper[0]
+  const upperCount = Math.max(1, Math.round(upperLen / 0.62))
+  const upperW = upperLen / upperCount
+  return (
+    <>
+      {Array.from({ length: units }, (_, i) => (
+        <Block key={i} size={[uw - 0.03, 0.62, d - 0.04]} at={[-w / 2 + uw * (i + 0.5), 0, d / 2 - 0.01]} mat={mats.clay} r={0.03} />
+      ))}
+      <Block size={[w, 0.08, d + 0.04]} at={[0, 0.62, d / 2]} mat={mats.cream} r={0.03} />
+      <Block size={[0.62, 0.025, 0.44]} at={[-w / 2 + 0.42, 0.7, d / 2]} mat={mats.ink} r={0.01} castShadow={false} />
+      {upperLen >= 0.55 &&
+        Array.from({ length: upperCount }, (_, i) => (
+          <Block
+            key={i}
+            size={[upperW - 0.03, 0.56, 0.32]}
+            at={[upper[0] + upperW * (i + 0.5), 1.26, 0.17]}
+            mat={mats.apricot}
+            r={0.04}
+          />
+        ))}
+    </>
+  )
+}
+
+function Fridge() {
+  return (
+    <>
+      <Block size={[0.72, 1.42, 0.66]} at={[0, 0, 0.34]} mat={mats.lavender} r={0.08} />
+      <Block size={[0.72, 0.02, 0.02]} at={[0, 0.92, 0.67]} mat={mats.lavenderDeep} r={0.005} castShadow={false} />
+    </>
+  )
+}
+
+function Table({ r }: { r: number }) {
+  return (
+    <>
+      <mesh position={[0, 0.54, 0]} material={mats.clay} castShadow receiveShadow>
+        <cylinderGeometry args={[r, r * 0.96, 0.1, 18]} />
+      </mesh>
+      <mesh position={[0, 0.25, 0]} material={mats.clayDark} castShadow>
+        <cylinderGeometry args={[r * 0.2, r * 0.26, 0.5, 10]} />
+      </mesh>
+      <mesh position={[0, 0.03, 0]} material={mats.clayDark} castShadow receiveShadow>
+        <cylinderGeometry args={[r * 0.52, r * 0.56, 0.06, 14]} />
+      </mesh>
+    </>
+  )
+}
+
+function Chair() {
+  return (
+    <>
+      <Block size={[0.46, 0.34, 0.46]} at={[0, 0, 0]} mat={mats.clay} r={0.07} />
+      <Block size={[0.46, 0.62, 0.13]} at={[0, 0.1, -0.2]} mat={mats.apricotDeep} r={0.05} />
+    </>
+  )
+}
+
+function Dining({ reachR }: { reachR: number }) {
+  const r = reachR
+  const off = r + 0.3
+  return (
+    <>
+      <Table r={r} />
+      <group position={[-off, 0, 0.05]} rotation={[0, Math.PI / 2, 0]}>
+        <Chair />
+      </group>
+      <group position={[off, 0, 0.05]} rotation={[0, -Math.PI / 2, 0]}>
+        <Chair />
+      </group>
+    </>
+  )
+}
+
+/** a felt rug: a thin bevelled block with the printed felt laid on top */
+function Rug({ w, d, mat = mats.rug, felt = feltWarm }: { w: number; d: number; mat?: Mat; felt?: Mat }) {
+  return (
+    <>
+      <Block size={[w, 0.035, d]} at={[0, 0, 0]} mat={mat} r={0.015} castShadow={false} />
+      <mesh position={[0, 0.0365, 0]} rotation={[-Math.PI / 2, 0, 0]} material={felt} receiveShadow>
+        <planeGeometry args={[w - 0.05, d - 0.05]} />
+      </mesh>
+    </>
+  )
+}
+
+function Bed({ w }: { w: number }) {
+  const d = 2
+  return (
+    <>
+      <Block size={[w, 0.3, d]} at={[0, 0, d / 2]} mat={mats.clay} r={0.08} />
+      <Block size={[w - 0.08, 0.2, d - 0.1]} at={[0, 0.24, d / 2 + 0.03]} mat={mats.cream} r={0.09} />
+      <Block size={[w - 0.04, 0.16, d * 0.56]} at={[0, 0.36, d * 0.7]} mat={mats.lavender} r={0.07} />
+      <Block size={[w * 0.7, 0.14, 0.38]} at={[0, 0.42, 0.28]} mat={mats.apricot} r={0.07} />
+    </>
+  )
+}
+
+function Tub({ w }: { w: number }) {
+  return (
+    <>
+      <Block size={[w, 0.56, 0.8]} at={[0, 0, 0.42]} mat={mats.cream} r={0.15} />
+      <Block size={[w - 0.28, 0.03, 0.52]} at={[0, 0.555, 0.42]} mat={mats.lavender} r={0.01} castShadow={false} />
+    </>
+  )
+}
+
+/* ---- merged pieces: every part of a piece in one vertex-coloured geometry, one draw call per piece ---- */
+
+const C = (s: string) => new THREE.Color(s)
+const PAL = {
+  clay: C('#c7795a'),
+  clayDark: C('#a65f4f'),
+  cream: C('#f2d6b8'),
+  apricot: C('#f4a066'),
+  lavender: C('#9c86bc'),
+  lavenderDeep: C('#7c6a9e'),
+  ink: C('#3a2235'),
+  kraft: C('#d9a46c'),
+  kraftDark: C('#b9844f'),
+  tub: C('#8f8aa6'),
+  tubLid: C('#6d6888'),
+  moss: C('#6f8a4a'),
+  joint: C('#83808a'),
+  slab: C('#aba8ae'),
+}
+const kitMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.86, metalness: 0 })
+/** the garage slab: cool grey, and at night a faint cool self-light so the closed garage is not a hole */
+const slabMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, metalness: 0, emissive: '#43507a', emissiveIntensity: 0 })
+/** warm glass and embers: dark by day, glowing after dark */
+const lampMat = new THREE.MeshStandardMaterial({ color: '#f6d9a8', roughness: 0.6, metalness: 0, emissive: '#ffb25a', emissiveIntensity: 0, toneMapped: false })
+const emberMat = new THREE.MeshStandardMaterial({ color: '#5a2a24', roughness: 0.9, metalness: 0, emissive: '#ff6a1f', emissiveIntensity: 0.15, toneMapped: false })
+const hearthGlow = new THREE.MeshBasicMaterial({ map: glowTexture(), color: '#ff7a2a', transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false })
+
+class Parts {
+  list: THREE.BufferGeometry[] = []
+  add(geo: THREE.BufferGeometry, c: THREE.Color, m: THREE.Matrix4) {
+    const g = geo.index ? geo.toNonIndexed() : geo.clone()
+    geo.dispose()
+    for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal') g.deleteAttribute(k)
+    g.applyMatrix4(m)
+    const n = g.attributes.position.count
+    const a = new Float32Array(n * 3)
+    for (let i = 0; i < n; i++) c.toArray(a, i * 3)
+    g.setAttribute('color', new THREE.BufferAttribute(a, 3))
+    this.list.push(g)
+    return this
+  }
+  /** rounded box, (x, z) centre, `y` the bottom */
+  rb(w: number, h: number, d: number, x: number, y: number, z: number, c: THREE.Color, r = 0.05, ry = 0) {
+    const rad = Math.min(r, Math.min(w, h, d) / 2 - 0.002)
+    return this.add(new RoundedBoxGeometry(w, h, d, 2, Math.max(0.001, rad)), c, xf(x, y + h / 2, z, 0, ry, 0))
+  }
+  build() {
+    const g = mergeGeometries(this.list, false)
+    for (const p of this.list) p.dispose()
+    this.list = []
+    return g
+  }
+}
+const _v = new THREE.Vector3()
+const _q = new THREE.Quaternion()
+const _e = new THREE.Euler()
+const _s = new THREE.Vector3()
+const xf = (x: number, y: number, z: number, rx = 0, ry = 0, rz = 0, s = 1) =>
+  new THREE.Matrix4().compose(_v.set(x, y, z), _q.setFromEuler(_e.set(rx, ry, rz)), _s.set(s, s, s))
+
+function Solid({ geo, mat = kitMat, castShadow = true }: { geo: THREE.BufferGeometry; mat?: Mat; castShadow?: boolean }) {
+  useLayoutEffect(() => () => geo.dispose(), [geo])
+  return <mesh geometry={geo} material={mat} castShadow={castShadow} receiveShadow />
+}
+
+const SLAB = 0.036
+
+/** the garage floor: a concrete slab over the room's rug-coloured floor, with saw-cut joints */
+function slabGeometry(w: number, d: number) {
+  const p = new Parts()
+  p.rb(w, SLAB, d, 0, 0, 0, PAL.slab, 0.012)
+  const nx = Math.max(1, Math.round(w / 2.4))
+  const nz = Math.max(1, Math.round(d / 2.4))
+  for (let i = 1; i < nx; i++) p.add(new THREE.BoxGeometry(0.035, 0.004, d - 0.1), PAL.joint, xf(-w / 2 + (w * i) / nx, SLAB + 0.001, 0))
+  for (let j = 1; j < nz; j++) p.add(new THREE.BoxGeometry(w - 0.1, 0.004, 0.035), PAL.joint, xf(0, SLAB + 0.001, -d / 2 + (d * j) / nz))
+  return p.build()
+}
+
+/** steel-and-board shelving with boxes; origin at the back edge middle, front +Z */
+function shelfGeometry(w: number, seed: number) {
+  const p = new Parts()
+  const d = 0.46
+  const H = 1.78
+  for (const x of [-w / 2 + 0.04, w / 2 - 0.04]) for (const z of [0.05, d - 0.05]) p.rb(0.05, H, 0.05, x, SLAB, z, PAL.clayDark, 0.015)
+  const levels = [0.12, 0.62, 1.12, 1.62]
+  levels.forEach((y) => p.rb(w, 0.045, d, 0, SLAB + y, d / 2, PAL.cream, 0.015))
+  // boxes on every board but the top one gets a couple of tubs
+  levels.slice(0, 3).forEach((y, li) => {
+    let x = -w / 2 + 0.1
+    let k = 0
+    while (x < w / 2 - 0.3) {
+      const h1 = hash01(`${seed}:${li}:${k}`)
+      const bw = 0.3 + h1 * 0.22
+      if (x + bw > w / 2 - 0.08) break
+      const bh = 0.26 + hash01(`${seed}h${li}${k}`) * 0.16
+      const c = h1 > 0.8 ? PAL.lavender : h1 > 0.62 ? PAL.apricot : k % 2 ? PAL.kraftDark : PAL.kraft
+      p.rb(bw, bh, 0.36, x + bw / 2, SLAB + y + 0.045, d / 2, c, 0.02)
+      x += bw + 0.05 + hash01(`${seed}g${li}${k}`) * 0.08
+      k++
+    }
+  })
+  p.rb(0.42, 0.2, 0.34, -w / 4, SLAB + 1.665, d / 2, PAL.tub, 0.04)
+  p.rb(0.38, 0.16, 0.3, w / 4, SLAB + 1.665, d / 2, PAL.kraft, 0.02)
+  return p.build()
+}
+
+/** a stack of lidded storage tubs */
+function tubsGeometry() {
+  const p = new Parts()
+  for (let i = 0; i < 3; i++) {
+    const y = SLAB + i * 0.34
+    const off = (i % 2) * 0.03 - 0.015
+    p.rb(0.62, 0.28, 0.44, off, y, 0.24, PAL.tub, 0.04)
+    p.rb(0.66, 0.05, 0.48, off, y + 0.28, 0.24, PAL.tubLid, 0.02)
+  }
+  return p.build()
+}
+
+/** a bike leaning on the wall, side-on along local X */
+function bikeGeometry() {
+  const p = new Parts()
+  const R = 0.33
+  const y = SLAB + R
+  const z = 0.2
+  for (const x of [-0.52, 0.52]) {
+    p.add(new THREE.TorusGeometry(R, 0.035, 6, 18), PAL.ink, xf(x, y, z))
+    p.add(new THREE.CylinderGeometry(0.035, 0.035, 0.05, 8), PAL.cream, xf(x, y, z, Math.PI / 2))
+  }
+  const bar = (ax: number, ay: number, bx: number, by: number, c = PAL.lavenderDeep, r = 0.024) => {
+    const len = Math.hypot(bx - ax, by - ay)
+    p.add(new THREE.CylinderGeometry(r, r, len, 6), c, xf((ax + bx) / 2, (ay + by) / 2, z, 0, 0, Math.atan2(by - ay, bx - ax) - Math.PI / 2))
+  }
+  bar(-0.52, y, -0.08, y)
+  bar(-0.08, y, -0.2, y + 0.42)
+  bar(-0.08, y, 0.3, y + 0.42)
+  bar(-0.2, y + 0.42, 0.3, y + 0.42)
+  bar(-0.52, y, -0.2, y + 0.42)
+  bar(0.3, y + 0.42, 0.52, y)
+  bar(-0.22, y + 0.42, -0.24, y + 0.5, PAL.ink)
+  p.rb(0.22, 0.05, 0.1, -0.24, y + 0.5, z, PAL.ink, 0.02)
+  bar(0.3, y + 0.42, 0.34, y + 0.6, PAL.ink)
+  p.add(new THREE.CylinderGeometry(0.02, 0.02, 0.44, 6), PAL.ink, xf(0.34, y + 0.6, z, Math.PI / 2))
+  return p.build()
+}
+
+/** a washer and a dryer side by side, cream cubes with dark round doors */
+function laundryGeometry(w: number) {
+  const p = new Parts()
+  const uw = Math.min(0.66, (w - 0.04) / 2)
+  for (const s of [-1, 1]) {
+    const x = s * (uw / 2 + 0.01)
+    p.rb(uw, 0.86, 0.62, x, 0, 0.33, PAL.cream, 0.05)
+    p.rb(uw - 0.04, 0.1, 0.14, x, 0.86, 0.1, PAL.clay, 0.03)
+    p.add(new THREE.CylinderGeometry(0.2, 0.2, 0.04, 20), PAL.ink, xf(x, 0.42, 0.64, Math.PI / 2))
+    p.add(new THREE.TorusGeometry(0.2, 0.025, 6, 20), PAL.clayDark, xf(x, 0.42, 0.655))
+    p.add(new THREE.CylinderGeometry(0.03, 0.03, 0.03, 8), PAL.ink, xf(x + uw * 0.28, 0.91, 0.18, Math.PI / 2))
+  }
+  return p.build()
+}
+
+/** six clay steps with cream treads, rising along local +X, against the wall at local z = 0 */
+function stairGeometry(run: number, depth: number) {
+  const p = new Parts()
+  const n = 6
+  const step = run / n
+  const rise = 0.25
+  for (let i = 0; i < n; i++) {
+    const x = -run / 2 + step * (i + 0.5)
+    const h = rise * (i + 1)
+    p.rb(step + 0.004, h - 0.03, depth, x, 0, depth / 2, PAL.clay, 0.025)
+    p.rb(step + 0.03, 0.04, depth + 0.03, x, h - 0.035, depth / 2 + 0.01, PAL.cream, 0.015)
+  }
+  // a stringer rail on the open side
+  const top = rise * n
+  const len = Math.hypot(run, top)
+  p.add(new THREE.BoxGeometry(len, 0.06, 0.06), PAL.clayDark, xf(0, top / 2 + 0.55, depth + 0.01, 0, 0, Math.atan2(top, run)))
+  p.rb(0.06, 0.62 + top, 0.06, run / 2 - 0.05, 0, depth + 0.01, PAL.clayDark, 0.02)
+  p.rb(0.06, 0.82, 0.06, -run / 2 + 0.05, 0, depth + 0.01, PAL.clayDark, 0.02)
+  return p.build()
+}
+
+/** a pendant hangs from just under the wall tops */
+const PENDANT_TOP = WALL_DEFAULTS.height - 0.05
+/** a pendant over the dining table: cord and shade in one piece, the glowing bulb separate */
+function pendantGeometry(h: number) {
+  const p = new Parts()
+  p.add(new THREE.CylinderGeometry(0.012, 0.012, PENDANT_TOP - h, 5), PAL.ink, xf(0, (PENDANT_TOP + h) / 2, 0))
+  p.add(new THREE.ConeGeometry(0.24, 0.22, 14, 1, true), PAL.clayDark, xf(0, h, 0))
+  p.add(new THREE.CylinderGeometry(0.05, 0.05, 0.06, 8), PAL.ink, xf(0, h + 0.15, 0))
+  return p.build()
+}
+
+/** a clay fireplace with a cream mantel and a dark firebox; origin at the wall, front +Z */
+function fireplaceGeometry(w: number) {
+  const p = new Parts()
+  p.rb(w, 1.06, 0.4, 0, 0, 0.2, PAL.clay, 0.06)
+  p.rb(w + 0.22, 0.09, 0.5, 0, 1.06, 0.25, PAL.cream, 0.03)
+  p.rb(w * 0.56, 0.62, 0.06, 0, 0.1, 0.41, PAL.ink, 0.03)
+  p.rb(w + 0.1, 0.06, 0.66, 0, 0, 0.36, PAL.clayDark, 0.02)
+  // a pumpkin and a candle on the mantel
+  p.add(new THREE.SphereGeometry(0.1, 10, 7), PAL.apricot, xf(-w * 0.32, 1.24, 0.24, 0, 0, 0, 1).scale(_s.set(1, 0.8, 1)))
+  p.rb(0.06, 0.16, 0.06, w * 0.3, 1.15, 0.24, PAL.cream, 0.02)
+  return p.build()
+}
+
+/** the embers: two logs over a glowing bed, inside the firebox */
+function embersGeometry(w: number) {
+  const p = new Parts()
+  p.rb(w * 0.46, 0.06, 0.16, 0, 0.1, 0.36, PAL.clay, 0.02)
+  p.add(new THREE.CylinderGeometry(0.05, 0.055, w * 0.4, 6), PAL.clay, xf(0, 0.2, 0.34, 0, 0.25, Math.PI / 2))
+  p.add(new THREE.CylinderGeometry(0.045, 0.05, w * 0.36, 6), PAL.clay, xf(0.02, 0.24, 0.38, 0, -0.3, Math.PI / 2))
+  return p.build()
+}
+
+interface Item {
+  key: string
+  node: ReactNode
+  /** plan position */
+  x: number
+  y: number
+  yaw: number
+}
+
+const inward = (s: Spot, v: number): [number, number] => {
+  if (s.side === 'n') return [s.x, s.y + v]
+  if (s.side === 's') return [s.x, s.y - v]
+  if (s.side === 'w') return [s.x + v, s.y]
+  return [s.x - v, s.y]
+}
+
+/** the kit: at most ~4 pieces per room, scaled to the room */
+function furnish(layout: Layout, room: Room): Item[] {
+  const p = new Planner(layout, room)
+  const items: Item[] = []
+  const put = (key: string, node: ReactNode, s: Spot, v = 0.02) => {
+    const [x, y] = inward(s, v)
+    items.push({ key, node, x, y, yaw: s.yaw })
+  }
+  const minDim = Math.min(room.w, room.d)
+  const center = (dx = 0, dy = 0): [number, number] => [room.x + room.w / 2 + dx, room.y + room.d / 2 + dy]
+
+  // a chimney on one of this room's walls gets a fireplace under it (living rooms and family rooms only)
+  if (room.kind === 'living' || room.kind === 'family') {
+    for (const f of layout.features) {
+      if (f.kind !== 'chimney') continue
+      const sides: [Side, number, number][] = [
+        ['n', Math.abs(f.y - room.y), f.x],
+        ['s', Math.abs(f.y - (room.y + room.d)), f.x],
+        ['w', Math.abs(f.x - room.x), f.y],
+        ['e', Math.abs(f.x - (room.x + room.w)), f.y],
+      ]
+      const hit = sides
+        .filter(([side, dist, at]) => {
+          const horizontal = side === 'n' || side === 's'
+          const lo = horizontal ? room.x : room.y
+          const hi = horizontal ? room.x + room.w : room.y + room.d
+          return dist < 0.95 && at > lo + 0.5 && at < hi - 0.5
+        })
+        .sort((a, b) => a[1] - b[1])[0]
+      if (!hit) continue
+      const s = p.spotAt(hit[0], hit[2], 1.3)
+      put('fireplace', (
+        <>
+          <Solid geo={fireplaceGeometry(s.width)} />
+          <Solid geo={embersGeometry(s.width)} mat={emberMat} castShadow={false} />
+          <mesh position={[0, 0.012, 0.9]} rotation={[-Math.PI / 2, 0, 0]} material={hearthGlow} raycast={() => null}>
+            <planeGeometry args={[2.2, 1.6]} />
+          </mesh>
+        </>
+      ), s)
+      break
+    }
+  }
+
+  switch (room.kind) {
+    case 'garage': {
+      // closed up for the party: a concrete slab, storage on the back wall, a bike; nothing to sit on
+      const [x, y] = center()
+      items.push({ key: 'slab', node: <Solid geo={slabGeometry(room.w, room.d)} mat={slabMat} castShadow={false} />, x, y, yaw: 0 })
+      for (let i = 0; i < 2; i++) {
+        const s = p.take(1.5, ['n'], 'start', 1.0)
+        if (s) put(`shelf${i}`, <Solid geo={shelfGeometry(s.width, i + 1)} />, s)
+      }
+      const t = p.take(0.7, ['n', 'w', 'e'], 'start', 0.66)
+      if (t) put('tubs', <Solid geo={tubsGeometry()} />, t)
+      const b = p.take(1.5, ['w', 'e', 'n'], 'start', 1.4)
+      if (b) put('bike', <Solid geo={bikeGeometry()} />, b)
+      break
+    }
+    case 'laundry': {
+      // the washer and the dryer, side by side against one wall, nothing else
+      const s = p.take(1.32, ['n', 'w', 'e', 's'], 'center', 1.2)
+      if (s) put('laundry', <Solid geo={laundryGeometry(s.width)} />, s)
+      break
+    }
+    case 'living':
+    case 'family': {
+      // the sofa wants to face the camera from the back wall, even if that makes it smaller
+      const s =
+        p.take(2.5, ['n'], 'center', 1.5) ??
+        p.take(Math.min(2.5, Math.max(room.w, room.d) * 0.48), ['w', 'e'], 'center', 1.2)
+      if (s) {
+        put('sofa', <Sofa w={s.width} />, s)
+        const rugD = Math.min(1.45, s.reach - 1.04 - 0.55)
+        if (rugD > 0.6) {
+          const rugW = Math.min(Math.max(s.width * 1.15, 2), s.side === 'n' || s.side === 's' ? room.w - 0.5 : room.d - 0.5)
+          const v = 1.04 + 0.22 + rugD / 2
+          const [ix, iy] = inward(s, v)
+          const horizontal = s.side === 'n' || s.side === 's'
+          const hx = (horizontal ? rugW : rugD) / 2 + 0.2
+          const hy = (horizontal ? rugD : rugW) / 2 + 0.2
+          const x = Math.min(room.x + room.w - hx, Math.max(room.x + hx, ix))
+          const y = Math.min(room.y + room.d - hy, Math.max(room.y + hy, iy))
+          items.push({ key: 'rug', node: <Rug w={rugW} d={rugD} />, x, y, yaw: s.yaw })
+          items.push({ key: 'ottoman', node: <Block size={[0.72, 0.36, 0.56]} at={[0, 0.03, 0]} mat={mats.apricot} r={0.09} />, x, y, yaw: s.yaw })
+        }
+        const t = p.take(0.56, [s.side], 'start')
+        if (t) put('side', <Block size={[0.56, 0.46, 0.56]} at={[0, 0, 0.3]} mat={mats.clay} r={0.06} />, t)
+      }
+      break
+    }
+    case 'kitchen': {
+      const s = p.take(Math.min(2.7, Math.max(room.w, room.d) * 0.55), ['n', 'w', 'e'], 'start', 1.2)
+      if (s) {
+        // uppers run over whatever part of the counter has no window behind it; local +x flips by side
+        const [ua, ub] = p.clearOfWindows(s.side, s.a, s.b)
+        const sign = s.side === 'n' || s.side === 'e' ? 1 : -1
+        const mid = (s.a + s.b) / 2
+        const u0 = (ua - mid) * sign
+        const u1 = (ub - mid) * sign
+        put('counter', <Counter w={s.width} upper={[Math.min(u0, u1), Math.max(u0, u1)]} />, s)
+        const f = p.take(0.74, [s.side, 'e', 'w'], 'start', 0.74)
+        if (f) put('fridge', <Fridge />, f)
+        const r = Math.min(0.68, minDim * 0.19)
+        const v = 0.62 + (s.reach - 0.62) * 0.46
+        const [x, y] = inward({ ...s, x: room.x + room.w / 2, y: s.y }, v)
+        const horizontal = s.side === 'n' || s.side === 's'
+        items.push({
+          key: 'table',
+          node: <Dining reachR={r} />,
+          x: horizontal ? x : center()[0],
+          y: horizontal ? y : center()[1],
+          yaw: 0,
+        })
+      }
+      break
+    }
+    case 'dining': {
+      const [x, y] = center()
+      items.push({
+        key: 'table',
+        node: (
+          <>
+            <Dining reachR={Math.min(0.7, minDim * 0.2)} />
+            <Solid geo={pendantGeometry(1.5)} />
+            <mesh position={[0, 1.42, 0]} material={lampMat} raycast={() => null}>
+              <sphereGeometry args={[0.1, 12, 8]} />
+            </mesh>
+          </>
+        ),
+        x,
+        y,
+        yaw: 0,
+      })
+      const s = p.take(1.5, ['n', 'w', 'e'], 'center', 0.8)
+      if (s) put('sideboard', <Block size={[s.width, 0.7, 0.46]} at={[0, 0, 0.25]} mat={mats.clay} r={0.05} />, s)
+      break
+    }
+    case 'entry': {
+      const s = p.take(Math.min(1.5, room.w * 0.4), ['n', 'w', 'e'], 'center', 0.7)
+      if (s) {
+        put('bench', (
+          <>
+            <Block size={[s.width, 0.3, 0.46]} at={[0, 0, 0.25]} mat={mats.clay} r={0.06} />
+            <Block size={[s.width - 0.06, 0.1, 0.42]} at={[0, 0.28, 0.25]} mat={mats.apricot} r={0.05} />
+          </>
+        ), s)
+      }
+      const c = p.take(0.5, ['n', 'w', 'e'], 'start', 0.4)
+      if (c) put('coat', <Block size={[0.5, 1.12, 0.42]} at={[0, 0, 0.23]} mat={mats.lavender} r={0.1} />, c)
+      break
+    }
+    case 'stairs':
+    case 'hall': {
+      if (room.kind === 'stairs' || /stair/i.test(room.name)) {
+        // the room is named for its staircase: six steps rising along its longest free wall
+        const side = (['n', 'w', 'e', 's'] as Side[]).reduce((best, sd) => (p.spanLen(sd) > p.spanLen(best) + 0.05 ? sd : best), 'n')
+        const s = p.take(Math.min(2.1, p.spanLen(side) - 0.3), [side], 'start', 1.4)
+        if (s) put('stairs', <Solid geo={stairGeometry(s.width, Math.min(0.92, s.reach * 0.36))} />, s)
+        if (room.kind === 'stairs') break
+      }
+      const [x, y] = center()
+      const long = room.w >= room.d
+      items.push({
+        key: 'runner',
+        node: <Rug w={Math.min(room.w * 0.62, 3)} d={Math.min(0.85, minDim * 0.45)} mat={mats.rugCool} felt={feltCool} />,
+        x, y, yaw: long ? 0 : Math.PI / 2,
+      })
+      const s = p.take(0.9, ['n', 'w', 'e'], 'center', 0.5)
+      if (s) put('console', <Block size={[s.width, 0.56, 0.34]} at={[0, 0, 0.18]} mat={mats.clay} r={0.05} />, s)
+      break
+    }
+    case 'bedroom': {
+      const wide = Math.min(1.5, minDim * 0.6)
+      const s = p.take(wide, ['n', 'w', 'e'], 'center', 0.9)
+      if (s && s.reach > 2.05) put('bed', <Bed w={s.width} />, s)
+      else if (s) {
+        // too shallow to run the bed off this wall: lay it along the wall instead
+        const t = p.take(2.0, [s.side, 'n', 'w', 'e'], 'center', 1.6)
+        const place = t ?? s
+        const [x, y] = inward(place, 0.02)
+        items.push({ key: 'bed', node: <Block size={[place.width, 0.42, 1.05]} at={[0, 0, 0.54]} mat={mats.lavender} r={0.12} />, x, y, yaw: place.yaw })
+      }
+      const n = p.take(0.46, ['n', 'w', 'e'], 'start', 0.4)
+      if (n) put('stand', <Block size={[0.46, 0.42, 0.42]} at={[0, 0, 0.23]} mat={mats.clay} r={0.05} />, n)
+      break
+    }
+    case 'study': {
+      const s = p.take(1.15, ['n', 'w', 'e'], 'center', 0.8)
+      if (s) put('armchair', <Armchair w={s.width} />, s)
+      const t = p.take(0.56, s ? [s.side, 'w', 'e'] : ['w', 'e', 'n'], 'start', 0.4)
+      if (t) put('side', <Block size={[0.56, 0.42, 0.56]} at={[0, 0, 0.3]} mat={mats.clay} r={0.06} />, t)
+      break
+    }
+    case 'bath': {
+      const s = p.take(Math.min(1.5, Math.max(room.w, room.d) * 0.5), ['n', 'w', 'e'], 'center', 0.9)
+      if (s) put('tub', <Tub w={s.width} />, s)
+      const t = p.take(0.42, ['n', 'w', 'e'], 'start', 0.36)
+      if (t) put('stool', <Block size={[0.42, 0.38, 0.42]} at={[0, 0, 0.22]} mat={mats.rugCool} r={0.1} />, t)
+      break
+    }
+    case 'other':
+      // an unlabelled room stays empty: guessing its furniture would put a bed in someone's office
+      break
+    default: {
+      const unhandled: never = room.kind
+      return unhandled
+    }
+  }
+  return items
+}
+
+export function Furniture({ layout }: { layout: Layout }) {
+  const rooms = useMemo(() => layout.rooms.map((r) => ({ room: r, items: furnish(layout, r) })), [layout])
+  const lit = useMemo(() => {
+    const dining = layout.rooms.find((r) => r.kind === 'dining')?.id ?? null
+    const hearth = layout.rooms.find((r) => r.kind === 'living' || r.kind === 'family')?.id ?? null
+    return { dining, hearth }
+  }, [layout])
+  const on = useRef({ lamp: 1, hearth: 1 })
+  useFrame((_, dt) => {
+    const s = useToy.getState()
+    const o = on.current
+    o.lamp = damp(o.lamp, !lit.dining || roomLight(s, lit.dining) === 'warm' ? 1 : 0, 6, dt)
+    o.hearth = damp(o.hearth, !lit.hearth || roomLight(s, lit.hearth) === 'warm' ? 1 : 0, 6, dt)
+    const k = smoothstep(0.15, 0.85, env.haunt)
+    slabMat.emissiveIntensity = smoothstep(0.2, 1, env.haunt) * 0.26
+    lampMat.emissiveIntensity = 0.12 + k * 2.4 * o.lamp
+    const flicker = useToy.getState().reducedMotion ? 1 : 0.88 + 0.12 * Math.sin(env.time * 7.3) * Math.sin(env.time * 2.9 + 1)
+    emberMat.emissiveIntensity = 0.25 + k * 2.6 * flicker * o.hearth
+    hearthGlow.opacity = k * 0.55 * flicker * o.hearth
+  })
+  return (
+    <>
+      {rooms.map(({ room, items }, ri) =>
+        items.map((it, i) => {
+          const [X, Z] = toWorld(layout, it.x, it.y)
+          return (
+            <Pop key={`${room.id}:${it.key}`} delay={waveAt(layout, X, Z) + ((ri * 7 + i * 3) % 5) * 0.008} position={[X, FLOOR_Y, Z]} yaw={it.yaw}>
+              {it.node}
+            </Pop>
+          )
+        }),
+      )}
+    </>
+  )
+}

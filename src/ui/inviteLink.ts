@@ -1,0 +1,72 @@
+/*
+ * The invite link: whose invite stage 3 shows, the link that carries the night to another device, and what the guest
+ * page reads back out of it. The night rides in the link (date, start, the two headline events, the guest's first name).
+ */
+import { create } from 'zustand'
+import { useToy } from '../state/store'
+import { eventsLine } from '../trailer/timeline'
+import { firstOf } from './guestKit'
+import { partyDb } from '../party/db'
+
+interface InviteState {
+  /** whose invite the preview shows: undefined = the first guest on the list, '' = anyone */
+  to: string | undefined
+  copied: boolean
+  /** the house at night, grabbed from the canvas when stage 3 opens */
+  poster: string | null
+  setTo: (to: string) => void
+}
+export const useInvite = create<InviteState>((set) => ({
+  to: undefined,
+  copied: false,
+  poster: null,
+  setTo: (to) => set({ to, copied: false }),
+}))
+
+const hhmm = (min: number) => `${String(Math.floor(min / 60)).padStart(2, '0')}:${String(min % 60).padStart(2, '0')}`
+
+/** the preview's guest: the picked one, else the first on the list, else nobody ("You.") */
+const addresseeOf = (to: string | undefined, names: string[]) => (to === undefined ? firstOf(names[0] ?? '') : to)
+export const useAddressee = () => {
+  const to = useInvite((s) => s.to)
+  const names = useToy((s) => s.party.guestNames)
+  return addresseeOf(to, names)
+}
+
+/** origin + "/?invite=1", plus the night so another device shows the same party */
+export const inviteLink = (to: string) => {
+  const p = useToy.getState().party
+  const q = new URLSearchParams({ invite: '1' })
+  if (to) q.set('to', to)
+  // a hosted party: the guest's phone reads the host's real house and night by this id (Requirement 7)
+  if (partyDb.partyId !== 'local') q.set('p', partyDb.partyId)
+  q.set('on', p.date)
+  q.set('at', hhmm(p.startMin))
+  const ev = eventsLine(p.events, p.startMin)
+  if (ev) q.set('ev', ev)
+  return `${location.origin}/?${q.toString()}`
+}
+
+export const copyInvite = async () => {
+  const link = inviteLink(addresseeOf(useInvite.getState().to, useToy.getState().party.guestNames))
+  try {
+    await navigator.clipboard.writeText(link)
+  } catch {
+    // no clipboard (an insecure origin): the link is still printed under the phone for a long-press copy
+  }
+  useInvite.setState({ copied: true })
+  window.setTimeout(() => useInvite.setState({ copied: false }), 2600)
+}
+
+/** what the guest page reads: the link's params first, else this device's party */
+export const isGuestBoot = () => typeof location !== 'undefined' && new URLSearchParams(location.search).get('invite') === '1'
+export const readLink = () => {
+  const q = new URLSearchParams(location.search)
+  const at = q.get('at')?.match(/^(\d{1,2}):(\d{2})$/)
+  return {
+    to: (q.get('to') ?? '').slice(0, 24),
+    date: /^\d{4}-\d{2}-\d{2}$/.test(q.get('on') ?? '') ? q.get('on')! : undefined,
+    startMin: at ? Number(at[1]) * 60 + Number(at[2]) : undefined,
+    events: q.get('ev')?.slice(0, 90) ?? undefined,
+  }
+}

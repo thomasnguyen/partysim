@@ -1,0 +1,159 @@
+# Architecture
+
+How Hauntplan fits together, for an agent opening the repo cold. Read `AGENTS.md` first; the steering in
+`.kiro/steering/` has the rules for each area. When this file and the code disagree, the code wins and this
+file gets fixed in the same commit.
+
+## The data flow
+
+```
+HousePlan (editor, saved in localStorage)          two fictional samples (layout/samples.ts)
+      │ editor/compile.ts                                   │
+      ▼                                                     ▼
+  Layout ──────────────── the one description of a house: rooms, walls, openings, site, yards
+      │                                                     │
+      │ sim/host.ts makeHandle(layout, seed)                │ scene/* builds meshes from it
+      ▼                                                     ▼
+  World (sim/world.ts)  typed arrays, fixed step ───▶  simFrame ───▶ Crowd, Drinks, Animatronic draw it
+      │ world.summary()                                    (sim/host.ts: world, alpha, clock)
+      ▼
+  useToy.party.summary ───▶ HUD: Timeline, Vibe, tally, stage 3 Replies
+      │
+      └─▶ insight/analyze.ts + field.ts ───▶ useInsight ───▶ InsightTag, the one-tap fix, Heatmap
+
+Party record (party/db.ts PartyDb, localStorage today, Convex next) ◀──▶ guest page, Replies, contest, game sign-ups
+Trailer: trailer/timeline.ts (cards, pure) + flight.ts (camera path) ───▶ Cinematic (screen) + recorder (MP4)
+Floor plan picture ─▶ state/readPlan.ts ─▶ convex/planReader.ts (vision model) ─▶ editor/readDraft.ts ─▶ HousePlan + Underlay
+```
+
+## Layers
+
+Lower layers never import higher ones; `npm run lint` flags it (`no-restricted-imports` in `.oxlintrc.json`).
+`layout/` and `sim/` are pure: no React, three.js, store or DOM. Domain code has no stores, scene or ui, with
+two allowances: `party/db.ts` exports the `useCollection` React hook, and the trailer camera math uses three's vectors.
+
+| Layer | Folders | May import |
+|---|---|---|
+| 1. Plan model (pure) | `layout/` | nothing in `src/` |
+| 2. Simulation (pure) | `sim/` | `layout/` |
+| 3. Domain (pure) | `party/`, `shop/catalog.ts`, `shop/decorPlan.ts` (where decorations go), `insight/analyze.ts` + `field.ts`, `trailer/timeline.ts` + `framing.ts` + `flight.ts`, `editor/compile.ts` + `ops.ts` + `geom.ts` + `readDraft.ts` | layers 1–2 |
+| 4. Stores | `state/store.ts` and the feature stores below | layers 1–3, other stores |
+| 5. Views | `scene/` (inside the Canvas), `ui/` (DOM), `editor/*.tsx`, `trailer/*.tsx` | anything below |
+
+Look data is pure (`shop/looks.ts`); applying a look to the store is `state/lookActions.ts`.
+
+`scene/` and `ui/` talk through stores and through `ui/anchorBridge.ts` (the scene writes where a room,
+event or the reaper is on screen; tags in `ui/` read it). `ui/` may import pure helpers from `scene/`
+(e.g. `scene/eventSpot.ts`); `scene/` never imports `ui/`.
+
+## Stores (zustand)
+
+| Store | File | Owns |
+|---|---|---|
+| `useToy` | `state/store.ts` | the house (`layout`, `plan`, `draft`), the party (`party.*`: playing, seed, guests, events, clock, attraction, contest leader), decor and props, budget and look, stage |
+| `useInsight` | `insight/store.ts` | the current insight sentence, its fix, the heat field |
+| `useTrailer` | `trailer/store.ts` | trailer playback and export state |
+| `useEditor` | `editor/editorStore.ts` | the plan being edited, undo/redo |
+| `usePreview` | `preview/store.ts` | which haunted photo preview is open |
+| `useInvite` | `ui/inviteLink.ts` | who the invite preview is addressed to |
+| `useInspect` | `state/inspect.ts` | the guest whose card is open (by stable id), the guest under the pointer, the lens |
+
+Read inside `useFrame` with `useX.getState()`, never with a hook. Don't `setState` inside `useFrame`; the one
+exception is `SimDriver`'s summary push, throttled to 4 per second.
+
+## One frame
+
+`useFrame` callbacks run lowest priority first:
+
+1. `PerfProbe` (−100, only with `?perf`) reads and resets the renderer's draw-call counters.
+2. `EnvDriver` in `scene/Scene.tsx` (−2) eases `env.haunt` (day to night) and updates shared prop materials.
+3. `SimDriver` in `scene/SimDriver.tsx` (−1) steps the world at a fixed `STEP_DT` with capped catch-up, writes
+   `simFrame`, and pushes `world.summary()` into the store every 0.25 s.
+4. Everything else (0): the camera rig, crowd, props, tags. They read `env`, `simFrame` and stores.
+
+During the trailer, `trailer/TrailerSim.tsx` steps the world instead of `SimDriver`.
+
+## Where a concept lives
+
+| Concept | Home |
+|---|---|
+| Heights (floor, stage, yard, step tiers) | `layout/heights.ts` |
+| Wall height and thickness | `WALL_DEFAULTS` in `layout/types.ts` |
+| Street, gates, fence, front path, side passage, driveway | `layout/derive.ts` |
+| Guest states, gripes, emotes, costumes, event presets, `MAX_GUESTS` | `sim/types.ts` |
+| Clock text ("10:45 pm") | `formatClock` in `sim/clock.ts` |
+| Where an event gathers | `eventSpotOf` in `sim/places.ts` |
+| Game rules, twists, supplies | `GAME_RULES`, `rulesOf`, `twistOf` in `sim/games.ts` |
+| Products and prices | `shop/catalog.ts`; looks in `shop/looks.ts` |
+| Title cards | `trailer/timeline.ts` |
+| An event's sheet (what guests read, who runs it, bring, prize, music and lights cues, contest categories, on the invite or not) | `detailOf` in `sim/runOfShow.ts` (the per-preset sheets are its `DETAILS` table); the host's changes in `PartyEvent.detail` |
+| Colour, glass, radius, motion tokens | `src/index.css`; JS copies of motion in `ui/motion.ts` |
+| Paper tokens (stage 1, editor), night-sky stops and event tones | `src/index.css` `:root` (`--paper*`, `--pen*`, `--polaroid*`, `--film`, `--sky-*`, `--tone-*`) |
+| Media queries (phone, reduced motion) | `ui/media.ts` |
+| Glyphs | `ui/icons.tsx` |
+| Dev-only window globals | `src/dev.ts` (`exposeDev`) |
+| Sound for a control or a store change | `audio/sfx.ts` (one delegated listener, one store subscription; `data-sfx` overrides); the sounds in `audio/foley.ts` |
+| Background music (the one audio file, app only, never in the trailer's record tap) | `audio/music.ts`; the file and its license in `assets/audio/` |
+| Device-local party settings and device id | `PartyDb.pref` / `deviceId` in `party/db.ts` |
+| Reading a floor plan picture: the prompt and answer shape; the model call; reading -> HousePlan; file -> underlay | `convex/planReaderPrompt.ts`; `convex/planReader.ts`; `editor/readDraft.ts`; `state/readPlan.ts` (the contract the upload UI codes against) |
+
+If you need one of these, import it. If you are about to type a number, colour or id that already exists
+somewhere, stop and import that instead.
+
+## Glossary
+
+Words that mean one thing in this code. Use them exactly.
+
+| Word | Means | Not to be confused with |
+|---|---|---|
+| **HousePlan** | the editable plan (`layout/plan.ts`), what the editor and import produce and localStorage saves | `Layout` |
+| **Layout** | the compiled house the scene and sim read (`layout/types.ts`). `useToy.house` is every storey; `useToy.layout` is the storey on screen | `HousePlan` |
+| **Sample** | one of the two fictional houses in `layout/samples.ts` | the owner's plan (dev only, `/__local/*`) |
+| **Stage** | the host's step: `'setup'` (1 Your house), `'plan'` (2 The night), `'invite'` (3 The invite). `?stage=` takes these ids | `Phase` |
+| **Phase** | `'intro'` while the house rises and the camera arrives, then `'live'` | `Stage` |
+| **Haunt** | 0 day to 1 night, the dial behind the flip; `env.haunt` is its eased value | `decorLevel` |
+| **World** | one simulated party (`sim/world.ts`) for a (layout, seed, generation) | the scene |
+| **Seed / generation** | a seed makes a replay identical; `generation` bumps to rebuild the world (restart, house change) | `arrival` (bumps to replay the intro) |
+| **Target** | how many guests the host expects (≤ `MAX_GUESTS`) | guests present now (`world.guests.count`) |
+| **Attraction** | the reaper animatronic: one per party, movable, startles guests | a decor prop |
+| **Props / yard props** | `props`: decor toys placed in rooms (no sim effect). `yardProps`: bought things the sim reacts to (path lights, fog machine) | catalog products |
+| **Look** | a named decor set priced from the catalog (`shop/looks.ts`); `lookId` is the one applied | `decorLevel` (how dressed the yard is, 0–3) |
+| **Event** | a timed gathering on the timeline, made from a preset in `EVENT_PRESETS` | a DOM event |
+| **Hangout / gathering** | where idle guests drift (`hangouts`); where an event's guests stand (`eventSpotOf`, `planGathering`) | |
+| **Mood / gripe / emote** | a guest's state of fun; the reason it dropped; the icon that pops above them | the Vibe readout (the crowd's average) |
+| **Insight** | the one sentence naming the night's worst problem, with a one-tap fix (`insight/`) | the Flow heatmap (its picture) |
+| **Cinematic** | the trailer playing (`useToy.cinematic`); the camera flies and cards show | the MP4 export (`trailer/recorder.ts`) |
+| **Card** | one title in the trailer (`trailer/timeline.ts`), kinds `big`, `hot`, `info`, `last` | a UI card |
+| **Party record** | the guest side's data: replies, comments, potluck, polls, contest, votes (`party/db.ts`) | `useToy.party` (the simulated night) |
+| **Anchor** | a scene point whose screen position the HUD reads to place a tag (`ui/anchorBridge.ts`); a following anchor (`follow`) tracks a guest | |
+| **Story / beat** | a guest's night as dated beats (`World.story`, `STORY` in `sim/types.ts`), told on the guest card | the trailer's title cards |
+| **Lens** | rings (and pins) on the ground under guests, by mood or one gripe, while the Vibe readout is open (`scene/GuestPick.tsx`) | the Flow heatmap |
+
+## Couplings
+
+Things that must change together. Most are now enforced by a shared import; these are the ones that
+aren't, or where the reason isn't obvious.
+
+- **Title cards render twice.** `ui/Cinematic.tsx` (HTML) and `trailer/recorder.ts` (canvas, for the MP4)
+  both draw from `buildCards` in `trailer/timeline.ts`. Change a card's look in both, or the export stops
+  matching the screen.
+- **Costumes.** `VARIANTS = COSTUMES.length` in `sim/types.ts`; the crowd, the contest and the guest discs
+  all index `COSTUMES`. Add a costume by adding a row, never by appending to a local colour list.
+- **Furniture positions.** The real planner is in `scene/Furniture.tsx`; `shop/looks.ts` and `sim/grid.ts`
+  approximate it. Moving furniture can make a look's props or the guests' obstacles disagree with what's drawn.
+- **Fence gaps.** `layout/derive.ts` `gatesOf` decides where guests can pass; `scene/Yard.tsx` draws the
+  fence from `fenceRect`. Both must use the helpers.
+- **Event spot.** The ring, the tag, the camera punch-in and the guests all use `eventSpotOf`. Never compute a
+  gathering point locally.
+- **Side-effect modules.** Some modules subscribe or write storage when first imported (listed in
+  `.kiro/steering/structure.md`). Removing an "unused" import of one can switch a feature off silently.
+- **Party record shape.** Doc shapes are typed in `party/seed.ts` and `party/contest.ts`; the Convex
+  validators in `convex/` must mirror them once the hosted adapter lands.
+- **Test ids.** Scripts, the perf probe and demo recordings click `data-testid`s (see `docs/FEATURES.md`).
+  Rename one only together with its callers.
+
+## Boot
+
+`main.tsx` mounts `App.tsx`: one orthographic `Canvas` (Scene, SimDriver, anchors, perf probe) and, on top,
+either the host `Hud` or, when the URL has `?invite=1`, the full-screen `GuestPage`. In dev, two Vite plugins
+serve the owner's private plan and previews from `docs/local/` at `/__local/*`; production never has them.

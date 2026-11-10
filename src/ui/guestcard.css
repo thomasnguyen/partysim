@@ -1,0 +1,132 @@
+/* The guest card over a guest (GuestCard.tsx) and the name chip over the guest under the pointer. Positioned by AnchorFrame. */
+.guestcard-anchor { z-index: 2; }
+.guestcard {
+  --lift: 16px;
+  position: relative; width: 272px; padding: 12px 12px 10px 14px;
+  transform: translate(-50%, calc(-100% - var(--lift)));
+  transform-origin: 50% calc(100% + var(--lift));
+  border-radius: var(--r-card); color: var(--peach);
+  background: var(--glass-fill);
+  backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur);
+  box-shadow: var(--shadow-float), var(--glass-edge);
+  animation: guestcard-in var(--dur-arrive) var(--ease-pop) backwards;
+}
+/* the tether down to the guest, as on every tag over a place */
+.guestcard::before {
+  content: ''; position: absolute; left: 50%; top: 100%; width: 1.5px; height: var(--lift); margin-left: -0.75px;
+  background: linear-gradient(rgba(255, 138, 61, .7), rgba(255, 138, 61, .15));
+  transform-origin: 50% 0; animation: tether-in var(--dur-arrive) var(--ease-glide) 120ms both;
+}
+@keyframes guestcard-in {
+  from { opacity: 0; transform: translate(-50%, calc(-100% - var(--lift) + 12px)) scale(.88); }
+  to { opacity: 1; transform: translate(-50%, calc(-100% - var(--lift))) scale(1); }
+}
+
+.guestcard__head { display: flex; align-items: center; gap: 10px; }
+.guestcard__disc {
+  flex: none; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center;
+  font-weight: 900; font-size: 15px; box-shadow: inset 0 -2px 0 rgba(0, 0, 0, .18), 0 0 0 2px rgba(255, 138, 61, .55);
+}
+.guestcard__who { flex: 1; min-width: 0; display: grid; gap: 1px; }
+.guestcard__name { font-weight: 850; font-size: 15px; line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.guestcard__sub { font-size: 12px; font-weight: 650; color: var(--peach-dim); }
+.guestcard__mood { font-style: normal; font-weight: 800; }
+.guestcard__mood.happy { color: var(--sun); }
+.guestcard__mood.okay { color: var(--peach); }
+.guestcard__mood.grumpy { color: var(--moon); }
+.guestcard__x {
+  flex: none; width: 28px; height: 28px; margin: -4px -2px 0 0; border-radius: 50%; display: grid; place-items: center; color: var(--peach-dim);
+  transition: background var(--dur-quick) var(--ease-glide), color var(--dur-quick) var(--ease-glide);
+}
+.guestcard__x:hover { background: rgba(255, 227, 207, .12); color: var(--peach); }
+.guestcard__x:active { transform: scale(1.08, .92); transition-duration: var(--dur-instant); }
+
+/* the thought: their own words as the card's loudest line, two little puffs trailing up toward their name (no box: the
+   card is the only surface), popping when it changes */
+.guestcard__thought {
+  position: relative; margin: 10px 0 10px; padding-left: 16px;
+  font-size: 16px; font-weight: 800; line-height: 1.22; color: var(--peach); letter-spacing: -.005em;
+  transform-origin: 0 50%; animation: thought-in var(--dur-arrive) var(--ease-pop) backwards;
+}
+.guestcard__thought::before, .guestcard__thought::after { content: ''; position: absolute; border-radius: 50%; background: var(--peach-faint); }
+.guestcard__thought::before { left: 2px; top: 7px; width: 7px; height: 7px; }
+.guestcard__thought::after { left: 6px; top: -1px; width: 4px; height: 4px; opacity: .7; }
+@keyframes thought-in { from { opacity: 0; transform: scale(.9) translateY(3px); } to { opacity: 1; transform: none; } }
+
+/* needs: a bar per need; the faint tick at the half is where that need starts to cost the guest mood */
+.guestcard__needs { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 7px 14px; }
+.guestcard__need { display: grid; grid-template-columns: 38px 1fr; align-items: center; gap: 7px; font-size: 12px; font-weight: 700; color: var(--peach-dim); }
+.guestcard__bar { position: relative; height: 6px; border-radius: var(--r-pill); background: rgba(255, 227, 207, .1); overflow: hidden; }
+.guestcard__bar::after { content: ''; position: absolute; left: 50%; top: 0; bottom: 0; width: 1px; background: rgba(255, 227, 207, .28); }
+.guestcard__bar b {
+  position: absolute; inset: 0; border-radius: inherit; transform-origin: 0 50%;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--sun) 70%, var(--pumpkin)), var(--sun));
+  transition: transform var(--dur-hero) var(--ease-glide), background var(--dur-base) var(--ease-glide);
+}
+.guestcard__need.low { color: var(--moon); }
+.guestcard__need.low .guestcard__bar b { background: linear-gradient(90deg, #9f8ad8, var(--moon)); }
+
+/* their night: dated beats on a thin line, newest at the bottom; warm beats gold, sour ones lavender */
+.guestcard__story { list-style: none; margin: 11px 0 0; padding: 9px 0 0; border-top: 1px solid rgba(255, 227, 207, .08); display: grid; gap: 4px; }
+.guestcard__beat {
+  position: relative; display: grid; grid-template-columns: 62px 1fr; gap: 6px; padding-left: 12px;
+  font-size: 12.5px; font-weight: 650; line-height: 1.25; color: var(--peach);
+  animation: beat-in var(--dur-arrive) var(--ease-pop) backwards;
+}
+.guestcard__beat::before {
+  content: ''; position: absolute; left: 0; top: 5px; width: 6px; height: 6px; border-radius: 50%; background: var(--peach-faint);
+}
+.guestcard__beat:not(:last-child)::after {
+  content: ''; position: absolute; left: 2.5px; top: 12px; bottom: -8px; width: 1px; background: rgba(255, 227, 207, .16);
+}
+.guestcard__beat time { color: var(--peach-faint); font-variant-numeric: tabular-nums; font-weight: 700; white-space: nowrap; }
+.guestcard__beat.up::before { background: var(--sun); box-shadow: 0 0 6px rgba(255, 201, 63, .6); }
+.guestcard__beat.up span { color: var(--sun-core); }
+.guestcard__beat.down::before { background: var(--moon); }
+.guestcard__beat.down span { color: var(--moon); }
+.guestcard__earlier { padding-left: 12px; font-size: 11.5px; font-weight: 700; color: var(--peach-faint); }
+@keyframes beat-in { from { opacity: 0; transform: translateX(-6px); } to { opacity: 1; transform: none; } }
+
+.guestcard__note { margin: 9px 0 0; font-size: 11px; font-weight: 600; color: var(--peach-faint); }
+
+/* the name over the guest under the pointer */
+.gname-anchor { z-index: 1; }
+.gname {
+  display: inline-block; transform: translate(-50%, -100%); padding: 4px 10px; border-radius: var(--r-pill); white-space: nowrap;
+  background: var(--glass-fill); backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur);
+  box-shadow: var(--shadow-float), var(--glass-edge); font-size: 12.5px; font-weight: 800; color: var(--peach);
+  pointer-events: none; animation: gname-in var(--dur-quick) var(--ease-glide) backwards;
+}
+@keyframes gname-in { from { opacity: 0; transform: translate(-50%, calc(-100% + 4px)); } to { opacity: 1; transform: translate(-50%, -100%); } }
+
+/* a phone: the card sits over the timeline instead of over the guest, whose ring still marks them */
+.guestcard-dock { position: fixed; left: 10px; right: 10px; bottom: 10px; z-index: 40; display: flex; justify-content: center; }
+.guestcard-dock .guestcard { --lift: 0px; width: 100%; max-width: 420px; transform: none; animation-name: guestcard-dock-in; }
+.guestcard-dock .guestcard::before { display: none; }
+@keyframes guestcard-dock-in { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .guestcard, .guestcard__thought, .guestcard__beat, .gname, .guestcard-dock .guestcard { animation: none; }
+  .guestcard__bar b { transition: none; }
+}
+
+/* near the top of the screen the card hangs below the guest's feet, its tether reaching up */
+.guestcard-anchor[data-below='1'] .guestcard { transform: translate(-50%, var(--lift)); transform-origin: 50% calc(-1 * var(--lift)); animation-name: guestcard-in-below; }
+.guestcard-anchor[data-below='1'] .guestcard::before { top: auto; bottom: 100%; transform-origin: 50% 100%; background: linear-gradient(rgba(255, 138, 61, .15), rgba(255, 138, 61, .7)); }
+@keyframes guestcard-in-below {
+  from { opacity: 0; transform: translate(-50%, calc(var(--lift) - 12px)) scale(.88); }
+  to { opacity: 1; transform: translate(-50%, var(--lift)) scale(1); }
+}
+
+/* the same guest in the run before a restart: how the fix changed their night */
+.guestcard__last {
+  margin: 9px 0 0; padding-top: 8px; border-top: 1px solid rgba(255, 227, 207, .08); display: grid; gap: 1px;
+  font-size: 12px; font-weight: 650; line-height: 1.25;
+}
+.guestcard__last-k { font-size: 11px; font-weight: 800; letter-spacing: .02em; color: var(--peach-faint); }
+.guestcard__last-v { color: var(--peach-dim); }
+.guestcard__last-v.up { color: var(--sun-core); }
+.guestcard__last-v.down { color: var(--moon); }
+
+/* held inside the screen, away from the guest: no tether pointing at nothing (the ring under them still marks them) */
+.guestcard-anchor[data-held='1'] .guestcard::before { display: none; }
