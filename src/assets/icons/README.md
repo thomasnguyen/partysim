@@ -40,3 +40,7 @@ OpenAI built-in image generation via Codex (Astra), 2026-11-09. Exact prompts, t
 - The editor: `tracingpaper.png` on the tracing-paper row.
 
 Runtime copies are 256 x 256 with alpha kept. Each was rerolled twice; what Astra could not clear was cleaned at integration (`docs/local/evidence/upload-flow/clean-icons.mjs`): alpha below 40 to 0, specks with no solid pixel within 9 px to 0, 24 red fringe pixels on the camera despilled from their solid neighbours, and every silhouette fitted to 85 % of the square on a 90 % baseline (the two ghost frames share one fit so they swap in place).
+
+# Speaker (2026-11-10)
+
+`speaker.png`: OpenAI built-in image generation via Codex, the pumpkin's base prompt verbatim with a speaker subject (entry `speaker` in `prompts.json`), `mic.png` as the style reference, no rerolls. Original (1254 px) in `output/imagegen/speaker-icon/`; resized to 256 px. No brand or product likeness.

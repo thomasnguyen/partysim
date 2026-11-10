@@ -137,6 +137,16 @@ An animatronic in the yard that startles guests who wander close; select it to d
 - **Code:** `scene/Animatronic.tsx` (look, drag gesture), `ui/AttractionTag.tsx`, `ui/anchorBridge.ts` (`attractionAnchor`). Store: `party.attraction`, `attractionSelected`, `dragging`, `rotateAttraction`, `setAttractionDragging`.
 - **Gotchas:** the drag is a 3D raycast, so a script needs screen coordinates (the controls tag sits just above it). `setAttraction` does not check the spot the way the drag does. Escape deselects it.
 
+## The speaker, the dance floor and a second bar
+
+A party speaker in the yard with a gold reach ring; guests standing inside it dance on one beat, and guests deciding what next within earshot head for it. Moving it replays the same seed to the same minute and shows how many guests had danced by then, before and after. Illustrative; no loudness figure anywhere.
+A second drinks table (`toy-bar`) splits the drinks line: a guest off for a drink heads for the shorter line. Putting it out or moving it replays the same night and shows the average wait for a drink, before and after.
+- **Get there:** stage 2 rail `rail-scares` (labelled Yard) → `toy-speaker` puts one on the back lawn, `toy-bar` a second table across the lawn from the first (tap again to take either away). Drag either in the 3D yard to move it.
+- **Drive it:** dev `__music.addSpeaker()`, `__music.moveSpeaker(id, x, y)` (runs the same-seed beat once the night is past 20 minutes), `__music.removeSpeakers()`, `__music.addBar()` / `moveBar(id, x, y)` / `removeBars()`, `__music.useMusic.getState().beat` (`kind` 'dance' or 'bar'); `party.summary.dancing` (on the floor now), `.danced` (guests who have danced tonight), `.barLine` (the longest line now), `.served` and `.waited` (drinks served, minutes waited in all).
+- **States:** no speaker; the floor (`speaker-tag` → `speaker-live`: "N dancing now · M so far · illustrative"); the beat replaying and done (`speaker-beat`, `speaker-count`); dragging over a bad spot (ring turns lavender, it stays at the last good spot). The second table: `bar-tag` → `bar-live` ("longest line N · illustrative") or `bar-beat` / `bar-count`.
+- **Code:** `sim/world.ts` (`danceCall`, `stepDance`, `PURPOSE.dance`, `guests.dance`), `sim/tuning.ts` (`SPEAKER_*`, `DANCE_*`), `scene/Speaker.tsx` (cabinet, ring, ripples), `scene/SecondBar.tsx` (the site's `Drinks` station at the prop), `scene/yardDrag.ts` (the drag for both), `scene/Crowd.tsx` (the hop), `state/musicBeat.ts`, `ui/YardTag.tsx`. The lines: `queues`, `headForBar`, `reslot` in `sim/world.ts`.
+- **Gotchas:** no catalog row yet (no retail page could be opened and priced), so the shop leaves the speaker off. The sim only draws randomness for it while a speaker is out, so a night without one replays exactly as before. Guests at an event never count as dancing. A "bar" event (the toast, last call) still gathers at the site's own table. Taking the second table away sends its line to the back of the first.
+
 ## Vibe readout
 
 The night's mood as a ring and score, a two-word state ("Good night", "Thirsty crowd", "Bunching up", "Nothing on", "A bit flat", "Buzzing", "Costume winner"), and a popover with one fix.

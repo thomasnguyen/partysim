@@ -258,7 +258,12 @@ export function countsFor(s: ShopState): Partial<Record<MapsTo, number>> {
     else add(`prop:${p.kind}` as MapsTo, 1)
   }
   add('prop:fog', fogRooms.size)
-  for (const y of s.yardProps) add(`yard:${y.kind}` as MapsTo, y.kind === 'pathlights' ? stakes(y) : 1)
+  for (const y of s.yardProps) {
+    if (y.kind === 'pathlights') add('yard:pathlights', stakes(y))
+    else if (y.kind === 'fogmachine') add('yard:fogmachine', 1)
+    // a speaker has no catalog row yet (no product was opened and priced for it) and a second drinks table is a
+    // table the host already has, so the list leaves both off
+  }
   add('reaper', 1)
   const shown = s.lookId ? LOOK_DECOR[s.lookId] : []
   if (shown.length) {

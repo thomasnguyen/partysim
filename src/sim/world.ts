@@ -12,6 +12,7 @@ import {
   ACTIVE_TIME,
   ARRIVE_EPS,
   ATTRACTION_RADIUS,
+  BAR_BOX_R,
   BAND_SLACK,
   BORED_AFTER,
   BORED_DRAIN,
@@ -20,6 +21,9 @@ import {
   CROWD_AFTER,
   CROWD_DRAIN,
   CROWD_PUSHERS,
+  DANCE_BOOST,
+  DANCE_MAX,
+  DANCE_MIN,
   DELIGHT_EVERY_MAX,
   DELIGHT_EVERY_MIN,
   DRINK_BOOST,
@@ -48,7 +52,9 @@ import {
   LEAVE_MIN,
   LIT_QUEUE,
   LIT_SOCIAL,
+  MAX_BARS,
   MAX_FOGS,
+  MAX_SPEAKERS,
   MIN_ATTRACTION_CLEARANCE,
   MISERABLE,
   MOOD_ARRIVE,
@@ -62,6 +68,10 @@ import {
   SOCIAL_BOOST,
   SPAWN_MAX,
   SPAWN_MIN,
+  SPEAKER_BOX_R,
+  SPEAKER_HEAR,
+  SPEAKER_PULL,
+  SPEAKER_REACH,
   STARTLE_DROP,
   STARTLE_RADIUS,
   STORY_CAP,
@@ -110,7 +120,7 @@ import {
 /** the gripes the summary counts (none excluded), in GRIPES order */
 const VOICED_GRIPES = GRIPES.filter((k): k is Exclude<GripeName, 'none'> => k !== 'none')
 
-const PURPOSE = { drinks: 0, hangout: 1, wander: 2, living: 3, event: 4, leave: 5 } as const
+const PURPOSE = { drinks: 0, hangout: 1, wander: 2, living: 3, event: 4, leave: 5, dance: 6 } as const
 
 /* ---------- per-guest state ----------
  * To add a per-guest field, add one row to FIELDS (and name it in the destructuring in createWorld). The row makes
@@ -175,6 +185,11 @@ const FIELDS = {
   early: { ctor: Uint8Array, spawn: 0 },
   /** standing in a fog machine's patch this step */
   inFog: { ctor: Uint8Array, spawn: 0 },
+  /** the speaker they are dancing to (or heading for), -1 for none; danced at all tonight */
+  speakerIdx: { ctor: Int8Array, spawn: -1 },
+  hasDanced: { ctor: Uint8Array, spawn: 0 },
+  /** the drinks table they are heading for or queuing at (0 = the site's own) */
+  barIdx: { ctor: Int8Array, spawn: 0 },
   /** the story log's bookkeeping: when they joined the drinks line, their mood band (0 okay, 1 happy, 2 grumpy) and
    *  the last band the story told, the gripe they last told, the gathering they last joined (its serial) */
   queuedAt: { ctor: Float32Array, spawn: 0 },
@@ -203,6 +218,7 @@ const GUEST_SPAWN: Record<Exclude<keyof GuestBuffers, 'count'>, number | null> =
   gripe: GRIPE.none,
   emote: EMOTE.none,
   emoteFor: 0,
+  dance: 0,
 }
 
 function allocFields(): Fields {
@@ -263,7 +279,7 @@ export function createWorld(
     goalX, goalY, pathIdx, walkSpeed, dwell, purpose, hangoutIdx, avoidTimer, queueSlot, nextDrinkAt, sociability,
     curious, timid, stuckFor, evRole, evSlot, despawn, arrivedAt, lastDrinkAt, pushers, crowdedFor, thrillLeft,
     sulkFor, grumpy, nextGripeAt, lastGripe, gripeFor, nextDelightAt, emotePend, emoteWait, emotePendFor, noneRole,
-    early, inFog, queuedAt, band, toldBand, toldGripe, toldGather,
+    early, inFog, speakerIdx, hasDanced, barIdx, queuedAt, band, toldBand, toldGripe, toldGather,
   } = fields
   /** each guest's waypoints; not a typed array, so moved and cleared by hand beside the table */
   const path: ([number, number][] | null)[] = new Array<[number, number][] | null>(MAX_GUESTS).fill(null)
@@ -303,17 +319,37 @@ export function createWorld(
   let ptX = 0
   let ptY = 0
 
-  // bought yard props: path-light runs light the grid (cheaper A* cells), fog machines make patches
+  // bought yard props: path-light runs light the grid (cheaper A* cells), fog machines make patches, speakers make
+  // dance floors
   let yardProps: readonly PlacedYardProp[] = []
   let lightsOn = false
   const fogX = new Float32Array(MAX_FOGS)
   const fogY = new Float32Array(MAX_FOGS)
   let fogN = 0
+  // drinks tables: the site's own first, then a second one if the host put it out; one line each
+  const barX = new Float32Array(MAX_BARS)
+  const barY = new Float32Array(MAX_BARS)
+  const barYaw = new Float32Array(MAX_BARS)
+  barX[0] = site.drinks.x
+  barY[0] = site.drinks.y
+  barYaw[0] = site.drinks.yaw
+  let barN = 1
+  const queues: number[][] = []
+  for (let b = 0; b < MAX_BARS; b++) queues.push([])
+  let served = 0
+  let waited = 0
+  const spkX = new Float32Array(MAX_SPEAKERS)
+  const spkY = new Float32Array(MAX_SPEAKERS)
+  let spkN = 0
+  let dancingNow = 0
+  let dancedTotal = 0
   const applyYardProps = (props: readonly PlacedYardProp[]) => {
     yardProps = props
     const runs: { x: number; y: number; yaw: number; length: number }[] = []
     const boxes: { x: number; y: number; r: number }[] = []
     fogN = 0
+    spkN = 0
+    barN = 1
     for (const p of props) {
       if (p.kind === 'pathlights') runs.push({ x: p.x, y: p.y, yaw: p.yaw, length: p.length ?? 4 })
       else if (p.kind === 'fogmachine' && fogN < MAX_FOGS) {
@@ -321,14 +357,30 @@ export function createWorld(
         fogY[fogN] = p.y
         fogN++
         boxes.push({ x: p.x, y: p.y, r: FOG_BOX_R })
+      } else if (p.kind === 'speaker' && spkN < MAX_SPEAKERS) {
+        spkX[spkN] = p.x
+        spkY[spkN] = p.y
+        spkN++
+        boxes.push({ x: p.x, y: p.y, r: SPEAKER_BOX_R })
+      } else if (p.kind === 'bar' && barN < MAX_BARS) {
+        barX[barN] = p.x
+        barY[barN] = p.y
+        barYaw[barN] = p.yaw
+        barN++
+        boxes.push({ x: p.x, y: p.y, r: BAR_BOX_R })
       }
+    }
+    // a speaker moved or taken away: whoever was heading for its floor finds it where it is now (or not at all)
+    for (let i = 0; i < MAX_GUESTS; i++) if (speakerIdx[i] >= spkN) speakerIdx[i] = -1
+    if (!spkN) {
+      g.dance.fill(0)
+      dancingNow = 0
     }
     lightsOn = grid.setLit(runs) > 0
     grid.setPropFootprints(boxes)
   }
   applyYardProps(initialYardProps)
 
-  const queue: number[] = []
   let want = Math.min(MAX_GUESTS, Math.max(0, Math.round(target)))
   let spawnTimer = 0
   let astarFailures = 0
@@ -553,7 +605,10 @@ export function createWorld(
     dwell[i] = range(rng, 8, 25)
     g.speed[i] = 0
     if (purpose[i] === PURPOSE.living && livingCenter) faceTowards(i, livingCenter[0], livingCenter[1])
-    else if (hangoutIdx[i] >= 0) faceTowards(i, hangouts[hangoutIdx[i]].x, hangouts[hangoutIdx[i]].y)
+    else if (purpose[i] === PURPOSE.dance && speakerIdx[i] >= 0) {
+      faceTowards(i, spkX[speakerIdx[i]], spkY[speakerIdx[i]])
+      dwell[i] = range(rng, DANCE_MIN, DANCE_MAX) / MINUTES_PER_SECOND
+    } else if (hangoutIdx[i] >= 0) faceTowards(i, hangouts[hangoutIdx[i]].x, hangouts[hangoutIdx[i]].y)
   }
 
   const startWander = (i: number) => {
@@ -563,35 +618,117 @@ export function createWorld(
     g.speed[i] = 0
   }
 
-  /** where queue place `slot` stands, into ptX / ptY */
-  const queuePoint = (slot: number) => {
-    const fx = Math.sin(site.drinks.yaw)
-    const fy = Math.cos(site.drinks.yaw)
+  /** where place `slot` in drinks table `b`'s line stands, into ptX / ptY */
+  const queuePoint = (b: number, slot: number) => {
+    const fx = Math.sin(barYaw[b])
+    const fy = Math.cos(barYaw[b])
     const d = QUEUE_START + slot * QUEUE_SPACING
-    ptX = site.drinks.x + fx * d
-    ptY = site.drinks.y + fy * d
+    ptX = barX[b] + fx * d
+    ptY = barY[b] + fy * d
+  }
+
+  /** a guest off for a drink heads for the shorter line (the nearer table on a tie); with one table, its own */
+  const headForBar = (i: number) => {
+    let best = 0
+    if (barN > 1) {
+      let bestN = Infinity
+      let bestD = Infinity
+      for (let b = 0; b < barN; b++) {
+        const n = queues[b].length
+        const d = (g.x[i] - barX[b]) ** 2 + (g.y[i] - barY[b]) ** 2
+        if (n < bestN || (n === bestN && d < bestD)) {
+          best = b
+          bestN = n
+          bestD = d
+        }
+      }
+    }
+    barIdx[i] = best
+    purpose[i] = PURPOSE.drinks
+    goalX[i] = barX[best]
+    goalY[i] = barY[best]
+  }
+
+  /** everyone in table `b`'s line from place `from` back moves to their place and re-paths */
+  const reslot = (b: number, from: number) => {
+    const q = queues[b]
+    for (let s = from; s < q.length; s++) {
+      const gi = q[s]
+      queueSlot[gi] = s
+      queuePoint(b, s)
+      goalX[gi] = ptX
+      goalY[gi] = ptY
+      // guests mid-approach may still be on the far side of the table from their new slot;
+      // always replan properly rather than hopping straight at it
+      if (g.state[gi] === S.queuing) requestPath(gi, ptX, ptY)
+    }
   }
 
   const joinQueue = (i: number) => {
+    // the table they set out for was taken away on the way: the site's own
+    if (barIdx[i] >= barN) barIdx[i] = 0
+    const b = barIdx[i]
+    const queue = queues[b]
     const slot = queue.length
     queue.push(i)
     queueSlot[i] = slot
     queuedAt[i] = world.time
     g.state[i] = S.queuing
-    queuePoint(slot)
+    queuePoint(b, slot)
     goalX[i] = ptX
     goalY[i] = ptY
     requestPath(i, ptX, ptY)
   }
 
   const startDrinking = (i: number) => {
-    tell(i, STORY.drink, Math.min(999, Math.round((world.time - queuedAt[i]) * MINUTES_PER_SECOND)))
+    const wait = (world.time - queuedAt[i]) * MINUTES_PER_SECOND
+    tell(i, STORY.drink, Math.min(999, Math.round(wait)))
+    served++
+    waited += wait
     g.state[i] = S.drinking
     g.speed[i] = 0
     dwell[i] = range(rng, 3, 6)
-    const fx = Math.sin(site.drinks.yaw)
-    const fy = Math.cos(site.drinks.yaw)
+    const fx = Math.sin(barYaw[barIdx[i]])
+    const fy = Math.cos(barYaw[barIdx[i]])
     g.yaw[i] = Math.atan2(-fx, -fy)
+  }
+
+  /** within earshot of a speaker, a guest deciding what next may head for its dance floor (only drawn while one plays) */
+  const danceCall = (i: number): boolean => {
+    let best = -1
+    let bestD = SPEAKER_HEAR * SPEAKER_HEAR
+    for (let k = 0; k < spkN; k++) {
+      const dx = g.x[i] - spkX[k]
+      const dy = g.y[i] - spkY[k]
+      const d = dx * dx + dy * dy
+      if (d <= bestD) {
+        bestD = d
+        best = k
+      }
+    }
+    if (best < 0 || rng() >= SPEAKER_PULL) return false
+    // a spot on the floor, clear of the cabinet and reachable
+    let found = false
+    for (let tries = 0; tries < 8 && !found; tries++) {
+      const ang = rng() * Math.PI * 2
+      const r = SPEAKER_REACH * (0.35 + rng() * 0.5)
+      const x = spkX[best] + Math.sin(ang) * r
+      const y = spkY[best] + Math.cos(ang) * r
+      if (!grid.isBlocked(x, y) && reachableAt(x, y)) {
+        ptX = x
+        ptY = y
+        found = true
+      }
+    }
+    if (!found) return false
+    purpose[i] = PURPOSE.dance
+    speakerIdx[i] = best
+    hangoutIdx[i] = -1
+    goalX[i] = ptX
+    goalY[i] = ptY
+    g.state[i] = S.walking
+    requestPath(i, ptX, ptY)
+    return true
   }
 
   const pickNextGoal = (i: number) => {
@@ -606,6 +743,7 @@ export function createWorld(
       goHunt(i)
       return
     }
+    if (spkN > 0 && danceCall(i)) return
     const r = rng()
     if (curious[i] > 0.6 && r < 0.2 && avoidTimer[i] === 0) {
       const fx = Math.sin(attraction.yaw)
@@ -649,9 +787,7 @@ export function createWorld(
       g.cup[i] = 0
       // thirst counts from the moment the glass is empty
       lastDrinkAt[i] = world.time
-      purpose[i] = PURPOSE.drinks
-      goalX[i] = site.drinks.x
-      goalY[i] = site.drinks.y
+      headForBar(i)
       g.state[i] = S.walking
       requestPath(i, goalX[i], goalY[i])
       return
@@ -664,13 +800,15 @@ export function createWorld(
     lastDrinkAt[i] = world.time
     lift(i, DRINK_BOOST)
     emote(i, EMOTE.love, EMOTE_SHORT)
+    const b = barIdx[i]
+    const queue = queues[b]
     queue.shift()
     queueSlot[i] = -1
     nextDrinkAt[i] = world.time + range(rng, 25, 60)
     for (let s = 0; s < queue.length; s++) {
       const gi = queue[s]
       queueSlot[gi] = s
-      queuePoint(s)
+      queuePoint(b, s)
       goalX[gi] = ptX
       goalY[gi] = ptY
       g.state[gi] = S.queuing
@@ -692,6 +830,7 @@ export function createWorld(
         break
       case PURPOSE.hangout:
       case PURPOSE.living:
+      case PURPOSE.dance:
         startSocial(i)
         break
       case PURPOSE.event:
@@ -860,9 +999,7 @@ export function createWorld(
       goalX[i] = ptX
       goalY[i] = ptY
     } else if (r < 0.7) {
-      purpose[i] = PURPOSE.drinks
-      goalX[i] = site.drinks.x
-      goalY[i] = site.drinks.y
+      headForBar(i)
     } else if (livingCenter && rng() < 0.08) {
       purpose[i] = PURPOSE.living
       goalX[i] = livingCenter[0]
@@ -908,18 +1045,13 @@ export function createWorld(
 
   /** step out of the drinks line (not the guest being served); everyone behind moves up */
   const leaveQueue = (i: number) => {
-    const k = queue.indexOf(i)
+    const b = barIdx[i]
+    const queue = queues[b]
+    const k = queue ? queue.indexOf(i) : -1
     if (k < 0 || g.state[i] === S.drinking) return
     queue.splice(k, 1)
     queueSlot[i] = -1
-    for (let s = k; s < queue.length; s++) {
-      const gi = queue[s]
-      queueSlot[gi] = s
-      queuePoint(s)
-      goalX[gi] = ptX
-      goalY[gi] = ptY
-      if (g.state[gi] === S.queuing) requestPath(gi, ptX, ptY)
-    }
+    reslot(b, k)
   }
 
   const goGather = (i: number) => {
@@ -1113,7 +1245,10 @@ export function createWorld(
     if (i !== last) {
       for (let k = 0; k < perGuest.length; k++) perGuest[k][i] = perGuest[k][last]
       path[i] = path[last]
-      for (let k = 0; k < queue.length; k++) if (queue[k] === last) queue[k] = i
+      for (let b = 0; b < MAX_BARS; b++) {
+        const queue = queues[b]
+        for (let k = 0; k < queue.length; k++) if (queue[k] === last) queue[k] = i
+      }
       if (gathering && evSlot[i] >= 0 && gathering.taken[evSlot[i]] === last) gathering.taken[evSlot[i]] = i
     }
     clearSlot(last)
@@ -1183,8 +1318,11 @@ export function createWorld(
       const hunting = noneRole[i] === 1 && noneKey !== ''
       if (attending) up += EVENT_BOOST * gathering!.fun
       if (hunting) up += EVENT_BOOST * noneFun
-      if (st === S.socializing && !attending && ((purpose[i] === PURPOSE.hangout && hangoutIdx[i] >= 0) || purpose[i] === PURPOSE.living)) up += SOCIAL_BOOST * (onLit ? LIT_SOCIAL : 1)
-      if ((st === S.socializing || st === S.wandering) && !attending && !hunting && !eventOn && (now - Math.max(arrivedAt[i], lastEventAt)) * MINUTES_PER_SECOND > BORED_AFTER) bored = BORED_DRAIN
+      // on a dance floor the music is the company: a little more lift than a chat, and never bored
+      const dancing = g.dance[i] === 1
+      if (dancing) up += DANCE_BOOST
+      else if (st === S.socializing && !attending && ((purpose[i] === PURPOSE.hangout && hangoutIdx[i] >= 0) || purpose[i] === PURPOSE.living)) up += SOCIAL_BOOST * (onLit ? LIT_SOCIAL : 1)
+      if ((st === S.socializing || st === S.wandering) && !attending && !hunting && !dancing && !eventOn && (now - Math.max(arrivedAt[i], lastEventAt)) * MINUTES_PER_SECOND > BORED_AFTER) bored = BORED_DRAIN
       if (thrillLeft[i] > 0) {
         up += THRILL / THRILL_TIME
         thrillLeft[i] = Math.max(0, thrillLeft[i] - dt)
@@ -1230,7 +1368,7 @@ export function createWorld(
         if (m >= MOOD_GRUMPY + 0.04) grumpy[i] = 0
         // a good time, visibly: hearts over happy guests who are with people
         if (m >= MOOD_HAPPY && st === S.socializing && now >= nextDelightAt[i]) {
-          if (showing < EMOTE_CAP && g.emoteFor[i] <= 0 && (attending || purpose[i] === PURPOSE.hangout || purpose[i] === PURPOSE.living)) {
+          if (showing < EMOTE_CAP && g.emoteFor[i] <= 0 && (attending || dancing || purpose[i] === PURPOSE.hangout || purpose[i] === PURPOSE.living)) {
             emote(i, EMOTE.love, EMOTE_SHORT)
             showing++
           }
@@ -1281,6 +1419,34 @@ export function createWorld(
         }
       }
       inFog[i] = inside
+    }
+  }
+
+  /** who is on a dance floor: standing (not at an event, not leaving) inside a speaker's reach ring. No rng draws. */
+  const stepDance = () => {
+    const r2 = SPEAKER_REACH * SPEAKER_REACH
+    dancingNow = 0
+    for (let i = 0; i < g.count; i++) {
+      let on = 0
+      const st = g.state[i]
+      if ((st === S.socializing || st === S.wandering) && purpose[i] !== PURPOSE.leave && purpose[i] !== PURPOSE.event) {
+        for (let k = 0; k < spkN; k++) {
+          const dx = g.x[i] - spkX[k]
+          const dy = g.y[i] - spkY[k]
+          if (dx * dx + dy * dy <= r2) {
+            on = 1
+            break
+          }
+        }
+      }
+      g.dance[i] = on
+      if (!on) continue
+      dancingNow++
+      if (!hasDanced[i]) {
+        hasDanced[i] = 1
+        dancedTotal++
+        tell(i, STORY.danced, 0)
+      }
     }
   }
 
@@ -1482,6 +1648,7 @@ export function createWorld(
           }
         } else stuckFor[i] = 0
       }
+      if (spkN > 0) stepDance()
       stepMood(winding)
       // home time: whoever reached the street this step goes; highest index first so swaps stay valid
       for (let i = g.count - 1; i >= 0; i--) {
@@ -1503,8 +1670,10 @@ export function createWorld(
           clearSlot(i)
         }
         g.count = want
-        for (let k = queue.length - 1; k >= 0; k--) if (queue[k] >= want) queue.splice(k, 1)
-        for (let s = 0; s < queue.length; s++) queueSlot[queue[s]] = s
+        for (const queue of queues) {
+          for (let k = queue.length - 1; k >= 0; k--) if (queue[k] >= want) queue.splice(k, 1)
+          for (let s = 0; s < queue.length; s++) queueSlot[queue[s]] = s
+        }
       }
     },
     setAttraction(x: number, y: number, yaw: number) {
@@ -1548,7 +1717,28 @@ export function createWorld(
       return yardProps
     },
     setYardProps(props: readonly PlacedYardProp[]) {
+      const wasN = barN
+      const wasX = barX[MAX_BARS - 1]
+      const wasY = barY[MAX_BARS - 1]
       applyYardProps(props)
+      // a second table taken away: its line joins the back of the first; one moved: its line follows it
+      const moved = barN !== wasN || barX[MAX_BARS - 1] !== wasX || barY[MAX_BARS - 1] !== wasY
+      for (let b = barN; b < MAX_BARS; b++) {
+        const q = queues[b]
+        while (q.length) {
+          const gi = q.shift()!
+          barIdx[gi] = 0
+          queues[0].push(gi)
+          if (g.state[gi] === S.drinking) g.state[gi] = S.queuing
+        }
+      }
+      if (moved) for (let b = 0; b < barN; b++) reslot(b, 0)
+      for (let i = 0; moved && i < g.count; i++) {
+        if (purpose[i] !== PURPOSE.drinks || g.state[i] === S.queuing || g.state[i] === S.drinking) continue
+        if (barIdx[i] >= barN) barIdx[i] = 0
+        goalX[i] = barX[barIdx[i]]
+        goalY[i] = barY[barIdx[i]]
+      }
       // a fog machine's box may land on someone standing still; nudge them clear
       for (let i = 0; i < g.count; i++) {
         if (grid.isBlocked(g.x[i], g.y[i])) {
@@ -1611,6 +1801,11 @@ export function createWorld(
         topGripe,
         leftEarly,
         attending,
+        dancing: dancingNow,
+        danced: dancedTotal,
+        barLine: Math.max(0, queues[0].length - 1, barN > 1 ? queues[1].length - 1 : 0),
+        served,
+        waited,
       }
     },
     story,
@@ -1643,6 +1838,10 @@ export function createWorld(
       } else if (hunting) {
         out.doing = DOING.hunting
         out.arg = noneLabel
+      } else if (g.dance[i] || purpose[i] === PURPOSE.dance) {
+        out.doing = DOING.dancing
+        // 0 = on the floor, 1 = on the way to it
+        out.arg = g.dance[i] ? 0 : 1
       } else if (st === S.arriving) out.doing = DOING.arriving
       else if (purpose[i] === PURPOSE.drinks) out.doing = DOING.toBar
       else if (st === S.socializing) out.doing = DOING.chatting
@@ -1657,7 +1856,8 @@ export function createWorld(
         return n
       },
       gatheringSlots: () => gathering?.n ?? 0,
-      queueLen: () => queue.length,
+      queueLen: () => queues[0].length,
+      queueLens: () => queues.map((q) => q.length),
       mood: (i: number) => ({ mood: g.mood[i], gripe: g.gripe[i], emote: g.emote[i], emoteFor: g.emoteFor[i], sulk: sulkFor[i], crowded: crowdedFor[i], thrill: thrillLeft[i] }),
       showing: () => showing,
       roles: () => {

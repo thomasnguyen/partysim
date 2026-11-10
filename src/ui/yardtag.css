@@ -1,0 +1,15 @@
+/* The dance floor and drinks table captions (YardTag.tsx): the insight tag's pill, but near the top of the screen it
+   hangs below its prop with the pin on top, so it never slides under the stepper. */
+.yard-anchor[data-below='1'] > .insight-tag { flex-direction: column-reverse; transform: translate(-50%, 0); transform-origin: 50% 0; animation-name: yardtag-in-below; }
+.yard-anchor[data-below='1'] .insight-tag__pin { background: linear-gradient(rgba(255, 227, 207, .2), rgba(255, 227, 207, .55)); }
+.yard-anchor[data-below='1'] .insight-tag__pin::after { bottom: auto; top: -4px; }
+/* held off its point: no pin pointing at nothing */
+.yard-anchor[data-held='1'] .insight-tag__pin { visibility: hidden; }
+.insight-tag__unit { font-weight: 650; color: var(--peach-dim); margin-left: 2px; }
+@keyframes yardtag-in-below {
+  from { opacity: 0; transform: translate(-50%, 0) translateY(-8px) scale(.9); }
+  to { opacity: 1; transform: translate(-50%, 0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .yard-anchor[data-below='1'] > .insight-tag { animation: none; }
+}

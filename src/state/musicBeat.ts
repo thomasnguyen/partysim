@@ -1,0 +1,139 @@
+// The music and drinks yard props: put out a speaker or a second drinks table, take them away, move them. Moving the
+// speaker, or putting out or moving the second table, replays the same seed to the same minute and reads the night's
+// number again (before -> after, both from the simulation): guests who danced, or the average wait for a drink.
+import { create } from 'zustand'
+import { siteOf } from '../layout/derive'
+import type { YardPropKind } from '../layout/types'
+import { simFrame } from '../sim/host'
+import { MAX_SPEAKERS } from '../sim/tuning'
+import type { PartySummary } from '../sim/types'
+import { exposeDev } from '../dev'
+import { useToy } from './store'
+
+/** what a beat compares: 'dance' = guests who had danced by the minute; 'bar' = the average minutes a guest waited in a drinks line */
+export type BeatKind = 'dance' | 'bar'
+
+/** a change's comparison: the number before it, and on the same seed after it, at the same minute */
+export interface PropBeat {
+  kind: BeatKind
+  minute: number
+  before: number
+  after: number
+  done: boolean
+  /** the party generation the replay runs in: a later restart ends the beat */
+  generation: number
+}
+
+interface MusicState {
+  beat: PropBeat | null
+}
+
+export const useMusic = create<MusicState>(() => ({ beat: null }))
+
+/** below this party minute there is no night yet to compare: a change just happens */
+const COMPARE_AFTER = 20
+let raf = 0
+
+const read = (kind: BeatKind, s: PartySummary) => {
+  switch (kind) {
+    case 'dance':
+      return s.danced
+    case 'bar':
+      return s.served ? Math.round(s.waited / s.served) : 0
+    default: {
+      const unhandled: never = kind
+      return unhandled
+    }
+  }
+}
+
+/** apply `change`, then replay the same seed to this minute with it and read `kind` again */
+function compare(kind: BeatKind, change: () => void) {
+  const toy = useToy.getState()
+  const world = simFrame.world
+  const minute = world ? world.minute : 0
+  if (!world || minute < COMPARE_AFTER || toy.party.seeking) {
+    change()
+    return
+  }
+  const before = read(kind, world.summary())
+  const stale = world
+  const resume = toy.party.playing
+  change()
+  // same seed, new generation: the world rebuilds with the change in it
+  toy.restartParty()
+  toy.pauseParty()
+  const generation = useToy.getState().party.generation
+  useMusic.setState({ beat: { kind, minute, before, after: 0, done: false, generation } })
+  useToy.getState().seekParty(minute)
+  cancelAnimationFrame(raf)
+  const tick = () => {
+    const b = useMusic.getState().beat
+    const t = useToy.getState()
+    if (!b || b.done || t.party.generation !== b.generation) return
+    // the old night stays on simFrame until the driver builds the new one
+    const w = simFrame.world !== stale ? simFrame.world : null
+    const after = w ? read(kind, w.summary()) : 0
+    const arrived = !t.party.seeking && !!w && w.minute >= minute - 1e-6
+    if (after !== b.after || arrived) useMusic.setState({ beat: { ...b, after, done: arrived } })
+    if (arrived) {
+      if (resume) t.playParty()
+      return
+    }
+    raf = requestAnimationFrame(tick)
+  }
+  raf = requestAnimationFrame(tick)
+}
+
+const ofKind = (kind: YardPropKind) => useToy.getState().yardProps.filter((p) => p.kind === kind)
+
+/** a spot on the back lawn (the first open one at `fx`, `fy` across it) */
+function backLawnSpot(fx: number, fy: number): [number, number] {
+  const site = siteOf(useToy.getState().layout)
+  const lawn = site.zones.find((z) => z.id === 'back-lawn') ?? site.zones.find((z) => z.kind === 'lawn' && z.y < 0) ?? site.zones.find((z) => z.kind === 'lawn')
+  let x = lawn ? lawn.x + lawn.w * fx : site.drinks.x + 3
+  let y = lawn ? lawn.y + lawn.d * fy : site.drinks.y
+  const grid = simFrame.world?.grid
+  if (grid) [x, y] = grid.nearestFree(x, y)
+  return [+x.toFixed(2), +y.toFixed(2)]
+}
+
+/** a speaker on the back lawn near the crowd, or null at the limit */
+export function addSpeaker(): string | null {
+  if (ofKind('speaker').length >= MAX_SPEAKERS) return null
+  const [x, y] = backLawnSpot(0.5, 0.55)
+  return useToy.getState().addYardProp('speaker', x, y, 0)
+}
+
+export const removeSpeakers = () => {
+  const s = useToy.getState()
+  for (const p of ofKind('speaker')) s.removeYardProp(p.id)
+}
+
+/** move a speaker; past the opening minutes, replay the same seed and count the dance floor again */
+export const moveSpeaker = (id: string, x: number, y: number) => compare('dance', () => useToy.getState().moveYardProp(id, x, y))
+
+/** a second drinks table across the back lawn from the first (one at most), replaying the night with it; its id */
+export function addBar(): string | null {
+  if (ofKind('bar').length) return null
+  const site = siteOf(useToy.getState().layout)
+  const lawn = site.zones.find((z) => z.id === 'back-lawn')
+  // the far side of the lawn from the site's own table
+  const right = lawn ? site.drinks.x < lawn.x + lawn.w / 2 : true
+  const [x, y] = backLawnSpot(right ? 0.82 : 0.18, 0.4)
+  let id: string | null = null
+  compare('bar', () => {
+    id = useToy.getState().addYardProp('bar', x, y, 0)
+  })
+  return id
+}
+
+export const removeBars = () => {
+  const s = useToy.getState()
+  for (const p of ofKind('bar')) s.removeYardProp(p.id)
+}
+
+/** move the second drinks table; past the opening minutes, replay the same seed and read the wait again */
+export const moveBar = (id: string, x: number, y: number) => compare('bar', () => useToy.getState().moveYardProp(id, x, y))
+
+exposeDev('__music', { useMusic, addSpeaker, moveSpeaker, removeSpeakers, addBar, moveBar, removeBars })

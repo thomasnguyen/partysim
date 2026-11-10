@@ -55,6 +55,8 @@ export function thoughtOf(r: GuestReadout, place: string, label: (k: number) => 
       return r.mood >= MOOD_HAPPY ? 'What a night. Heading home.' : 'Heading home.'
     case DOING.givingUp:
       return `I'm off. ${cap(REASON[r.arg] ?? 'not my night')}.`
+    case DOING.dancing:
+      return r.arg ? 'I hear music. Off to dance!' : r.mood >= MOOD_HAPPY ? 'This song!' : 'Dancing by the speaker.'
     default:
       return ''
   }
@@ -85,6 +87,8 @@ export function beatLine(kind: number, arg: number, label: (k: number) => string
       return 'Said goodnight'
     case STORY.fog:
       return 'Walked into the fog. Spooky'
+    case STORY.danced:
+      return 'Found the dance floor'
     default:
       return ''
   }
@@ -92,7 +96,7 @@ export function beatLine(kind: number, arg: number, label: (k: number) => string
 
 /** the beats that make the line warm (gold) or sour (lavender) on the card */
 export const toneOf = (kind: number, arg: number): 'up' | 'down' | '' =>
-  kind === STORY.happy || kind === STORY.won || kind === STORY.fog || (kind === STORY.startled && arg) || (kind === STORY.drink && arg <= 3)
+  kind === STORY.happy || kind === STORY.won || kind === STORY.fog || kind === STORY.danced || (kind === STORY.startled && arg) || (kind === STORY.drink && arg <= 3)
     ? 'up'
     : kind === STORY.gripe || kind === STORY.grumpy || kind === STORY.early || (kind === STORY.drink && arg >= 8)
       ? 'down'

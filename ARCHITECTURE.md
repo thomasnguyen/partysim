@@ -56,6 +56,7 @@ event or the reaper is on screen; tags in `ui/` read it). `ui/` may import pure 
 | `useEditor` | `editor/editorStore.ts` | the plan being edited, undo/redo |
 | `usePreview` | `preview/store.ts` | which haunted photo preview is open |
 | `useInvite` | `ui/inviteLink.ts` | who the invite preview is addressed to |
+| `useMusic` | `state/musicBeat.ts` | the speaker's and the second drinks table's beat (same seed replayed, dance-floor count or drinks wait before and after); add, move, remove them |
 | `useInspect` | `state/inspect.ts` | the guest whose card is open (by stable id), the guest under the pointer, the lens |
 
 Read inside `useFrame` with `useX.getState()`, never with a hook. Don't `setState` inside `useFrame`; the one
@@ -90,6 +91,7 @@ During the trailer, `trailer/TrailerSim.tsx` steps the world instead of `SimDriv
 | Colour, glass, radius, motion tokens | `src/index.css`; JS copies of motion in `ui/motion.ts` |
 | Paper tokens (stage 1, editor), night-sky stops and event tones | `src/index.css` `:root` (`--paper*`, `--pen*`, `--polaroid*`, `--film`, `--sky-*`, `--tone-*`) |
 | Media queries (phone, reduced motion) | `ui/media.ts` |
+| The speaker's reach, pull and dance lift; the shared song beat | `SPEAKER_*`, `DANCE_*` in `sim/tuning.ts`; `MUSIC_BPM`, `beatPhase`, `beatPulse` in `scene/env.ts` |
 | Glyphs | `ui/icons.tsx` |
 | Dev-only window globals | `src/dev.ts` (`exposeDev`) |
 | Sound for a control or a store change | `audio/sfx.ts` (one delegated listener, one store subscription; `data-sfx` overrides); the sounds in `audio/foley.ts` |
@@ -117,7 +119,7 @@ Words that mean one thing in this code. Use them exactly.
 | **Seed / generation** | a seed makes a replay identical; `generation` bumps to rebuild the world (restart, house change) | `arrival` (bumps to replay the intro) |
 | **Target** | how many guests the host expects (≤ `MAX_GUESTS`) | guests present now (`world.guests.count`) |
 | **Attraction** | the reaper animatronic: one per party, movable, startles guests | a decor prop |
-| **Props / yard props** | `props`: decor toys placed in rooms (no sim effect). `yardProps`: bought things the sim reacts to (path lights, fog machine) | catalog products |
+| **Props / yard props** | `props`: decor toys placed in rooms (no sim effect). `yardProps`: bought things the sim reacts to (path lights, fog machine, speaker, a second drinks table) | catalog products |
 | **Look** | a named decor set priced from the catalog (`shop/looks.ts`); `lookId` is the one applied | `decorLevel` (how dressed the yard is, 0–3) |
 | **Event** | a timed gathering on the timeline, made from a preset in `EVENT_PRESETS` | a DOM event |
 | **Hangout / gathering** | where idle guests drift (`hangouts`); where an event's guests stand (`eventSpotOf`, `planGathering`) | |
