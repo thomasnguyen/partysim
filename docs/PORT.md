@@ -15,7 +15,8 @@ Kiro operated and verified this copy. The copied implementation is not code
 authored by Kiro. New features or changes that Kiro writes here will be
 recorded separately with their own commits and evidence.
 
-Kiro CLI later created and pushed the private GitHub repository
-`thomasnguyen/hauntplan-kiro`. It is not public and has no deployment yet.
-The live site still runs from the original repository. Deployment planning
-was drafted in Kiro CLI and corrected during review in `docs/DEPLOY.md`.
+Kiro CLI later created and pushed the GitHub repository privately. After owner
+approval, it was made public and deployed at
+[hauntplan-kiro.netlify.app](https://hauntplan-kiro.netlify.app) with its own
+Convex project. Kiro drafted the deployment plan; Codex corrected it and
+performed the public deployment. See [DEPLOY.md](DEPLOY.md) for service state.

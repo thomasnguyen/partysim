@@ -9,6 +9,8 @@ host's polls, enter the costume contest and post on the wall.
 
 Built for [Kiroween 2026](https://kiroween.devpost.com/), Costume Contest category.
 
+**Live app:** [hauntplan-kiro.netlify.app](https://hauntplan-kiro.netlify.app/)
+
 ## What's in it
 
 - **Your house, as a toy.** Draw or import a floor plan in the editor, or start from one of two fictional
