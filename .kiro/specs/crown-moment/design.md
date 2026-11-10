@@ -66,9 +66,9 @@ export const crownFx = {
 }
 ```
 
-Phase sequence: `idle` -> `wait` (until the next Hop_Peak) -> `hang` (1.0 s) -> `arc` (1.4 s) -> `idle`. Reduced motion:
-`idle` -> `arc`-less hold for the winner window, with `still = true` and phase `arc` used only for the cups (no camera
-offset, no ripple delay). Exposed on `window.__crown` through `exposeDev` (`src/dev.ts`) so the film script can read the
+Phase sequence: `idle` -> `wait` (until the next Hop_Peak) -> `hang` (1.0 s) -> `arc` (1.4 s) -> `idle`. Reduced motion
+skips the hang: `wait` -> `arc`, with `still = true`. The `arc` phase then runs for the 3.0 s winner window and only drives
+the raised cups (no camera offset, no ripple delay). Exposed on `window.__crown` through `exposeDev` (`src/dev.ts`) so the film script can read the
 phase and the timing. Dev only.
 
 Numbers live in one place: `CROWN_HANG_S = 1.0`, `CROWN_ARC_S = 1.4`, `CROWN_ARC_DEG = 8`, `CROWN_RIPPLE_M = 4` (radius),
