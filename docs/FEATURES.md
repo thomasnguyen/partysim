@@ -137,6 +137,15 @@ An animatronic in the yard that startles guests who wander close; select it to d
 - **Code:** `scene/Animatronic.tsx` (look, drag gesture), `ui/AttractionTag.tsx`, `ui/anchorBridge.ts` (`attractionAnchor`). Store: `party.attraction`, `attractionSelected`, `dragging`, `rotateAttraction`, `setAttractionDragging`.
 - **Gotchas:** the drag is a 3D raycast, so a script needs screen coordinates (the controls tag sits just above it). `setAttraction` does not check the spot the way the drag does. Escape deselects it.
 
+## The speaker and the dance floor
+
+A party speaker in the yard with a gold reach ring; guests standing inside it dance on one beat, and guests deciding what next within earshot head for it. Moving it replays the same seed to the same minute and shows how many guests had danced by then, before and after. Illustrative; no loudness figure anywhere.
+- **Get there:** stage 2 rail `rail-scares` (labelled Yard) → `toy-speaker` puts one on the back lawn (tap again to take it out). Drag the cabinet in the 3D yard to move it.
+- **Drive it:** dev `__music.addSpeaker()`, `__music.moveSpeaker(id, x, y)` (runs the same-seed beat once the night is past 20 minutes), `__music.removeSpeakers()`, `__music.useMusic.getState().beat`; `party.summary.dancing` (on the floor now) and `.danced` (guests who have danced tonight).
+- **States:** no speaker; the floor (`speaker-tag` → `speaker-floor`: "N dancing now · M so far · illustrative"); the beat replaying and done (`speaker-beat`, `speaker-count`); dragging over a bad spot (ring turns lavender, it stays at the last good spot).
+- **Code:** `sim/world.ts` (`danceCall`, `stepDance`, `PURPOSE.dance`, `guests.dance`), `sim/tuning.ts` (`SPEAKER_*`, `DANCE_*`), `scene/Speaker.tsx` (cabinet, ring, ripples, drag), `scene/Crowd.tsx` (the hop), `state/musicBeat.ts`, `ui/SpeakerTag.tsx`.
+- **Gotchas:** no catalog row yet (no retail page could be opened and priced), so the shop leaves the speaker off. The sim only draws randomness for it while a speaker is out, so a night without one replays exactly as before. Guests at an event never count as dancing.
+
 ## Vibe readout
 
 The night's mood as a ring and score, a two-word state ("Good night", "Thirsty crowd", "Bunching up", "Nothing on", "A bit flat", "Buzzing", "Costume winner"), and a popover with one fix.

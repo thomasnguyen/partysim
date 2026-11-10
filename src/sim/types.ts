@@ -216,6 +216,8 @@ export interface GuestBuffers {
   /** an emote the renderer should show: see EMOTE; seconds remaining, 0 = none */
   emote: Uint8Array
   emoteFor: Float32Array
+  /** 1 = standing in a speaker's reach ring with the music on: the renderer bobs them on the beat */
+  dance: Uint8Array
 }
 
 /** the gripe byte; each value is its key's index, so GRIPES[byte] names it */
@@ -235,9 +237,9 @@ export const MOOD_GRUMPY = 0.4
  * A beat in one guest's night, as a byte. `arg` by kind: drink = party minutes waited in the line,
  * joined = an index into World.storyLabel, startled = 1 when the fright turned into a thrill, gripe and early = a GRIPE byte.
  */
-export const STORY = { arrived: 0, drink: 1, joined: 2, startled: 3, gripe: 4, happy: 5, grumpy: 6, won: 7, early: 8, home: 9, fog: 10 } as const
+export const STORY = { arrived: 0, drink: 1, joined: 2, startled: 3, gripe: 4, happy: 5, grumpy: 6, won: 7, early: 8, home: 9, fog: 10, danced: 11 } as const
 /** what a guest is up to right now (the guest card's thought), as a byte. `arg`: inLine = place in the line, toEvent / atEvent / hunting = a storyLabel index, givingUp = a GRIPE byte */
-export const DOING = { arriving: 0, toBar: 1, inLine: 2, drinking: 3, toEvent: 4, atEvent: 5, hunting: 6, chatting: 7, wandering: 8, startled: 9, leaving: 10, givingUp: 11 } as const
+export const DOING = { arriving: 0, toBar: 1, inLine: 2, drinking: 3, toEvent: 4, atEvent: 5, hunting: 6, chatting: 7, wandering: 8, startled: 9, leaving: 10, givingUp: 11, dancing: 12 } as const
 
 /** every guest's beats in one ring buffer, oldest overwritten first; entry k lives at k % cap. Written in step(), read by the HUD at a low rate. */
 export interface StoryLog {
@@ -354,6 +356,10 @@ export interface PartySummary {
   leftEarly: number
   /** guests currently attending the active event */
   attending: number
+  /** guests on a speaker's dance floor right now */
+  dancing: number
+  /** guests who have danced at least once tonight (a running count, so a replay compares like with like) */
+  danced: number
 }
 
 /** how long the winner moment lasts, party minutes */
@@ -392,7 +398,7 @@ export interface World {
   winner(): CostumeWinner | null
   /** the costume contest's leader from the guests' votes (a name), or null to let the night pick; read when the contest ends */
   setContestLeader(name: string | null): void
-  /** swap the yard props (path lights, fog machines); replans arriving and walking guests */
+  /** swap the yard props (path lights, fog machines, speakers); replans arriving and walking guests */
   setYardProps(props: readonly PlacedYardProp[]): void
   /** the yard props in effect */
   readonly yardProps: readonly PlacedYardProp[]
@@ -422,4 +428,5 @@ export const makeGuestBuffers = (): GuestBuffers => ({
   gripe: new Uint8Array(MAX_GUESTS),
   emote: new Uint8Array(MAX_GUESTS),
   emoteFor: new Float32Array(MAX_GUESTS),
+  dance: new Uint8Array(MAX_GUESTS),
 })

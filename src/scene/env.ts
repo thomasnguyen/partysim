@@ -28,6 +28,15 @@ export const easeInOutSine = (t: number) => 0.5 - 0.5 * Math.cos(Math.PI * t)
  */
 export const lampFlicker = (t: number, ph: number, depth = 0.06) =>
   1 + depth * (0.6 * Math.sin(t * 1.3 + ph * 11) * Math.sin(t * 0.47 + ph * 5) + 0.4 * Math.sin(t * 7.9 + ph * 23) * Math.sin(t * 3.1 + ph * 3))
+/** the speakers' song tempo: the dancers, the cones and the reach rings all keep it */
+export const MUSIC_BPM = 116
+/** the beat's phase in radians: |sin| makes one hump per beat (readers freeze it under reduced motion) */
+export const beatPhase = () => (env.time * MUSIC_BPM * Math.PI) / 60
+/** 0..1, peaking on each beat: a quick attack, a slower release */
+export const beatPulse = () => {
+  const u = ((env.time * MUSIC_BPM) / 60) % 1
+  return u < 0.12 ? u / 0.12 : Math.exp(-(u - 0.12) * 5)
+}
 /** the dusk beat: a rose cast that crests at about half haunt and is gone by night (sky and grade share it) */
 export const duskK = (h: number) => Math.sin(Math.PI * Math.min(1, h * 1.15)) ** 2
 /** the moon's slow breath around 1 (the backdrop glow and the moon haze pulse together) */

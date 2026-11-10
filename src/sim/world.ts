@@ -20,6 +20,9 @@ import {
   CROWD_AFTER,
   CROWD_DRAIN,
   CROWD_PUSHERS,
+  DANCE_BOOST,
+  DANCE_MAX,
+  DANCE_MIN,
   DELIGHT_EVERY_MAX,
   DELIGHT_EVERY_MIN,
   DRINK_BOOST,
@@ -49,6 +52,7 @@ import {
   LIT_QUEUE,
   LIT_SOCIAL,
   MAX_FOGS,
+  MAX_SPEAKERS,
   MIN_ATTRACTION_CLEARANCE,
   MISERABLE,
   MOOD_ARRIVE,
@@ -62,6 +66,10 @@ import {
   SOCIAL_BOOST,
   SPAWN_MAX,
   SPAWN_MIN,
+  SPEAKER_BOX_R,
+  SPEAKER_HEAR,
+  SPEAKER_PULL,
+  SPEAKER_REACH,
   STARTLE_DROP,
   STARTLE_RADIUS,
   STORY_CAP,
@@ -110,7 +118,7 @@ import {
 /** the gripes the summary counts (none excluded), in GRIPES order */
 const VOICED_GRIPES = GRIPES.filter((k): k is Exclude<GripeName, 'none'> => k !== 'none')
 
-const PURPOSE = { drinks: 0, hangout: 1, wander: 2, living: 3, event: 4, leave: 5 } as const
+const PURPOSE = { drinks: 0, hangout: 1, wander: 2, living: 3, event: 4, leave: 5, dance: 6 } as const
 
 /* ---------- per-guest state ----------
  * To add a per-guest field, add one row to FIELDS (and name it in the destructuring in createWorld). The row makes
@@ -175,6 +183,9 @@ const FIELDS = {
   early: { ctor: Uint8Array, spawn: 0 },
   /** standing in a fog machine's patch this step */
   inFog: { ctor: Uint8Array, spawn: 0 },
+  /** the speaker they are dancing to (or heading for), -1 for none; danced at all tonight */
+  speakerIdx: { ctor: Int8Array, spawn: -1 },
+  hasDanced: { ctor: Uint8Array, spawn: 0 },
   /** the story log's bookkeeping: when they joined the drinks line, their mood band (0 okay, 1 happy, 2 grumpy) and
    *  the last band the story told, the gripe they last told, the gathering they last joined (its serial) */
   queuedAt: { ctor: Float32Array, spawn: 0 },
@@ -203,6 +214,7 @@ const GUEST_SPAWN: Record<Exclude<keyof GuestBuffers, 'count'>, number | null> =
   gripe: GRIPE.none,
   emote: EMOTE.none,
   emoteFor: 0,
+  dance: 0,
 }
 
 function allocFields(): Fields {
@@ -263,7 +275,7 @@ export function createWorld(
     goalX, goalY, pathIdx, walkSpeed, dwell, purpose, hangoutIdx, avoidTimer, queueSlot, nextDrinkAt, sociability,
     curious, timid, stuckFor, evRole, evSlot, despawn, arrivedAt, lastDrinkAt, pushers, crowdedFor, thrillLeft,
     sulkFor, grumpy, nextGripeAt, lastGripe, gripeFor, nextDelightAt, emotePend, emoteWait, emotePendFor, noneRole,
-    early, inFog, queuedAt, band, toldBand, toldGripe, toldGather,
+    early, inFog, speakerIdx, hasDanced, queuedAt, band, toldBand, toldGripe, toldGather,
   } = fields
   /** each guest's waypoints; not a typed array, so moved and cleared by hand beside the table */
   const path: ([number, number][] | null)[] = new Array<[number, number][] | null>(MAX_GUESTS).fill(null)
@@ -303,17 +315,24 @@ export function createWorld(
   let ptX = 0
   let ptY = 0
 
-  // bought yard props: path-light runs light the grid (cheaper A* cells), fog machines make patches
+  // bought yard props: path-light runs light the grid (cheaper A* cells), fog machines make patches, speakers make
+  // dance floors
   let yardProps: readonly PlacedYardProp[] = []
   let lightsOn = false
   const fogX = new Float32Array(MAX_FOGS)
   const fogY = new Float32Array(MAX_FOGS)
   let fogN = 0
+  const spkX = new Float32Array(MAX_SPEAKERS)
+  const spkY = new Float32Array(MAX_SPEAKERS)
+  let spkN = 0
+  let dancingNow = 0
+  let dancedTotal = 0
   const applyYardProps = (props: readonly PlacedYardProp[]) => {
     yardProps = props
     const runs: { x: number; y: number; yaw: number; length: number }[] = []
     const boxes: { x: number; y: number; r: number }[] = []
     fogN = 0
+    spkN = 0
     for (const p of props) {
       if (p.kind === 'pathlights') runs.push({ x: p.x, y: p.y, yaw: p.yaw, length: p.length ?? 4 })
       else if (p.kind === 'fogmachine' && fogN < MAX_FOGS) {
@@ -321,7 +340,18 @@ export function createWorld(
         fogY[fogN] = p.y
         fogN++
         boxes.push({ x: p.x, y: p.y, r: FOG_BOX_R })
+      } else if (p.kind === 'speaker' && spkN < MAX_SPEAKERS) {
+        spkX[spkN] = p.x
+        spkY[spkN] = p.y
+        spkN++
+        boxes.push({ x: p.x, y: p.y, r: SPEAKER_BOX_R })
       }
+    }
+    // a speaker moved or taken away: whoever was heading for its floor finds it where it is now (or not at all)
+    for (let i = 0; i < MAX_GUESTS; i++) if (speakerIdx[i] >= spkN) speakerIdx[i] = -1
+    if (!spkN) {
+      g.dance.fill(0)
+      dancingNow = 0
     }
     lightsOn = grid.setLit(runs) > 0
     grid.setPropFootprints(boxes)
@@ -553,7 +583,10 @@ export function createWorld(
     dwell[i] = range(rng, 8, 25)
     g.speed[i] = 0
     if (purpose[i] === PURPOSE.living && livingCenter) faceTowards(i, livingCenter[0], livingCenter[1])
-    else if (hangoutIdx[i] >= 0) faceTowards(i, hangouts[hangoutIdx[i]].x, hangouts[hangoutIdx[i]].y)
+    else if (purpose[i] === PURPOSE.dance && speakerIdx[i] >= 0) {
+      faceTowards(i, spkX[speakerIdx[i]], spkY[speakerIdx[i]])
+      dwell[i] = range(rng, DANCE_MIN, DANCE_MAX) / MINUTES_PER_SECOND
+    } else if (hangoutIdx[i] >= 0) faceTowards(i, hangouts[hangoutIdx[i]].x, hangouts[hangoutIdx[i]].y)
   }
 
   const startWander = (i: number) => {
@@ -594,6 +627,44 @@ export function createWorld(
     g.yaw[i] = Math.atan2(-fx, -fy)
   }
 
+  /** within earshot of a speaker, a guest deciding what next may head for its dance floor (only drawn while one plays) */
+  const danceCall = (i: number): boolean => {
+    let best = -1
+    let bestD = SPEAKER_HEAR * SPEAKER_HEAR
+    for (let k = 0; k < spkN; k++) {
+      const dx = g.x[i] - spkX[k]
+      const dy = g.y[i] - spkY[k]
+      const d = dx * dx + dy * dy
+      if (d <= bestD) {
+        bestD = d
+        best = k
+      }
+    }
+    if (best < 0 || rng() >= SPEAKER_PULL) return false
+    // a spot on the floor, clear of the cabinet and reachable
+    let found = false
+    for (let tries = 0; tries < 8 && !found; tries++) {
+      const ang = rng() * Math.PI * 2
+      const r = SPEAKER_REACH * (0.35 + rng() * 0.5)
+      const x = spkX[best] + Math.sin(ang) * r
+      const y = spkY[best] + Math.cos(ang) * r
+      if (!grid.isBlocked(x, y) && reachableAt(x, y)) {
+        ptX = x
+        ptY = y
+        found = true
+      }
+    }
+    if (!found) return false
+    purpose[i] = PURPOSE.dance
+    speakerIdx[i] = best
+    hangoutIdx[i] = -1
+    goalX[i] = ptX
+    goalY[i] = ptY
+    g.state[i] = S.walking
+    requestPath(i, ptX, ptY)
+    return true
+  }
+
   const pickNextGoal = (i: number) => {
     if (purpose[i] === PURPOSE.leave) {
       // on the way home: whatever interrupted them, head for the street again
@@ -606,6 +677,7 @@ export function createWorld(
       goHunt(i)
       return
     }
+    if (spkN > 0 && danceCall(i)) return
     const r = rng()
     if (curious[i] > 0.6 && r < 0.2 && avoidTimer[i] === 0) {
       const fx = Math.sin(attraction.yaw)
@@ -692,6 +764,7 @@ export function createWorld(
         break
       case PURPOSE.hangout:
       case PURPOSE.living:
+      case PURPOSE.dance:
         startSocial(i)
         break
       case PURPOSE.event:
@@ -1183,8 +1256,11 @@ export function createWorld(
       const hunting = noneRole[i] === 1 && noneKey !== ''
       if (attending) up += EVENT_BOOST * gathering!.fun
       if (hunting) up += EVENT_BOOST * noneFun
-      if (st === S.socializing && !attending && ((purpose[i] === PURPOSE.hangout && hangoutIdx[i] >= 0) || purpose[i] === PURPOSE.living)) up += SOCIAL_BOOST * (onLit ? LIT_SOCIAL : 1)
-      if ((st === S.socializing || st === S.wandering) && !attending && !hunting && !eventOn && (now - Math.max(arrivedAt[i], lastEventAt)) * MINUTES_PER_SECOND > BORED_AFTER) bored = BORED_DRAIN
+      // on a dance floor the music is the company: a little more lift than a chat, and never bored
+      const dancing = g.dance[i] === 1
+      if (dancing) up += DANCE_BOOST
+      else if (st === S.socializing && !attending && ((purpose[i] === PURPOSE.hangout && hangoutIdx[i] >= 0) || purpose[i] === PURPOSE.living)) up += SOCIAL_BOOST * (onLit ? LIT_SOCIAL : 1)
+      if ((st === S.socializing || st === S.wandering) && !attending && !hunting && !dancing && !eventOn && (now - Math.max(arrivedAt[i], lastEventAt)) * MINUTES_PER_SECOND > BORED_AFTER) bored = BORED_DRAIN
       if (thrillLeft[i] > 0) {
         up += THRILL / THRILL_TIME
         thrillLeft[i] = Math.max(0, thrillLeft[i] - dt)
@@ -1230,7 +1306,7 @@ export function createWorld(
         if (m >= MOOD_GRUMPY + 0.04) grumpy[i] = 0
         // a good time, visibly: hearts over happy guests who are with people
         if (m >= MOOD_HAPPY && st === S.socializing && now >= nextDelightAt[i]) {
-          if (showing < EMOTE_CAP && g.emoteFor[i] <= 0 && (attending || purpose[i] === PURPOSE.hangout || purpose[i] === PURPOSE.living)) {
+          if (showing < EMOTE_CAP && g.emoteFor[i] <= 0 && (attending || dancing || purpose[i] === PURPOSE.hangout || purpose[i] === PURPOSE.living)) {
             emote(i, EMOTE.love, EMOTE_SHORT)
             showing++
           }
@@ -1281,6 +1357,34 @@ export function createWorld(
         }
       }
       inFog[i] = inside
+    }
+  }
+
+  /** who is on a dance floor: standing (not at an event, not leaving) inside a speaker's reach ring. No rng draws. */
+  const stepDance = () => {
+    const r2 = SPEAKER_REACH * SPEAKER_REACH
+    dancingNow = 0
+    for (let i = 0; i < g.count; i++) {
+      let on = 0
+      const st = g.state[i]
+      if ((st === S.socializing || st === S.wandering) && purpose[i] !== PURPOSE.leave && purpose[i] !== PURPOSE.event) {
+        for (let k = 0; k < spkN; k++) {
+          const dx = g.x[i] - spkX[k]
+          const dy = g.y[i] - spkY[k]
+          if (dx * dx + dy * dy <= r2) {
+            on = 1
+            break
+          }
+        }
+      }
+      g.dance[i] = on
+      if (!on) continue
+      dancingNow++
+      if (!hasDanced[i]) {
+        hasDanced[i] = 1
+        dancedTotal++
+        tell(i, STORY.danced, 0)
+      }
     }
   }
 
@@ -1482,6 +1586,7 @@ export function createWorld(
           }
         } else stuckFor[i] = 0
       }
+      if (spkN > 0) stepDance()
       stepMood(winding)
       // home time: whoever reached the street this step goes; highest index first so swaps stay valid
       for (let i = g.count - 1; i >= 0; i--) {
@@ -1611,6 +1716,8 @@ export function createWorld(
         topGripe,
         leftEarly,
         attending,
+        dancing: dancingNow,
+        danced: dancedTotal,
       }
     },
     story,
@@ -1643,6 +1750,10 @@ export function createWorld(
       } else if (hunting) {
         out.doing = DOING.hunting
         out.arg = noneLabel
+      } else if (g.dance[i] || purpose[i] === PURPOSE.dance) {
+        out.doing = DOING.dancing
+        // 0 = on the floor, 1 = on the way to it
+        out.arg = g.dance[i] ? 0 : 1
       } else if (st === S.arriving) out.doing = DOING.arriving
       else if (purpose[i] === PURPOSE.drinks) out.doing = DOING.toBar
       else if (st === S.socializing) out.doing = DOING.chatting
