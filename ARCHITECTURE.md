@@ -86,6 +86,7 @@ During the trailer, `trailer/TrailerSim.tsx` steps the world instead of `SimDriv
 | Game rules, twists, supplies | `GAME_RULES`, `rulesOf`, `twistOf` in `sim/games.ts` |
 | Products and prices | `shop/catalog.ts`; looks in `shop/looks.ts` |
 | Title cards | `trailer/timeline.ts` |
+| The plan as ink (the stage 1 sheet's lines, widths, dashes) | `layout/ink.ts`; the cut into the night that raises the walls out of them is `scene/PlanInk.tsx`, handed the sheet through `state/planInk.ts` |
 | An event's sheet (what guests read, who runs it, bring, prize, music and lights cues, contest categories, on the invite or not) | `detailOf` in `sim/runOfShow.ts` (the per-preset sheets are its `DETAILS` table); the host's changes in `PartyEvent.detail` |
 | Colour, glass, radius, motion tokens | `src/index.css`; JS copies of motion in `ui/motion.ts` |
 | Paper tokens (stage 1, editor), night-sky stops and event tones | `src/index.css` `:root` (`--paper*`, `--pen*`, `--polaroid*`, `--film`, `--sky-*`, `--tone-*`) |
