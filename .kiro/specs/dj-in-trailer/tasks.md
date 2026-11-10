@@ -18,9 +18,10 @@
     - **Validates: Requirements 2.1**
     - Checked: booth projects to (720, 354) at 12.0 s and (749, 353) at 14.0 s, inside x 288-1152, y 126-558; 33 of 50 guests within 3.4 m of it.
 
-- [ ] 3. Prove the MP4 and the no-set trailer
+- [x] 3. Prove the MP4 and the no-set trailer
   - Save a trailer with a DJ set (`trailer-export`), pull frames at 10, 12 and 14 s with ffmpeg; shoot a no-set take at 12 s
   - Acceptance: the booth and the floor read in the MP4 frames; the no-set still frames the bar and patio as before
+  - Checked: `export.mp4` (h264 1280x720, aac, 22.0 s); frames at 10, 12, 14 s show the booth and the packed floor (`strip-mp4.png`). No-set take at 12 s frames as before (`nodj-compare.png`, before/after side by side). Reduced motion: the booth holds at (966, 473) through the take, the hero frame.
   - _Requirements: 3.1, 2.3, 1.4_
 
 - [ ] 4. Checkpoint - `npm run check` and `npm run unused` pass; FEATURES.md and decisions.md updated; evidence under `docs/local/evidence/dj-in-trailer/`
