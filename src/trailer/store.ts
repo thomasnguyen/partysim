@@ -4,6 +4,8 @@ import { create } from 'zustand'
 import { useToy } from '../state/store'
 import { fromPreset, type PartyEvent } from '../sim/types'
 import { TRAILER_TOTAL } from './timeline'
+import { audio, play } from '../audio/party'
+import { lowHit, riser } from '../audio/cues'
 
 export const recordSupported =
   typeof window !== 'undefined' &&
@@ -67,6 +69,22 @@ const saved = {
   restoreMinute: false,
 }
 
+/** schedule the trailer's audio cues on the audio context's timeline */
+const scheduleCues = () => {
+  if (!audio.enabled || audio.muted) return
+  // immediate scheduling using the play helper which handles context state
+  // low hit at 4.6 s (date card appears)
+  play('trailer-lowHit', (eng) => {
+    const t = eng.ctx.currentTime + 4.6
+    lowHit(eng, t)
+  })
+  // riser at 15.0 s (scare beat starts)
+  play('trailer-riser', (eng) => {
+    const t = eng.ctx.currentTime + 15.0
+    riser(eng, t)
+  })
+}
+
 const session = {
   begin() {
     const s = useToy.getState()
@@ -81,10 +99,14 @@ const session = {
       s.seekParty(SHOW_MIN)
       saved.restoreMinute = true
     }
+    // schedule trailer audio cues: low hit at date card, riser at scare beat
+    scheduleCues()
   },
   restart() {
     const s = useToy.getState()
     s.setEvents(s.party.events.filter((e) => e.id !== SCARE_ID))
+    // reschedule cues for the new take
+    scheduleCues()
   },
   end() {
     const s = useToy.getState()

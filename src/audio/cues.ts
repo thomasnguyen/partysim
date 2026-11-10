@@ -313,6 +313,56 @@ export const lastCall = (e: Engine) => {
   if (first) cleanupOnEnd(first, ...nodes)
 }
 
+/** low hit for the trailer's date card: a soft, low thud with filtered noise texture */
+export const lowHit = (e: Engine, at?: number) => {
+  const { ctx } = e
+  const t = at ?? ctx.currentTime
+  const end = t + 0.5
+  if (!e.acquire(t, end)) return
+
+  // fundamental: low sine ~80 Hz with quick attack, medium decay
+  const sub = osc(ctx, 'sine', 82)
+  const g = ctx.createGain()
+  pluck(g.gain, t, 0.35, 0.008, 0.35)
+
+  // soft noise texture for impact
+  const noise = noiseSource(e, 0.7)
+  const lp = filter(ctx, 'lowpass', 180, 0.8)
+  const gn = ctx.createGain()
+  pluck(gn.gain, t, 0.12, 0.003, 0.12)
+
+  sub.connect(g).connect(e.sfx)
+  noise.connect(lp).connect(gn).connect(e.sfx)
+  sub.start(t)
+  sub.stop(end)
+  playNoise(noise, t, t + 0.2)
+  cleanupOnEnd(sub, g, noise, lp, gn)
+}
+
+/** riser for the trailer's scare beat: noise sweep building tension over 0.5 s */
+export const riser = (e: Engine, at?: number) => {
+  const { ctx } = e
+  const t = at ?? ctx.currentTime
+  const end = t + 0.55
+  if (!e.acquire(t, end)) return
+
+  // bandpass-filtered noise sweeping up
+  const noise = noiseSource(e, 1.1)
+  const bp = filter(ctx, 'bandpass', 380, 3.5)
+  const g = ctx.createGain()
+
+  bp.frequency.setValueAtTime(380, t)
+  bp.frequency.exponentialRampToValueAtTime(3400, t + 0.48)
+
+  g.gain.setValueAtTime(0.0001, t)
+  g.gain.exponentialRampToValueAtTime(0.28, t + 0.45)
+  g.gain.linearRampToValueAtTime(0.0001, t + 0.52)
+
+  noise.connect(bp).connect(g).connect(e.sfx)
+  playNoise(noise, t, end)
+  cleanupOnEnd(noise, bp, g)
+}
+
 /** cinematic drone: a sub + fifth swell with a suspended fourth; `resolve` lands it and fades */
 export const drone = (e: Engine) => {
   const release = e.hold()
