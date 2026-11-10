@@ -15,5 +15,7 @@ Kiro operated and verified this copy. The copied implementation is not code
 authored by Kiro. New features or changes that Kiro writes here will be
 recorded separately with their own commits and evidence.
 
-This repository has no remote or deployment yet. The live site currently runs
-from the original repository.
+Kiro CLI later created and pushed the private GitHub repository
+`thomasnguyen/hauntplan-kiro`. It is not public and has no deployment yet.
+The live site still runs from the original repository. Deployment planning
+was drafted in Kiro CLI and corrected during review in `docs/DEPLOY.md`.
