@@ -17,5 +17,8 @@ the Task Runner) is in `docs/kiroween/kiro-crew.md`.
   the spec's `design.md`, and into its home from `ARCHITECTURE.md`, before either lane builds on it.
 - **Done means evidence.** `npm run check` passes, and the roadmap row's acceptance line is shown in a
   screenshot at real size under `docs/local/evidence/`. Move the roadmap row to `in review`, never to `done`.
+- **Commit each finished task.** Make a focused commit as soon as a task is verified; do not save several
+  completed tasks for one large commit. Give Kiro credit in the commit message only for changes Kiro actually
+  wrote. Do not add a Claude co-author trailer. Keep the copied baseline's source credit in `docs/PORT.md`.
 - **If blocked or unsure, stop and report.** Do not guess, widen the task, or reuse a stale result.
 - **Report in ten lines or fewer:** what changed for the viewer, the evidence path, what you did not verify.
