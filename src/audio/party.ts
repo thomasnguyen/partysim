@@ -22,16 +22,12 @@ import { createAmbient, createMurmur } from './beds'
 import type { Ambient, Murmur } from './beds'
 import { createMusic, loadMusic } from './music'
 import type { Music } from './music'
-import { doorbell, drinkingGame, drone, fanfare, gasp, lastCall, scare, toast } from './cues'
+import { drinkingGame, drone, fanfare, gasp, lastCall, scare, toast } from './cues'
 import { brew, flash, flicker, powerCut, toggle, winner } from './foley'
 import { twistOf } from '../sim/games'
 
 const STORAGE_KEY = 'cth.audio.muted'
 const TICK_MS = 250
-const DOORBELL_GAP = 1.2
-/** once the first dozen are in, the door rings less often: the room is full, and the host is clicking around */
-const DOORBELL_GAP_LATE = 3.2
-const LATE_GUEST = 12
 /** the reaper startles guests all night; the full scream is a beat, not a loop */
 const SCARE_GAP = 12
 /** between screams a lone gasp can still answer a fresh scare */
@@ -79,7 +75,6 @@ let lastScares: number | null = null
 let lastTime = 0
 let lastEvent: string | null = null
 let lastWinner: string | null = null
-let lastRing = -Infinity
 let lastScare = -Infinity
 let lastGasp = -Infinity
 let hauntClock = 0
@@ -147,18 +142,18 @@ const onSummary = (l: Live, s: LiveSummary, party: LiveParty, settling: boolean)
     }
   }
 
-  // doorbell: one ring per update at most, rate-limited; past 20 guests only every third rings
-  if (s.total > lastTotal) {
-    let ringFor = -1
-    for (let n = lastTotal + 1; n <= s.total; n++) if (n <= 20 || n % 3 === 0) ringFor = n
-    const gap = ringFor > LATE_GUEST ? DOORBELL_GAP_LATE : DOORBELL_GAP
-    if (ringFor > 0 && now - lastRing >= gap && audible(l)) {
-      lastRing = now
-      doorbell(l.e, ringFor)
-      l.music?.duck(4, 1.1)
-      trace(l, `doorbell ${ringFor}`)
-    }
-  }
+  // doorbell disabled per user request
+  // if (s.total > lastTotal) {
+  //   let ringFor = -1
+  //   for (let n = lastTotal + 1; n <= s.total; n++) if (n <= 20 || n % 3 === 0) ringFor = n
+  //   const gap = ringFor > LATE_GUEST ? DOORBELL_GAP_LATE : DOORBELL_GAP
+  //   if (ringFor > 0 && now - lastRing >= gap && audible(l)) {
+  //     lastRing = now
+  //     doorbell(l.e, ringFor)
+  //     l.music?.duck(4, 1.1)
+  //     trace(l, `doorbell ${ringFor}`)
+  //   }
+  // }
   lastTotal = s.total
 
   // events first: the headline scare claims the scream before the counter bump it causes
@@ -332,7 +327,7 @@ const boot = async () => {
   live = l
   resetBaselines()
   // a fresh context restarts its clock at zero
-  lastRing = lastScare = lastGasp = -Infinity
+  lastScare = lastGasp = -Infinity
   settleUntil = 0
   const st = useToy.getState()
   if (st.party.summary) onSummary(l, st.party.summary, st.party, true)
