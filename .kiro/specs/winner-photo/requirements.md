@@ -2,24 +2,35 @@
 
 ## Requirements (EARS)
 
-**When** the costume contest ends (minute 165, 10:55 pm), **if** the contest has a voted winner with a photo, **the system shall** display that photo on the event stage ring in the 3D yard.
+**While** the party clock is within the costume contest's reveal (from 5 party minutes before the contest ends until
+10 party minutes after it ends; for the default contest, 10:50 to 11:05 pm), **if** the contest leader has a photo,
+**the system shall** show that photo in a Polaroid frame (cream frame, the leader's name and costume on the bottom band)
+over the contest's ring in the 3D yard, facing the camera.
 
-**When** the contest has no winner, or the winner has no photo, or the backend is unavailable, **the system shall** show the current name card behavior unchanged (winner's name tag above the hopping guest).
+**While** the reveal shows and nothing else is on show, **the system shall** keep the contest's ring lit under the photo.
 
-**When** the winner changes (host toggles crown, votes shift), **the system shall** load the new winner's photo within one frame and dispose the previous texture.
+**The system shall** draw the frame at least 2.8 m tall (more than two guests) and never under 210 px on screen, so it
+reads at 1440x900 without a camera punch-in; above the event tag when it fits under the stepper, else beside the tag on
+the roomier side, kept off the stepper and the timeline bar.
 
-**When** a new party starts or the house changes, **the system shall** clear any loaded winner photo.
+**When** the contest has no leader, the leader has no photo, the crown switch is off, or the photo will not decode,
+**the system shall** behave as before: ring, tag and the winner's crowned name tag only.
+
+**When** the leader changes, **the system shall** load the new photo once and dispose the previous texture; **when** the
+photo goes away, it shall dispose the texture once the frame has faded.
+
+**Where** a party has the seeded contest, the seeded leader (Hazel) **shall** have an invented sample photo: a drawn
+lighthouse costume, never a face.
 
 ## Scope
 
-- One photo texture on the event stage, positioned above the ring where the contest gathers
-- Motion: fade in over the stage's existing fade-in (uses `--dur-stage` timing)
-- No new lights, no new geometry beyond one plane for the photo
-- Photo sourced from `contestLeader.photo` in the store (data URL locally, Convex storage URL when hosted)
-- Sample content stays invented: never a real person's name or photo
+- One sprite, one material, one canvas texture per leader change in `src/scene/EventStage.tsx`
+- No new lights, no post effects, no allocation per frame
+- Motion: a 0.7 s fade with a 16 px rise; reduced motion: no rise
+- The small unframed photo above the winner's name tag in `src/scene/Crowd.tsx` is removed: the stage owns the photo
 
 ## Out of scope
 
-- Changing how the winner guest hops or wears their name tag (existing behavior unchanged)
-- The photo on the guest card (already shows)
-- Contest voting, entry, or seeding (no changes)
+- The winner's hop, crowned name tag and confetti (unchanged)
+- The trailer (the photo is hidden while the cinematic plays)
+- Contest voting, entry, and the guest page

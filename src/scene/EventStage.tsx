@@ -1,6 +1,6 @@
 // Ground marker under the active / focused / selected event (inside the Canvas):
 // one soft pumpkin ring and one faint warm light, plus the ground raycast the HUD tag drags with.
-// For the costume contest, also shows the winner's photo as a billboard above the ring.
+// The costume contest's reveal: the voted winner's photo in a Polaroid frame, standing over the ring.
 import { useEffect, useMemo, useRef } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
@@ -12,6 +12,7 @@ import { RING_R, eventDrag, shownEvent } from './eventSpot'
 import { eventSpotOf } from '../sim/places'
 import { YARD_Y } from '../layout/heights'
 import type { Layout } from '../layout/types'
+import type { Leader } from '../party/contest'
 import type { PartyEvent } from '../sim/types'
 import type { PartyState } from '../state/store'
 
@@ -27,6 +28,66 @@ const IN_S = 0.36
 const OUT_S = 0.22
 const PULSE_S = 2.4
 const RING_LIGHT_D = 4
+/** the reveal: from this many party minutes before the contest ends, held this long after it */
+const REVEAL_BEFORE = 5
+const REVEAL_HOLD = 10
+/** the framed photo's height: at least this many metres (a guest is about 1.2 m) and never under PHOTO_MIN_PX on screen */
+const PHOTO_H = 2.8
+const PHOTO_MIN_PX = 210
+/** it is placed from the event tag's anchor (eventAnchor.height in ui/anchorBridge.ts), clear of the tag's pill */
+const TAG_ANCHOR_H = 1.6
+const TAG_CLEAR_PX = 64
+const TAG_HALF_W_PX = 180
+const HOP_HALF_W_PX = 60
+/** screen px the HUD keeps: the stepper across the top, the timeline bar along the bottom */
+const SAFE_TOP_PX = 96
+const SAFE_BOTTOM_PX = 130
+const GAP_PX = 14
+/** the reveal fades in slower than the ring and rises a little as it does */
+const PHOTO_IN_S = 0.7
+const PHOTO_RISE_PX = 16
+/** --polaroid and --polaroid-ink in src/index.css (a canvas cannot read CSS variables) */
+const POLAROID = '#f3e4d6'
+const POLAROID_INK = '#4a2640'
+const FONT = "'Nunito Variable', ui-rounded, system-ui, sans-serif"
+
+/** the photo in a Polaroid: a cream frame, a deeper bottom band with the winner's name and costume */
+function polaroid(img: HTMLImageElement, leader: Leader) {
+  const P = 512
+  const b = 28
+  const band = 150
+  const cv = document.createElement('canvas')
+  cv.width = P + b * 2
+  cv.height = P + b + band
+  const g = cv.getContext('2d')!
+  g.fillStyle = POLAROID
+  g.fillRect(0, 0, cv.width, cv.height)
+  const w = img.naturalWidth || img.width
+  const h = img.naturalHeight || img.height
+  const side = Math.min(w, h)
+  g.drawImage(img, (w - side) / 2, (h - side) / 2, side, side, b, b, P, P)
+  g.textAlign = 'center'
+  g.fillStyle = POLAROID_INK
+  g.font = `800 56px ${FONT}`
+  g.fillText(leader.name, cv.width / 2, P + b + 64, P)
+  g.globalAlpha = 0.7
+  g.font = `700 38px ${FONT}`
+  g.fillText(leader.costume, cv.width / 2, P + b + 116, P)
+  const t = new THREE.CanvasTexture(cv)
+  t.colorSpace = THREE.SRGBColorSpace
+  t.anisotropy = 4
+  return t
+}
+
+/** the costume contest whose reveal window holds `minute`, or null */
+function revealOf(events: readonly PartyEvent[], minute: number): PartyEvent | null {
+  for (const e of events) {
+    if (e.kind !== 'costume') continue
+    const end = e.at + e.duration
+    if (minute >= end - REVEAL_BEFORE && minute < end + REVEAL_HOLD) return e
+  }
+  return null
+}
 
 /** white disc whose alpha is a soft ring: a faint wash inside, a bright band near the rim, a quick fall-off */
 function ringTexture() {
@@ -50,6 +111,7 @@ function ringTexture() {
 
 const plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -YARD_Y)
 const hit = new THREE.Vector3()
+const onScreen = new THREE.Vector3()
 const ndc = new THREE.Vector2()
 
 /**
@@ -84,8 +146,8 @@ export function EventStage() {
     const mat = new THREE.MeshBasicMaterial({ map: ringTexture(), color: PUMPKIN.clone(), transparent: true, opacity: 0, depthWrite: false, toneMapped: false })
     return { geo, mat }
   }, [])
+  // the winner's photo: one sprite, one material; one texture per winner change, disposed on change
   const photoMat = useMemo(() => new THREE.SpriteMaterial({ map: null, transparent: true, opacity: 0, depthTest: false, depthWrite: false, toneMapped: false }), [])
-  const texLoader = useMemo(() => new THREE.TextureLoader(), [])
   useEffect(() => () => {
     geo.dispose()
     mat.map?.dispose()
@@ -93,11 +155,12 @@ export function EventStage() {
     photoMat.map?.dispose()
     photoMat.dispose()
   }, [geo, mat, photoMat])
-  // the winner's photo: loaded once per leader change, disposed on change
-  const photoSt = useRef({ url: '', canvas: null as HTMLCanvasElement | null, ctx: null as CanvasRenderingContext2D | null })
+  // the leader being loaded, the one the texture shows, the one whose photo would not decode (never retried), the frame's aspect, its fade
+  const photo = useRef({ lead: null as Leader | null, ready: null as Leader | null, failed: null as Leader | null, aspect: 1, vis: 0 })
 
   const gl = useThree((s) => s.gl)
   const camera = useThree((s) => s.camera)
+  const size = useThree((s) => s.size)
   const raycaster = useThree((s) => s.raycaster)
   useEffect(() => {
     eventDrag.planAt = (cx, cy) => {
@@ -123,8 +186,15 @@ export function EventStage() {
     const s = st.current
     const store = useToy.getState()
     const { party, layout, cinematic, reducedMotion, phase } = store
-    const shown = cinematic || phase !== 'live' ? null : shownEvent(party.events, eventDrag.id, party.selectedEventId, party.focusEventId, party.summary)
-    const want = shown?.ev.id ?? null
+    const quiet = cinematic || phase !== 'live'
+    const shown = quiet ? null : shownEvent(party.events, eventDrag.id, party.selectedEventId, party.focusEventId, party.summary)
+    // the reveal: the voted leader's photo, from the contest's last minutes until a while after it ends
+    const lead = party.contestLeader
+    const ph = photo.current
+    const reveal = quiet || !lead?.photo || lead === ph.failed ? null : revealOf(party.events, party.summary?.minute ?? -1)
+    // with nothing else on show, the reveal keeps the contest's ring lit under the photo
+    const ev = shown ? shown.ev : reveal
+    const want = ev?.id ?? null
 
     // a different event: fade out first, then move
     if (want !== s.id && s.vis <= 0.001) {
@@ -132,69 +202,46 @@ export function EventStage() {
       s.events = null
     }
     const same = want !== null && want === s.id
-    if (same && shown && (s.events !== party.events || s.layout !== layout || s.attraction !== party.attraction)) {
+    if (same && ev && (s.events !== party.events || s.layout !== layout || s.attraction !== party.attraction)) {
       s.events = party.events
       s.layout = layout
       s.attraction = party.attraction
-      const p = eventSpotOf(shown.ev, layout, party.attraction)
+      const p = eventSpotOf(ev, layout, party.attraction)
       s.x = p.x
       s.y = p.y
       s.gy = groundY(layout, p.x, p.y)
-      s.r = RING_R[shown.ev.style]
+      s.r = RING_R[ev.style]
     }
-    s.live = same && !!shown?.live
+    s.live = same && (shown ? shown.live : !!reveal)
 
-    // the winner's photo: show when the costume contest is live and there's a leader with a photo
-    const isCostume = same && shown?.ev.preset === 'costume'
-    const photoUrl = s.live && isCostume && party.contestLeader?.photo ? party.contestLeader.photo : ''
-    if (photoUrl !== photoSt.current.url) {
-      // dispose old texture
-      if (photoMat.map) {
-        photoMat.map.dispose()
-        photoMat.map = null
+    // the leader lost their photo (or the crown was turned off): drop the texture now, not at unmount
+    if (!lead?.photo && ph.ready && ph.vis <= 0) {
+      photoMat.map?.dispose()
+      photoMat.map = null
+      ph.ready = null
+      ph.lead = null
+    }
+    // a new leader (or a new photo): load it once and frame it; the old texture is disposed when the new one lands
+    if (reveal && lead && lead !== ph.lead) {
+      ph.lead = lead
+      const img = new Image()
+      img.crossOrigin = 'anonymous'
+      img.onload = () => {
+        if (photo.current.lead !== lead) return
+        photoMat.map?.dispose()
+        const t = polaroid(img, lead)
+        photoMat.map = t
+        photoMat.needsUpdate = true
+        photo.current.aspect = t.image.width / t.image.height
+        photo.current.ready = lead
       }
-      photoSt.current.url = photoUrl
-      if (photoUrl) {
-        texLoader.load(
-          photoUrl,
-          (tex) => {
-            tex.colorSpace = THREE.SRGBColorSpace
-            // draw photo with Polaroid-style border onto a canvas
-            const img = tex.image
-            if (!(img instanceof HTMLImageElement)) return
-            const size = Math.max(img.width, img.height)
-            const border = Math.round(size * 0.08) // 8% border like a Polaroid
-            const bottomBorder = Math.round(size * 0.18) // extra at bottom for caption space
-            const canvas = photoSt.current.canvas || (photoSt.current.canvas = document.createElement('canvas'))
-            canvas.width = size + border * 2
-            canvas.height = size + border + bottomBorder
-            const ctx = photoSt.current.ctx || (photoSt.current.ctx = canvas.getContext('2d')!)
-            // Polaroid background (cream)
-            ctx.fillStyle = '#f3e4d6'
-            ctx.fillRect(0, 0, canvas.width, canvas.height)
-            // photo centered in the frame, top-justified
-            const sx = (img.width - size) / 2
-            const sy = (img.height - size) / 2
-            ctx.drawImage(img, sx, sy, size, size, border, border, size, size)
-            // create texture from canvas
-            const frameTex = new THREE.CanvasTexture(canvas)
-            frameTex.colorSpace = THREE.SRGBColorSpace
-            // only apply if the url is still current
-            if (photoSt.current.url === photoUrl) {
-              photoMat.map = frameTex
-              photoMat.needsUpdate = true
-            } else {
-              frameTex.dispose()
-            }
-            // dispose the original texture (we drew it onto canvas)
-            tex.dispose()
-          },
-          undefined,
-          () => {
-            if (photoSt.current.url === photoUrl) photoSt.current.url = ''
-          },
-        )
+      // a photo that will not decode keeps today's behaviour and is not retried every frame
+      img.onerror = () => {
+        if (photo.current.lead !== lead) return
+        photo.current.failed = lead
+        photo.current.lead = null
       }
+      img.src = lead.photo ?? ''
     }
 
     const dragging = same && eventDrag.id === want
@@ -216,15 +263,38 @@ export function EventStage() {
     if (twistFx.beam > 0.002) twistLight(l)
     else l.distance = RING_LIGHT_D
 
-    // photo sprite: 1.5 m square (as wide as a guest is tall), 1.5 m above ground at the ring center, billboarded to camera
-    const showPhoto = m.visible && s.live && isCostume && photoMat.map
-    ps.visible = !!showPhoto
-    if (showPhoto) {
-      const [X, Z] = toWorld(layout, x, y)
-      ps.position.set(X, gy + 1.5, Z)
-      // sprite faces the camera automatically; scale to 1.5 m square
-      ps.scale.set(1.5, 1.5, 1)
-      photoMat.opacity = vis * 0.95
+    // the framed photo stands on the contest's spot, over the guests' heads, facing the camera (a sprite)
+    const showPhoto = !!reveal && same && ev === reveal && !!photoMat.map && ph.ready === lead
+    const pStep = dt / (showPhoto ? PHOTO_IN_S : OUT_S)
+    ph.vis = reducedMotion ? (showPhoto ? 1 : 0) : showPhoto ? Math.min(1, ph.vis + pStep) : Math.max(0, ph.vis - pStep)
+    ps.visible = ph.vis > 0.002 && !!photoMat.map
+    if (ps.visible) {
+      const pv = easeOutCubic(ph.vis)
+      const [PX, PZ] = toWorld(layout, s.x, s.y)
+      ps.position.set(PX, s.gy + TAG_ANCHOR_H, PZ)
+      // laid out in screen px around the tag's anchor (the camera is orthographic, so px map linearly to metres)
+      const cam = camera as THREE.OrthographicCamera
+      const W = Math.max(1, size.width)
+      const H = Math.max(1, size.height)
+      const wpp = (cam.top - cam.bottom || H) / ((cam.zoom || 1) * H)
+      const hPx = Math.max(PHOTO_MIN_PX, PHOTO_H / wpp)
+      const wPx = hPx * ph.aspect
+      onScreen.copy(ps.position).project(cam)
+      const ax = ((onScreen.x + 1) / 2) * W
+      const ay = ((1 - onScreen.y) / 2) * H
+      // above the tag when it fits under the stepper, else beside the tag on the roomier side, kept off the HUD
+      let left = -wPx / 2
+      let top = -TAG_CLEAR_PX - hPx
+      if (ay + top < SAFE_TOP_PX) {
+        // with the tag down (the reveal's hold), only the winner's hop needs the room
+        const side = (shown ? TAG_HALF_W_PX : HOP_HALF_W_PX) + GAP_PX
+        left = ax > W / 2 ? -side - wPx : side
+        top = Math.min(Math.max(SAFE_TOP_PX - ay, -TAG_CLEAR_PX / 2 - hPx / 2), H - SAFE_BOTTOM_PX - ay - hPx)
+      }
+      if (!reducedMotion) top += PHOTO_RISE_PX * (1 - pv)
+      ps.scale.set(wPx * wpp, hPx * wpp, 1)
+      ps.center.set(-left / wPx, (top + hPx) / hPx)
+      photoMat.opacity = pv
     }
 
     if (!m.visible) return
@@ -256,7 +326,7 @@ export function EventStage() {
   return (
     <>
       <mesh ref={mesh} geometry={geo} material={mat} visible={false} renderOrder={2} raycast={() => null} />
-      {/* winner's photo on the costume contest stage: a sprite that always faces the orthographic camera */}
+      {/* the contest's reveal: the winner's framed photo, a sprite so it always faces the orthographic camera */}
       <sprite ref={photoSprite} material={photoMat} visible={false} renderOrder={3} raycast={() => null} />
       {/* always mounted (intensity 0 when idle) so the light count never changes and no shader recompiles */}
       <pointLight ref={light} color="#ffa25a" intensity={0} distance={RING_LIGHT_D} decay={1.6} />
