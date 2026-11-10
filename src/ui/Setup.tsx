@@ -7,7 +7,8 @@ import { KindGlyph, fitLabel } from '../editor/glyphs'
 import { compilePlan } from '../editor/compile'
 import { releaseUnderlay, useEditor } from '../editor/editorStore'
 import { Plan } from '../plan/Plan'
-import { alongWall, levelOf, wallHeight, wallPieces } from '../layout/derive'
+import { levelOf } from '../layout/derive'
+import { INK_DASH, INK_PAD, INK_STROKE, inkLines, inkUnit } from '../layout/ink'
 import { parsePlanFile } from '../local/houseStorage'
 import { SLOTS, usePhotos, type PhotoKind, type Photos } from '../local/photos'
 import { formatClock, nightsAway } from '../sim/clock'
@@ -21,6 +22,8 @@ import { BudgetPills, DatePills, GuestCount, StartPills, nightsAwayLabel } from 
 import { FROM_PICTURE, read, sampleFloorPlanFile, underlayFromFile, withDoubts } from './readFlow'
 import { ReadLine, ReadSheet, type Reading } from './PlanReader'
 import { cssVars } from './cssVars'
+import { DUR_ARRIVE, DUR_HERO, DUR_INSTANT } from './motion'
+import type { PlanMatch } from '../state/planInk'
 import blueprintIcon from '../assets/icons/blueprint.png'
 import cameraIcon from '../assets/icons/camera.png'
 import './setup.css'
@@ -392,51 +395,31 @@ function PlanBody({ still, hot, pinned, dragging, onDropped }: { still: boolean;
   )
 }
 
-const ART_PAD = 0.4
-
 /** what a photo slot points at on the sheet: a room by kind; the front and back photos take the yard band along that edge */
 const PIN_ROOM: Partial<Record<PhotoKind, RoomKind>> = { living: 'living', dining: 'dining' }
-
-type Ink = { x1: number; y1: number; x2: number; y2: number; kind: 'wall' | 'sill' | 'door' }
 
 /** the plan as ink on paper: rooms as faint washes with their names lettered on (or their kind's mark when the name will
  * not fit), walls as strokes, windows as sills, doorways as dotted thresholds; draws itself in. The pins are the gold
  * washes a Polaroid lights up: on landing, and under the pointer. */
 function PlanLineArt({ layout, draw, hot, pinned }: { layout: Layout; draw: boolean; hot: PhotoKind | null; pinned: readonly PhotoKind[] }) {
-  const inks: Ink[] = []
-  for (const w of layout.walls) {
-    const H = wallHeight(w)
-    const pieces = wallPieces(w)
-    for (const p of pieces) {
-      let kind: Ink['kind'] = 'wall'
-      if (p.bottom > 0) {
-        // a lintel: over a window the sill piece below already marks it; over a door it is the doorway, a threshold
-        if (pieces.some((q) => q !== p && q.bottom === 0 && q.start === p.start && q.end === p.end)) continue
-        kind = 'door'
-      } else if (p.top < H) kind = 'sill'
-      const [x1, y1] = alongWall(w, p.start)
-      const [x2, y2] = alongWall(w, p.end)
-      inks.push({ x1, y1, x2, y2, kind })
-    }
-  }
+  const inks = inkLines(layout)
   const walls = inks.filter((l) => l.kind !== 'door')
   const doors = inks.filter((l) => l.kind === 'door')
   const n = Math.max(1, walls.length)
-  // one CSS px in plan metres, for a ~464 x 228 art box: walls read as 3 px lines whatever the house's size
-  const px = Math.max((layout.width + ART_PAD * 2) / 464, (layout.depth + ART_PAD * 2) / 228)
+  const px = inkUnit(layout)
   const slotIndex = (k: PhotoKind) => SLOTS.findIndex((s) => s.kind === k)
   const pins: { key: string; kind: PhotoKind; x: number; y: number; w: number; h: number }[] = []
   for (const r of layout.rooms) {
     const k = (Object.keys(PIN_ROOM) as PhotoKind[]).find((k) => PIN_ROOM[k] === r.kind)
     if (k) pins.push({ key: r.id, kind: k, x: r.x, y: r.y, w: r.w, h: r.d })
   }
-  const band = ART_PAD + px * 6
-  pins.push({ key: 'back', kind: 'back', x: -ART_PAD, y: -band, w: layout.width + ART_PAD * 2, h: band })
-  pins.push({ key: 'front', kind: 'front', x: -ART_PAD, y: layout.depth, w: layout.width + ART_PAD * 2, h: band })
+  const band = INK_PAD + px * 6
+  pins.push({ key: 'back', kind: 'back', x: -INK_PAD, y: -band, w: layout.width + INK_PAD * 2, h: band })
+  pins.push({ key: 'front', kind: 'front', x: -INK_PAD, y: layout.depth, w: layout.width + INK_PAD * 2, h: band })
   return (
     <svg
       className={`planart${draw ? ' draw' : ''}`}
-      viewBox={`${-ART_PAD} ${-ART_PAD} ${layout.width + ART_PAD * 2} ${layout.depth + ART_PAD * 2}`}
+      viewBox={`${-INK_PAD} ${-INK_PAD} ${layout.width + INK_PAD * 2} ${layout.depth + INK_PAD * 2}`}
       preserveAspectRatio="xMidYMid meet"
       role="img"
       aria-label={`Floor plan of ${layout.name}`}
@@ -454,7 +437,7 @@ function PlanLineArt({ layout, draw, hot, pinned }: { layout: Layout; draw: bool
       </g>
       <g className="planart__doors">
         {doors.map((l, k) => (
-          <line key={k} x1={l.x1} y1={l.y1} x2={l.x2} y2={l.y2} strokeWidth={px * 1.5} strokeDasharray={`${px * 1.2} ${px * 2.4}`} />
+          <line key={k} x1={l.x1} y1={l.y1} x2={l.x2} y2={l.y2} strokeWidth={px * INK_STROKE.door} strokeDasharray={`${px * INK_DASH[0]} ${px * INK_DASH[1]}`} />
         ))}
       </g>
       <g className="planart__names">
@@ -488,7 +471,7 @@ function PlanLineArt({ layout, draw, hot, pinned }: { layout: Layout; draw: bool
       </g>
       <g className="planart__walls">
         {walls.map((l, k) => (
-          <line key={k} x1={l.x1} y1={l.y1} x2={l.x2} y2={l.y2} pathLength={1} className={l.kind === 'sill' ? 'sill' : undefined} strokeWidth={px * (l.kind === 'sill' ? 1.5 : 3)} style={cssVars({ '--i': k / n })} />
+          <line key={k} x1={l.x1} y1={l.y1} x2={l.x2} y2={l.y2} pathLength={1} className={l.kind === 'sill' ? 'sill' : undefined} strokeWidth={px * INK_STROKE[l.kind]} style={cssVars({ '--i': k / n })} />
         ))}
       </g>
     </svg>
@@ -496,6 +479,30 @@ function PlanLineArt({ layout, draw, hot, pinned }: { layout: Layout; draw: bool
 }
 
 
+
+/**
+ * Where the sheet's plan sits on screen, for the cut into the night (state/planInk.ts): the svg's scale and where plan
+ * (0, 0) lands (its viewBox is plan metres, fitted xMidYMid meet), and the paper round it; null when no sheet shows.
+ */
+export function sheetMatch(): PlanMatch | null {
+  const svg = document.querySelector<SVGSVGElement>('[data-testid="setup-plan-art"]')
+  const paper = svg?.closest<HTMLElement>('.setup__planart')
+  const canvas = document.querySelector('canvas')
+  if (!svg || !paper || !canvas) return null
+  const vb = svg.viewBox.baseVal
+  const r = svg.getBoundingClientRect()
+  const p = paper.getBoundingClientRect()
+  const c = canvas.getBoundingClientRect()
+  if (!vb.width || !vb.height || r.width < 40 || r.height < 40) return null
+  const scale = Math.min(r.width / vb.width, r.height / vb.height)
+  return {
+    scale,
+    x: r.left - c.left + (r.width - vb.width * scale) / 2 - vb.x * scale,
+    y: r.top - c.top + (r.height - vb.height * scale) / 2 - vb.y * scale,
+    sheet: { x: p.left - c.left, y: p.top - c.top, w: p.width, h: p.height, r: parseFloat(getComputedStyle(paper).borderTopLeftRadius) || 0 },
+    timing: { hold: DUR_INSTANT / 1000, paper: DUR_ARRIVE / 1000, fly: DUR_HERO / 1000 },
+  }
+}
 
 /* ---------- the photos ---------- */
 

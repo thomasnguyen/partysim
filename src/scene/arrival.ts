@@ -72,6 +72,15 @@ export const popScale = (k: number, out: { xz: number; y: number }) => {
   return out
 }
 
+/**
+ * Play the arrival again on the house that is already standing, `after` seconds from now (the plan-ink cut): the
+ * ground, the walls and the wave run as on first load, with no shader warm-up, since nothing new was built.
+ */
+export const replayArrival = (after: number) => {
+  arrivalClock.t = -after
+  arrivalClock.done = false
+}
+
 /** 0..1 progress of a segment of the clock */
 export const arrivalK = (delay: number, dur: number) => clamp01((arrivalClock.t - delay) / dur)
 

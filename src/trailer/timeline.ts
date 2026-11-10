@@ -12,6 +12,12 @@ export const BEATS = {
   scare: [15, 18],
   night: [18, 22],
 } as const
+/**
+ * The opener: the take starts top-down on the plan inked on its sheet (scene/PlanInk.tsx), holds a breath, the paper
+ * goes as the walls rise out of the lines, and the camera eases into the arrive beat. The paper is gone before the
+ * title has closed up, so the title never sits on cream. Seconds.
+ */
+export const OPENER_INK = { hold: 0.3, paper: 0.45, fly: BEATS.arrive[1] } as const
 /** the reaper fires a beat after the snap, so the viewer sees it still first */
 export const SCARE_FIRE_AT = 15.45
 

@@ -18,10 +18,11 @@ import { eventSpotOf } from '../sim/places'
 import { arrivalClock, WALLS } from './arrival'
 import { AZ0, POL0, extents, frameBox, homeAz, isDeep, place, targetOf, type Band } from '../trailer/framing'
 import { planFlight, type Flight, type Shot } from '../trailer/flight'
-import { SCARE_FIRE_AT } from '../trailer/timeline'
+import { glide, SCARE_FIRE_AT } from '../trailer/timeline'
 import { fireTrailerScare, trailerTime, useTrailer } from '../trailer/store'
 import { TrailerSim } from '../trailer/TrailerSim'
 import { drawRoomVeil, ROOM_POL } from './roomVeil'
+import { inkRun } from './PlanInk'
 
 export { AZ0 }
 const AZ_RANGE = THREE.MathUtils.degToRad(42)
@@ -275,6 +276,9 @@ export function CameraRig({ layout }: { layout: Layout }) {
     shot: { target: new THREE.Vector3(), az: AZ0, pol: POL0, zoom: 1 },
     /** what the framed shot was computed from; a change re-aims with a fresh glide */
     shotKey: [null, null, null, 0, 0] as unknown[],
+    /** the plan-ink cut this rig last took up (PlanInk.tsx), and the trailer take that opens on the sheet */
+    inkRun: 0,
+    opener: null as Shot | null,
   })
 
   // every arrival (first load, layout switch, plan apply) opens with a gentle 6% push-in; a focus gives way to it
@@ -403,9 +407,28 @@ export function CameraRig({ layout }: { layout: Layout }) {
       s.from.zoom = s.cur.zoom
     }
 
+    // ---- the plan-ink cut: from the sheet, top-down, to the night's home view ----
+    if (s.mode !== 'trailer' && inkRun.active && !inkRun.trailer && s.inkRun !== inkRun.run) {
+      s.inkRun = inkRun.run
+      s.mode = 'ink'
+      s.push = false
+      s.focusId = null
+      s.roomId = null
+      s.outFromFocus = false
+      o.enabled = false
+      s.from.target.copy(inkRun.shot.target)
+      s.from.az = inkRun.shot.az
+      s.from.pol = inkRun.shot.pol
+      s.from.zoom = inkRun.shot.zoom
+      s.home.target.copy(homeTarget)
+      s.home.az = f.az
+      s.home.pol = POL0
+      s.home.zoom = f.zoom
+    }
+
     // ---- the event punch-in: lean in when a gathering starts (or one is asked for), hold, then come home ----
     s.clock += dt
-    if (s.mode !== 'trailer' && !cinematic) {
+    if (s.mode !== 'trailer' && s.mode !== 'ink' && !cinematic) {
       const store = useToy.getState()
       const { party } = store
       const focusing = s.mode === 'focus' || (s.mode === 'out' && s.outFromFocus)
@@ -531,6 +554,8 @@ export function CameraRig({ layout }: { layout: Layout }) {
         s.scared = false
         const a = useToy.getState().party.attraction
         s.flight = planFlight({ layout, grid: simFrame.world?.grid ?? null, homeZoom: f.zoom, homeAz: f.az, w: width, h: height, attraction: a })
+        // the take opens on the plan's sheet (PlanInk.tsx starts it a step before this frame) and eases into the first beat
+        s.opener = inkRun.active && inkRun.trailer ? { ...inkRun.shot, target: inkRun.shot.target.clone() } : null
       }
       const t = trailerTime()
       if (!s.scared && t >= SCARE_FIRE_AT && simFrame.world) {
@@ -545,7 +570,7 @@ export function CameraRig({ layout }: { layout: Layout }) {
           s.cur.az = h.az
           s.cur.pol = h.pol
           s.cur.zoom = h.zoom
-        } else s.flight.at(t, s.home, s.cur)
+        } else s.flight.at(t, s.opener ?? s.home, s.cur)
       }
     } else if (s.mode === 'focus') {
       const party = useToy.getState().party
@@ -578,6 +603,21 @@ export function CameraRig({ layout }: { layout: Layout }) {
       s.cur.az = lerp(s.from.az, s.shot.az, k)
       s.cur.pol = lerp(s.from.pol, s.shot.pol, k)
       s.cur.zoom = Math.exp(lerp(Math.log(s.from.zoom), Math.log(s.shot.zoom), kz))
+    } else if (s.mode === 'ink') {
+      // hold the match, then glide: the tilt and the turn are mostly done as the walls come up, the zoom settles last
+      const { hold, fly } = inkRun.timing
+      const u = reducedMotion || !inkRun.active ? 1 : clamp01((inkRun.t - hold) / fly)
+      const k = glide(u)
+      s.cur.target.lerpVectors(s.from.target, s.home.target, k)
+      s.cur.az = lerp(s.from.az, s.home.az, k)
+      s.cur.pol = lerp(s.from.pol, s.home.pol, k)
+      s.cur.zoom = Math.exp(lerp(Math.log(s.from.zoom), Math.log(s.home.zoom), k))
+      if (u >= 1) {
+        s.mode = 'orbit'
+        o.enabled = true
+        s.shownZoom = s.home.zoom
+        s.zoomTarget = s.home.zoom
+      }
     } else {
       s.t += dt
       const k = reducedMotion ? 1 : easeInOutSine(Math.min(1, s.t / FOCUS_OUT_S))
