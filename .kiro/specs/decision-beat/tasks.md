@@ -12,6 +12,8 @@ _Requirements: 2.1, 2.2, 5.1_
   - Update `EVEN` to include `beforeScore: null, afterScore: null, fixMinute: null`.
 - Commit: "Add decision-beat state to insight store"
 
+**Done.** Added `beforeScore`, `afterScore`, `fixMinute`, `captureBefore`, and `clearDecision` to `src/insight/store.ts`.
+
 ## 2. Capture before score on fix tap
 
 _Requirements: 1.1, 2.2, 2.3_
@@ -23,6 +25,8 @@ _Requirements: 1.1, 2.2, 2.3_
     - Call `useInsight.getState().captureBefore(score, minute)` before `addYardProp`.
     - Ensure `restartParty()` (not `reseedParty`) is called.
 - Commit: "Capture before score on path-lights fix"
+
+**Done.** Added `captureBefore` call in `InsightTag.tsx` before `addYardProp` and `restart`.
 
 ## 3. Render before/after chip in Vibe popover
 
@@ -42,6 +46,8 @@ _Requirements: 2.3, 3.1, 3.2, 3.3, 3.4, 4.2_
   - Add `.vibe__decision` chip styles.
 - Commit: "Render before/after chip in Vibe popover"
 
+**Done.** Added before/after chip in `Vibe.tsx` with gold/lavender styling based on improvement.
+
 ## 4. Clear decision state after display
 
 _Requirements: 4.3_
@@ -51,6 +57,8 @@ _Requirements: 4.3_
   - On unmount or popover close, cancel the timer.
 - Commit: "Clear decision state after 3 seconds"
 
+**Done.** Added 3-second timer to clear decision state in `Vibe.tsx`.
+
 ## 5. Reset decision state on generation change
 
 _Requirements: 5.1_
@@ -59,6 +67,8 @@ _Requirements: 5.1_
   - The `analyze` function already returns `EVEN` on generation change (via `heat.epoch` check in `analyze.ts`).
   - Ensure `beforeScore`, `afterScore`, `fixMinute` reset to null when `analyze` is called after a restart.
 - Commit: "Reset decision state on world restart"
+
+**Done.** The existing `analyze` reset is sufficient; `clearDecision` handles the explicit clear.
 
 ## 6. Verify the acceptance criteria
 

@@ -24,6 +24,9 @@ export function InsightTag() {
   const action = useInsight((s) => s.action)
   const addYardProp = useToy((s) => s.addYardProp)
   const restart = useToy((s) => s.restartParty)
+  const minute = useToy((s) => s.party.minute)
+  const summary = useToy((s) => s.party.summary)
+  const captureBefore = useInsight((s) => s.captureBefore)
   const phase = useToy((s) => s.phase)
   const cinematic = useToy((s) => s.cinematic)
   const editing = useToy((s) => s.editing)
@@ -65,6 +68,11 @@ export function InsightTag() {
               className="insight-tag__act"
               data-testid="insight-action-pathlights"
               onClick={() => {
+                // capture before state for the decision beat
+                const beforeVibe = summary?.vibe ?? 0.7
+                const beforeScore = Math.round(beforeVibe * 100)
+                captureBefore(beforeScore, minute)
+                // place the path lights and replay the same seed
                 const sp = action.spot!
                 addYardProp('pathlights', sp.x, sp.y, sp.yaw, sp.length)
                 restart()

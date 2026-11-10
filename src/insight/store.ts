@@ -25,6 +25,16 @@ export interface InsightState {
   action: InsightAction
   /** recompute now from the live field; also stores and returns the result */
   analyze: () => InsightResult
+  /** vibe score (0–100) at the moment the fix was tapped, or null */
+  beforeScore: number | null
+  /** vibe score at the same minute after replay, or null */
+  afterScore: number | null
+  /** party minute where the fix was applied, or null */
+  fixMinute: number | null
+  /** capture the before state when the fix is tapped */
+  captureBefore: (score: number, minute: number) => void
+  /** clear the decision beat state */
+  clearDecision: () => void
 }
 
 export const useInsight = create<InsightState>((set) => ({
@@ -37,6 +47,11 @@ export const useInsight = create<InsightState>((set) => ({
     set({ sentence: r.sentence, place: r.place, minute: r.minute, severity: r.severity, hot: r.hot, action: r.action })
     return r
   },
+  beforeScore: null,
+  afterScore: null,
+  fixMinute: null,
+  captureBefore: (score, minute) => set({ beforeScore: score, afterScore: null, fixMinute: minute }),
+  clearDecision: () => set({ beforeScore: null, afterScore: null, fixMinute: null }),
 }))
 
 exposeDev('__insight', useInsight)
