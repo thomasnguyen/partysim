@@ -86,7 +86,8 @@ const haloMat = new THREE.ShaderMaterial({
     void main() { float a = texture2D(uMap, vUv).a; gl_FragColor = vec4(vCol * a, a); }`,
 })
 
-const decorMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, metalness: 0, flatShading: true, emissive: '#2c2a58', emissiveIntensity: 0 })
+/** the decor statics' material, shared by the arriving car so it takes the same night tint */
+export const decorMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, metalness: 0, flatShading: true, emissive: '#2c2a58', emissiveIntensity: 0 })
 
 /** lanterns: dark iron with glass that glows from a per-vertex mask, flickering per instance */
 const lanternMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, metalness: 0, flatShading: true })
