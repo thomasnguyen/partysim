@@ -1,8 +1,9 @@
 # Implementation Plan
 
-- [ ] 1. Start the take inside the DJ set
+- [x] 1. Start the take inside the DJ set
   - `headlineSet` and `djTakeMinute` in `src/trailer/timeline.ts`; `session.begin` in `src/trailer/store.ts` seeks to it when there is a set
   - Acceptance: with a 40 min set at minute 110, the world minute reads 116 to 117 at trailer second 9 and the clock is back after the take
+  - Checked: set at 110 → take starts at minute 107; 26 of 50 guests within 3.4 m of the booth at 9.2 s, 30 at 14 s; no-set take still starts at 68.3 (old branch). The clock after a played-out preview reads 151.8 in both runs: stage 3's own invite seek (`Stages.tsx`), not the session.
   - _Requirements: 1.1, 1.2, 1.3, 1.4_
 
 - [ ] 2. Frame the dance floor in the backyard beat

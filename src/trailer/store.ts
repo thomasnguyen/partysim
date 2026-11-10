@@ -3,7 +3,7 @@
 import { create } from 'zustand'
 import { useToy } from '../state/store'
 import { fromPreset, type PartyEvent } from '../sim/types'
-import { TRAILER_TOTAL } from './timeline'
+import { TRAILER_TOTAL, djTakeMinute, headlineSet } from './timeline'
 import { exposeDev } from '../dev'
 
 export const recordSupported =
@@ -88,7 +88,14 @@ const session = {
     const m = s.party.minute
     saved.takeMinute = m
     saved.sentHome = false
-    if (m < SHOW_FROM || m > SHOW_UNTIL) {
+    const set = headlineSet(s.party.events)
+    if (set) {
+      // a DJ set on the night: the take plays inside it, so the party beat finds the floor packed
+      const at = djTakeMinute(set)
+      s.seekParty(at)
+      saved.restoreMinute = true
+      saved.takeMinute = at
+    } else if (m < SHOW_FROM || m > SHOW_UNTIL) {
       s.seekParty(SHOW_MIN)
       saved.restoreMinute = true
       saved.takeMinute = SHOW_MIN

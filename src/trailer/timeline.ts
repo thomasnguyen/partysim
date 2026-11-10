@@ -1,6 +1,6 @@
 // The trailer's clock and its title cards. Pure data: the camera (CameraRig), the HTML layer (Cinematic) and the
 // recorder all read the same schedule, type and motion curves, so the export matches the screen.
-import { PARTY_START_MIN, type PartyEvent, type EventKind } from '../sim/types'
+import { MINUTES_PER_SECOND, PARTY_START_MIN, type PartyEvent, type EventKind } from '../sim/types'
 import { formatClock, parseDate } from '../sim/clock'
 
 /** seconds */
@@ -12,6 +12,20 @@ export const BEATS = {
   scare: [15, 18],
   night: [18, 22],
 } as const
+/** the DJ set the trailer shows: the earliest one on the night; null when there is none */
+export const headlineSet = (events: readonly PartyEvent[]): PartyEvent | null => {
+  let best: PartyEvent | null = null
+  for (const e of events) if (e.style === 'dj' && (!best || e.at < best.at)) best = e
+  return best
+}
+/** party minutes the floor has to fill before the camera reaches it */
+const DJ_FILL_MIN = 6
+/** the party minute a take starts from so the backyard beat opens DJ_FILL_MIN into the set and closes before it ends */
+export const djTakeMinute = (set: PartyEvent): number => {
+  const beatSpan = (BEATS.backyard[1] - BEATS.backyard[0]) * MINUTES_PER_SECOND
+  const fill = Math.min(DJ_FILL_MIN, Math.max(0, set.duration - beatSpan - 1))
+  return Math.max(0, set.at + fill - BEATS.backyard[0] * MINUTES_PER_SECOND)
+}
 /**
  * The opener: the take starts top-down on the plan inked on its sheet (scene/PlanInk.tsx), holds a breath, the paper
  * goes as the walls rise out of the lines, and the camera eases into the arrive beat. The paper is gone before the
