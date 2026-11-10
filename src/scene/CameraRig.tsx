@@ -12,7 +12,7 @@ import { exposeDev } from '../dev'
 import { simFrame } from '../sim/host'
 import { groundY } from '../sim/elevation'
 import type { PartyEvent } from '../sim/types'
-import { clamp01, damp, easeInOutSine, easeOutCubic, lerp } from './env'
+import { clamp01, crownArc, damp, easeInOutSine, easeOutCubic, lerp } from './env'
 import { findEvent, winnerOf } from './eventSpot'
 import { eventSpotOf } from '../sim/places'
 import { arrivalClock, WALLS } from './arrival'
@@ -637,7 +637,13 @@ export function CameraRig({ layout }: { layout: Layout }) {
         s.zoomTarget = s.home.zoom
       }
     }
-    place(c.position, s.cur.target, s.cur.az, s.cur.pol)
+    // the crowning arc: a few degrees round the winner's contest while the camera frames it; nothing is stored, so it returns to the framing
+    let swing = 0
+    if (s.mode === 'focus' && s.focusId) {
+      const { party } = useToy.getState()
+      if (winnerOf(party.events, party.summary)?.id === s.focusId) swing = crownArc()
+    }
+    place(c.position, s.cur.target, s.cur.az + swing, s.cur.pol)
     o.target.copy(s.cur.target)
     c.lookAt(s.cur.target)
     if (c.zoom !== s.cur.zoom) {
