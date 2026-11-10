@@ -62,7 +62,7 @@ shadow light, no per-guest allocation, no number the sim cannot back.
 
 | Item | Status | Spec | Acceptance |
 |---|---|---|---|
-| Phone tier on a real device: fewer effects, lower DPR, 30 fps acceptable | `ready` | none yet | The perf probe at 390x844 reports under 16 ms render on the phone tier |
+| Phone tier on a real device: fewer effects, lower DPR, 30 fps acceptable | `in review` | `phone-tier` | The perf probe at 390x844 reports under 16 ms render on the phone tier (emulated: 1.04 ms render, 213 calls, 77k tris at 20 guests; evidence: `docs/local/evidence/phone-tier-results.md`) |
 | Public build has no story that needs the owner's private photos | `ready` | none yet | Photo pins and previews hide or use sample media when `/__local/*` is absent |
 | README rewrite for the public repo | `ready` | none yet | README matches `docs/FEATURES.md` and the live URL |
 
