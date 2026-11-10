@@ -80,6 +80,11 @@ function PropTag({ kind, prop }: { kind: BeatKind; prop: YardPropKind }) {
   const cinematic = useToy((s) => s.cinematic)
   const editing = useToy((s) => s.editing)
   const beatNow = useMusic((s) => s.beat)
+  // while a DJ set plays at the speaker its own tag counts the floor; the speaker's caption steps aside for it
+  const djLive = useToy((s) => {
+    const a = s.party.summary?.activeEvent
+    return kind === 'dance' && !!a && s.party.events.some((e) => e.id === a && e.style === 'dj' && e.place === 'auto')
+  })
   const ref = useRef<HTMLDivElement>(null)
   const c = COPY[kind]
 
@@ -87,7 +92,7 @@ function PropTag({ kind, prop }: { kind: BeatKind; prop: YardPropKind }) {
     beatNow && beatNow.kind === kind && beatNow.generation === generation && (!beatNow.done || (!seeking && minute >= beatNow.minute - 1 && minute <= beatNow.minute + BEAT_STANDS))
       ? beatNow
       : null
-  const visible = !!spot && phase === 'live' && !cinematic && !editing && (!!beat || minute > 0)
+  const visible = !!spot && phase === 'live' && !cinematic && !editing && (!!beat || (minute > 0 && !djLive))
   const x = spot?.x ?? 0
   const y = spot?.y ?? 0
 

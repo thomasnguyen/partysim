@@ -148,7 +148,7 @@ aren't, or where the reason isn't obvious.
 - **Fence gaps.** `layout/derive.ts` `gatesOf` decides where guests can pass; `scene/Yard.tsx` draws the
   fence from `fenceRect`. Both must use the helpers.
 - **Event spot.** The ring, the tag, the camera punch-in and the guests all use `eventSpotOf`. Never compute a
-  gathering point locally.
+  gathering point locally. Pass it the yard props: a DJ set stands at the speaker (`resolveEvents` too, in `sim/host.ts`).
 - **Side-effect modules.** Some modules subscribe or write storage when first imported (listed in
   `.kiro/steering/structure.md`). Removing an "unused" import of one can switch a feature off silently.
 - **Party record shape.** Doc shapes are typed in `party/seed.ts` and `party/contest.ts`; the Convex

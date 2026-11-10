@@ -1,6 +1,7 @@
 // Ground marker under the active / focused / selected event (inside the Canvas):
 // one soft pumpkin ring and one faint warm light, plus the ground raycast the HUD tag drags with.
-// The costume contest's reveal: the voted winner's photo in a Polaroid frame, standing over the ring.
+// The costume contest's reveal: the voted winner's photo in a Polaroid frame, standing over the ring. The DJ set's
+// booth: ./DjBooth.tsx.
 import { useEffect, useMemo, useRef } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
@@ -9,9 +10,10 @@ import { toPlan, toWorld } from '../layout/derive'
 import { groundY } from '../sim/elevation'
 import { clamp01, easeOutCubic, env, lerp, smoothstep, twistFx } from './env'
 import { RING_R, eventDrag, shownEvent } from './eventSpot'
+import { DjBooths } from './DjBooth'
 import { eventSpotOf } from '../sim/places'
 import { YARD_Y } from '../layout/heights'
-import type { Layout } from '../layout/types'
+import type { Layout, PlacedYardProp } from '../layout/types'
 import type { Leader } from '../party/contest'
 import type { PartyEvent } from '../sim/types'
 import type { PartyState } from '../state/store'
@@ -176,7 +178,7 @@ export function EventStage() {
   }, [gl, camera, raycaster])
 
   // what the ring is showing now (it fades out before it moves to another event)
-  const st = useRef({ id: null as string | null, x: 0, y: 0, gy: 0, r: 1.4, live: false, vis: 0, bad: 0, events: null as PartyEvent[] | null, layout: null as Layout | null, attraction: null as Attraction | null })
+  const st = useRef({ id: null as string | null, x: 0, y: 0, gy: 0, r: 1.4, live: false, vis: 0, bad: 0, events: null as PartyEvent[] | null, layout: null as Layout | null, attraction: null as Attraction | null, yard: null as readonly PlacedYardProp[] | null })
 
   useFrame((_, dt) => {
     const m = mesh.current
@@ -185,7 +187,7 @@ export function EventStage() {
     if (!m || !l || !ps) return
     const s = st.current
     const store = useToy.getState()
-    const { party, layout, cinematic, reducedMotion, phase } = store
+    const { party, layout, cinematic, reducedMotion, phase, yardProps } = store
     const quiet = cinematic || phase !== 'live'
     const shown = quiet ? null : shownEvent(party.events, eventDrag.id, party.selectedEventId, party.focusEventId, party.summary)
     // the reveal: the voted leader's photo, from the contest's last minutes until a while after it ends
@@ -202,11 +204,12 @@ export function EventStage() {
       s.events = null
     }
     const same = want !== null && want === s.id
-    if (same && ev && (s.events !== party.events || s.layout !== layout || s.attraction !== party.attraction)) {
+    if (same && ev && (s.events !== party.events || s.layout !== layout || s.attraction !== party.attraction || s.yard !== yardProps)) {
       s.events = party.events
       s.layout = layout
       s.attraction = party.attraction
-      const p = eventSpotOf(ev, layout, party.attraction)
+      s.yard = yardProps
+      const p = eventSpotOf(ev, layout, party.attraction, yardProps)
       s.x = p.x
       s.y = p.y
       s.gy = groundY(layout, p.x, p.y)
@@ -328,6 +331,8 @@ export function EventStage() {
       <mesh ref={mesh} geometry={geo} material={mat} visible={false} renderOrder={2} raycast={() => null} />
       {/* the contest's reveal: the winner's framed photo, a sprite so it always faces the orthographic camera */}
       <sprite ref={photoSprite} material={photoMat} visible={false} renderOrder={3} raycast={() => null} />
+      {/* the DJ set's booth, all night while one is on the timeline */}
+      <DjBooths />
       {/* always mounted (intensity 0 when idle) so the light count never changes and no shader recompiles */}
       <pointLight ref={light} color="#ffa25a" intensity={0} distance={RING_LIGHT_D} decay={1.6} />
     </>

@@ -23,8 +23,9 @@ export const MINUTES_PER_SECOND = 1
  * is the style, which any kind may override.
  */
 export type EventKind = 'costume' | 'game' | 'toast' | 'scare' | 'last-call'
-/** how guests gather: rows round a stage, along the long table, round the bar, at the reaper, a loose circle, or not at all */
-export type EventStyle = 'stage' | 'table' | 'bar' | 'reaper' | 'circle' | 'none'
+/** how guests gather: rows round a stage, along the long table, round the bar, at the reaper, a loose circle, a dance
+ *  floor round the DJ booth (at the speaker), or not at all */
+export type EventStyle = 'stage' | 'table' | 'bar' | 'reaper' | 'circle' | 'dj' | 'none'
 /** a named place in the site; resolved to a plan point by src/sim/places.ts. 'auto' = the style's natural spot, 'pin' = ev.spot */
 export type PlaceId = 'auto' | 'patio' | 'tables' | 'bar' | 'living' | 'kitchen' | 'front' | 'back' | 'reaper' | 'pin'
 export const PLACES: { id: PlaceId; label: string }[] = [
@@ -40,8 +41,8 @@ export const PLACES: { id: PlaceId; label: string }[] = [
   { id: 'pin', label: 'Pinned on the map' },
 ]
 /** glyph ids drawn by EventGlyph (src/ui/EventChip.tsx) */
-export type IconId = 'mask' | 'cup' | 'glasses' | 'ghost' | 'bell' | 'pumpkin' | 'mic' | 'film' | 'music' | 'camera' | 'map' | 'wrap' | 'apple' | 'star' | 'dice' | 'cauldron'
-export const ICONS: IconId[] = ['mask', 'cup', 'glasses', 'ghost', 'bell', 'pumpkin', 'mic', 'film', 'music', 'camera', 'map', 'wrap', 'apple', 'star', 'dice', 'cauldron']
+export type IconId = 'mask' | 'cup' | 'glasses' | 'ghost' | 'bell' | 'pumpkin' | 'mic' | 'film' | 'music' | 'disc' | 'camera' | 'map' | 'wrap' | 'apple' | 'star' | 'dice' | 'cauldron'
+export const ICONS: IconId[] = ['mask', 'cup', 'glasses', 'ghost', 'bell', 'pumpkin', 'mic', 'film', 'music', 'disc', 'camera', 'map', 'wrap', 'apple', 'star', 'dice', 'cauldron']
 
 /** the lights cue a host calls when an event starts */
 export type LightsCue = 'as-is' | 'down' | 'off' | 'up'
@@ -125,6 +126,7 @@ export const EVENT_PRESETS = {
   costume: { kind: 'costume', label: 'Costume contest', icon: 'mask', duration: 25, style: 'stage', share: 0.75, fun: 1.5, group: 'moments', blurb: 'Crowns a winner at the end' },
   toast: { kind: 'toast', label: 'Toast', icon: 'glasses', duration: 8, style: 'bar', share: 0.9, fun: 1.3, group: 'moments', blurb: 'Everyone round the bar' },
   movie: { kind: 'game', label: 'Scary movie', icon: 'film', duration: 45, style: 'circle', share: 0.4, fun: 0.9, group: 'moments', blurb: 'Lights down in the living room' },
+  dj: { kind: 'game', label: 'DJ set', icon: 'disc', duration: 40, style: 'dj', share: 0.6, fun: 1.3, group: 'moments', blurb: 'A booth at the speaker, a floor round it' },
   'last-call': { kind: 'last-call', label: 'Last call', icon: 'bell', duration: 20, style: 'bar', share: 0.6, fun: 0.8, group: 'moments', blurb: 'One more, then home' },
   scare: { kind: 'scare', label: 'Reaper wakes', icon: 'ghost', duration: 3, style: 'reaper', share: 0, fun: 1, group: 'scares', blurb: 'The reaper fires on cue' },
 } as const satisfies Record<string, EventPreset>
@@ -216,7 +218,7 @@ export interface GuestBuffers {
   /** an emote the renderer should show: see EMOTE; seconds remaining, 0 = none */
   emote: Uint8Array
   emoteFor: Float32Array
-  /** 1 = standing in a speaker's reach ring with the music on: the renderer bobs them on the beat */
+  /** 1 = dancing: standing in a speaker's reach ring, or at the DJ set; the renderer bobs them on the beat */
   dance: Uint8Array
 }
 

@@ -12,7 +12,7 @@ import { eventSpotOf } from '../sim/places'
 import { groundY } from '../sim/elevation'
 import { MAX_GUESTS, S, type PartyEvent } from '../sim/types'
 import { toWorld } from '../layout/derive'
-import type { Layout } from '../layout/types'
+import type { Layout, PlacedYardProp } from '../layout/types'
 import type { PartyState } from '../state/store'
 import { RING_R, findEvent } from './eventSpot'
 import { clamp01, damp, easeInOutSine, env, lerp, powerSag, smoothstep, twistFx } from './env'
@@ -53,6 +53,7 @@ const drv = {
   events: null as readonly PartyEvent[] | null,
   layout: null as Layout | null,
   attraction: null as Attraction | null,
+  yard: null as readonly PlacedYardProp[] | null,
   nextFlash: 0,
   flashAt: -10,
   /** the live event's twist, looked up once per (event, twist) rather than per frame */
@@ -86,11 +87,12 @@ export function TwistDriver() {
       drv.nextFlash = env.time + 0.5
     }
     const same = ev !== null && wantId !== null && wantId === drv.id && fx === drv.kind
-    if (same && (drv.events !== party.events || drv.layout !== layout || drv.attraction !== party.attraction)) {
+    if (same && (drv.events !== party.events || drv.layout !== layout || drv.attraction !== party.attraction || drv.yard !== s.yardProps)) {
       drv.events = party.events
       drv.layout = layout
       drv.attraction = party.attraction
-      const p = eventSpotOf(ev, layout, party.attraction)
+      drv.yard = s.yardProps
+      const p = eventSpotOf(ev, layout, party.attraction, s.yardProps)
       twistFx.x = p.x
       twistFx.y = p.y
       const r = RING_R[ev.style] * 1.9

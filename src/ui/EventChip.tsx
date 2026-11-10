@@ -91,6 +91,14 @@ export function EventGlyph({ icon, size = 14 }: { icon: IconId; size?: number })
           <circle cx="9.6" cy="9.4" r="1.6" />
         </>
       )}
+      {kind === 'disc' && (
+        <>
+          {/* a record on the deck, the tonearm swung onto it */}
+          <circle cx="6" cy="8" r="4.8" />
+          <circle cx="6" cy="8" r="1.2" />
+          <path d="M11.9 1.8v5.1L9.3 9.5" />
+        </>
+      )}
       {kind === 'camera' && (
         <>
           {/* a chunky camera */}

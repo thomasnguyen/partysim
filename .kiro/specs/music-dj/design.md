@@ -52,3 +52,25 @@ simulation".
 No speaker product could be opened and priced (the retailer and maker pages would not load for the tools at
 hand), so `countsFor` names the kinds it prices instead of casting an unknown `MapsTo`; speakers and the second
 table are left off.
+
+## The DJ set (step 3)
+
+- A preset `dj` with its own style, `'dj'`. `eventSpotOf(ev, layout, attraction, yardProps)` places it: against the
+  first speaker's side (`SPEAKER_BOX_R + BOOTH_HALF_W` out), else the other side, behind or in front, whichever first
+  keeps `BOOTH_R` clear of the lawn's edge, the house, trees, beds, tables, the drinks table and the other props;
+  with no speaker, the back lawn point with the most room (capped at the floor's first two rows), nearest the middle.
+  Pure layout and props, so the ring, the tag, the camera and the world all agree.
+- `resolveEvents` writes that spot into the event, so the world's gathering key changes when the speaker moves;
+  `host.setYardProps` re-resolves while a DJ set is on the timeline. Nights without one never re-resolve.
+- The world blocks one `BOOTH_R` circle per booth (`MAX_BOOTHS`) beside the props' boxes, set on `setEvents` (and at
+  creation) before the gathering plans, so no slot lands on the booth. With no DJ set the footprints are exactly the
+  props', so the grid and the night are unchanged.
+- The floor: `ringSlots` round the booth from `DJ_FLOOR_R0` (clear of the booth and the speaker against it), five rows,
+  everyone facing the decks. `stepDance` marks gathered DJ guests as dancing (the crowd's hop, `danced`, the story
+  beat); their mood takes the event's lift only. The pass runs while a speaker is out, a set is on or anyone is still
+  marked, so a night with neither skips it as before.
+- `scene/DjBooth.tsx`: a merged, vertex-coloured body (cabinet, slab, decks, mixer, knobs, tonearms), two records per
+  booth and the front glow (strip and jack-o'-lantern face), three `InstancedMesh`es for every booth together; the
+  records spin and the glow pumps on `beatPulse` only while the set's window holds the world's minute. No light.
+- `ui/YardTag.tsx`: the speaker's live caption hides while a DJ set at the speaker is the active event; its tag says
+  "N dancing".

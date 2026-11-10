@@ -134,7 +134,7 @@ export function EventPopover({ ev, x, minute, startMin, target }: { ev: PartyEve
         </button>
       </div>
 
-      <div className="evpop__icons" role="radiogroup" aria-label="Glyph">
+      <div className="evpop__icons" role="radiogroup" aria-label="Glyph" style={cssVars({ '--n': ICONS.length })}>
         {ICONS.map((id, k) => (
           <button key={id} role="radio" aria-checked={ev.icon === id} aria-label={id} className={ev.icon === id ? 'on' : ''} style={cssVars({ '--i': k })} onClick={() => update(ev.id, { icon: id })} data-testid={`event-icon-${id}`}>
             <EventGlyph icon={id} size={14} />

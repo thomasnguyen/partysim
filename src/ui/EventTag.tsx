@@ -15,7 +15,7 @@ import './tags.css'
 import './eventtag.css'
 
 /** how many people an event has, in its own words */
-const crowdWord = (ev: PartyEvent) => (ev.preset === 'food' ? 'eating' : ev.preset === 'movie' ? 'watching' : ev.kind === 'game' ? 'playing' : ev.kind === 'costume' ? 'in costume' : 'here')
+const crowdWord = (ev: PartyEvent) => (ev.preset === 'food' ? 'eating' : ev.preset === 'movie' ? 'watching' : ev.style === 'dj' ? 'dancing' : ev.kind === 'game' ? 'playing' : ev.kind === 'costume' ? 'in costume' : 'here')
 
 export function EventTag() {
   const events = useToy((s) => s.party.events)
@@ -23,6 +23,7 @@ export function EventTag() {
   const focus = useToy((s) => s.party.focusEventId)
   const summary = useToy((s) => s.party.summary)
   const attraction = useToy((s) => s.party.attraction)
+  const yardProps = useToy((s) => s.yardProps)
   const startMin = useToy((s) => s.party.startMin)
   const layout = useToy((s) => s.layout)
   const phase = useToy((s) => s.phase)
@@ -40,7 +41,7 @@ export function EventTag() {
   // the winner's moment: the crowd draws its own crowned name tag in the scene; this one steps aside for it
   const crowning = !!ev && live && !drag && summary?.activeEvent !== ev.id && winnerOf(events, summary) === ev
   const show = phase === 'live' && !cinematic && !placing && !!ev && !crowning
-  const spot = ev ? eventSpotOf(ev, layout, attraction) : null
+  const spot = ev ? eventSpotOf(ev, layout, attraction, yardProps) : null
   const twist = ev ? twistOf(ev) : undefined
   // the house mark shows only while the twist is doing something to the house: the game is the one on now
   const fxLive = !!twist?.fx && live && !!ev && summary?.activeEvent === ev.id

@@ -573,18 +573,19 @@ export function CameraRig({ layout }: { layout: Layout }) {
         } else s.flight.at(t, s.opener ?? s.home, s.cur)
       }
     } else if (s.mode === 'focus') {
-      const party = useToy.getState().party
+      const { party, yardProps } = useToy.getState()
       const room = roomById(layout, s.roomId)
       const ev = room ? null : findEvent(party.events, s.focusId)
       const key = s.shotKey
-      if ((room || ev) && (key[0] !== (room ?? party.events) || key[1] !== layout || key[2] !== party.attraction || key[3] !== f)) {
+      if ((room || ev) && (key[0] !== (room ?? party.events) || key[1] !== layout || key[2] !== party.attraction || key[3] !== f || key[4] !== yardProps)) {
         const first = key[0] === null
         key[0] = room ?? party.events
         key[1] = layout
         key[2] = party.attraction
         key[3] = f
+        key[4] = yardProps
         if (room) roomShot(s.shot, layout, room, f, width, height)
-        else if (ev) focusShot(s.shot, layout, eventSpotOf(ev, layout, party.attraction), f, width, height)
+        else if (ev) focusShot(s.shot, layout, eventSpotOf(ev, layout, party.attraction, yardProps), f, width, height)
         if (!first) {
           // the spot moved (a pin, a resize): re-aim from where the camera is
           s.from.target.copy(s.cur.target)

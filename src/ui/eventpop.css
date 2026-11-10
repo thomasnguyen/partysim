@@ -56,7 +56,8 @@
 
 /* the glyph shelf: every icon, the chosen one on a lit tile; they land in a quick stagger.
    The whole editor has landed by about 380 ms: a host opens it over and over, so it pops, it does not load */
-.evpop__icons { display: grid; grid-template-columns: repeat(16, 1fr); margin: -2px -2px 0; }
+/* one row, however many glyphs there are (--n is ICONS.length) */
+.evpop__icons { display: grid; grid-template-columns: repeat(var(--n, 17), 1fr); margin: -2px -2px 0; }
 .evpop__icons button {
   aspect-ratio: 1; border-radius: 7px; display: grid; place-items: center; color: var(--peach-faint);
   animation: land var(--dur-base) var(--ease-pop) both; animation-delay: calc(30ms + var(--i, 0) * 10ms);
@@ -288,7 +289,6 @@
     content: ''; position: absolute; left: 50%; top: 7px; width: 36px; height: 4px; margin-left: -18px; border-radius: 2px;
     background: rgba(255, 227, 207, .22);
   }
-  .evpop__icons { grid-template-columns: repeat(16, 1fr); }
   @keyframes evpop-sheet { from { transform: translateY(40px); opacity: 0; } to { transform: none; opacity: 1; } }
 }
 

@@ -6,7 +6,7 @@ import { PLINTH_MARGIN } from '../sim/elevation'
 import type { EventStyle, PartyEvent, PartySummary } from '../sim/types'
 
 /** ring radius by style, metres */
-export const RING_R: Record<EventStyle, number> = { table: 1.6, stage: 1.4, circle: 1.4, bar: 1.5, reaper: 1.2, none: 1.3 }
+export const RING_R: Record<EventStyle, number> = { table: 1.6, stage: 1.4, circle: 1.4, bar: 1.5, reaper: 1.2, dj: 1.3, none: 1.3 }
 
 /** a pinned spot must be in the yard: off the house (and its plinth) and inside the site */
 export function pinOk(layout: Layout, x: number, y: number): boolean {

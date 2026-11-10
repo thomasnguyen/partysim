@@ -1,11 +1,11 @@
-// Where a party event's crowd stands: rows of standing spots round a stage, along the long table, round the bar or
-// in a loose circle, kept to open ground reachable from the street and off the house plinth. Pure geometry over the
+// Where a party event's crowd stands: rows of standing spots round a stage, along the long table, round the bar, in
+// a loose circle or packed round the DJ booth, kept to open ground reachable from the street and off the house plinth. Pure geometry over the
 // site's walk grid. It runs when an event starts (it allocates), never on an ordinary step.
 import type { Layout } from '../layout/types'
 import { PLINTH_MARGIN } from './elevation'
 import { eventSpotOf } from './places'
 import type { SiteNav } from './siteNav'
-import { QUEUE_DRAWN, QUEUE_SPACING, QUEUE_START, ROW_SPACING, SLOT_SPACING } from './tuning'
+import { DJ_FLOOR_R0, QUEUE_DRAWN, QUEUE_SPACING, QUEUE_START, ROW_SPACING, SLOT_SPACING } from './tuning'
 import { LONG_HALF_ACROSS, LONG_HALF_ALONG, MAX_GUESTS, ROUND_R, type EventKind, type PartyEvent } from './types'
 
 export interface Gathering {
@@ -113,6 +113,9 @@ export function planGathering(nav: SiteNav, layout: Layout, attraction: { x: num
   } else if (ev.style === 'circle') {
     // a loose ring everyone faces into (a dance-off, apple bobbing, a movie)
     pts = ringSlots(cx, cy, 0.9, 3, ok)
+  } else if (ev.style === 'dj') {
+    // a dance floor packed round the booth (and the speaker against it), everyone facing the decks
+    pts = ringSlots(cx, cy, DJ_FLOOR_R0, 5, ok)
   } else {
     // an audience in rows round the stage, nearest row first
     pts = ringSlots(cx, cy, 1.5, 7, ok)

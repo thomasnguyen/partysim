@@ -32,6 +32,7 @@ const DETAILS: Record<PresetId, EventDetail> = {
   }),
   toast: d({ pitch: 'Glasses up at the bar. One short speech, one word from the whole yard.', bring: 'Something to raise', music: 'Music off for a minute', lights: 'up' }),
   movie: d({ pitch: 'Lights down in the living room. The poll picks the film.', bring: 'A blanket, if you scare easy', music: 'The film', lights: 'off' }),
+  dj: d({ pitch: 'Decks by the speaker, a dance floor round them. Requests at the booth.', bring: 'One song request, nothing slow', music: 'The DJ’s set, no slow ones', lights: 'down' }),
   'last-call': d({ pitch: 'One more round, then the gate. Thanks for coming.', music: 'The slow one', lights: 'up' }),
   scare: d({ pitch: 'The reaper wakes. Nobody is told when.', secret: true }),
 }
@@ -76,6 +77,7 @@ const STYLE_WHERE: Record<EventStyle, string> = {
   bar: 'at the bar',
   reaper: 'by the reaper',
   circle: 'on the patio',
+  dj: 'at the DJ booth',
   none: 'all over the house',
 }
 /** where an event happens, in words a guest can walk to: its named place, else where its shape gathers */

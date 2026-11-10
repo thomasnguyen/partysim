@@ -8,7 +8,7 @@ replay the same seed, more guests join the dance floor; the bar line shortens wi
 says "illustrative"; no dB figure anywhere.
 
 Shipped in order, each a working stop: (1) the speaker and its dance floor; (2) a second, movable bar;
-(3) the `dj` preset with a booth. `tasks.md` says which shipped.
+(3) the `dj` preset with a booth. `tasks.md` says which shipped (all three).
 
 ## Glossary
 
@@ -75,6 +75,18 @@ replay the same seed to the same minute and show "average wait by <time>: before
 6.4 WHEN the second table is taken away THE SYSTEM SHALL send its line to the back of the first.
 6.5 Bar-style events (the toast, last call) SHALL keep gathering at the site's own table.
 
-## Requirement 7 (step 3, not started): the DJ set
+## Requirement 7 (step 3): the DJ set
+
+**User story:** As a host, I want to put a DJ set on the night and see the dance floor form round the booth, so that
+I can plan where the music happens.
 
 7.1 THE SYSTEM SHALL offer a `dj` event preset whose gathering stands round a booth at the speaker.
+7.2 WHILE a speaker is out THE SYSTEM SHALL stand the booth against the first speaker's side; WHILE none is out, on
+the open middle of the back lawn. The ring, the tag, the camera punch-in and the guests SHALL all take that spot from
+`eventSpotOf`.
+7.3 WHILE a DJ set is on the timeline THE SYSTEM SHALL draw the booth and block its footprint for walking.
+7.4 WHILE the set plays its guests SHALL dance on the speakers' beat, the records SHALL spin and the booth's glow SHALL
+pump on the beat; under `prefers-reduced-motion` the hop, the spin and the pump SHALL hold still.
+7.5 WHEN the speaker is moved, put out or taken away THE SYSTEM SHALL move the booth and re-gather its crowd.
+7.6 A night without a DJ set SHALL replay exactly as before.
+7.7 THE SYSTEM SHALL NOT show a loudness figure for the set; its counts are captions.

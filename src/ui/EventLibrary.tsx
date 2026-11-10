@@ -32,6 +32,7 @@ const HAPPENS: Partial<Record<PresetId, string>> = {
   costume: 'Everyone drifts to the stage, the crowd cheers, and the winner hops under a crown while confetti falls.',
   toast: 'Glasses up at the bar, one short speech, and the whole yard says the same word at once.',
   movie: 'Lights down in the living room; guests circle the screen and stay put until the credits.',
+  dj: 'A booth goes up against the speaker (on the back lawn when there is none) and the dancers pack in round it, hopping on the speaker’s beat.',
   'last-call': 'The bar pours its last round and the yard empties slowly toward the gate, in costume, in the dark.',
   scare: 'The reaper lurches awake on cue; whoever is nearest jumps, then laughs about it for the rest of the night.',
 }

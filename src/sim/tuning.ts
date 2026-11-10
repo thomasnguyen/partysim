@@ -58,6 +58,14 @@ export const DANCE_BOOST = 0.005
 /** party minutes a dancer stays on the floor before deciding again */
 export const DANCE_MIN = 10
 export const DANCE_MAX = 24
+/** the DJ set's booth (src/scene/DjBooth.tsx draws it this size): a table that stands on the event's spot, against the
+ *  speaker's side when one is out; its circle blocks walking while a DJ set is on the timeline. The dance floor's first
+ *  row stands DJ_FLOOR_R0 from its centre, clear of the booth and the speaker beside it. */
+export const BOOTH_HALF_W = 0.55
+export const BOOTH_HALF_D = 0.26
+export const BOOTH_R = 0.6
+export const MAX_BOOTHS = 2
+export const DJ_FLOOR_R0 = 1.5
 /** a second drinks table (a yard prop): guests heading for a drink take the shorter line. Its top blocks walking. */
 export const MAX_BARS = 2
 export const BAR_BOX_R = 0.75

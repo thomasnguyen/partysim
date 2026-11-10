@@ -5,6 +5,7 @@ import type { Hangout, Layout, PlacedYardProp } from '../layout/types'
 import { alongWall, gatesOf, roomCenter } from '../layout/derive'
 import { makePathFinder } from './astar'
 import { planGathering, type Gathering } from './gathering'
+import { boothSpotsOf } from './places'
 import { mulberry32, range } from './rng'
 import { INVENTED_NAMES, variantForName } from './names'
 import { siteNav } from './siteNav'
@@ -14,6 +15,7 @@ import {
   ATTRACTION_RADIUS,
   BAR_BOX_R,
   BAND_SLACK,
+  BOOTH_R,
   BORED_AFTER,
   BORED_DRAIN,
   CHEER_CAP,
@@ -53,6 +55,7 @@ import {
   LIT_QUEUE,
   LIT_SOCIAL,
   MAX_BARS,
+  MAX_BOOTHS,
   MAX_FOGS,
   MAX_SPEAKERS,
   MIN_ATTRACTION_CLEARANCE,
@@ -343,6 +346,19 @@ export function createWorld(
   let spkN = 0
   let dancingNow = 0
   let dancedTotal = 0
+  // what blocks walking besides the layout and the reaper: the yard props' boxes, then a DJ set's booth (only while
+  // one is on the timeline, so a night without one blocks exactly what it did)
+  let propBoxes: { x: number; y: number; r: number }[] = []
+  let boothBoxes: { x: number; y: number; r: number }[] = []
+  const applyFootprints = () => grid.setPropFootprints(boothBoxes.length ? propBoxes.concat(boothBoxes) : propBoxes)
+  /** the booths the timeline's DJ sets stand at; true when they moved, came or went */
+  const placeBooths = (evs: readonly PartyEvent[]): boolean => {
+    const spots = boothSpotsOf(evs, layout, attraction, yardProps)
+    const next = spots.slice(0, MAX_BOOTHS).map((p) => ({ x: p.x, y: p.y, r: BOOTH_R }))
+    const same = next.length === boothBoxes.length && next.every((b, k) => b.x === boothBoxes[k].x && b.y === boothBoxes[k].y)
+    boothBoxes = next
+    return !same
+  }
   const applyYardProps = (props: readonly PlacedYardProp[]) => {
     yardProps = props
     const runs: { x: number; y: number; yaw: number; length: number }[] = []
@@ -377,9 +393,11 @@ export function createWorld(
       dancingNow = 0
     }
     lightsOn = grid.setLit(runs) > 0
-    grid.setPropFootprints(boxes)
+    propBoxes = boxes
+    applyFootprints()
   }
   applyYardProps(initialYardProps)
+  if (placeBooths(initialEvents)) applyFootprints()
 
   let want = Math.min(MAX_GUESTS, Math.max(0, Math.round(target)))
   let spawnTimer = 0
@@ -1318,9 +1336,10 @@ export function createWorld(
       const hunting = noneRole[i] === 1 && noneKey !== ''
       if (attending) up += EVENT_BOOST * gathering!.fun
       if (hunting) up += EVENT_BOOST * noneFun
-      // on a dance floor the music is the company: a little more lift than a chat, and never bored
+      // on a dance floor the music is the company: a little more lift than a chat, and never bored (at the DJ set the
+      // event's own lift is the music's)
       const dancing = g.dance[i] === 1
-      if (dancing) up += DANCE_BOOST
+      if (dancing) up += attending ? 0 : DANCE_BOOST
       else if (st === S.socializing && !attending && ((purpose[i] === PURPOSE.hangout && hangoutIdx[i] >= 0) || purpose[i] === PURPOSE.living)) up += SOCIAL_BOOST * (onLit ? LIT_SOCIAL : 1)
       if ((st === S.socializing || st === S.wandering) && !attending && !hunting && !dancing && !eventOn && (now - Math.max(arrivedAt[i], lastEventAt)) * MINUTES_PER_SECOND > BORED_AFTER) bored = BORED_DRAIN
       if (thrillLeft[i] > 0) {
@@ -1422,14 +1441,19 @@ export function createWorld(
     }
   }
 
-  /** who is on a dance floor: standing (not at an event, not leaving) inside a speaker's reach ring. No rng draws. */
+  /**
+   * Who is on a dance floor: standing (not at an event, not leaving) inside a speaker's reach ring, or standing at
+   * their spot round the DJ booth while the set is on. No rng draws.
+   */
   const stepDance = () => {
     const r2 = SPEAKER_REACH * SPEAKER_REACH
+    const djOn = gathering !== null && gathering.style === 'dj'
     dancingNow = 0
     for (let i = 0; i < g.count; i++) {
       let on = 0
       const st = g.state[i]
-      if ((st === S.socializing || st === S.wandering) && purpose[i] !== PURPOSE.leave && purpose[i] !== PURPOSE.event) {
+      if (djOn && st === S.socializing && purpose[i] === PURPOSE.event) on = 1
+      else if ((st === S.socializing || st === S.wandering) && purpose[i] !== PURPOSE.leave && purpose[i] !== PURPOSE.event) {
         for (let k = 0; k < spkN; k++) {
           const dx = g.x[i] - spkX[k]
           const dy = g.y[i] - spkY[k]
@@ -1512,6 +1536,25 @@ export function createWorld(
       }
     }
     return true
+  }
+
+  /** whoever stands where a box just landed steps to the nearest open cell */
+  const nudgeOffBlocked = () => {
+    for (let i = 0; i < g.count; i++) {
+      if (grid.isBlocked(g.x[i], g.y[i])) {
+        const [fx, fy] = grid.nearestFree(g.x[i], g.y[i])
+        g.x[i] = g.px[i] = fx
+        g.y[i] = g.py[i] = fy
+      }
+    }
+  }
+
+  /** everyone on the move finds a new way round what changed */
+  const replanMovers = () => {
+    for (let i = 0; i < g.count; i++) {
+      const st = g.state[i]
+      if (st === S.arriving || st === S.walking) requestPath(i, goalX[i], goalY[i])
+    }
   }
 
   const replanAll = () => {
@@ -1648,7 +1691,8 @@ export function createWorld(
           }
         } else stuckFor[i] = 0
       }
-      if (spkN > 0) stepDance()
+      // with no speaker and no DJ set nobody can be dancing, so the pass is skipped (once the last dancer is cleared)
+      if (spkN > 0 || dancingNow > 0 || gathering?.style === 'dj') stepDance()
       stepMood(winding)
       // home time: whoever reached the street this step goes; highest index first so swaps stay valid
       for (let i = g.count - 1; i >= 0; i--) {
@@ -1659,6 +1703,12 @@ export function createWorld(
     },
     setEvents(next: readonly PartyEvent[]) {
       events = next
+      // a DJ set's booth put out, moved or taken away: it blocks (or frees) its spot before anyone gathers round it
+      if (placeBooths(next)) {
+        applyFootprints()
+        nudgeOffBlocked()
+        replanMovers()
+      }
       const m = world.time * MINUTES_PER_SECOND
       evalEvents(m, m)
     },
@@ -1740,18 +1790,9 @@ export function createWorld(
         goalY[i] = barY[barIdx[i]]
       }
       // a fog machine's box may land on someone standing still; nudge them clear
-      for (let i = 0; i < g.count; i++) {
-        if (grid.isBlocked(g.x[i], g.y[i])) {
-          const [fx, fy] = grid.nearestFree(g.x[i], g.y[i])
-          g.x[i] = g.px[i] = fx
-          g.y[i] = g.py[i] = fy
-        }
-      }
+      nudgeOffBlocked()
       // the new costs and patches apply to everyone on the move; who is already inside stays put
-      for (let i = 0; i < g.count; i++) {
-        const st = g.state[i]
-        if (st === S.arriving || st === S.walking) requestPath(i, goalX[i], goalY[i])
-      }
+      replanMovers()
     },
     summary(): PartySummary {
       const byState = {} as Record<GuestStateName, number>

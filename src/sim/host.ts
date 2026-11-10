@@ -53,7 +53,7 @@ export interface WorldHandle extends World {
 export function makeHandle(layout: Layout, seed: number, read: () => HostInputs): WorldHandle {
   const build = () => {
     const s = read()
-    const w = createWorld(layout, seed, s.target, resolveEvents(s.events, layout, s.attraction), s.guestNames, s.yardProps)
+    const w = createWorld(layout, seed, s.target, resolveEvents(s.events, layout, s.attraction, s.yardProps), s.guestNames, s.yardProps)
     w.setAttraction(s.attraction.x, s.attraction.y, s.attraction.yaw)
     h.appliedLeader = s.leader
     w.setContestLeader(h.appliedLeader)
@@ -103,7 +103,7 @@ export function makeHandle(layout: Layout, seed: number, read: () => HostInputs)
     setEvents: (ev) => {
       h.appliedEvents = ev
       h.resolvedFor = read().attraction
-      inner.setEvents(resolveEvents(ev, layout, h.resolvedFor))
+      inner.setEvents(resolveEvents(ev, layout, h.resolvedFor, h.appliedYard))
     },
     step: () => inner.step(),
     setTarget: (n) => inner.setTarget(n),
@@ -126,6 +126,8 @@ export function makeHandle(layout: Layout, seed: number, read: () => HostInputs)
     setYardProps: (props) => {
       h.appliedYard = props
       inner.setYardProps(props)
+      // a DJ set stands at the speaker: put out, moved or taken away, the booth and its floor follow it
+      if (h.appliedEvents.some((e) => e.style === 'dj')) inner.setEvents(resolveEvents(h.appliedEvents, layout, h.resolvedFor ?? undefined, props))
     },
     winner: () => inner.winner(),
     setContestLeader: (name) => {
