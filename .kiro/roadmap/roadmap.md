@@ -82,9 +82,9 @@ Built by Kiro (Haiku 5.5) from its own specs; checked by eye before review.
 
 | Item | Status | Spec | Acceptance |
 |---|---|---|---|
-| The invite is a door you enter: the guest's phone opens on the house's own front door at night with their name; one tap swings it open and the trailer starts | `running` | `door-enter` | At 390x844 on `/?invite=1&to=Mabel` the first screen is the front door with "Mabel" on it; one tap opens it and the trailer plays with sound unlocked; reduced motion cuts instead of swinging |
-| Crown moment: at the costume winner's highest hop, the confetti hangs, the camera arcs and the crowd raises cups in a ripple, then the night resumes | `running` | `crown-moment` | At the contest's end on the owner's house, one take at 1440x900 shows the hang, the arc and the ripple in under 4 s; reduced motion holds a still instead; the same seed replays the same night |
-| Movie poster: a 9:16 one-sheet of the house small under a huge moon, the guest's name as billing and the night's events as credits | `running` | `movie-poster` | "Save poster" in stage 3 downloads a 1080x1920 PNG of the owner's house at night with the guest's name and the events legible at phone size; no real person's face or address on it |
+| The invite is a door you enter: the guest's phone opens on the house's own front door at night with their name; one tap swings it open and the trailer starts | `in review` | `door-enter` | At 390x844 on `/?invite=1&to=Mabel` the first screen is the front door with "Mabel" on it; one tap opens it and the trailer plays with sound unlocked; reduced motion cuts instead of swinging |
+| Crown moment: at the costume winner's highest hop, the confetti hangs, the camera arcs and the crowd raises cups in a ripple, then the night resumes | `in review` | `crown-moment` | At the contest's end on the owner's house, one take at 1440x900 shows the hang, the arc and the ripple in under 4 s; reduced motion holds a still instead; the same seed replays the same night |
+| Movie poster: a 9:16 one-sheet of the house small under a huge moon, the guest's name as billing and the night's events as credits | `in review` | `movie-poster` | "Save poster" in stage 3 downloads a 1080x1920 PNG of the owner's house at night with the guest's name and the events legible at phone size; no real person's face or address on it |
 
 ## Done
 
