@@ -235,11 +235,20 @@ svg { display: block; }
   .wordmark { gap: 8px; }
   .wordmark__text { font-size: 17px; line-height: 14.5px; margin-top: 1px; }
   .wordmark__mark { width: 32px; height: 32px; }
-  .hero { top: calc(var(--pad) + 44px); max-width: 64vw; }
-  .hero h1 { font-size: 18px; line-height: 22px; }
-  .hero p { font-size: 12.5px; line-height: 16px; margin-top: 2px; }
-  /* the stepper takes the tagline's slot under the wordmark in every stage */
-  .hud .hero { display: none; }
+  /* the stepper takes the slot under the wordmark, so the title and line say what this is just under the rail
+     (whose 64 px glass starts at --pad + 96, rail.css), over the empty sky behind the house. It never takes a tap. */
+  .hero { top: calc(var(--pad) + 172px); max-width: 172px; pointer-events: none; isolation: isolate; }
+  /* on a short phone (a browser's bars showing) the house rises to the rail and the line sits over the back yard:
+     a soft plum shade under the words keeps them legible there, and vanishes into the plum on a tall one */
+  .hero::before {
+    content: ''; position: absolute; inset: -22px -40px -22px -30px; z-index: -1;
+    background: radial-gradient(closest-side, rgba(20, 9, 17, .62) 55%, rgba(20, 9, 17, 0));
+  }
+  .hero h1 { font-size: 16px; line-height: 19px; text-wrap: balance; }
+  /* the line breaks after "first." so it stays left of the yard's back corner on a 360 px phone */
+  .hero p { font-size: 12.5px; line-height: 16px; margin-top: 2px; text-wrap: balance; }
+  /* stages 1 and 3 keep their headline off the phone: their own screen fills it */
+  .stage-hero { display: none; }
 }
 @media (min-width: 721px) and (max-width: 1180px) {
   .hero p { display: none; }

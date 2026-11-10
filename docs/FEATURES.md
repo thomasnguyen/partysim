@@ -9,7 +9,7 @@ Every test id, URL param and store field here was read in the code; change one i
 - **Host, stage 2 "The night"** `/` (the default; also `/?stage=plan`): the 3D house. Play the night, add events, move the reaper, dress the house, read Vibe and Flow, open the shop, play or save the trailer (`preview-invite`).
 - **Host, stage 3 "The invite"** `/?stage=invite`: the guest page in a phone frame, who it's for, Copy invite link, live Pulse of replies.
 - **Guest** `/?invite=1&to=Mabel&on=2026-10-31&at=20:00&ev=…`: full screen invite over the house at night. Trailer, RSVP, Bring, Tonight, Vote, Contest, Wall. No HUD, no account.
-- The stepper (`stage-setup` / `stage-plan` / `stage-invite`) and the wordmark (`wordmark`, back to stage 2) move between host stages. The 3D house stays mounted behind all three.
+- The stepper (`stage-setup` / `stage-plan` / `stage-invite`) and the wordmark (`wordmark`, back to stage 2) move between host stages. The 3D house stays mounted behind all three. On the phone every pill says its short name (1 House, 2 Night, 3 Invite) and the live status (`stepper-status`, `sky-clock`) is hidden; `sky-flip` stays. Under 360 px the pills you are not on fall back to their number.
 - The night always plays at 1 party minute per real second (`MINUTES_PER_SECOND`), so 8 pm to 2 am takes 6 minutes. Seek instead of waiting.
 
 ## Quick reference
@@ -83,7 +83,7 @@ A picture of a floor plan (PNG, JPEG, WebP, or a PDF's first page) becomes a dra
 ## Day to night (the haunt)
 
 The same house goes from daylight to haunted night as the party's first 50 minutes pass, or in one tap on the sky.
-- **Get there:** stage 2. The time and phase ("sunset", "dusk", "nightfall", "after dark") sit in the stage 2 pill, `sky-clock`; the sun or moon at the pill's right end is its own button, `sky-flip`.
+- **Get there:** stage 2. The time and phase ("sunset", "dusk", "nightfall", "after dark") sit in the stage 2 pill, `sky-clock` (hidden on the phone, where the playhead's label carries the time; it stays mounted because it drives the haunt); the sun or moon at the pill's right end is its own button, `sky-flip`.
 - **Drive it:** tap `sky-flip`: night if the house is on the day side of half, day otherwise. The house turns over 2.8 s (`FLIP_S`), each room's lamp catching at its own moment with its stutter, and the party keeps playing. Or scrub `timeline-track` from the left edge to about a seventh of its width. Dev: `__toyStore.getState().flipSky()`, or `seekParty(0)` then `seekParty(50)`. Pause first to hold a frame.
 - **States:** minute 0 (full sun), 12 to 30 (dusk), 50 and on (full night). Held by a tap (`skyHold` 0 or 1): the phase reads "daylight" or "after dark" whatever the minute, `sky-flip` has `aria-pressed="true"`, and its label says "Flip to night" or "Flip to day". Stage 1 forces near-day (0.12); stage 3, the guest page and the trailer force full night, the trailer even over a hold.
 - **Code:** `ui/SkyClock.tsx` (`SkyStatus` drives `useToy.haunt` from the hold, else `party.minute`; `SkyFlip` is the button), `ui/Stages.tsx` (renders it after `stage-plan`), `scene/Scene.tsx` `EnvDriver` (the timed flip, else eases `env.haunt`), `scene/Lighting.tsx`, `scene/env.ts` (`FLIP_S`, `lampThreshold`). Store: `haunt`, `setHaunt`, `skyHold`, `flipSky`.

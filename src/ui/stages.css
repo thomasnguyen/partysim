@@ -89,25 +89,26 @@
   .stepper__pill.on .stepper__name { display: none; }
 }
 
-/* phone: one strip under the wordmark, clear of the vibe ring; the active pill takes the free width and the
-   others shrink to their number in a ring */
+/* phone: one strip under the wordmark, clear of the vibe ring. Every pill says its short name (1 House, 2 Night,
+   3 Invite), so the three steps read as the product's path. The live status steps aside, because the phone already
+   shows each one (the playhead's time, the sheet's rooms, the guest page's "going"); SkyStatus stays mounted, hidden,
+   since it drives the haunt. Only the night's sun or moon button stays in the strip. */
 @media (max-width: 720px) {
   .stepper { left: var(--pad); right: calc(var(--pad) + 56px); top: calc(var(--pad) + 46px); transform: none; gap: 5px; }
-  .stepper__pill { flex: none; width: 32px; height: 32px; padding: 0; justify-content: center; gap: 6px; font-size: 12.5px; }
+  .stepper__pill { flex: none; height: 32px; padding: 0 11px 0 5px; gap: 6px; font-size: 12.5px; }
   .stepper__pill b { width: 22px; height: 22px; font-size: 11.5px; background: none; box-shadow: inset 0 0 0 1.5px rgba(255, 227, 207, .26); }
-  .stepper__name { display: none; }
-  .stepper__pill.on { flex: 1 1 auto; width: auto; min-width: 0; justify-content: flex-start; padding: 0 12px 0 5px; }
-  .stepper__pill.on .stepper__name { display: inline; }
   .stepper__pill.on b { box-shadow: none; }
   .stepper__long { display: none; }
   .stepper__short { display: inline; }
-  .stepper__phase::before { margin-right: 5px; }
-  /* the pill's width is the strip's, not its words': a phase that does not fit ("after dark" on a narrow phone)
-     wraps onto a hidden second line instead of running out of the glass */
-  .stepper__status { flex: 0 1 auto; min-width: 0; flex-wrap: wrap; gap: 14px 5px; height: 22px; line-height: 22px; overflow: clip; overflow-clip-margin: 8px; }
+  .stepper__status { display: none; }
   /* the pill is 32 tall here: the button fills its round end exactly */
   .stepper__pill.on.has-sky { padding-right: 36px; }
   .stepper__flip { margin: 0 0 0 -37px; }
+}
+/* under 360 px the names no longer fit beside the vibe ring: the steps you are not on go back to their number */
+@media (max-width: 359px) {
+  .stepper__pill:not(.on) { width: 32px; padding: 0; justify-content: center; }
+  .stepper__pill:not(.on) .stepper__name { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   .stepper__sky.night::after { animation: none; }
