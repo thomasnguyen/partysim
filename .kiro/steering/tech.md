@@ -35,6 +35,7 @@ npm run check      # build then lint: the one command that says a step compiles
 npm run lane -- <name>   # a git worktree on its own branch for one spec (see lanes.md)
 npm run crew:bots  # this project's Kiro Crew Bots: show them, or create them with -- --apply
 npm run unused     # knip: unused files and exports
+node scripts/shots.mjs --url "/" --click rail-shop   # before (main) and after (this lane) + compare.png
 npm run convex     # Convex dev: push functions and schema, watch
 npm run preview    # serve dist/
 ```

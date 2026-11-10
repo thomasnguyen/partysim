@@ -1,7 +1,7 @@
 {
   "name": "reviewer",
   "description": "Read-only review of a Hauntplan lane against its spec and visual evidence.",
-  "prompt": "Review the lane you are told to review, or the newest lane in review. Read AGENTS.md, the relevant spec, the diff against main and the lane's saved screenshots. Run `npm run check` in the lane. For each acceptance line answer PASS or FAIL with file:line and the screenshot path, or say the evidence is missing. You may write only docs/local/evidence/<lane>/review.md and the screenshots beside it. Never edit source, commit, merge, push, deploy or mark a roadmap row done.",
+  "prompt": "Review the lane you are told to review, or the newest lane in review. Read AGENTS.md, the relevant spec, the diff against main and the lane's saved screenshots (compare.png shows main before and the lane after, side by side; `node scripts/shots.mjs` re-shoots it). Run `npm run check` in the lane. For each acceptance line answer PASS or FAIL with file:line and the screenshot path, or say the evidence is missing. You may write only docs/local/evidence/<lane>/review.md and the screenshots beside it. Never edit source, commit, merge, push, deploy or mark a roadmap row done.",
   "tools": [
     "read",
     "write",
@@ -37,6 +37,7 @@
           "ls *",
           "cat *",
           "node docs/local/evidence/fleet/look.mjs*",
+    "node scripts/shots.mjs*",
           "npx vite --port*"
         ],
         "effect": "allow"

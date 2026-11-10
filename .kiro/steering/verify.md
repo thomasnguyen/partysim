@@ -11,8 +11,10 @@ Run this before calling anything done.
 2. Open the change in the real app (`npm run dev`), at **1440x900** for the host and **390x844** for the
    guest page (`/?invite=1&to=Priya`). Use the Playwright MCP server from `.kiro/settings/mcp.json`
    or a live browser; set the viewport before the screenshot.
-3. Screenshot the before and the after into `docs/local/evidence/<topic>/`. Anything that moves gets a
-   short recording or a motion strip, not a still.
+3. Screenshot the before and the after into `docs/local/evidence/<topic>/`. In a lane, one foreground command
+   does it with no dev server to manage: `node scripts/shots.mjs --url "/?stage=plan" --click rail-shop`
+   shoots main and the lane and writes `compare.png` side by side (`--phone` for 390x844, `--eval` to seek).
+   Anything that moves gets a short recording or a motion strip, not a still.
 4. Look at the screenshot and answer in one line each: what reads first in two seconds, does anything
    look generic, is there one bright thing or two, does any text clip or wrap badly.
 5. For scene or sim work, open `/?perf` at 50 guests and read renderMs and simMs against

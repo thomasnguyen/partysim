@@ -28,3 +28,6 @@ for i in $(seq 1 30); do
 done
 
 node .kiro/skills/perf/scripts/probe.mjs "http://localhost:$PORT/?perf" --guests 10,25,50
+
+# Before/after screenshots for any lane whose Builder recorded a screen but ran out of time before the after shot
+node "$root/scripts/shots.mjs" --pending || true
