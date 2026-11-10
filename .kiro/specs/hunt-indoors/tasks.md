@@ -12,13 +12,17 @@
     - Tried `HUNT_SCRAMBLE` 1.8 then 2.4 with the door stream: 6/26 then 8/26; the owner's back-yard guests are 6 to 11 m from the door.
     - _Requirements: 1.2, 1.3, 2.4_
 
-- [ ]* 2. Check Property 1 and Property 2 with measure.mjs
+- [x]* 2. Check Property 1 and Property 2 with measure.mjs
   - **Property 1: The house fills as the lights go out** · **Property 2: Other nights replay unchanged**
   - Acceptance: all six house/seed rows at least a third at +3; every no-hunt and classic fingerprint equal to `ebdc76b`'s.
+  - Result (hunters Inside / attending at +3, before -> after): seed 1031 owner 3/26 -> 9/26, cottage 2/27 -> 20/27,
+    longhouse 6/28 -> 19/28; seed 7 owner 6/29 -> 14/29, cottage 4/29 -> 18/29, longhouse 3/29 -> 19/29. All 12
+    no-hunt and classic-hunt fingerprints equal (`docs/local/evidence/hunt-indoors/before-*.json`, `after-*.json`).
   - **Validates: Requirements 1.5, 2.1, 2.2**
 
-- [ ]* 3. Check Property 3: run the lane twice, fingerprints equal
+- [x]* 3. Check Property 3: run the lane twice, fingerprints equal
   - **Property 3: Same seed, same dash**
+  - Result: two runs of seed 1031 on all three houses write byte-identical JSON (`after-1031.json`, `after-1031-rerun.json`).
   - **Validates: Requirements 2.3**
 
 - [ ] 4. Look at the dash on the owner's house
