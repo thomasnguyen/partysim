@@ -66,6 +66,12 @@ shadow light, no per-guest allocation, no number the sim cannot back.
 | Public build has no story that needs the owner's private photos | `done` | none yet | Photo pins and previews hide or use sample media when `/__local/*` is absent |
 | README rewrite for the public repo | `done` | none yet | README matches `docs/FEATURES.md` and the live URL |
 
+## Phase 7 · The four moments, finished
+
+| Item | Status | Spec | Acceptance |
+|---|---|---|---|
+| The flip on a tap: the sky in stage 2's pill flips the same house between daylight and haunted night, room by room, while the party carries on | `specified` | `sky-flip` | One take at 1440x900 from the street: tap the moon, the rooms catch one by one; tap the sun, day comes back; the party clock never moves |
+
 ## Done
 
 - Three-stage host flow; plan editor; two sample houses.
