@@ -13,6 +13,7 @@ import type * as parties from "../parties.js";
 import type * as planReader from "../planReader.js";
 import type * as planReaderPrompt from "../planReaderPrompt.js";
 import type * as planReaderProxy from "../planReaderProxy.js";
+import type * as planReaderQuota from "../planReaderQuota.js";
 
 import type {
   ApiFromModules,
@@ -26,6 +27,7 @@ declare const fullApi: ApiFromModules<{
   planReader: typeof planReader;
   planReaderPrompt: typeof planReaderPrompt;
   planReaderProxy: typeof planReaderProxy;
+  planReaderQuota: typeof planReaderQuota;
 }>;
 
 /**

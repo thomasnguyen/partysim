@@ -17,6 +17,13 @@ export default defineSchema({
   seeds: defineTable({ partyId: v.string() }).index('by_party', ['partyId']),
 
   // The host's house and night, so a guest's phone shows the real party. See "The house and the night" in design.md.
+  // Daily read quota for the floor plan reader. One row per UTC day (YYYY-MM-DD).
+  // See convex/planReaderQuota.ts for the atomic reservation logic.
+  planReadDays: defineTable({
+    day: v.string(), // YYYY-MM-DD UTC
+    attempts: v.number(),
+  }).index('by_day', ['day']),
+
   parties: defineTable({
     partyId: v.string(),
     house: v.union(v.object({ sample: v.string() }), v.object({ plan: v.any() })),

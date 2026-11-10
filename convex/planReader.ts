@@ -8,6 +8,7 @@
 import Anthropic from '@anthropic-ai/sdk'
 import { v } from 'convex/values'
 import { action } from './_generated/server'
+import { internal } from './_generated/api'
 import { PLAN_READ_SCHEMA, PLAN_READ_SYSTEM, planReadAsk, type RawPlanRead } from './planReaderPrompt'
 import { PROXY_DEFAULT_MODEL, readViaProxy } from './planReaderProxy'
 
@@ -28,7 +29,7 @@ export const read = action({
     width: v.number(),
     height: v.number(),
   },
-  handler: async (_ctx, { image, mediaType, width, height }): Promise<PlanReadAnswer> => {
+  handler: async (ctx, { image, mediaType, width, height }): Promise<PlanReadAnswer> => {
     const proxyUrl = process.env.AI_PROXY_URL
     const proxyToken = process.env.AI_PROXY_TOKEN
     const apiKey = process.env.ANTHROPIC_API_KEY
@@ -36,6 +37,10 @@ export const read = action({
     if (!(proxyUrl && proxyToken) && !apiKey) return off
     if (image.length > MAX_BASE64) return { status: 'too-large', message: 'That picture is too big to read; try a smaller one.' }
     if (!(width > 0 && height > 0 && width <= 8000 && height <= 8000)) return { status: 'failed', message: 'The picture size did not come through.' }
+
+    // Reserve one daily slot atomically before any model call. Invalid requests above do not use a slot.
+    const granted: boolean = await ctx.runMutation(internal.planReaderQuota.reserve, { now: Date.now() })
+    if (!granted) return { status: 'failed', message: 'The floor plan reader has reached its daily limit; try again tomorrow.' }
 
     if (proxyUrl && proxyToken) {
       const model = process.env.PLAN_READER_MODEL || PROXY_DEFAULT_MODEL
