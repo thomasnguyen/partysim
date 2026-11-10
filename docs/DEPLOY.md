@@ -8,7 +8,7 @@ The copied Hauntplan app has its own public repo, backend and live URL. The orig
 | GitHub | [thomasnguyen/hauntplan-kiro](https://github.com/thomasnguyen/hauntplan-kiro) is public. GitHub detects the MIT license. The original code's provenance is in [PORT.md](PORT.md). |
 | Netlify | [hauntplan-kiro.netlify.app](https://hauntplan-kiro.netlify.app) is live. Site ID: `ccfb3f64-8f4f-48d8-a4a9-c283e38bae30`. It builds `main` with `npm run build`, publishes `dist`, and uses Node 20. A read-only GitHub deploy key and push webhook are configured for automatic builds. |
 | Convex | The separate `hauntplan-kiro` project has dev deployment `fastidious-quail-387` and production deployment `abundant-jay-632`. Netlify's `VITE_CONVEX_URL` is `https://abundant-jay-632.convex.cloud`. The local `.env.local` points to this project's dev deployment. |
-| Cloudflare | Wrangler device login works for the account that owns RoomDone's `ai-proxy` Worker. The shared Worker has not been changed. Hauntplan's distinct token is only in local, ignored `.env.local`; its hash is not registered with the Worker or set in Convex. The AI floor-plan reader remains off. |
+| Cloudflare | `hauntplan-ai-proxy` is deployed in the same account from the existing `ai-proxy` source at `https://hauntplan-ai-proxy.corgi-quest.workers.dev`. Its only secret is Hauntplan's token hash. The RoomDone Worker is unchanged. |
 
 ## Deploying changes
 
@@ -32,13 +32,20 @@ devices; it does not prove an update without a host reload.
 
 ## AI floor-plan reader
 
-Production Convex has no `AI_PROXY_URL`, `AI_PROXY_TOKEN`, or `ANTHROPIC_API_KEY`,
-so the reader returns its designed unavailable message. No Workers AI model call
-was made during this deployment.
+The public reader is on. Production Convex has `AI_PROXY_URL`, `AI_PROXY_TOKEN`,
+and `PLAN_READER_MODEL` set; Netlify has none of those secrets. The model is
+`@cf/meta/llama-4-scout-17b-16e-instruct` through the dedicated Worker. Its
+proxy code predates this repo and is reused unchanged. Kiro CLI wrote the atomic
+Convex quota: at most four valid read attempts per UTC day across this public
+deployment. A read can make one repair call, so the maximum is eight model calls
+per day through this app. The quota consumes a slot even when the model fails.
 
-The existing `ai-proxy` Worker has both `APP_TOKEN_HASHES` and
-`PROJECT_TOKEN_HASHES` secrets. Wrangler lists their names but cannot read their
-values. Do not replace either map without the complete existing entries; doing so
-could cut off RoomDone. Before turning the reader on, add a rate limit, choose an
-isolated token registration path, review model cost, and verify a real floor-plan
-read. Keep the proxy token on the server side in Convex.
+On 2026-11-10 UTC, the public phone flow read the bundled fictional sample plan
+in about 12 seconds and produced an editable five-room draft; Convex recorded one
+quota attempt. The picture labels six rooms, so Scout missed Dining in this run.
+See the ignored `docs/local/evidence/live-plan-reader/phone-after-read.png`.
+Cloudflare's [pricing page](https://developers.cloudflare.com/workers-ai/platform/pricing/)
+lists a 10,000-Neuron daily free allocation and the
+[Scout model page](https://developers.cloudflare.com/workers-ai/models/llama-4-scout-17b-16e-instruct/)
+lists its token pricing. The app's four-read cap does not control other Workers AI
+usage on the same account; check the Cloudflare dashboard for account usage.
