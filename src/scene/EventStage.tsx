@@ -77,26 +77,24 @@ function twistLight(l: THREE.PointLight) {
 export function EventStage() {
   const mesh = useRef<THREE.Mesh>(null)
   const light = useRef<THREE.PointLight>(null)
-  const photoMesh = useRef<THREE.Mesh>(null)
+  const photoSprite = useRef<THREE.Sprite>(null)
   const { geo, mat } = useMemo(() => {
     const geo = new THREE.CircleGeometry(1, 64)
     geo.rotateX(-Math.PI / 2)
     const mat = new THREE.MeshBasicMaterial({ map: ringTexture(), color: PUMPKIN.clone(), transparent: true, opacity: 0, depthWrite: false, toneMapped: false })
     return { geo, mat }
   }, [])
-  const photoGeo = useMemo(() => new THREE.PlaneGeometry(1, 1), [])
-  const photoMat = useMemo(() => new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide, toneMapped: true }), [])
+  const photoMat = useMemo(() => new THREE.SpriteMaterial({ map: null, transparent: true, opacity: 0, depthTest: false, depthWrite: false, toneMapped: false }), [])
   const texLoader = useMemo(() => new THREE.TextureLoader(), [])
   useEffect(() => () => {
     geo.dispose()
     mat.map?.dispose()
     mat.dispose()
-    photoGeo.dispose()
     photoMat.map?.dispose()
     photoMat.dispose()
-  }, [geo, mat, photoGeo, photoMat])
+  }, [geo, mat, photoMat])
   // the winner's photo: loaded once per leader change, disposed on change
-  const photoSt = useRef({ url: '' })
+  const photoSt = useRef({ url: '', canvas: null as HTMLCanvasElement | null, ctx: null as CanvasRenderingContext2D | null })
 
   const gl = useThree((s) => s.gl)
   const camera = useThree((s) => s.camera)
@@ -120,8 +118,8 @@ export function EventStage() {
   useFrame((_, dt) => {
     const m = mesh.current
     const l = light.current
-    const pm = photoMesh.current
-    if (!m || !l || !pm) return
+    const ps = photoSprite.current
+    if (!m || !l || !ps) return
     const s = st.current
     const store = useToy.getState()
     const { party, layout, cinematic, reducedMotion, phase } = store
@@ -161,13 +159,35 @@ export function EventStage() {
           photoUrl,
           (tex) => {
             tex.colorSpace = THREE.SRGBColorSpace
+            // draw photo with Polaroid-style border onto a canvas
+            const img = tex.image
+            if (!(img instanceof HTMLImageElement)) return
+            const size = Math.max(img.width, img.height)
+            const border = Math.round(size * 0.08) // 8% border like a Polaroid
+            const bottomBorder = Math.round(size * 0.18) // extra at bottom for caption space
+            const canvas = photoSt.current.canvas || (photoSt.current.canvas = document.createElement('canvas'))
+            canvas.width = size + border * 2
+            canvas.height = size + border + bottomBorder
+            const ctx = photoSt.current.ctx || (photoSt.current.ctx = canvas.getContext('2d')!)
+            // Polaroid background (cream)
+            ctx.fillStyle = '#f3e4d6'
+            ctx.fillRect(0, 0, canvas.width, canvas.height)
+            // photo centered in the frame, top-justified
+            const sx = (img.width - size) / 2
+            const sy = (img.height - size) / 2
+            ctx.drawImage(img, sx, sy, size, size, border, border, size, size)
+            // create texture from canvas
+            const frameTex = new THREE.CanvasTexture(canvas)
+            frameTex.colorSpace = THREE.SRGBColorSpace
             // only apply if the url is still current
             if (photoSt.current.url === photoUrl) {
-              photoMat.map = tex
+              photoMat.map = frameTex
               photoMat.needsUpdate = true
             } else {
-              tex.dispose()
+              frameTex.dispose()
             }
+            // dispose the original texture (we drew it onto canvas)
+            tex.dispose()
           },
           undefined,
           () => {
@@ -196,15 +216,14 @@ export function EventStage() {
     if (twistFx.beam > 0.002) twistLight(l)
     else l.distance = RING_LIGHT_D
 
-    // photo mesh: 1 m square, 1.5 m above ground at the ring center, facing slightly toward the camera
+    // photo sprite: 1.5 m square (as wide as a guest is tall), 1.5 m above ground at the ring center, billboarded to camera
     const showPhoto = m.visible && s.live && isCostume && photoMat.map
-    pm.visible = !!showPhoto
+    ps.visible = !!showPhoto
     if (showPhoto) {
       const [X, Z] = toWorld(layout, x, y)
-      pm.position.set(X, gy + 1.5, Z)
-      // face the camera: the orthographic camera looks down at a 45-degree angle, so tilt back
-      pm.rotation.x = -Math.PI / 4
-      pm.scale.set(1, 1, 1)
+      ps.position.set(X, gy + 1.5, Z)
+      // sprite faces the camera automatically; scale to 1.5 m square
+      ps.scale.set(1.5, 1.5, 1)
       photoMat.opacity = vis * 0.95
     }
 
@@ -237,8 +256,8 @@ export function EventStage() {
   return (
     <>
       <mesh ref={mesh} geometry={geo} material={mat} visible={false} renderOrder={2} raycast={() => null} />
-      {/* winner's photo on the costume contest stage */}
-      <mesh ref={photoMesh} geometry={photoGeo} material={photoMat} visible={false} renderOrder={3} raycast={() => null} />
+      {/* winner's photo on the costume contest stage: a sprite that always faces the orthographic camera */}
+      <sprite ref={photoSprite} material={photoMat} visible={false} renderOrder={3} raycast={() => null} />
       {/* always mounted (intensity 0 when idle) so the light count never changes and no shader recompiles */}
       <pointLight ref={light} color="#ffa25a" intensity={0} distance={RING_LIGHT_D} decay={1.6} />
     </>
