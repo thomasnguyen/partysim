@@ -523,7 +523,9 @@ export function Crowd() {
       }
 
       // guests grow in as they appear so a new arrival never pops
-      if (st.appear[i] < 1 && arrivalClock.t >= CROWD_AT) st.appear[i] = reduced ? 1 : clamp01(st.appear[i] + frameDt * 3.4)
+      // (the arrival played again on a standing house, the plan-ink cut: everyone waits for the wave again)
+      if (arrivalClock.t < CROWD_AT) st.appear[i] = 0
+      else if (st.appear[i] < 1) st.appear[i] = reduced ? 1 : clamp01(st.appear[i] + frameDt * 3.4)
       let size = (0.94 + seed * 0.14) * (st.appear[i] >= 1 ? 1 : easeOutBack(st.appear[i], 1.2))
       if (i === winIdx) {
         // the winner bounces on the spot, a touch bigger than everyone else
@@ -584,10 +586,10 @@ export function Crowd() {
       }
 
       // the emote bubble: pops in from 0.6 with a little overshoot, bobs, fades over its last 300 ms. The winner
-      // already wears a tag and a startled guest a bang, so neither gets a bubble on top.
+      // already wears a tag and a startled guest a bang, so neither gets a bubble on top; a guest not yet grown in has none.
       const ek = g.emote[i]
       const left = g.emoteFor[i]
-      if (ek && left > 0 && i !== winIdx && bangScale === 0) {
+      if (ek && left > 0 && i !== winIdx && bangScale === 0 && st.appear[i] > 0) {
         if (st.emoteKind[i] !== ek || left > st.emoteLeft[i] + 1e-3) st.emoteAge[i] = 0
         else st.emoteAge[i] += simDt
         st.emoteKind[i] = ek

@@ -67,6 +67,11 @@ function Placed({ layout, prop }: { layout: Layout; prop: PlacedProp }) {
     const targetY = highlighted && !s.reducedMotion ? 0.15 : 0
     highlightY.current = damp(highlightY.current, targetY, 14, dt)
 
+    // the arrival playing again on a standing house (the plan-ink cut): the toy drops in with the wave again
+    if (settled.current && !arrivalClock.done && arrivalClock.t < WAVE.at) {
+      settled.current = false
+      start.current = null
+    }
     if (!settled.current) {
       if (s.reducedMotion) {
         g.position.y = floor + highlightY.current

@@ -28,6 +28,7 @@ import { trailerTime } from '../trailer/store'
 import { fileTexturesSettled } from './textures'
 import { TwistDriver, TwistFx } from './TwistFx'
 import { TrailerBeats } from './TrailerBeats'
+import { InkDriver, PlanInk } from './PlanInk'
 
 function EnvDriver() {
   const gl = useThree((s) => s.gl)
@@ -116,8 +117,10 @@ export function Scene() {
       <EnvDriver />
       <TwistDriver />
       <ArrivalDriver />
+      <InkDriver layout={layout} />
       <Backdrop />
       <CameraRig layout={layout} />
+      <PlanInk layout={layout} />
       <Lighting layout={layout} />
       {/* everything lit lives under the gate: a lit material drawn while new programs are linking blocks the
           frame until the whole queue finishes (the Stage's shadow catcher did, ~300 ms on a layout switch) */}

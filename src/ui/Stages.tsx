@@ -1,7 +1,8 @@
 // The three stage pills (house, night, invite) and the screen of whichever stage is not the night.
 import { useEffect, useLayoutEffect, useRef } from 'react'
 import { useToy, type Stage } from '../state/store'
-import { Setup } from './Setup'
+import { Setup, sheetMatch } from './Setup'
+import { beginPlanInk } from '../state/planInk'
 import { InviteStage } from './Invite'
 import { copyInvite, useInvite } from './inviteLink'
 import { SkyStatus } from './SkyClock'
@@ -34,6 +35,18 @@ export function Stages() {
   const restore = useRef<number | null>(null)
   const nav = useRef<HTMLElement>(null)
   useStepperGlide(nav)
+
+  // the house to the night: the scene opens on the sheet's own lines, where they were drawn (scene/PlanInk.tsx). Read in the
+  // store's own call, before React takes the sheet away
+  useEffect(
+    () =>
+      useToy.subscribe((s, prev) => {
+        if (prev.stage !== 'setup' || s.stage !== 'plan' || s.reducedMotion || s.editing) return
+        const m = sheetMatch()
+        if (m) beginPlanInk(m)
+      }),
+    [],
+  )
 
   // the lighting each stage asks of the house; the night's sky status (in stage 2's pill) takes over again when it mounts
   useEffect(() => {
