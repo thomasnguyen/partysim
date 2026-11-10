@@ -3,22 +3,41 @@
 import { CARD_FONT, GRAIN_OPACITY } from './timeline'
 import { drawCardLine, drawVignette, fitLine, grainTile } from './paint'
 
-const POSTER_W = 1080
-const POSTER_H = 1920
-const W = POSTER_W
-const H = POSTER_H
-
-/** the house band (cover-cropped from the night still), its faded top edge, and the bottom scrim behind the credits */
-const BAND = { y: 1060, h: 760, fade: 180 }
-const NAME_Y = 215
-const TITLE_Y = 990
-const DATE_Y = 1580
-/** the credits: three rows in each of two columns, column-major, so six events fit */
-const CREDIT_ROWS = [1642, 1698, 1754]
-const CREDIT_COLS = [90, 570]
-const CREDIT_LABEL_DX = 170
-const CREDIT_LABEL_W = 300
+const W = 1080
+const H = 1920
 const MAX_LINE_W = W * 0.86
+
+/** the moon: disc centre and radius, and the outer radius of its halo */
+const MOON = { x: 540, y: 560, r: 300, halo: 520 }
+/** fixed craters, [x, y, radius], all inside the disc */
+const CRATERS: Array<[number, number, number]> = [
+  [470, 520, 46],
+  [610, 470, 22],
+  [590, 625, 60],
+  [438, 640, 30],
+  [652, 580, 18],
+  [520, 716, 38],
+  [688, 690, 26],
+]
+
+/** the house band: y, height, and the px at its top that fade into the sky */
+const BAND = { y: 980, h: 820, fade: 160 }
+/** the name block sits in y 110..320 */
+const NAME_Y = 215
+const NAME_PX = { max: 200, min: 120 }
+const TITLE_Y = 930
+/** the dark plate under the house, and the date line on it */
+const PLATE_Y = 1560
+const DATE_Y = 1700
+/** credits: from CREDIT_Y0, one row every CREDIT_STEP px */
+const CREDIT_Y0 = 1760
+const CREDIT_STEP = 42
+const CREDIT_PX = 34
+/** the time's right edge and the label's start and widest width, per column */
+const COL_LEFT = { edge: 300, labelX: 322, labelMax: 238 }
+const COL_RIGHT = { edge: 760, labelX: 782, labelMax: 218 }
+/** the grain tile is seeded, so the same night makes the same poster */
+const GRAIN_SEED = 1031
 
 export interface PosterCredit {
   /** the clock text, e.g. "10:30 pm" */
@@ -39,7 +58,7 @@ export interface PosterInput {
 
 /** the fonts the poster draws with; the caller awaits this before composing (a failed load draws in the fallback) */
 export const posterFonts = (): Promise<void> =>
-  Promise.all([750, 800, 900, 1000].map((w) => document.fonts.load(`${w} 40px ${CARD_FONT}`))).then(
+  Promise.all([750, 800, 850, 900, 1000].map((w) => document.fonts.load(`${w} 40px ${CARD_FONT}`))).then(
     () => undefined,
     () => undefined,
   )
@@ -48,6 +67,17 @@ export const posterFonts = (): Promise<void> =>
 export const posterFileName = (name: string): string => {
   const letters = name.toLowerCase().replace(/[^a-z]/g, '')
   return letters ? `coming-to-your-house-poster-${letters}.png` : 'coming-to-your-house-poster.png'
+}
+
+/** mulberry32: a small seeded generator, so the grain never depends on Math.random */
+const seeded = (seed: number): (() => number) => {
+  let a = seed
+  return () => {
+    a = (a + 0x6d2b79f5) | 0
+    let t = Math.imul(a ^ (a >>> 15), 1 | a)
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+  }
 }
 
 const sky = (ctx: CanvasRenderingContext2D) => {
@@ -59,18 +89,26 @@ const sky = (ctx: CanvasRenderingContext2D) => {
 }
 
 const moon = (ctx: CanvasRenderingContext2D) => {
-  const cx = W / 2
-  const cy = 600
-  const r = 310
-  const glow = ctx.createRadialGradient(cx, cy, r * 0.9, cx, cy, r * 2.1)
-  glow.addColorStop(0, 'rgba(207, 186, 255, 0.32)')
-  glow.addColorStop(1, 'rgba(207, 186, 255, 0)')
-  ctx.fillStyle = glow
+  const { x, y, r, halo } = MOON
+  const hg = ctx.createRadialGradient(x, y, r, x, y, halo)
+  hg.addColorStop(0, 'rgba(207, 186, 255, 0.35)')
+  hg.addColorStop(1, 'rgba(207, 186, 255, 0)')
+  ctx.fillStyle = hg
   ctx.fillRect(0, 0, W, H)
-  ctx.fillStyle = '#cfbaff'
+  const dg = ctx.createRadialGradient(x, y, 0, x, y, r)
+  dg.addColorStop(0, '#f1e8ff')
+  dg.addColorStop(0.85, '#cfbaff')
+  dg.addColorStop(1, '#b7a2ef')
+  ctx.fillStyle = dg
   ctx.beginPath()
-  ctx.arc(cx, cy, r, 0, Math.PI * 2)
+  ctx.arc(x, y, r, 0, Math.PI * 2)
   ctx.fill()
+  ctx.fillStyle = 'rgba(150, 128, 210, 0.18)'
+  for (const [cx, cy, cr] of CRATERS) {
+    ctx.beginPath()
+    ctx.arc(cx, cy, cr, 0, Math.PI * 2)
+    ctx.fill()
+  }
 }
 
 const house = (ctx: CanvasRenderingContext2D, still: HTMLCanvasElement) => {
@@ -79,10 +117,14 @@ const house = (ctx: CanvasRenderingContext2D, still: HTMLCanvasElement) => {
   band.height = BAND.h
   const g = band.getContext('2d')
   if (!g) return
-  // cover fit: scale to fill the band and crop the overflow evenly
-  const s = Math.max(W / still.width, BAND.h / still.height)
-  g.drawImage(still, (W - still.width * s) / 2, (BAND.h - still.height * s) / 2, still.width * s, still.height * s)
-  // the top BAND.fade px fade out, so the house comes up out of the sky with no hard edge
+  // the largest window of the band's shape that fits the still, centred on the middle of the house
+  const aspect = W / BAND.h
+  const cw = Math.min(still.width, still.height * aspect)
+  const ch = cw / aspect
+  const sx = Math.min(Math.max(still.width * 0.5 - cw / 2, 0), still.width - cw)
+  const sy = Math.min(Math.max(still.height * 0.52 - ch / 2, 0), still.height - ch)
+  g.drawImage(still, sx, sy, cw, ch, 0, 0, W, BAND.h)
+  // the top px fade to nothing, so the sky shows through and the house comes up out of it with no hard edge
   g.globalCompositeOperation = 'destination-in'
   const fade = g.createLinearGradient(0, 0, 0, BAND.h)
   fade.addColorStop(0, 'rgba(0, 0, 0, 0)')
@@ -93,42 +135,57 @@ const house = (ctx: CanvasRenderingContext2D, still: HTMLCanvasElement) => {
   ctx.drawImage(band, 0, BAND.y)
 }
 
-const scrim = (ctx: CanvasRenderingContext2D) => {
-  const g = ctx.createLinearGradient(0, 1420, 0, H - 80)
-  g.addColorStop(0, 'rgba(28, 15, 26, 0)')
-  g.addColorStop(1, 'rgba(28, 15, 26, 0.88)')
+/** the dark plate under the house: clear at PLATE_Y, nearly opaque by PLATE_Y + 100 and below */
+const plate = (ctx: CanvasRenderingContext2D) => {
+  const g = ctx.createLinearGradient(0, PLATE_Y, 0, H)
+  g.addColorStop(0, 'rgba(12, 6, 14, 0)')
+  g.addColorStop(100 / (H - PLATE_Y), 'rgba(12, 6, 14, 0.92)')
+  g.addColorStop(1, 'rgba(12, 6, 14, 0.92)')
   ctx.fillStyle = g
-  ctx.fillRect(0, 1420, W, H - 1420)
+  ctx.fillRect(0, PLATE_Y, W, H - PLATE_Y)
 }
 
-/** shorten to fit with an ellipsis; the caller has set the font */
-const clip = (ctx: CanvasRenderingContext2D, text: string, maxW: number): string => {
-  if (ctx.measureText(text).width <= maxW) return text
+/** the label's font at `px`, the same family and tracking drawCardLine uses */
+const setLabelFont = (ctx: CanvasRenderingContext2D, px: number) => {
+  ctx.font = `750 ${px}px ${CARD_FONT}`
+  ctx.letterSpacing = `${0.01 * px}px`
+}
+
+/** the largest size, down to 70% in 5% steps, where the label fits; past that, cut to fit with "..." */
+const fitLabel = (ctx: CanvasRenderingContext2D, text: string, maxW: number): { px: number; text: string } => {
+  let px = CREDIT_PX
+  for (let i = 0; i <= 6; i++) {
+    px = CREDIT_PX * (1 - 0.05 * i)
+    setLabelFont(ctx, px)
+    if (ctx.measureText(text).width <= maxW) return { px, text }
+  }
   let t = text
-  while (t.length > 1 && ctx.measureText(`${t}…`).width > maxW) t = t.slice(0, -1)
-  return `${t}…`
+  while (t.length > 0 && ctx.measureText(`${t}...`).width > maxW) t = t.slice(0, -1)
+  return { px, text: `${t}...` }
+}
+
+/** up to four events in one column; five or six in two columns of at most three; past six, five and "and N more" */
+const creditCells = (rows: PosterCredit[]): PosterCredit[] => {
+  if (rows.length === 0) return [{ time: '', label: 'Nothing yet' }]
+  if (rows.length <= 6) return rows
+  return [...rows.slice(0, 5), { time: '', label: `and ${rows.length - 5} more` }]
 }
 
 const credits = (ctx: CanvasRenderingContext2D, rows: PosterCredit[]) => {
-  // six cells at most; past six, the first five and "and N more"
-  const cells: PosterCredit[] =
-    rows.length === 0
-      ? [{ time: '', label: 'Nothing on the timeline yet' }]
-      : rows.length <= 6
-        ? rows
-        : [...rows.slice(0, 5), { time: '', label: `and ${rows.length - 5} more` }]
+  const cells = creditCells(rows)
+  const single = cells.length <= 4
   cells.forEach((cell, i) => {
-    const x0 = CREDIT_COLS[Math.floor(i / 3)] ?? 0
-    const y = CREDIT_ROWS[i % 3] ?? 0
+    const col = single || i < 3 ? COL_LEFT : COL_RIGHT
+    const y = CREDIT_Y0 + (single ? i : i % 3) * CREDIT_STEP
+    if (cell.time) {
+      ctx.textAlign = 'right'
+      ctx.textBaseline = 'middle'
+      drawCardLine(ctx, cell.time, { x: col.edge, y, weight: 850, px: CREDIT_PX, tracking: 0.01, color: '#ffd9b4', glow: 'rgba(0, 0, 0, 0)', glowBlur: 0, k: 1 })
+    }
     ctx.textAlign = 'left'
     ctx.textBaseline = 'middle'
-    if (cell.time) {
-      drawCardLine(ctx, cell.time, { x: x0, y, weight: 800, px: 40, tracking: 0.01, color: '#ffd9b4', glow: 'rgba(0, 0, 0, 0)', glowBlur: 0, k: 1 })
-    }
-    ctx.font = `800 40px ${CARD_FONT}`
-    ctx.letterSpacing = '0px'
-    const label = clip(ctx, cell.label, CREDIT_LABEL_W)
-    drawCardLine(ctx, label, { x: x0 + CREDIT_LABEL_DX, y, weight: 800, px: 40, tracking: 0.01, color: '#ffe3cf', glow: 'rgba(0, 0, 0, 0)', glowBlur: 0, k: 1 })
+    const label = fitLabel(ctx, cell.label, col.labelMax)
+    drawCardLine(ctx, label.text, { x: col.labelX, y, weight: 750, px: label.px, tracking: 0.01, color: 'rgba(255, 227, 207, 0.82)', glow: 'rgba(0, 0, 0, 0)', glowBlur: 0, k: 1 })
   })
 }
 
@@ -142,14 +199,26 @@ export const composePoster = (input: PosterInput): HTMLCanvasElement => {
   ctx.textAlign = 'center'
   ctx.textBaseline = 'middle'
 
+  // the picture first, then the vignette and grain over it; all the text is drawn last, so nothing dims it
   sky(ctx)
   moon(ctx)
   house(ctx, input.still)
-  scrim(ctx)
+  plate(ctx)
+  drawVignette(ctx, W, H, 1, 1)
+  const tile = grainTile(seeded(GRAIN_SEED))
+  if (tile) {
+    ctx.save()
+    ctx.globalAlpha = GRAIN_OPACITY
+    ctx.fillStyle = ctx.createPattern(tile, 'repeat') ?? '#000'
+    ctx.fillRect(0, 0, W, H)
+    ctx.restore()
+  }
 
+  ctx.textAlign = 'center'
+  ctx.textBaseline = 'middle'
   if (input.name) {
     const upper = input.name.toLocaleUpperCase()
-    const px = fitLine(ctx, upper, 1000, 300, 150, -0.025, MAX_LINE_W)
+    const px = fitLine(ctx, upper, 1000, NAME_PX.max, NAME_PX.min, -0.025, MAX_LINE_W)
     drawCardLine(ctx, upper, { x: W / 2, y: NAME_Y, weight: 1000, px, tracking: -0.025, color: '#ff9a4d', glow: 'rgba(255, 122, 51, 0.45)', glowBlur: 90, k: 1 })
   }
 
@@ -162,16 +231,5 @@ export const composePoster = (input: PosterInput): HTMLCanvasElement => {
   drawCardLine(ctx, date, { x: W / 2, y: DATE_Y, weight: 750, px: dpx, tracking: 0.22, color: 'rgba(255, 217, 180, 0.86)', glow: 'rgba(0, 0, 0, 0)', glowBlur: 0, k: 1 })
 
   credits(ctx, input.credits)
-
-  // the same vignette and grain as the trailer, as the last layers; the grain is a fixed tile, so the sheet stays still
-  drawVignette(ctx, W, H, 1, 1)
-  const tile = grainTile()
-  if (tile) {
-    ctx.save()
-    ctx.globalAlpha = GRAIN_OPACITY
-    ctx.fillStyle = ctx.createPattern(tile, 'repeat') ?? '#000'
-    ctx.fillRect(0, 0, W, H)
-    ctx.restore()
-  }
   return c
 }

@@ -2,7 +2,7 @@
 import { CARD_FONT } from './timeline'
 
 /** one tile of warm speckle, the recorder's copy of the CSS grain (an SVG feTurbulence tile at the same density) */
-export const grainTile = (): HTMLCanvasElement | null => {
+export const grainTile = (rand: () => number = Math.random): HTMLCanvasElement | null => {
   const size = 160
   const c = document.createElement('canvas')
   c.width = size
@@ -14,7 +14,7 @@ export const grainTile = (): HTMLCanvasElement | null => {
   for (let i = 0; i < d.length; i += 4) {
     // the CSS matrix maps fractal noise (bell-shaped about .5) to a warm cream with alpha .9·n − .42: only the
     // brighter tail of the speckle shows. Four uniforms summed give the same bell.
-    const n = (Math.random() + Math.random() + Math.random() + Math.random()) / 4
+    const n = (rand() + rand() + rand() + rand()) / 4
     d[i] = 255
     d[i + 1] = 235
     d[i + 2] = 214
