@@ -48,9 +48,9 @@ ones with `kirocrew agent create`, on the workspace Crew already has for this fo
 
 | Bot | Model | Permission | Job | Won't | Done when |
 |---|---|---|---|---|---|
-| Hauntplan Builder | the Crew default (`auto`); `glm-5` on the nightly job | Default | moves one roadmap row to `in review` in a lane | push, merge, deploy, mark `done`, touch `north_star.md`, `.env*` or `docs/local` outside `evidence/` | `npm run check` passes and a 1440x900 screenshot of the acceptance line is under `docs/local/evidence/<lane>/` |
-| Hauntplan Reviewer | `claude-sonnet-4.5` | Reads | PASS or FAIL per acceptance line, with `file:line` and the screenshot | edit source, commit, merge, push | every line has a verdict and a screenshot path |
-| Hauntplan Scout | `claude-haiku-4.5` | Reads | read-only answers, ten lines or fewer | edit, run commands, answer without a file reference | each fact has a `file:line` |
+| Gravedigger (hauntplan-builder) | the Crew default (`auto`); `glm-5` on the nightly job | Default | moves one roadmap row to `in review` in a lane | push, merge, deploy, mark `done`, touch `north_star.md`, `.env*` or `docs/local` outside `evidence/` | `npm run check` passes and a 1440x900 screenshot of the acceptance line is under `docs/local/evidence/<lane>/` |
+| Medium (hauntplan-reviewer) | `claude-sonnet-4.5` | Reads | PASS or FAIL per acceptance line, with `file:line` and the screenshot | edit source, commit, merge, push | every line has a verdict and a screenshot path |
+| Bat (hauntplan-scout) | `claude-haiku-4.5` | Reads | read-only answers, ten lines or fewer | edit, run commands, answer without a file reference | each fact has a `file:line` |
 
 Heartbeat is off on all three. Check-ins are off, except a Weekly report on Builder.
 
@@ -58,9 +58,9 @@ Heartbeat is off on all three. Check-ins are off, except a Weekly report on Buil
 
 | Bot | Say |
 |---|---|
-| Builder | `run the next roadmap item` or `work the <name> spec` |
-| Reviewer | `review lane <name>` or `check this against the spec` |
-| Scout | `where is <thing>` or `list every place that <does x>` or `summarise <file>` |
+| Gravedigger | `run the next roadmap item` or `work the <name> spec` |
+| Medium | `review lane <name>` or `check this against the spec` |
+| Bat | `where is <thing>` or `list every place that <does x>` or `summarise <file>` |
 
 - **Why three and not one.** Building and reviewing are different jobs: a reviewer with its own memory and a
   different model does not inherit the builder's reasoning. Reading is cheap and safe to fan out, so it gets the

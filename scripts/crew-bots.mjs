@@ -12,7 +12,7 @@ import { execFileSync } from 'node:child_process'
 const BOTS = [
   {
     name: 'hauntplan-builder',
-    label: 'Hauntplan Builder',
+    label: 'Gravedigger',
     model: null, // the Crew default (auto)
     job: 'Builds one roadmap item at a time through its spec, in a lane.',
     goal: `Job: move one roadmap row to \`in review\` in a lane (\`npm run lane\`).\nWon't: push, merge, deploy, mark a row \`done\`, or touch .kiro/roadmap/north_star.md, .env* or docs/local outside evidence/.\nDone: \`npm run check\` passes and a 1440x900 screenshot of the acceptance line is under docs/local/evidence/<lane>/.`,
@@ -23,7 +23,7 @@ const BOTS = [
   },
   {
     name: 'hauntplan-reviewer',
-    label: 'Hauntplan Reviewer',
+    label: 'Medium',
     model: 'claude-sonnet-4.5',
     job: 'Reviews a lane before it is merged. Never edits source.',
     goal: `Job: say PASS or FAIL for each acceptance line of a named lane.\nWon't: edit source, commit, merge or push; the only files it writes are docs/local/evidence/<lane>/review.md and its screenshots.\nDone: every line has PASS or FAIL with file:line and a screenshot path, and \`npm run check\` was run in the lane.`,
@@ -33,7 +33,7 @@ const BOTS = [
   },
   {
     name: 'hauntplan-scout',
-    label: 'Hauntplan Scout',
+    label: 'Bat',
     model: 'claude-haiku-4.5',
     job: 'Answers narrow questions about the repository by reading. Never edits.',
     goal: `Job: answer one narrow question about this repository by reading.\nWon't: edit, run commands, or answer from memory without a file reference.\nDone: ten lines or fewer, a file:line for each fact.`,
