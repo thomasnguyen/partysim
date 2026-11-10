@@ -1,6 +1,8 @@
 // The user's own house never ships in the bundle: it enters through a JSON file
 // picked in the browser and lives in localStorage from then on. Two slots: the imported draft
 // (what "Reset to draft" returns to) and the current, corrected plan.
+import { ConvexHttpClient } from 'convex/browser'
+import { api } from '../../convex/_generated/api'
 import { isHousePlan, type HousePlan } from '../layout/plan'
 
 const KEY_PLAN = 'cth.house.plan'
@@ -86,6 +88,18 @@ export const fetchLocalPlan = async (): Promise<HousePlan | null> => {
     const r = await fetch('/__local/house.plan.json', { cache: 'no-store' })
     if (!r.ok || !(r.headers.get('content-type') ?? '').includes('json')) return null
     const v = await r.json()
+    return isHousePlan(v) ? v : null
+  } catch {
+    return null
+  }
+}
+
+/** the owner's house from Convex (convex/homeHouse.ts), the default before a visitor loads their own; null without a backend */
+export const fetchHomePlan = async (): Promise<HousePlan | null> => {
+  const url = import.meta.env.VITE_CONVEX_URL as string | undefined
+  if (!url) return null
+  try {
+    const v: unknown = await new ConvexHttpClient(url).query(api.homeHouse.get, {})
     return isHousePlan(v) ? v : null
   } catch {
     return null

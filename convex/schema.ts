@@ -43,4 +43,7 @@ export default defineSchema({
     }),
     updatedAt: v.number(),
   }).index('by_party', ['partyId']),
+
+  // The owner's house, the default before a visitor loads their own (convex/homeHouse.ts). One row.
+  homeHouse: defineTable({ plan: v.any(), updatedAt: v.number() }),
 })

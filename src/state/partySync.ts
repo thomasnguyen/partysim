@@ -32,11 +32,14 @@ let restored = false
 /** true once a saved snapshot has replaced the boot defaults; callers that offer their own fallback (the guest page's link params) check this first */
 export const hasRestoredNight = () => restored
 
-/** boot, before the first render settles: the hosted party's snapshot for `?p=`, else this device's own saved night */
-export async function restorePartyNight() {
+/**
+ * boot, before the first render settles: the hosted party's snapshot for `?p=`, else this device's own saved night.
+ * `ownerHouseBooted`: the owner's house just replaced the sample, so a host snapshot naming a sample keeps it.
+ */
+export async function restorePartyNight(ownerHouseBooted = false) {
   const snapshot = client ? await client.query(api.parties.get, { partyId: partyDb.partyId }) : readLocalSnapshot()
   if (!snapshot) return
-  useToy.getState().restoreNight(snapshot as PartySnapshot)
+  useToy.getState().restoreNight(snapshot as PartySnapshot, ownerHouseBooted && !isGuestBoot())
   restored = true
 }
 
