@@ -35,6 +35,7 @@
   `.design/decisions.md`
   - _Requirements: 1.3, 1.4_
 
-- [ ] 5. Checkpoint - `npm run check` passes, `npm run unused` reports nothing new, evidence under
+- [x] 5. Checkpoint - `npm run check` passes, `npm run unused` reports nothing new, evidence under
   `docs/local/evidence/reduced-motion/`
   - Ensure the build and lint pass, ask the user if questions arise.
+  - Checked: `npm run check` passes (zero warnings); `npm run unused` lists the same 59 items as before the spec (diffed against 60b9b42).
