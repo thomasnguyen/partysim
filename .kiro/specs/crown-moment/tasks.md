@@ -19,6 +19,9 @@ must pass with zero warnings after each task.
   - Acceptance: `npm run check` passes. A live crown with `window.__crown` logged shows wait, hang, arc, idle in that order, idle by
     2.91 s after the crown edge. A seek to 176 shows no wait and no hang.
   - _Requirements: 1.1, 1.2, 1.3, 5.1, 5.2, 5.3, 6.1, 6.5, 8.1, 8.2_
+  - Note (build): `npm run check` passes; the driver is mounted in `Scene.tsx`. Not ticked: the runtime timing log is not taken
+    yet, because the dev server on port 5232 could not be started from this shell (see REPORT.md). Under reduced motion the driver
+    goes wait-less to `arc`, which holds the cups and never moves the camera (crownArc returns 0 when still).
 
 - [ ] 3. Crowd: hang the winner and the confetti, ripple the cups
   - `src/scene/Crowd.tsx`: during `hang`, `hop = 1` for the winner and skip the confetti integration and `confettiAge` step. During
@@ -41,6 +44,9 @@ must pass with zero warnings after each task.
     party minute 180 (`seekParty(180)` after a play-through). Record both in the report.
   - Acceptance: both checks pass; the two summaries are equal; `git diff --stat src/sim` is empty.
   - _Requirements: 7.1, 7.2, 7.3_
+  - Progress (not ticked): `npm run check` passes; `npm run unused` reports nothing from the crown code (one new export, CROWN_ARC_DEG,
+    was made private); `git diff 7990c17 HEAD -- src/sim` is empty. Not done: the in-app two-run summary (no browser, see REPORT.md).
+    A sim-only Node run was attempted and its script write to docs/local was denied by a permission rule; not retried.
 
 - [ ] 6. Film the moment at 1440x900 on the owner's house
   - Write `docs/local/evidence/crown-moment/film.mjs` (or use `look.mjs` steps): `seekParty(168)`, `playParty()`, poll `window.__crown`

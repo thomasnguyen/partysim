@@ -160,7 +160,7 @@ export const roomFlicker = (ph: number) => {
 /** the crowning moment's timings and reach, in one place (see CrownFx.tsx) */
 export const CROWN_HANG_S = 1.0
 export const CROWN_ARC_S = 1.4
-export const CROWN_ARC_DEG = 8
+const CROWN_ARC_DEG = 8
 /** a guest within this many metres of the winner raises a cup */
 export const CROWN_RIPPLE_M = 4
 /** how fast the ripple travels outward, metres per second */
