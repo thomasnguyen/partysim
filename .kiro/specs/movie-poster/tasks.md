@@ -54,7 +54,7 @@ passing with zero warnings. Evidence goes under `docs/local/evidence/movie-poste
   - _Requirements: 1.4, 1.5, 1.6, 1.7, 9.3_
 
 - [ ] 9. Save a real poster and check its size and look at it
-  - Run the app, open stage 3, press "Save poster" with the look tool and save the PNG under `docs/local/evidence/movie-poster/`.
+  - Run the app, open stage 3, press "Save poster" with `node docs/local/evidence/fleet/look.mjs --lane . --port <PORT> --path '/?stage=invite' --click '[data-testid="save-poster"]'`, and save the PNG under `docs/local/evidence/movie-poster/`.
   - Read the PNG header and confirm the size is 1080x1920.
   - Look at the PNG at full size and scaled to 390 px wide. Write one line on what each shows and what is legible.
   - _Requirements: 2.1, 6.1, 6.2, 6.3, 10.3, 10.4_
