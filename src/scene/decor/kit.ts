@@ -158,14 +158,14 @@ export function mailbox(k: Kit, b: THREE.Matrix4) {
   k.box(b, PAL.flag, 0.14, 1.28, -0.02, 0.02, 0.07, 0.12)
 }
 
-export function car(k: Kit, b: THREE.Matrix4) {
-  k.box(b, PAL.car, 0, 0.42, 0, 3.4, 0.5, 1.5)
-  k.box(b, PAL.carDark, 0, 0.2, 0, 3.46, 0.14, 1.52)
+export function car(k: Kit, b: THREE.Matrix4, body = PAL.car, dark = PAL.carDark) {
+  k.box(b, body, 0, 0.42, 0, 3.4, 0.5, 1.5)
+  k.box(b, dark, 0, 0.2, 0, 3.46, 0.14, 1.52)
   // cabin: a trapezoid from a scaled box with a shrunken top
   const cab = new THREE.BoxGeometry(1.8, 0.5, 1.32)
   const p = cab.attributes.position
   for (let i = 0; i < p.count; i++) if (p.getY(i) > 0) p.setX(i, p.getX(i) * 0.72 - 0.1)
-  k.add(cab, PAL.car, b, xf(-0.15, 0.92, 0))
+  k.add(cab, body, b, xf(-0.15, 0.92, 0))
   const win = new THREE.BoxGeometry(1.84, 0.34, 1.34)
   const w = win.attributes.position
   for (let i = 0; i < w.count; i++) if (w.getY(i) > 0) w.setX(i, w.getX(i) * 0.7 - 0.1)

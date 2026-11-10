@@ -73,6 +73,10 @@ export function createConvexDb(url: string, partyId: string): PartyDb {
       listeners.get(c)!.add(fn)
       return () => listeners.get(c)?.delete(fn)
     },
+    loaded: (c) => {
+      ensureLive(c)
+      return cache.has(c)
+    },
     seedOnce: (docs) => {
       void client.mutation(api.docs.seedOnce, {
         partyId,

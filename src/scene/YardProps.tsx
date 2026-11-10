@@ -2,7 +2,7 @@
 // Path lights: staked lamps every 0.9 m down both edges of a run (posts, bulbs, halos: 3 instanced draws for every run
 // together) and one textured light pool per run. Fog machine: a little dark box with an ember LED, a ground fog
 // disc and drifting puffs that swell every 6 s; at its cue its fog rolls up the front path and pools at the door
-// (FogRoll, one instanced draw). No point lights; everything glows from env.haunt.
+// (FogRoll, one instanced draw). Speaker: ./Speaker.tsx. No point lights; everything glows from env.haunt.
 import { useLayoutEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
@@ -13,6 +13,8 @@ import { useToy } from '../state/store'
 import { env, smoothstep, trailerFx, twistFx } from './env'
 import { fileTexture, puffTexture } from './textures'
 import { Fog } from './props/Fog'
+import { Speaker } from './Speaker'
+import { SecondBar } from './SecondBar'
 import bulbGlowUrl from '../assets/textures/bulb-glow.png'
 import { FLOOR_Y, YARD_Y } from '../layout/heights'
 import { hash01 } from '../sim/rng'
@@ -403,6 +405,8 @@ export function YardProps({ layout }: { layout: Layout }) {
     [props, W2, D2],
   )
   const fogs = useMemo(() => props.filter((p) => p.kind === 'fogmachine'), [props])
+  const speakers = useMemo(() => props.filter((p) => p.kind === 'speaker'), [props])
+  const bars = useMemo(() => props.filter((p) => p.kind === 'bar'), [props])
   useMemo(() => {
     haloMat.uniforms.uMap.value = fileTexture(bulbGlowUrl)
   }, [])
@@ -416,12 +420,21 @@ export function YardProps({ layout }: { layout: Layout }) {
   })
   if (!props.length) return null
   return (
+    <>
+    {/* a second drinks table sits on its own ground height, like the site's own */}
+    {bars.map((p) => (
+      <SecondBar key={p.id} p={p} layout={layout} />
+    ))}
     <group position={[0, YARD_Y, 0]}>
       <PathLights runs={runs} />
       {fogs.map((p) => (
         <FogMachine key={p.id} p={p} X={p.x - W2} Z={p.y - D2} />
       ))}
       {fogs.map((p) => p.cue !== undefined && <FogRoll key={`${p.id}-roll`} p={p} cue={p.cue} layout={layout} W2={W2} D2={D2} />)}
+      {speakers.map((p) => (
+        <Speaker key={p.id} p={p} layout={layout} />
+      ))}
     </group>
+    </>
   )
 }

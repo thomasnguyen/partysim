@@ -137,6 +137,16 @@ An animatronic in the yard that startles guests who wander close; select it to d
 - **Code:** `scene/Animatronic.tsx` (look, drag gesture), `ui/AttractionTag.tsx`, `ui/anchorBridge.ts` (`attractionAnchor`). Store: `party.attraction`, `attractionSelected`, `dragging`, `rotateAttraction`, `setAttractionDragging`.
 - **Gotchas:** the drag is a 3D raycast, so a script needs screen coordinates (the controls tag sits just above it). `setAttraction` does not check the spot the way the drag does. Escape deselects it.
 
+## The speaker, the dance floor and a second bar
+
+A party speaker in the yard with a gold reach ring; guests standing inside it dance on one beat, and guests deciding what next within earshot head for it. Moving it replays the same seed to the same minute and shows how many guests had danced by then, before and after. Illustrative; no loudness figure anywhere.
+A second drinks table (`toy-bar`) splits the drinks line: a guest off for a drink heads for the shorter line. Putting it out or moving it replays the same night and shows the average wait for a drink, before and after.
+- **Get there:** stage 2 rail `rail-scares` (labelled Yard) → `toy-speaker` puts one on the back lawn, `toy-bar` a second table across the lawn from the first (tap again to take either away). Drag either in the 3D yard to move it.
+- **Drive it:** dev `__music.addSpeaker()`, `__music.moveSpeaker(id, x, y)` (runs the same-seed beat once the night is past 20 minutes), `__music.removeSpeakers()`, `__music.addBar()` / `moveBar(id, x, y)` / `removeBars()`, `__music.useMusic.getState().beat` (`kind` 'dance' or 'bar'); `party.summary.dancing` (on the floor now), `.danced` (guests who have danced tonight), `.barLine` (the longest line now), `.served` and `.waited` (drinks served, minutes waited in all).
+- **States:** no speaker; the floor (`speaker-tag` → `speaker-live`: "N dancing now · M so far · illustrative"); the beat replaying and done (`speaker-beat`, `speaker-count`); dragging over a bad spot (ring turns lavender, it stays at the last good spot). The second table: `bar-tag` → `bar-live` ("longest line N · illustrative") or `bar-beat` / `bar-count`.
+- **Code:** `sim/world.ts` (`danceCall`, `stepDance`, `PURPOSE.dance`, `guests.dance`), `sim/tuning.ts` (`SPEAKER_*`, `DANCE_*`), `scene/Speaker.tsx` (cabinet, ring, ripples), `scene/SecondBar.tsx` (the site's `Drinks` station at the prop), `scene/yardDrag.ts` (the drag for both), `scene/Crowd.tsx` (the hop), `state/musicBeat.ts`, `ui/YardTag.tsx`. The lines: `queues`, `headForBar`, `reslot` in `sim/world.ts`.
+- **Gotchas:** no catalog row yet (no retail page could be opened and priced), so the shop leaves the speaker off. The sim only draws randomness for it while a speaker is out, so a night without one replays exactly as before. Guests at an event never count as dancing. A "bar" event (the toast, last call) still gathers at the site's own table. Taking the second table away sends its line to the back of the first.
+
 ## Vibe readout
 
 The night's mood as a ring and score, a two-word state ("Good night", "Thirsty crowd", "Bunching up", "Nothing on", "A bit flat", "Buzzing", "Costume winner"), and a popover with one fix.
@@ -228,6 +238,15 @@ The guest page inside a phone frame, who it is addressed to, the link that carri
 - **Code:** `ui/Invite.tsx` (`InviteStage`, `GuestCard`), `ui/inviteLink.ts` (`useInvite`, `inviteLink`, `copyInvite`), `ui/GuestHost.tsx` (`Pulse`), `party/seed.ts` (`ensureSeed`: nine invented replies, six potluck slots, two polls, four comments).
 - **Gotchas:** an early party is fast-forwarded to 10:30 pm (minute 150) on entering and put back on leaving. Tapping RSVP in the phone preview writes a real reply as that guest. Pulse updates live from another tab in the same browser only; there is no server yet.
 
+## RSVP walk-ins
+
+A guest's Going tap sends one painted pawn, in their look, from the gate up the front path and in at the front door on the host's screen, under a flag with their first name.
+- **Get there:** host at `/?stage=plan` with a party id (`p=<id>`), a guest at `/?invite=1&to=<name>&p=<id>` taps `rsvp-going`. Only replies that arrive while the host watches walk; the ones there at load never do.
+- **Drive it:** dev `__walkIn('Foglet', look?)` queues one by hand; `__walkIns()` gives `queued`, the `route` (plan x, y pairs) and a `log` of `{ name, look, heard, shown }` in `Date.now()` ms. The two-browser timing script is `docs/local/evidence/rsvp-walks-in/accept.mjs`.
+- **States:** one walker; three on the path, 1.6 s apart, more waiting; held while the trailer plays; none on the guest page.
+- **Code:** `scene/RsvpWalkIns.tsx`, `party/seed.ts` (`ReplyDoc.look`), `ui/Invite.tsx` (`useReply` writes it), `party/db.ts` (`PartyDb.loaded`). Spec `.kiro/specs/rsvp-walks-in/`.
+- **Gotchas:** with Follow events on, the camera may be leaned in on an event and the front path off screen. The walker is a picture, not a sim guest: the tally and the Vibe do not count it.
+
 ## Guest page
 
 What a guest opens: their name, the date, the trailer, RSVP, and four sections over the house at night.
@@ -258,7 +277,7 @@ A frame-time chip and `window.__perf` numbers for any build, including a product
 ## Dev globals for scripts
 
 Handles a script can use on `npm run dev` (all no-ops in a build except `__sceneReady` and `__perf`).
-- `__toyStore`: the main store (`getState()`, `setState`, every action above). `__insight`, `__insightDebug`, `__heat`: the Flow insight. `__looks`: `applyLook`, `clearLook`, `undoLook`, `LOOKS`, `lookTotal`. `__emotes()`: guests with a bubble up. `__arrivalClock`: set `ready = false` to freeze the arrival for exact shots. `__rig`: the host camera's refs. `__ink`: the plan-ink cut (`paused` holds it, `t` moves it, `sheetOff` lifts the sheet).
+- `__toyStore`: the main store (`getState()`, `setState`, every action above). `__insight`, `__insightDebug`, `__heat`: the Flow insight. `__looks`: `applyLook`, `clearLook`, `undoLook`, `LOOKS`, `lookTotal`. `__emotes()`: guests with a bubble up. `__arrivalClock`: set `ready = false` to freeze the arrival for exact shots. `__rig`: the host camera's refs. `__walkIns()`, `__walkIn(name)`: RSVP walk-ins. `__ink`: the plan-ink cut (`paused` holds it, `t` moves it, `sheetOff` lifts the sheet).
 - Set outside `src/dev.ts`: `window.__preview` (`preview/store.ts`, dev only) and `window.__vibeDemo` (read by `ui/Vibe.tsx` with `?vibe=`).
 - **Reset to a clean demo:** clear the keys below, reload, wait for `room-tag`. Reduced motion is read once at boot, so emulate it before the page loads.
 

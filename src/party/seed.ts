@@ -9,6 +9,8 @@ export type Answer = 'going' | 'maybe' | 'cant'
 export interface ReplyDoc extends Doc {
   answer: Answer
   costume: string
+  /** the look the guest picked on this device (a COSTUMES index), when they picked one; else a name wears its hashed look */
+  look?: number
 }
 /** `potluck`: a slot the host (by 'host') or a guest added; `claimedBy` is a first name or null */
 export interface SlotDoc extends Doc {
