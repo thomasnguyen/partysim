@@ -23,18 +23,20 @@
   - Done: the guest boot's requests have no Hud chunk; the host requests Editor and readDraft about 15 ms after scene ready.
 
 - [ ] 4. Measure after, and walk every stage
-  - [ ] 4.1 Run the Probe on the new build with the same profiles; `after.txt` beside `before.txt`
+  - [x] 4.1 Run the Probe on the new build with the same profiles; `after.txt` beside `before.txt`
     - Acceptance: every median at or below its baseline; 3G phone compared with the 30% target
     - _Requirements: 1.1, 1.2_
-  - [ ] 4.2 Look: stage 1, the editor, the shop, the trailer, stage 3 and `/?invite=1&to=Mabel` at 1440x900 and 390x844
+    - Done: 3G 7.89 s phone (-10%) / 7.95 s desktop, guest page 7.51 s (-14%); 4G 4.00 / 4.02 s (+50 ms, 1% slower); none 1.11 / 1.21 s. The 30% target is not met: after mount the reveal waits about 3.3 s on 3G for textures and HUD icons outside this scope (see REPORT.md).
+  - [x] 4.2 Look: stage 1, the editor, the shop, the trailer, stage 3 and `/?invite=1&to=Mabel` at 1440x900 and 390x844
     - Acceptance: stills under `docs/local/evidence/slow-phone-load/walk/`, nothing missing, no page errors
     - _Requirements: 3.1, 3.3, 3.4_
-  - [ ]* 4.3 Check Properties 1 to 3 from the Probe's waterfalls
+    - Done: walk/ stills at both sizes, production build: night, shop, trailer, stage 1, editor, stage 3, guest page (Mabel); no page errors.
+  - [x]* 4.3 Check Properties 1 to 3 from the Probe's waterfalls
     - **Property 1: The house query does not wait for the app**
     - **Property 2: One page per boot**
     - **Property 3: Same house, same boot**
     - **Validates: Requirements 1.3, 2.1, 2.2, 3.1**
 
-- [ ] 5. Checkpoint - `npm run check` and `npm run unused` pass; `docs/FEATURES.md` boot line says how the load is split
+- [x] 5. Checkpoint - `npm run check` and `npm run unused` pass; `docs/FEATURES.md` boot line says how the load is split
   - Ensure the build and lint pass, ask the user if questions arise.
   - _Requirements: 3.5_
