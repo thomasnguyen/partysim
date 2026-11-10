@@ -28,15 +28,15 @@ The host's party and the guests' replies live in one hosted record, so a reply o
 
 | Item | Status | Spec | Acceptance |
 |---|---|---|---|
-| Guest-name title card in the trailer, on screen and in the MP4, any name fits | `specified` | `invite-title-cards` | "MABEL. SATURDAY THE 31ST." lands in both renderers; a 14-letter name does not clip |
+| Guest-name title card in the trailer, on screen and in the MP4, any name fits | `in review` | `invite-title-cards` | "MABEL. SATURDAY THE 31ST." lands in both renderers; a 14-letter name does not clip |
 
 ## Phase 4 · The payoffs
 
 | Item | Status | Spec | Acceptance |
 |---|---|---|---|
-| The costume winner's photo appears on the stage at the end of the contest | `idea` | none yet | At 10:55 pm the winner's photo is on the event stage in the 3D yard, not only their name |
-| The decision beat: a jam, the one-tap fix, replay the same seed, before and after number on screen | `idea` | none yet | One uninterrupted take shows the number fall after the fix on the same seed |
-| Trailer audio: a low hit under the date card, a riser into the scare | `idea` | none yet | The exported MP4 carries both cues in sync with the cards |
+| The costume winner's photo appears on the stage at the end of the contest | `in review` | `winner-photo` | At 10:55 pm the winner's photo is on the event stage in the 3D yard, not only their name |
+| The decision beat: a jam, the one-tap fix, replay the same seed, before and after number on screen | `in review` | `decision-beat` | One uninterrupted take shows the number fall after the fix on the same seed |
+| Trailer audio: a low hit under the date card, a riser into the scare | `in review` | `trailer-audio` | The exported MP4 carries both cues in sync with the cards |
 | Scavenger hunt "Lights out": hunters walk the rooms so the glow sticks read indoors | `in review` | none (small sim change: `huntPoint` in `sim/world.ts`) | During the twist, at least a third of the attending guests are inside the house |
 
 ## Phase 5 · Wow moments
@@ -48,15 +48,15 @@ shadow light, no per-guest allocation, no number the sim cannot back.
 
 | Item | Status | Spec | Acceptance |
 |---|---|---|---|
-| The picture is the shopping list: hover a shop line and its props pulse gold with price tags; click a prop and its line scrolls into view | `idea` | none yet | Hover "Jack-o'-lanterns x6" and all six pumpkins lift and glow; click one pumpkin and the shop sheet opens on its line |
-| Three trailer beats: one lightning frame on the scare beat, a bat flock across the date card, a lights-out ending driven by departures with one porch light left on | `idea` | none yet | All three show on screen and in the exported MP4; windows go dark as their guests go home, not on a timer |
-| Your RSVP walks into the house: a Going tap on the phone adds one clay figure in the chosen costume walking up the path under a name flag on the host's screen (fallback: one porch candle per yes) | `idea` | none yet | Two browsers: tap Going on the phone, the figure enters on the laptop within a second, without a reload |
-| The music: the bar becomes movable (a second one allowed), a `dj` event preset with a booth, a speaker yard prop with a reach ring, guests inside the ring bob on the beat | `idea` | none yet | Drag the speaker, replay the same seed, more guests join the dance floor; the bar line shortens with a second bar; every caption says "illustrative"; no dB figure anywhere |
-| Plan ink becomes the house: a match cut from the confirmed plan to the same geometry at night, as the stage 1 to 2 transition and the trailer's opener | `idea` | none yet | Walls rise out of the plan's lines with no visible offset on both sample houses and an imported plan |
-| Room close-up: tap a room tag and the camera punches in, the rest of the house dims, the room's furniture, props and guests read at toy scale; tap again to come back | `idea` | none yet | Every room in both samples has a framed close-up at 1440x900; the frame budget holds while in close |
-| Path fog on cue: the fog machine's roll advances up the front path toward the door at a chosen time | `idea` | none yet | At the cue the fog reaches the doorstep within 10 party minutes and reads in a still from the street |
-| Pumpkin eyes: on the trailer's scare beat every step pumpkin's eyes snap to the camera for one beat | `idea` | none yet | Visible in the MP4 at 1440x900 without a punch-in |
-| Arrival wave: a headlight sweep across the facade and fence, one car stopping at the gate, a group walking up the path with phone lights | `idea` | none yet | One uninterrupted take from the street at 8 pm; no new light rig, the headlight pool is painted |
+| The picture is the shopping list: hover a shop line and its props pulse gold with price tags; click a prop and its line scrolls into view | `in review` | `shop-picture-link` | Hover "Jack-o'-lanterns x6" and all six pumpkins lift and glow; click one pumpkin and the shop sheet opens on its line |
+| Three trailer beats: one lightning frame on the scare beat, a bat flock across the date card, a lights-out ending driven by departures with one porch light left on | `in review` | `trailer-beats` | All three show on screen and in the exported MP4; windows go dark as their guests go home, not on a timer |
+| Your RSVP walks into the house: a Going tap on the phone adds one clay figure in the chosen costume walking up the path under a name flag on the host's screen (fallback: one porch candle per yes) | `in review` | `rsvp-walks-in` | Two browsers: tap Going on the phone, the figure enters on the laptop within a second, without a reload |
+| The music: the bar becomes movable (a second one allowed), a `dj` event preset with a booth, a speaker yard prop with a reach ring, guests inside the ring bob on the beat | `in review` | `music-dj` | Drag the speaker, replay the same seed, more guests join the dance floor; the bar line shortens with a second bar; every caption says "illustrative"; no dB figure anywhere |
+| Plan ink becomes the house: a match cut from the confirmed plan to the same geometry at night, as the stage 1 to 2 transition and the trailer's opener | `in review` | `plan-ink` | Walls rise out of the plan's lines with no visible offset on both sample houses and an imported plan |
+| Room close-up: tap a room tag and the camera punches in, the rest of the house dims, the room's furniture, props and guests read at toy scale; tap again to come back | `in review` | `room-closeup` | Every room in both samples has a framed close-up at 1440x900; the frame budget holds while in close |
+| Path fog on cue: the fog machine's roll advances up the front path toward the door at a chosen time | `in review` | `path-fog` | At the cue the fog reaches the doorstep within 10 party minutes and reads in a still from the street |
+| Pumpkin eyes: on the trailer's scare beat every step pumpkin's eyes snap to the camera for one beat | `in review` | `pumpkin-eyes` | Visible in the MP4 at 1440x900 without a punch-in |
+| Arrival wave: a headlight sweep across the facade and fence, one car stopping at the gate, a group walking up the path with phone lights | `in review` | `arrival-wave` | One uninterrupted take from the street at 8 pm; no new light rig, the headlight pool is painted |
 
 ## Phase 6 · Fit and finish
 
