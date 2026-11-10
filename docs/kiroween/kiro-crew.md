@@ -66,24 +66,26 @@ ones with `kirocrew agent create`, on the workspace Crew already has for this fo
   `reviewer`, and `scout` respectively. The weekly schedules below are enabled; goal check-ins and heartbeat
   stay off.
 
-### Weekly schedules
+### Nightly schedule
 
-Crew runs as a macOS LaunchAgent, so the dashboard can be closed. The Mac must be awake with the user signed
-in, and the Kiro CLI must be signed in. Each scheduled wake uses Kiro credits. Jobs start fresh, pause after
-two consecutive failures, and run in this repository with `AGENTS.md` and steering loaded.
+From 2026-11-09 the weekly jobs became nightly, so the roadmap moves every night before the feature freeze.
+`node scripts/crew-nightly.mjs` shows the jobs; `--apply` registers them and removes the weekly ones;
+`--builder-model <id>` picks Builder's model (the open-weight bake-off decides it). Crew runs as a macOS LaunchAgent, so
+the Mac must be awake with the user signed in, and the Kiro CLI must be signed in.
 
-| Time (America/Los_Angeles) | Bot | Limit |
-|---|---|---|
-| Tuesday 9:00 AM | Scout | Read-only roadmap and lane report; 10 minutes |
-| Wednesday 9:00 AM | Builder | One ready item, isolated lane, one bounded task; 30 minutes |
-| Thursday 9:00 AM | Reviewer | Read-only review of the newest lane in review; 15 minutes |
+| Time (America/Los_Angeles) | Job | What it does | Credits |
+|---|---|---|---|
+| 12:30 AM | nightly check | `npm run check` and the perf probe on committed `main`, in its own detached worktree | none |
+| 1:00 AM | Builder | one roadmap row: grep first, a lane, a spec if missing, then `kirocrew run` on its `tasks.md`; stops at `in review`; 2 h | Builder's model |
+| 4:00 AM | Reviewer | the newest unreviewed lanes: `npm run check`, screenshots at 1440x900 and 390x844, `review.md` verdict; never edits | Sonnet 4.5 |
+| 7:30 AM | Scout | the morning brief from files: last night's lanes and verdicts, stale roadmap rows, what to merge first | Haiku 4.5 |
 
-Builder leaves uncommitted files in main alone and skips work if an active lane already owns the first ready
-item. It commits after the task and stops at `in review`. The schedules do not authorize pushes, merges,
-deployments, publishing, external paid API calls or marking roadmap rows `done`. Review or pause them with
-`kirocrew cron list` and the Crew dashboard's Schedule page. The job ids are `4d41aca7` (Scout), `8ff47ac0`
-(Builder), and `e5c3ee23`
-(Reviewer). The Scout wake was triggered once after setup and completed successfully.
+Agent jobs run with tool approval on (`--approval-mode auto`): a headless wake otherwise denies every tool not on
+the allow list, which is why no weekly run produced work. The guard is the lane, not the allow list: every job
+works in a worktree, and the prompts forbid push, merge, deploy, publishing, paid calls and marking a row `done`.
+Jobs auto-pause after two failures in a row. Review or pause them with `kirocrew cron list` or the dashboard's
+Schedule page. Lessons from the owner's corrections are saved with `kirocrew learn`, prefixed "In Hauntplan", because
+the CLI cannot scope a lesson to one repository.
 
 ## Lanes: several agents at once
 
