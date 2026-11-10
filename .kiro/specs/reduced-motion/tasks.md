@@ -31,7 +31,7 @@
       already clamps every CSS animation to 1 ms. No change.
     - _Requirements: 1.1, 1.2, 1.3_
 
-- [ ] 4. Update `docs/FEATURES.md` (the arrival wave's and the pumpkin eyes' reduced-motion lines) and log the calls in
+- [x] 4. Update `docs/FEATURES.md` (the arrival wave's and the pumpkin eyes' reduced-motion lines) and log the calls in
   `.design/decisions.md`
   - _Requirements: 1.3, 1.4_
 
