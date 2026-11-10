@@ -190,3 +190,9 @@ Brief from the owner: make the guest characters better in every way. Today's six
 - **Colours changed in COSTUMES:** the vampire's eye is plum, not red (DESIGN.md bans red); the skeleton is a dark suit with cream bones, so its guest disc darkens.
 - **Perf:** the guests add about six draw calls (one body per costume) and about 1.5k triangles each. Rows in `docs/local/evidence/guests/NOTES.md`.
 - Declined: downloaded character packs (skinned meshes do not instance, and the detail vanishes at this zoom), matcap textures from the nidorx set (no traceable license for a public repo), AI-generated meshes (style drift).
+
+## 2026-11-09 · The picture is the shopping list (shop-picture-link)
+
+- **Hover a shop line:** every placed prop that line buys lifts 0.15 m (damped) and its halo tints gold; reduced motion keeps the glow and skips the lift. **Click a prop:** the shop sheet opens on its line.
+- **Why gold halos and not an outline or a per-prop light:** the halo already exists on each prop's shared material, so the tint costs no draw calls and no light; gold is a live state, which the one-bright-thing rule allows.
+- Picked from three Kiro builds of the same brief (glm-5, minimax-m2.5, qwen3-coder-next). glm-5's glow was the only one that read at 1440x900; qwen's showed no change. Stills in `docs/local/evidence/bakeoff/shots/`.
