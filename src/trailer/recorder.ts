@@ -3,6 +3,7 @@
 // screen coordinates, so the export matches the screen. MediaRecorder encodes canvas.captureStream(30).
 import { audio, liveEngine } from '../audio/party'
 import { CARD_FONT, CINE_BAR, GRAIN_FPS, GRAIN_OPACITY, IRIS_CENTER, activeCards, cardFontPx, cardPose, fitCard, glide, iris, linePose, lineRole, lineStyle, vignetteScale, type Card } from './timeline'
+import { drawCardLine, drawPlate, drawVignette, grainTile, PLATE, PLATE_INFO } from './paint'
 
 export const EXPORT_W = 1280
 export const EXPORT_H = 720
@@ -20,33 +21,6 @@ export const pickMime = (): string | null => {
   if (typeof MediaRecorder === 'undefined') return null
   for (const m of MIMES) if (MediaRecorder.isTypeSupported(m)) return m
   return null
-}
-
-// the legibility plate behind every card, mirrored from .cine__card::before: a soft dark ellipse, not a box
-const PLATE = { x: 0.26, y: 0.5, a0: 0.64, a1: 0.5 }
-const PLATE_INFO = { x: 0.22, y: 0.4, a0: 0.74, a1: 0.58 }
-
-/** one tile of warm speckle, the recorder's copy of the CSS grain (an SVG feTurbulence tile at the same density) */
-const grainTile = (): HTMLCanvasElement | null => {
-  const size = 160
-  const c = document.createElement('canvas')
-  c.width = size
-  c.height = size
-  const g = c.getContext('2d')
-  if (!g) return null
-  const img = g.createImageData(size, size)
-  const d = img.data
-  for (let i = 0; i < d.length; i += 4) {
-    // the CSS matrix maps fractal noise (bell-shaped about .5) to a warm cream with alpha .9·n − .42: only the
-    // brighter tail of the speckle shows. Four uniforms summed give the same bell.
-    const n = (Math.random() + Math.random() + Math.random() + Math.random()) / 4
-    d[i] = 255
-    d[i + 1] = 235
-    d[i + 2] = 214
-    d[i + 3] = Math.max(0, Math.min(255, Math.round((0.9 * n - 0.42) * 255)))
-  }
-  g.putImageData(img, 0, 0)
-  return c
 }
 
 export interface Recorder {
@@ -96,27 +70,7 @@ export function startRecorder({ cards, reduced, time }: RecorderInput): Recorder
     const enter = glide(Math.min(1, t / 0.9))
 
     // vignette (.cine__vignette), breathing (vignetteScale)
-    const vs = vignetteScale(t, reduced)
-    ctx.save()
-    ctx.globalAlpha = enter
-    ctx.translate(W * 0.5, H * 0.5)
-    ctx.scale(vs, vs)
-    ctx.translate(0, H * 0.05)
-    ctx.scale(W * 0.7, H * 0.7)
-    const rg = ctx.createRadialGradient(0, 0, 0, 0, 0, 1)
-    rg.addColorStop(0.34, 'rgba(0,0,0,0)')
-    rg.addColorStop(1, 'rgba(10,3,6,0.72)')
-    ctx.fillStyle = rg
-    ctx.fillRect(-2, -2, 4, 4)
-    ctx.restore()
-    ctx.save()
-    ctx.globalAlpha = enter
-    const lg = ctx.createLinearGradient(0, 0, 0, H)
-    lg.addColorStop(0, 'rgba(40,10,20,0.18)')
-    lg.addColorStop(1, 'rgba(60,20,10,0.12)')
-    ctx.fillStyle = lg
-    ctx.fillRect(0, 0, W, H)
-    ctx.restore()
+    drawVignette(ctx, W, H, vignetteScale(t, reduced), enter)
 
     // grain (.cine__grain): the tile at a fresh offset GRAIN_FPS times a second (still under reduced motion)
     if (grain) {
@@ -186,15 +140,7 @@ export function startRecorder({ cards, reduced, time }: RecorderInput): Recorder
       const plate = c.kind === 'info' ? PLATE_INFO : PLATE
       const hx = tw * (0.5 + plate.x)
       const hy = block * (0.5 + plate.y)
-      ctx.save()
-      ctx.scale(hx * 0.99, hy * 0.99) // CSS 'ellipse' is sized to the farthest corner; 70% of that is the clear edge
-      const pg = ctx.createRadialGradient(0, 0, 0, 0, 0, 1)
-      pg.addColorStop(0, `rgba(10, 4, 9, ${plate.a0})`)
-      pg.addColorStop(0.5, `rgba(10, 4, 9, ${plate.a1})`) // CSS: 35% of the 70% fade
-      pg.addColorStop(1, 'rgba(10, 4, 9, 0)')
-      ctx.fillStyle = pg
-      ctx.fillRect(-1, -1, 2, 2)
-      ctx.restore()
+      drawPlate(ctx, plate, hx, hy)
       const k = s * pose.scale
       let top = -block / 2
       ls.forEach((line, i) => {
@@ -218,28 +164,17 @@ export function startRecorder({ cards, reduced, time }: RecorderInput): Recorder
         const y = y0 + lp.dy * px
         // half the tracking shifts a tracked line back onto the axis (the inner span's translate in Cinematic.tsx)
         const x = ((st.tracking + lp.tracking) * px) / 2
-        ctx.font = `${st.weight} ${px}px ${CARD_FONT}`
-        ctx.letterSpacing = `${(st.tracking + lp.tracking) * px}px`
-        ctx.fillStyle = st.color
-        // the CSS stack, one shadow per pass: deep drop, warm glow, then the tight contact shadow with the fill
-        ctx.shadowColor = 'rgba(0, 0, 0, 0.7)'
-        ctx.shadowBlur = 48 * k
-        ctx.shadowOffsetY = 6 * k
-        ctx.fillText(text, x, y)
-        ctx.shadowColor = 'rgba(0, 0, 0, 0.6)'
-        ctx.shadowBlur = 24 * k
-        ctx.shadowOffsetY = 2 * k
-        ctx.fillText(text, x, y)
-        if (st.glow !== 'rgba(0, 0, 0, 0)') {
-          ctx.shadowColor = st.glow
-          ctx.shadowBlur = (c.kind === 'hot' ? 90 : 80) * k
-          ctx.shadowOffsetY = 0
-          ctx.fillText(text, x, y)
-        }
-        ctx.shadowColor = 'rgba(20, 6, 10, 0.5)'
-        ctx.shadowBlur = 6 * k
-        ctx.shadowOffsetY = 2 * k
-        ctx.fillText(text, x, y)
+        drawCardLine(ctx, text, {
+          x,
+          y,
+          weight: st.weight,
+          px,
+          tracking: st.tracking + lp.tracking,
+          color: st.color,
+          glow: st.glow,
+          glowBlur: c.kind === 'hot' ? 90 : 80,
+          k,
+        })
         ctx.restore()
       })
       ctx.restore()
