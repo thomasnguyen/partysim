@@ -1,29 +1,10 @@
 # Tasks
 
 - [x] 1. Write spec (requirements, design, tasks)
-
-- [x] 2. Add photo plane to EventStage
-  - _Requirements:_ When contest is live and winner has photo, display on stage
-  - Add state ref for `{ photoUrl, photoTex }`
-  - Add PlaneGeometry (1:1) and MeshBasicMaterial (transparent, double-sided)
-  - Position at ring center + 1.5 m height
-  - Render order after ring (renderOrder 3)
-
-- [x] 3. Wire photo loading in useFrame
-  - _Requirements:_ Load winner photo when contestLeader.photo changes, dispose old texture
-  - Read `store.party.contestLeader?.photo` and `shown?.ev.preset === 'costume'`
-  - Load via `THREE.TextureLoader`, set `colorSpace = SRGBColorSpace`
-  - Dispose old texture when URL changes
-  - Set `photoMat.opacity = vis` to fade with ring
-
-- [x] 4. Handle cleanup and edge cases
-  - _Requirements:_ Clear photo on house change, party restart, or no winner
-  - `useEffect` cleanup: dispose texture and geometry on unmount
-  - Reset `photoUrl` when contest is not live or no winner
-
-- [ ] 5. Verify by looking
-  - _Requirements:_ At 10:55 pm the winner's photo is on the event stage
-  - `npm run check` passes
-  - Screenshot at 10:55 pm (minute 165) with costume contest live
-  - Check: no photo appears when winner has no photo
-  - Check: reduced motion still shows photo
+- [x] 2. Replace the seeded winner's broken JPEG with a drawn SVG costume photo (`party/contest.ts`)
+- [x] 3. Reveal window: `revealOf` (5 min before the end to 10 min after), the ring held under it
+- [x] 4. Polaroid frame on a canvas, one texture per leader, disposed on change; failed decode not retried
+- [x] 5. Screen-px placement: above the tag, or beside it when the stepper would cover it
+- [x] 6. Remove the duplicate photo billboard from `scene/Crowd.tsx`
+- [x] 7. Verify by looking: `/?stage=plan&p=local`, `seekParty(172)` and `seekParty(180)` at 1440x900; no photo with
+      no leader or a leader without a photo; `npm run check` passes

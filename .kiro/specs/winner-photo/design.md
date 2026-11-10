@@ -1,45 +1,33 @@
 # Design: winner photo on stage
 
-## What shows today
+## Data
 
-- Winner guest hops with a name tag (text) and optional photo billboard above it (Crowd.tsx lines 444-470)
-- Event stage shows the pumpkin ring and light under the contest gathering (EventStage.tsx)
-- Contest leader in store: `{ name, costume, photo? }` from `party/contest.ts`
+- `useToy.party.contestLeader`: `{ name, costume, photo? }` from `currentLeader` in `party/contest.ts`. The photo is a
+  data URL locally, a Convex storage URL when hosted.
+- The clock: `party.summary.minute`. The contest: the event with `kind === 'costume'` (`revealOf` in EventStage).
 
-## What changes
+## Why the first two attempts showed nothing
 
-**EventStage.tsx**: Add a photo plane above the ring, visible only when:
-1. The shown event is the costume contest (preset `costume`)
-2. The contest is live (shownEvent.live is true)
-3. The party's `contestLeader` has a `.photo` URL
+The seeded photo was a truncated JPEG with no image data, so it never decoded: the load error reset the URL and the
+next frame started the load again, every frame. The photo also only showed while the contest was live, so it was gone
+by 10:55 pm. The seed is now an SVG data URL (a drawn lighthouse costume); a failed load is remembered and not retried.
 
-**Implementation**:
+## EventStage
 
-1. **State ref** in EventStage: `{ photoUrl: string | null, photoTex: THREE.Texture | null }`
-2. **Photo plane**: one `PlaneGeometry` (1:1 aspect), `MeshBasicMaterial` with the photo texture, transparent, double-sided
-3. **Position**: centered on the ring, elevated 1.5 m above ground, facing the camera's typical angle
-4. **Load**: when `contestLeader.photo` changes and the contest is live, use `THREE.TextureLoader` to load the URL, dispose the old texture
-5. **Render order**: after the ring (renderOrder 2), so it draws on top
-6. **No setState in useFrame**: all texture work in refs, material opacity driven by existing `vis` fade
+1. `reveal = revealOf(events, minute)` when the leader has a photo, the phase is live and no trailer plays.
+2. The ring shows `shownEvent(...)` as before; when that is null, it shows the reveal's contest, live.
+3. A new leader object: `new Image()` (crossOrigin anonymous), drawn into a Polaroid canvas (`polaroid()`), one
+   `CanvasTexture`; the old texture is disposed when the new one lands. A failed decode is remembered per leader.
+4. The sprite sits at the ring's spot, at the event tag's anchor height (1.6 m). Its size and offset are laid out in
+   screen px through `sprite.center` (the camera is orthographic, so px map linearly to metres): above the tag's pill,
+   or beside it when the stepper would cover it. One module-level vector projects the anchor; nothing is allocated per frame.
+5. Fade with `ph.vis` (0.7 s in, 0.22 s out), a 16 px rise skipped under reduced motion.
 
-## Motion
+## Crowd
 
-- Photo fades in with the ring's existing fade (`--dur-stage` / `IN_S = 0.36s` eased)
-- No separate animation; the photo's material opacity tracks `mat.opacity`
-- Reduced motion: still shows (opacity animation only, no transform)
-
-## Fallbacks
-
-- No photo: nothing renders on the stage (ring only)
-- Load fails: log a warning, keep ring visible, no photo
-- No backend/storage: data URLs still work locally
-
-## Files changed
-
-- `src/scene/EventStage.tsx`: photo plane, texture loading, disposal
+The 110 px unframed photo billboard above the winner's tag is removed (texture loader, sprite, material). The stage's
+reveal replaces it; two photos of the same person a few px apart read as a bug.
 
 ## Perf
 
-- One texture load per winner change (not per frame)
-- One plane geometry, one material (created once, disposed on unmount)
-- No new lights or post effects
+One sprite and one material for the component's life; one texture per leader change; no lights; no per-frame allocation.
