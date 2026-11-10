@@ -14,6 +14,7 @@ import { env, smoothstep, twistFx } from './env'
 import { fileTexture, puffTexture } from './textures'
 import { Fog } from './props/Fog'
 import { Speaker } from './Speaker'
+import { SecondBar } from './SecondBar'
 import bulbGlowUrl from '../assets/textures/bulb-glow.png'
 import { FLOOR_Y, YARD_Y } from '../layout/heights'
 import { hash01 } from '../sim/rng'
@@ -405,6 +406,7 @@ export function YardProps({ layout }: { layout: Layout }) {
   )
   const fogs = useMemo(() => props.filter((p) => p.kind === 'fogmachine'), [props])
   const speakers = useMemo(() => props.filter((p) => p.kind === 'speaker'), [props])
+  const bars = useMemo(() => props.filter((p) => p.kind === 'bar'), [props])
   useMemo(() => {
     haloMat.uniforms.uMap.value = fileTexture(bulbGlowUrl)
   }, [])
@@ -418,6 +420,11 @@ export function YardProps({ layout }: { layout: Layout }) {
   })
   if (!props.length) return null
   return (
+    <>
+    {/* a second drinks table sits on its own ground height, like the site's own */}
+    {bars.map((p) => (
+      <SecondBar key={p.id} p={p} layout={layout} />
+    ))}
     <group position={[0, YARD_Y, 0]}>
       <PathLights runs={runs} />
       {fogs.map((p) => (
@@ -428,5 +435,6 @@ export function YardProps({ layout }: { layout: Layout }) {
         <Speaker key={p.id} p={p} layout={layout} />
       ))}
     </group>
+    </>
   )
 }

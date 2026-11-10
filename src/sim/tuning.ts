@@ -58,6 +58,9 @@ export const DANCE_BOOST = 0.005
 /** party minutes a dancer stays on the floor before deciding again */
 export const DANCE_MIN = 10
 export const DANCE_MAX = 24
+/** a second drinks table (a yard prop): guests heading for a drink take the shorter line. Its top blocks walking. */
+export const MAX_BARS = 2
+export const BAR_BOX_R = 0.75
 /** lit hangouts and a lit drinks line beyond the drawn queue are a little nicer to stand in */
 export const LIT_SOCIAL = 1.5
 export const LIT_QUEUE = 0.5

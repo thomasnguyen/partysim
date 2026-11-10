@@ -360,6 +360,11 @@ export interface PartySummary {
   dancing: number
   /** guests who have danced at least once tonight (a running count, so a replay compares like with like) */
   danced: number
+  /** the longest drinks line right now (guests waiting, the one being served not counted) */
+  barLine: number
+  /** drinks served tonight, and the party minutes their guests waited in line in all */
+  served: number
+  waited: number
 }
 
 /** how long the winner moment lasts, party minutes */

@@ -25,14 +25,30 @@
 - `Crowd.tsx`: a dancer adds a hop of |sin(beat)|, a half-tempo sway with a per-guest phase, and a squash on
   landing. Reduced motion skips it.
 
-## The beat (`state/musicBeat.ts`, `ui/SpeakerTag.tsx`)
+## The beat (`state/musicBeat.ts`, `ui/YardTag.tsx`)
 
 `moveSpeaker` reads `danced` from the live world, moves the prop, restarts on the same seed (new generation),
 pauses, seeks to the same minute and reads `danced` again from the new world (never the stale one). The tag is
 the insight tag's pill: the floor's live count, or the comparison with "Same seed, same minute · illustrative
 simulation".
 
+## The second bar (step 2)
+
+- `'bar'` yard prop, at most one (`MAX_BARS` = 2 tables in all). The world keeps `barX` / `barY` / `barYaw`
+  (index 0 is the site's own table) and one line per table (`queues`, allocated once); a per-guest `barIdx`.
+- `headForBar(i)` replaces the three places that sent a guest to `site.drinks`: the shorter line, nearer on a tie,
+  no rng. With one table it is the old code path, so the night is unchanged (same signature headless).
+- `queuePoint(b, slot)`, `reslot(b, from)`, `finishDrinking`, `leaveQueue`, `removeGuest` and `setTarget` work on
+  the guest's own line. `setYardProps` moves a removed table's line to the back of the first, and re-paths the
+  lines only when the second table actually moved (path lights or a speaker leave queuers alone, as before).
+- The table blocks walking as a `BAR_BOX_R` circle among the prop footprints. Summary: `barLine` (the longest
+  line now), `served`, `waited` (party minutes in line, summed at `startDrinking`).
+- Scene: `SecondBar.tsx` draws the site's own `Drinks` station at the prop (a `place` getter, so it follows the
+  pointer while held). Both props share `scene/yardDrag.ts`.
+- The beat is the same machine as the speaker's, keyed by kind: `compare('bar', change)` reads the average wait.
+
 ## Shop
 
 No speaker product could be opened and priced (the retailer and maker pages would not load for the tools at
-hand), so `countsFor` skips speakers explicitly instead of casting an unknown `MapsTo`.
+hand), so `countsFor` names the kinds it prices instead of casting an unknown `MapsTo`; speakers and the second
+table are left off.
