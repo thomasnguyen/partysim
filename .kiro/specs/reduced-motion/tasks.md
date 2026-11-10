@@ -1,0 +1,29 @@
+# Implementation Plan
+
+- [ ] 1. Hold the jack-o'-lanterns' stare glow under reduced motion
+  - `EnvDriver` in `src/scene/Scene.tsx`: pass `stare = 0` to `updatePropMaterials` when `reducedMotion`.
+  - Acceptance: with reduced motion, the carved faces' glow at trailer 15.6 s matches 15.0 s.
+  - _Requirements: 1.3_
+
+- [ ] 2. Park the arrival car under reduced motion
+  - `src/scene/ArrivalWave.tsx`: `carAt(route, reduced ? DRIVE.to : minute)`; lights keep the real minute.
+  - Acceptance: with reduced motion, the car stands at the gate with its lights on at minutes 1 and 4.
+  - _Requirements: 1.4, 2.3_
+
+- [ ] 3. Film every moment with and without reduced motion
+  - [ ] 3.1 Write `docs/local/evidence/reduced-motion/film.mjs`: both modes, each Moment, a still, a clip, the read-out.
+    - Acceptance: `readout.json` with Still_Drift, camera and luminance samples per Moment per mode.
+    - _Requirements: 1.1, 1.2, 1.3, 1.5, 2.1, 2.2, 2.4, 2.5_
+  - [ ]* 3.2 Check Properties 1 to 4 against the read-out
+    - **Property 1: Held still** **Property 2: No camera move** **Property 3: No flash** **Property 4: Parked car**
+    - **Validates: Requirements 1.1, 1.2, 1.3, 1.4, 1.5, 2.2, 2.4**
+  - [ ] 3.3 Fix anything the read-out shows moving under reduced motion, inside `src/scene/**` and `src/ui/**` CSS
+    - _Requirements: 1.1, 1.2, 1.3_
+
+- [ ] 4. Update `docs/FEATURES.md` (the arrival wave's and the pumpkin eyes' reduced-motion lines) and log the calls in
+  `.design/decisions.md`
+  - _Requirements: 1.3, 1.4_
+
+- [ ] 5. Checkpoint - `npm run check` passes, `npm run unused` reports nothing new, evidence under
+  `docs/local/evidence/reduced-motion/`
+  - Ensure the build and lint pass, ask the user if questions arise.
