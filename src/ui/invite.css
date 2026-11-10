@@ -92,6 +92,9 @@
 }
 .inv__link b { color: var(--pumpkin); font-weight: 800; }
 .stage-copy { gap: 9px; }
+/* the poster pill keeps its label at every width: the trailer pill's glyph-only fold does not apply to it */
+.topright > .poster-save { width: auto; padding: 0 16px 0 14px; font-size: 14.5px; justify-content: flex-start; }
+.poster-save:disabled { opacity: .6; }
 
 /* ---------- the guest card (in the phone, and on the guest's own phone) ---------- */
 .gcard { container-type: inline-size; display: flex; flex-direction: column; min-height: 100%; color: var(--peach); }

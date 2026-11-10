@@ -26,7 +26,7 @@ export const useInvite = create<InviteState>((set) => ({
 const hhmm = (min: number) => `${String(Math.floor(min / 60)).padStart(2, '0')}:${String(min % 60).padStart(2, '0')}`
 
 /** the preview's guest: the picked one, else the first on the list, else nobody ("You.") */
-const addresseeOf = (to: string | undefined, names: string[]) => (to === undefined ? firstOf(names[0] ?? '') : to)
+export const addresseeOf = (to: string | undefined, names: string[]) => (to === undefined ? firstOf(names[0] ?? '') : to)
 export const useAddressee = () => {
   const to = useInvite((s) => s.to)
   const names = useToy((s) => s.party.guestNames)

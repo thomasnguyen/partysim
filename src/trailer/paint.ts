@@ -113,3 +113,14 @@ export const drawCardLine = (ctx: CanvasRenderingContext2D, text: string, o: Car
   ctx.shadowOffsetY = 2 * o.k
   ctx.fillText(text, o.x, o.y)
 }
+
+/** the largest px at or below `maxPx` (never under `minPx`) where `text` fits `maxWidth`; leaves ctx set to that font */
+export const fitLine = (ctx: CanvasRenderingContext2D, text: string, weight: number, maxPx: number, minPx: number, tracking: number, maxWidth: number): number => {
+  let px = maxPx
+  for (;;) {
+    ctx.font = `${weight} ${px}px ${CARD_FONT}`
+    ctx.letterSpacing = `${tracking * px}px`
+    if (px <= minPx || ctx.measureText(text).width <= maxWidth) return px
+    px -= 2
+  }
+}
