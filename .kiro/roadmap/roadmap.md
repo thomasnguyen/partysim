@@ -3,7 +3,7 @@
 The ordered work toward `north_star.md`. Phases run in order; inside a phase, items run top to bottom. The next
 item for an autonomous session is the first `ready` item in the first unfinished phase; `running` and `blocked`
 items are skipped. Statuses: `idea` · `specified` · `ready` · `running` · `blocked` · `in review` · `done`.
-Agents may move an item forward as far as `in review`; only the owner marks `done`. Updated 2026-11-09.
+Agents may move an item forward as far as `in review`; only the owner marks `done`. Updated 2026-11-10.
 
 ## Phase 1 · The guest loop is real
 
@@ -42,8 +42,8 @@ The host's party and the guests' replies live in one hosted record, so a reply o
 ## Phase 5 · Wow moments
 
 The owner's picks of 2026-11-09 from a four-model brainstorm (the merge and the raw answers are in
-`docs/local/overnight/wow-shortlist.md` and `wow-plan.html`). Each is one spec, built by Kiro, with a still or a
-clip under `docs/local/evidence/` as its proof. All stay illustrative and honest: no second storey, no new
+`docs/local/overnight/wow-shortlist.md` and `wow-plan.html`). Each is one spec, with a still or a clip under
+`docs/local/evidence/` as its proof. All stay illustrative and honest: no second storey, no new
 shadow light, no per-guest allocation, no number the sim cannot back.
 
 | Item | Status | Spec | Acceptance |
