@@ -56,10 +56,11 @@
     - **Property 6: One flip, one sound**
     - **Validates: Requirements 1.6, 1.7**
 
-- [-] 6. Keep the docs true
+- [x] 6. Keep the docs true
   - `docs/FEATURES.md` "Day to night": tap `sky-flip` under Drive it; the held state under States; under Gotchas,
     that a seek, restart, reseed or stage change clears the hold
   - `.kiro/steering/product.md` "The flip": the sky in the stepper is now a control
   - The glyph's place at the pill's end in `.design/decisions.md`; the roadmap row to `in review`; one line in
     `docs/local/status.md`; stills and the clip under `docs/local/evidence/sky-flip/`
+  - The `docs/local/status.md` line is the lead's to write when the lane merges
   - _Requirements: 4.1, 4.3_

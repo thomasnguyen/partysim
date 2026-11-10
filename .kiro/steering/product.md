@@ -30,8 +30,8 @@ guest side is a phone link with no account.
 
 Each says what exists today and, where it differs, what is still to build (see `docs/FEATURES.md`).
 
-- **The flip:** the same house, daylight to haunted night. Today night follows the party clock; the sky in
-  the stepper is a read-out, not a control.
+- **The flip:** the same house, daylight to haunted night. Night follows the party clock, and the sun or moon in
+  stage 2's pill is a control: one tap turns the house over 2.8 s, room by room, while the party carries on.
 - **The trailer:** a 22 s camera flight over the house with title cards, exported as MP4 with audio.
 - **The invite:** a guest's phone, their name on the page, one RSVP tap. The trailer carries the guest's
   name and the date on one card before the scare (spec `invite-title-cards`).

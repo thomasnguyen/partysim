@@ -70,7 +70,7 @@ shadow light, no per-guest allocation, no number the sim cannot back.
 
 | Item | Status | Spec | Acceptance |
 |---|---|---|---|
-| The flip on a tap: the sky in stage 2's pill flips the same house between daylight and haunted night, room by room, while the party carries on | `specified` | `sky-flip` | One take at 1440x900 from the street: tap the moon, the rooms catch one by one; tap the sun, day comes back; the party clock never moves |
+| The flip on a tap: the sky in stage 2's pill flips the same house between daylight and haunted night, room by room, while the party carries on | `in review` | `sky-flip` | One take at 1440x900 from the street: tap the sun, the rooms catch one by one; tap the moon, day comes back; the party clock never moves (evidence: `docs/local/evidence/sky-flip/`) |
 
 ## Done
 

@@ -203,3 +203,11 @@ Brief from the owner: make the guest characters better in every way. Today's six
 - **The trailer's ending keeps its fast-forward.** Last call and the rooms going dark as their guests leave is the lights-out ending the row asked for; a trailer compresses time, and the party is put back when the take ends.
 - **The default camera stays where it is, though it hides the gate.** It frames the whole house for planning; the car at the gate reads from the street view and in the video. Moving it would change every first load to serve one moment.
 - **The rail's "Scares" tray stays "Yard".** It holds the reaper, fog machine, path lights and the speaker; only one of those is a scare. The test id stays `rail-scares` so scripts and takes keep working.
+
+## 2026-11-10 · The sky in stage 2's pill becomes the flip (sky-flip)
+
+- **The glyph's place:** the sun and moon move from before the time to the night pill's right end, as their own 32 px round button laid inside the pill ("2 · The night · 8:27 pm · dusk", then the glyph). A button cannot hold a button, and at the end it reads as the pill's one control while the time stays beside the name. The pill pads out 37 px (phone 36) so the gaps to the next pills stay 6 and 5 px.
+- **No fill, no new colour:** the sun and moon icons and their halo carry it, so "Preview my invite" stays the one bright thing. Hover lifts the glyph 1 px and scales it 1.08 on `--ease-glide` (no overshoot on hover); a press squashes it to 0.9. Focus is the app's own sun ring, drawn inside the button so it clears the phase words.
+- **The tap answers at once, the house takes its time:** the glyph crosses from sun to moon over `--dur-hero` and the phase reads "after dark" (or "daylight") straight away, with the flip sound. The house turns over 2.8 s on an ease-in-out, so the lamps catch one by one about a second in.
+- **Arrival:** the button pops in (`--dur-arrive`, `--ease-pop`) once the pill's glass has grown on the way into stage 2, so it never hangs outside the glass.
+- Vetoes checked: the one veto asks for image-generated icons; the sun and moon are the existing generated icons, and nothing hand-drawn is added. Evidence: `docs/local/evidence/sky-flip/` (`key-boot-day-night.png`, `flip-boot.mp4`).

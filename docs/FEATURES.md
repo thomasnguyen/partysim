@@ -20,7 +20,7 @@ Every test id, URL param and store field here was read in the code; change one i
 | Plan editor | `setup-fix-plan` or `edit-house` | `editor`, `editor-done`, `editor-plan` | `editor/Editor.tsx`, `editor/PlanEditor.tsx` |
 | Samples + import | `plan-button` or stage 1 | `plan-picker`, `plan-cottage`, `plan-import-file`, `setup-plan-import` | `ui/PlanThumb.tsx`, `layout/samples.ts` |
 | Floor plan reader | upload flow (UI lane, *unconfirmed*) | none yet | `state/readPlan.ts`, `editor/readDraft.ts`, `convex/planReader.ts`, `convex/planReaderProxy.ts` |
-| Day to night | `/`, scrub 0 to 50 min | `sky-clock` | `ui/SkyClock.tsx`, `scene/Scene.tsx` |
+| Day to night | `/`, tap the sun or moon, or scrub 0 to 50 min | `sky-flip`, `sky-clock` | `ui/SkyClock.tsx`, `scene/Scene.tsx` |
 | Timeline | `/` | `party-toggle`, `timeline-track`, `timeline-date`, `timeline-guests` | `ui/Timeline.tsx`, `ui/nightFields.tsx` |
 | Party sim + moods | `/` | `party-tally` | `sim/world.ts`, `scene/SimDriver.tsx`, `scene/Crowd.tsx` |
 | Guest card + lens | click a guest; `vibe` | `guest-card`, `guest-card-thought`, `guest-card-story`, `guest-card-last`, `guest-card-close`, `guest-hover-name`, `vibe-lens-<row>` | `ui/GuestCard.tsx`, `ui/guestStory.ts`, `scene/GuestPick.tsx`, `state/inspect.ts` |
@@ -82,12 +82,12 @@ A picture of a floor plan (PNG, JPEG, WebP, or a PDF's first page) becomes a dra
 
 ## Day to night (the haunt)
 
-The same house goes from daylight to haunted night as the party's first 50 minutes pass.
-- **Get there:** stage 2. The sun or moon glyph, time and phase ("sunset", "dusk", "nightfall", "after dark") sit in the stage 2 pill, `sky-clock`.
-- **Drive it:** scrub `timeline-track` from the left edge to about a seventh of its width, or (dev) `__toyStore.getState().seekParty(0)` then `seekParty(50)`. Pause first to hold a frame.
-- **States:** minute 0 (full sun), 12 to 30 (dusk), 50 and on (full night). Stage 1 forces near-day (0.12), stage 3, the guest page and the trailer force full night.
-- **Code:** `ui/SkyClock.tsx` (drives `useToy.haunt` from `party.minute`), `scene/Scene.tsx` `EnvDriver` (eases `env.haunt`), `scene/Lighting.tsx`, `scene/env.ts`. Store: `haunt`, `setHaunt`.
-- **Gotchas:** there is no sun to drag; it is a read-out of the party clock. On stage 2 a `setHaunt` call is overwritten the next time the minute changes (4 times a second while playing). With reduced motion the light snaps instead of easing.
+The same house goes from daylight to haunted night as the party's first 50 minutes pass, or in one tap on the sky.
+- **Get there:** stage 2. The time and phase ("sunset", "dusk", "nightfall", "after dark") sit in the stage 2 pill, `sky-clock`; the sun or moon at the pill's right end is its own button, `sky-flip`.
+- **Drive it:** tap `sky-flip`: night if the house is on the day side of half, day otherwise. The house turns over 2.8 s (`FLIP_S`), each room's lamp catching at its own moment with its stutter, and the party keeps playing. Or scrub `timeline-track` from the left edge to about a seventh of its width. Dev: `__toyStore.getState().flipSky()`, or `seekParty(0)` then `seekParty(50)`. Pause first to hold a frame.
+- **States:** minute 0 (full sun), 12 to 30 (dusk), 50 and on (full night). Held by a tap (`skyHold` 0 or 1): the phase reads "daylight" or "after dark" whatever the minute, `sky-flip` has `aria-pressed="true"`, and its label says "Flip to night" or "Flip to day". Stage 1 forces near-day (0.12); stage 3, the guest page and the trailer force full night, the trailer even over a hold.
+- **Code:** `ui/SkyClock.tsx` (`SkyStatus` drives `useToy.haunt` from the hold, else `party.minute`; `SkyFlip` is the button), `ui/Stages.tsx` (renders it after `stage-plan`), `scene/Scene.tsx` `EnvDriver` (the timed flip, else eases `env.haunt`), `scene/Lighting.tsx`, `scene/env.ts` (`FLIP_S`, `lampThreshold`). Store: `haunt`, `setHaunt`, `skyHold`, `flipSky`.
+- **Gotchas:** there is no sun to drag. A seek (`timeline-track`, `seekParty`), a restart, a reseed, a new house or a stage change clears the hold, and the sky eases back to the clock; pressing the pill already on does not. A trailer started before minute 50 moves the clock itself, so a hold made there ends with it. On stage 2 a `setHaunt` call is overwritten the next time the minute or the hold changes (4 times a second while playing). The button's own click is silent (`BY_TESTID` in `audio/sfx.ts`); the haunt step plays the flip sound, at most once per 1.2 s. Rooms whose ids hash close together catch on the same frame (the cottage's entry and kitchen). With reduced motion the light snaps instead of easing.
 
 ## Timeline
 
