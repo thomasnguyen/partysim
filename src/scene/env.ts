@@ -1,3 +1,5 @@
+import { exposeDev } from '../dev'
+
 // Shared per-frame values. Mutated by EnvDriver (Scene.tsx) at negative useFrame priority so every
 // other frame callback reads a settled value; no React state, no allocations.
 export const env = {
@@ -154,6 +156,39 @@ export const roomFlicker = (ph: number) => {
   const own = ph > 0.7 && lampFlicker(t * 5.3, ph + slot * 0.37, 0.95) < 0.8 ? 0.9 * k : 0
   return 1 - Math.max(0.94 * powerSag(), own, dip)
 }
+
+/** the crowning moment's timings and reach, in one place (see CrownFx.tsx) */
+export const CROWN_HANG_S = 1.0
+export const CROWN_ARC_S = 1.4
+export const CROWN_ARC_DEG = 8
+/** a guest within this many metres of the winner raises a cup */
+export const CROWN_RIPPLE_M = 4
+/** how fast the ripple travels outward, metres per second */
+export const CROWN_RIPPLE_MPS = 4
+/** how long one guest's cup takes to go up, seconds */
+export const CROWN_CUP_RISE_S = 0.25
+
+export type CrownPhase = 'idle' | 'wait' | 'hang' | 'arc'
+
+/**
+ * The costume contest winner's moment. CrownDriver (CrownFx.tsx) writes it at priority -2; Crowd reads the phase and
+ * the camera rig reads the arc. Render state only: the sim is never written to.
+ */
+export const crownFx = {
+  phase: 'idle' as CrownPhase,
+  /** seconds into the current phase (wall time, uncapped) */
+  t: 0,
+  /** 0..1 progress through the arc */
+  arc: 0,
+  /** reduced motion: hold still, no hang, no arc */
+  still: false,
+  /** the winner the moment belongs to, -1 when none */
+  winnerId: -1,
+}
+exposeDev('__crown', crownFx)
+
+/** the camera's azimuth offset in radians this frame: a sine hump over the arc, zero at both ends and under reduced motion */
+export const crownArc = () => (crownFx.still || crownFx.phase !== 'arc' ? 0 : (CROWN_ARC_DEG * Math.PI) / 180 * Math.sin(Math.PI * crownFx.arc))
 
 /** most rooms a storey can have for the trailer's lights-out */
 export const TRAILER_ROOMS = 128

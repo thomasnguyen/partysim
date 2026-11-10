@@ -5,7 +5,7 @@ after each task with a one-sentence message about what the viewer sees. Evidence
 and is never committed. Open every screenshot and write one line on what it shows before ticking a task. `npm run check`
 must pass with zero warnings after each task.
 
-- [ ] 1. Shared crown state and numbers
+- [x] 1. Shared crown state and numbers
   - Add `crownFx` (phase, t, arc, still, winnerId), the `CROWN_*` constants and the `crownArc(s)` helper to `src/scene/env.ts`,
     next to `twistFx`. Expose `crownFx` on `window.__crown` through `src/dev.ts` (`exposeDev`).
   - Acceptance: `npm run check` passes. The objects have no behaviour yet.
