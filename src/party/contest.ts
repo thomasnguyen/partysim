@@ -96,6 +96,9 @@ const SEED_NAMES = [INVENTED_NAMES[10], INVENTED_NAMES[11], INVENTED_NAMES[0], I
 /** votes per seed entry: Hazel leads, Ignatius close behind */
 const SEED_VOTES = [5, 4, 2, 1, 0]
 const SEED_MINUTES_AGO = [190, 150, 95, 60, 25]
+/** a sample photo for the seeded winner (Hazel): a 64x64 orange square, so the stage shows something without needing a guest upload */
+const SEED_WINNER_PHOTO =
+  'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAYEBQYFBAYGBQYHBwYIChAKCgkJChQODwwQFxQYGBcUFhYaHSUfGhsjHBYWICwgIyYnKSopGR8tMC0oMCUoKSj/wAALCAAoAAoBAREA/8QAFQABAQAAAAAAAAAAAAAAAAAAAAn/xAAUEAEAAAAAAAAAAAAAAAAAAAAA/8QAFQEBAQAAAAAAAAAAAAAAAAAAAAX/xAAUEQEAAAAAAAAAAAAAAAAAAAAA/9k='
 
 /** the contest seed, built declaratively (like seed.ts's buildSeedDocs) so a hosted party can write it in one `seedOnce` */
 export function buildContestSeedDocs(): { collection: Collection; doc: Doc }[] {
@@ -106,7 +109,9 @@ export function buildContestSeedDocs(): { collection: Collection; doc: Doc }[] {
   SEED_NAMES.forEach((by, i) => {
     const at = new Date(now - SEED_MINUTES_AGO[i] * 60_000).toISOString()
     const entryId = newDocId()
-    docs.push({ collection: 'contest', doc: { id: entryId, by, costume: SEED_COSTUMES[i], device: `seed-${i}`, at } })
+    // the seeded winner (Hazel, index 0) gets a sample photo so the stage shows it
+    const photo = i === 0 ? SEED_WINNER_PHOTO : undefined
+    docs.push({ collection: 'contest', doc: { id: entryId, by, costume: SEED_COSTUMES[i], device: `seed-${i}`, at, ...(photo ? { photo } : {}) } })
     for (let k = 0; k < SEED_VOTES[i]; k++, v++) {
       docs.push({
         collection: 'votes',
