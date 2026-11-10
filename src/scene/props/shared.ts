@@ -119,10 +119,50 @@ export const propMats = {
   candleHalo: new THREE.MeshBasicMaterial({ map: glowTexture(), color: '#ffae55', transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }),
 }
 
-/** called once per frame from the env driver */
-export function updatePropMaterials(h: number) {
+/**
+ * The stare: every carved face (step and toy pumpkins, and the instanced gate pumpkins, which share this material)
+ * swings round its pumpkin to face the camera. One uniform, done in the vertex shader, so it costs no draw call and
+ * no per-pumpkin work: the camera's facing is taken into each pumpkin's own space and the face turns about its
+ * upright axis by `uStare` of the way there.
+ */
+const stareTurn = { value: 0 }
+propMats.carved.onBeforeCompile = (shader) => {
+  shader.uniforms.uStare = stareTurn
+  shader.vertexShader = shader.vertexShader
+    .replace('#include <common>', '#include <common>\nuniform float uStare;')
+    .replace(
+      '#include <beginnormal_vertex>',
+      `#include <beginnormal_vertex>
+      mat3 stM = mat3( modelMatrix );
+      #ifdef USE_INSTANCING
+        stM = stM * mat3( instanceMatrix );
+      #endif
+      // the camera's +Z (towards the viewer) in world space, then in the pumpkin's own space
+      vec3 stCam = transpose( stM ) * vec3( viewMatrix[ 0 ][ 2 ], viewMatrix[ 1 ][ 2 ], viewMatrix[ 2 ][ 2 ] );
+      float stYaw = uStare * atan( stCam.x, stCam.z );
+      float stC = cos( stYaw );
+      float stS = sin( stYaw );
+      objectNormal = vec3( stC * objectNormal.x + stS * objectNormal.z, objectNormal.y, stC * objectNormal.z - stS * objectNormal.x );`,
+    )
+    .replace(
+      '#include <begin_vertex>',
+      `#include <begin_vertex>
+      transformed = vec3( stC * transformed.x + stS * transformed.z, transformed.y, stC * transformed.z - stS * transformed.x );
+      // lift the face a touch while it turns, so it rides over the ribs instead of sinking into them
+      transformed.xz *= 1.0 + 0.06 * uStare;`,
+    )
+}
+
+const CARVED_GLOW = new THREE.Color('#ff9016')
+const CARVED_STARE = new THREE.Color('#ffd27a')
+
+/** called once per frame from the env driver; `stare` is the trailer's pumpkin stare (0 outside it), `turn` false under reduced motion */
+export function updatePropMaterials(h: number, stare = 0, turn = true) {
   const k = smoothstep(0.15, 0.85, h)
-  propMats.carved.emissiveIntensity = k * 2.1
+  stareTurn.value = turn ? stare : 0
+  // the eyes run hot while they stare
+  propMats.carved.emissive.copy(CARVED_GLOW).lerp(CARVED_STARE, stare * 0.7)
+  propMats.carved.emissiveIntensity = k * 2.1 * (1 + stare * 0.9)
   propMats.pumpkin.emissiveIntensity = k * 0.55
   propMats.wax.emissiveIntensity = k * 0.35
   propMats.sheet.emissiveIntensity = lerp(0, 0.34, k)

@@ -12,6 +12,7 @@ import type { previewCue, recordMaster, renderCue, startSpeakers, stopSpeakers, 
 import type { usePreview } from './preview/store'
 import type { VibeData } from './ui/Vibe'
 import type { useInspect } from './state/inspect'
+import type { useTrailer } from './trailer/store'
 
 interface PerfSample {
   fps: number
@@ -57,10 +58,12 @@ declare global {
     __preview?: typeof usePreview
     /** the guest card: its store, and every guest now as [id, plan x, plan y, mood, doing byte] (src/ui/GuestCard.tsx) */
     __inspect?: { store: typeof useInspect; guests: () => number[][] }
+    /** the trailer store; evidence scripts seek a take by moving startedAt (src/trailer/store.ts) */
+    __trailer?: typeof useTrailer
   }
 }
 
-type DevGlobal = '__toyStore' | '__insight' | '__insightDebug' | '__heat' | '__looks' | '__emotes' | '__arrivalClock' | '__rig' | '__audio' | '__audition' | '__preview' | '__inspect'
+type DevGlobal = '__toyStore' | '__insight' | '__insightDebug' | '__heat' | '__looks' | '__emotes' | '__arrivalClock' | '__rig' | '__audio' | '__audition' | '__preview' | '__inspect' | '__trailer'
 
 /** put a debugging handle on window, in dev builds only */
 export function exposeDev<K extends DevGlobal>(name: K, value: Window[K]): void {

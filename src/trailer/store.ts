@@ -4,6 +4,7 @@ import { create } from 'zustand'
 import { useToy } from '../state/store'
 import { fromPreset, type PartyEvent } from '../sim/types'
 import { TRAILER_TOTAL } from './timeline'
+import { exposeDev } from '../dev'
 
 export const recordSupported =
   typeof window !== 'undefined' &&
@@ -44,6 +45,8 @@ export const useTrailer = create<TrailerState>((set, get) => ({
     toy.setCinematic(true)
   },
 }))
+
+exposeDev('__trailer', useTrailer)
 
 /** seconds into the current take */
 export const trailerTime = () => {
