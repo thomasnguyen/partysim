@@ -1,0 +1,24 @@
+# Implementation Plan
+
+- [ ] 1. Start the take inside the DJ set
+  - `headlineSet` and `djTakeMinute` in `src/trailer/timeline.ts`; `session.begin` in `src/trailer/store.ts` seeks to it when there is a set
+  - Acceptance: with a 40 min set at minute 110, the world minute reads 116 to 117 at trailer second 9 and the clock is back after the take
+  - _Requirements: 1.1, 1.2, 1.3, 1.4_
+
+- [ ] 2. Frame the dance floor in the backyard beat
+  - [ ] 2.1 `ringBox` in `src/trailer/framing.ts`; `FlightInput.dj` and the backyard beat's focal and zoom in `src/trailer/flight.ts`
+    - _Requirements: 2.1, 2.2, 2.3_
+  - [ ] 2.2 `src/scene/CameraRig.tsx` passes the headline set's `eventSpotOf` spot to `planFlight`
+    - Acceptance: a 1440x900 still at trailer second 12 shows the booth and a packed floor round it, mid-frame, above the events card
+    - _Requirements: 2.1, 2.4_
+  - [ ]* 2.3 Check Property 3 with the live camera at t = 12 s
+    - **Property 3: The booth is in the band**
+    - **Validates: Requirements 2.1**
+
+- [ ] 3. Prove the MP4 and the no-set trailer
+  - Save a trailer with a DJ set (`trailer-export`), pull frames at 10, 12 and 14 s with ffmpeg; shoot a no-set take at 12 s
+  - Acceptance: the booth and the floor read in the MP4 frames; the no-set still frames the bar and patio as before
+  - _Requirements: 3.1, 2.3, 1.4_
+
+- [ ] 4. Checkpoint - `npm run check` and `npm run unused` pass; FEATURES.md and decisions.md updated; evidence under `docs/local/evidence/dj-in-trailer/`
+  - _Requirements: 2.5_
