@@ -90,7 +90,11 @@ export function Cinematic() {
       tickTrailerCues(el, cards)
       if (el >= TRAILER_TOTAL) {
         finished.current = true
+        // a preview that plays out from the night lands on what it previewed: the guests' page and its link (stage 3).
+        // A skip stays put, and a saved take stays by its download pill. Read before the session ends and clears `record`
+        const toInvite = !useTrailer.getState().record && !isGuestBoot() && useToy.getState().stage === 'plan'
         setCinematic(false)
+        if (toInvite) useToy.getState().setStage('invite')
       } else raf = requestAnimationFrame(tick)
     }
     raf = requestAnimationFrame(tick)
