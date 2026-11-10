@@ -10,6 +10,7 @@ import { RoomTags } from './RoomTags'
 import { PhotoPins } from './PhotoPins'
 import { InsightTag } from './InsightTag'
 import { AttractionTag } from './AttractionTag'
+import { SpeakerTag } from './SpeakerTag'
 import { Timeline } from './Timeline'
 import { Vibe } from './Vibe'
 import { EventTag } from './EventTag'
@@ -113,6 +114,7 @@ export function Hud() {
             <PhotoPins />
             <InsightTag />
             <AttractionTag />
+            <SpeakerTag />
             <EventTag />
             <GuestCard />
             <Vibe />

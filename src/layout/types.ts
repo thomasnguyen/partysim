@@ -175,8 +175,8 @@ export interface PlacedProp {
   seed: number
 }
 
-/** Yard placeables the party simulation reacts to (bought things): stake lights along a route, a fog machine */
-export type YardPropKind = 'pathlights' | 'fogmachine'
+/** Yard placeables the party simulation reacts to (bought things): stake lights along a route, a fog machine, a party speaker */
+export type YardPropKind = 'pathlights' | 'fogmachine' | 'speaker'
 export interface PlacedYardProp {
   id: string
   kind: YardPropKind

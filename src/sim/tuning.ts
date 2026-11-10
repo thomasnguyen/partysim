@@ -46,6 +46,18 @@ export const FOG_CUE_DEFAULT = 60
 export const FOG_ROLL_MIN = 8
 export const FOG_HOLD_MIN = 40
 export const FOG_THIN_MIN = 15
+/** a party speaker: guests standing inside its reach ring dance (a small lift, never bored); a guest picking their next
+ *  thing within earshot heads for the ring SPEAKER_PULL of the time. Its box blocks walking. No loudness figure: the
+ *  ring is a picture of where the music carries, not a measurement. */
+export const SPEAKER_REACH = 2.6
+export const SPEAKER_HEAR = 7
+export const SPEAKER_PULL = 0.45
+export const SPEAKER_BOX_R = 0.32
+export const MAX_SPEAKERS = 4
+export const DANCE_BOOST = 0.005
+/** party minutes a dancer stays on the floor before deciding again */
+export const DANCE_MIN = 10
+export const DANCE_MAX = 24
 /** lit hangouts and a lit drinks line beyond the drawn queue are a little nicer to stand in */
 export const LIT_SOCIAL = 1.5
 export const LIT_QUEUE = 0.5
