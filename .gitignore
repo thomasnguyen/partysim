@@ -25,6 +25,7 @@ dist-ssr
 node_modules/
 .design/ui-saves
 docs/local/
+docs/local
 .context/
 .env*
 .claude/worktrees/

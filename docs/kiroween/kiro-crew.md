@@ -46,11 +46,21 @@ A Bot is a named assistant Crew keeps: a workspace folder, a memory store of its
 default model. `npm run crew:bots` shows this project's three; `npm run crew:bots -- --apply` creates the missing
 ones with `kirocrew agent create`, on the workspace Crew already has for this folder.
 
-| Bot | Model | Job |
-|---|---|---|
-| Hauntplan Builder | the Crew default (`auto`) | builds one roadmap row at a time through its spec, in a lane, and stops at `in review` |
-| Hauntplan Reviewer | `claude-sonnet-4.5` | reviews a lane before merge against the spec's acceptance criteria and the steering rules, with screenshots at both sizes; never edits source |
-| Hauntplan Scout | `claude-haiku-4.5` | answers narrow questions about the repository by reading; never edits |
+| Bot | Model | Permission | Job | Won't | Done when |
+|---|---|---|---|---|---|
+| Hauntplan Builder | the Crew default (`auto`); `glm-5` on the nightly job | Default | moves one roadmap row to `in review` in a lane | push, merge, deploy, mark `done`, touch `north_star.md`, `.env*` or `docs/local` outside `evidence/` | `npm run check` passes and a 1440x900 screenshot of the acceptance line is under `docs/local/evidence/<lane>/` |
+| Hauntplan Reviewer | `claude-sonnet-4.5` | Reads | PASS or FAIL per acceptance line, with `file:line` and the screenshot | edit source, commit, merge, push | every line has a verdict and a screenshot path |
+| Hauntplan Scout | `claude-haiku-4.5` | Reads | read-only answers, ten lines or fewer | edit, run commands, answer without a file reference | each fact has a `file:line` |
+
+Heartbeat is off on all three. Check-ins are off, except a Weekly report on Builder.
+
+**Ask a Bot on demand** (type this in its thread):
+
+| Bot | Say |
+|---|---|
+| Builder | `run the next roadmap item` or `work the <name> spec` |
+| Reviewer | `review lane <name>` or `check this against the spec` |
+| Scout | `where is <thing>` or `list every place that <does x>` or `summarise <file>` |
 
 - **Why three and not one.** Building and reviewing are different jobs: a reviewer with its own memory and a
   different model does not inherit the builder's reasoning. Reading is cheap and safe to fan out, so it gets the
@@ -60,11 +70,29 @@ ones with `kirocrew agent create`, on the workspace Crew already has for this fo
   Check-ins and the heartbeat are switches only the owner can turn on, and each wake uses credits.
 - **What should not be a Bot.** A check that is the same every time (build, lint, the perf probe) is a scheduled
   command (`kirocrew cron add ... --command`), which costs nothing.
-- **Where this stands.** On 2026-11-09, Crew workspace `hauntplan-kiro` was linked to this repository and
-  `npm run crew:bots -- --apply` created Builder, Reviewer and Scout. Each has its own memory store and a
-  repo-specific standing goal saved through Crew's owner API. Their Kiro agent templates are `builder`,
-  `reviewer`, and `scout` respectively. The weekly schedules below are enabled; goal check-ins and heartbeat
-  stay off.
+- **Where this stands.** On 2026-11-10: the three Bots exist on the `hauntplan-kiro` workspace, each with its
+  own memory store. The weekly jobs are gone and the four nightly jobs below are registered (Builder on
+  `glm-5`). The Bot charters above are in `scripts/crew-bots.mjs`; the owner confirms goals, permission mode and
+  check-ins on each Bot's card, because nothing a Bot runs can change them. Each Bot's Kiro agent should be
+  `builder`, `reviewer` or `scout` (`.kiro/agents/`); a Bot pointed at a missing agent falls back to the default
+  template and loses its tool list. The Reviewer agent now has a shell limited to `npm run check`, read-only git
+  and the look tool, and writes only under `docs/local/evidence/`.
+
+### Commit review
+
+The fast loop: minutes after a commit, not the next morning. `scripts/commit-review.mjs` (`npm run crew:review`)
+runs in the background from a git `post-commit` hook shared by every lane. It skips a commit that touches
+nothing under `src/` or `convex/`, a message with `[skip review]`, and any commit while `CREW_REVIEW=off`.
+
+1. `npm run check` in that checkout, one at a time per checkout (free).
+2. The diff goes inline to the Reviewer Bot with one `kirocrew chat --agent hauntplan-reviewer -m <prompt>`: no
+   browser and no tools, so no approval cards. It answers PASS or FAIL and at most eight `file:line` findings
+   against the steering, `DESIGN.md`, `.design/vetoes.md` and the layer rule in `ARCHITECTURE.md`.
+3. The report is `.context/commit-reviews/<sha>.md` in the main checkout, and a macOS notification shows the verdict.
+
+`npm run crew:review` reviews HEAD now; `-- <sha>` reviews one commit; `-- --dry-run` prints the prompt;
+`-- --install` and `-- --uninstall` add and remove the hook (it refuses to overwrite a `post-commit` that is not
+its own). Cost: one Reviewer chat per code commit.
 
 ### Nightly schedule
 

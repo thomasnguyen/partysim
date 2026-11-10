@@ -3,7 +3,7 @@
 // morning brief, each bound to its Bot. Replaces the weekly jobs. See docs/kiroween/kiro-crew.md, "Nightly".
 //   node scripts/crew-nightly.mjs                     show the jobs
 //   node scripts/crew-nightly.mjs --apply             (re)register them; removes the weekly ones
-//   node scripts/crew-nightly.mjs --apply --builder-model minimax-m2.5
+//   node scripts/crew-nightly.mjs --apply --builder-model glm-5
 //   node scripts/crew-nightly.mjs --remove            remove the nightly jobs
 // Every agent wake uses Kiro credits; the check job uses none. Jobs auto-pause after two failures in a row.
 import { execFileSync } from 'node:child_process'
@@ -16,7 +16,7 @@ const flag = (name, fallback) => {
 }
 const root = realpathSync(execFileSync('git', ['rev-parse', '--path-format=absolute', '--git-common-dir'], { encoding: 'utf8' }).trim() + '/..')
 const TZ = 'America/Los_Angeles'
-const builderModel = flag('--builder-model', 'minimax-m2.5')
+const builderModel = flag('--builder-model', 'glm-5')
 
 const NO_GO = 'Do not push, merge, deploy, publish, read secrets, make paid external API calls, or mark a roadmap row done.'
 
@@ -58,6 +58,7 @@ const JOBS = [
       'For each: read its spec acceptance criteria and the diff against main, run `npm run check` inside the lane, start `npx vite --port 5195 --strictPort` there, and with Playwright screenshot the acceptance moment at 1440x900 and 390x844 into docs/local/evidence/<lane>/review/. Stop the server by PID.',
       'Write the verdict to docs/local/evidence/<lane>/review.md: pass or fail, one line per finding with file:line and the screenshot it shows in.',
       'Never edit source files and never commit. ' + NO_GO,
+      'If you cannot run commands (no shell), start your reply with BLOCKED and stop: do not guess a verdict.',
       'If no lane needs review, say so and stop.',
     ].join(' '),
   },

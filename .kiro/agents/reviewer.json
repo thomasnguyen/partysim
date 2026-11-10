@@ -1,12 +1,60 @@
 {
   "name": "reviewer",
   "description": "Read-only review of a Hauntplan lane against its spec and visual evidence.",
-  "prompt": "Review the newest lane that is in review. Read AGENTS.md, the relevant spec, the lane files and its saved screenshots. Open the lane in Playwright only if it is already running. Report pass or fail with specific file and evidence references, or say that evidence is missing. Never edit files, run commands, merge, push, deploy or mark a roadmap item done.",
-  "tools": ["read", "@playwright"],
+  "prompt": "Review the lane you are told to review, or the newest lane in review. Read AGENTS.md, the relevant spec, the diff against main and the lane's saved screenshots. Run `npm run check` in the lane. For each acceptance line answer PASS or FAIL with file:line and the screenshot path, or say the evidence is missing. You may write only docs/local/evidence/<lane>/review.md and the screenshots beside it. Never edit source, commit, merge, push, deploy or mark a roadmap row done.",
+  "tools": [
+    "read",
+    "write",
+    "shell",
+    "@playwright"
+  ],
   "resources": [
     "file://.kiro/steering/**/*.md",
     "file://.kiro/roadmap/roadmap.md",
     "file://ARCHITECTURE.md",
     "file://AGENTS.md"
-  ]
+  ],
+  "permissions": {
+    "rules": [
+      {
+        "capability": "fs_write",
+        "match": [
+          "docs/local/evidence/**"
+        ],
+        "effect": "allow"
+      },
+      {
+        "capability": "shell",
+        "match": [
+          "npm run check",
+          "npm run lint",
+          "npm run build",
+          "git status*",
+          "git diff*",
+          "git log*",
+          "git show*",
+          "git branch --list*",
+          "ls *",
+          "cat *",
+          "node docs/local/evidence/fleet/look.mjs*",
+          "npx vite --port*"
+        ],
+        "effect": "allow"
+      },
+      {
+        "capability": "shell",
+        "match": [
+          "git push*",
+          "git commit*",
+          "git add*",
+          "git reset*",
+          "git checkout*",
+          "git merge*",
+          "rm *",
+          "*deploy*"
+        ],
+        "effect": "ask"
+      }
+    ]
+  }
 }

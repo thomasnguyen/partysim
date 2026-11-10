@@ -15,7 +15,10 @@ const BOTS = [
     label: 'Hauntplan Builder',
     model: null, // the Crew default (auto)
     job: 'Builds one roadmap item at a time through its spec, in a lane.',
-    goal: 'Move `.kiro/roadmap/roadmap.md` toward `north_star.md`. Take the first `ready` row, make a lane with `npm run lane`, work the row through its spec there, and stop at `in review` with `npm run check` passing and a screenshot of the acceptance line.',
+    goal: `Job: move one roadmap row to \`in review\` in a lane (\`npm run lane\`).\nWon't: push, merge, deploy, mark a row \`done\`, or touch .kiro/roadmap/north_star.md, .env* or docs/local outside evidence/.\nDone: \`npm run check\` passes and a 1440x900 screenshot of the acceptance line is under docs/local/evidence/<lane>/.`,
+    agent: 'builder',
+    permission: 'Default (Reads and writes in a lane)',
+    checkIns: 'off, except a Weekly report',
     say: 'run the next roadmap item · work the <name> spec',
   },
   {
@@ -23,7 +26,9 @@ const BOTS = [
     label: 'Hauntplan Reviewer',
     model: 'claude-sonnet-4.5',
     job: 'Reviews a lane before it is merged. Never edits source.',
-    goal: 'Review a lane before merge: read its diff against the spec\'s acceptance criteria and the steering rules, open the app with the Playwright MCP at 1440x900 and 390x844, and answer pass or fail with one reason per finding. Never edit source files.',
+    goal: `Job: say PASS or FAIL for each acceptance line of a named lane.\nWon't: edit source, commit, merge or push; the only files it writes are docs/local/evidence/<lane>/review.md and its screenshots.\nDone: every line has PASS or FAIL with file:line and a screenshot path, and \`npm run check\` was run in the lane.`,
+    agent: 'reviewer',
+    permission: 'Reads',
     say: 'review lane <name> · check this against the spec',
   },
   {
@@ -31,7 +36,9 @@ const BOTS = [
     label: 'Hauntplan Scout',
     model: 'claude-haiku-4.5',
     job: 'Answers narrow questions about the repository by reading. Never edits.',
-    goal: 'Answer one narrow question about this repository by reading it: where something lives, every call site, what a file does. Report in ten lines or fewer with a file:line for each fact. Never edit anything.',
+    goal: `Job: answer one narrow question about this repository by reading.\nWon't: edit, run commands, or answer from memory without a file reference.\nDone: ten lines or fewer, a file:line for each fact.`,
+    agent: 'scout',
+    permission: 'Reads',
     say: 'where is <thing> · list every place that <does x> · summarise <file>',
   },
 ]
@@ -71,11 +78,12 @@ console.log(`Crew workspace: ${workspace} (${root})\n`)
 for (const b of BOTS) {
   const there = existing.has(b.name)
   if (apply && !there) {
-    crew('agent', 'create', '--name', b.name, '--display-name', b.label, '--workspace', workspace, ...(b.model ? ['--model', b.model] : []))
+    crew('agent', 'create', '--name', b.name, '--kiro-agent', b.agent, '--display-name', b.label, '--workspace', workspace, ...(b.model ? ['--model', b.model] : []))
   }
   console.log(`${there ? 'exists ' : apply ? 'created' : 'missing'}  ${b.label} (${b.name}), model ${b.model ?? 'Crew default'}`)
   console.log(`         ${b.job}`)
-  console.log(`         suggested standing goal: ${b.goal}`)
+  console.log(`         suggested standing goal:\n${b.goal.split('\n').map((l) => `           ${l}`).join('\n')}`)
+  console.log(`         permission mode: ${b.permission}; heartbeat off; check-ins ${b.checkIns ?? 'off'}`)
   console.log(`         say: ${b.say}\n`)
 }
 if (!apply) console.log('Nothing was changed. Run with --apply to create the missing Bots.')

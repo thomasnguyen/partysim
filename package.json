@@ -10,6 +10,7 @@
     "check": "npm run build && npm run lint",
     "lane": "node scripts/lane.mjs",
     "crew:bots": "node scripts/crew-bots.mjs",
+    "crew:review": "node scripts/commit-review.mjs",
     "preview": "vite preview",
     "convex": "convex dev",
     "unused": "knip"
