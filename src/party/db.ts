@@ -28,6 +28,11 @@ export interface PartyDb {
   remove(c: Collection, id: string): void
   /** fires after any change to that collection (and on storage events from other tabs) */
   subscribe(c: Collection, fn: () => void): () => void
+  /**
+   * Whether `list(c)` now holds what the backend has, rather than an empty cache still waiting for its first answer.
+   * Omitted by the local adapter, whose reads are synchronous; a reader that must tell "nothing yet" from "nothing" asks.
+   */
+  loaded?(c: Collection): boolean
   /** who this device is: the `?to=` name, else what the guest typed, else null */
   me(): string | null
   setMe(name: string): void

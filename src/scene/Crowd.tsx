@@ -39,7 +39,7 @@ const flat = (g: THREE.BufferGeometry) => {
 }
 
 /** three paint bands: the lit face, the turn, the shade. Nearest filtering keeps the steps hard, like brushed paint */
-const toonRamp = () => {
+export const toonRamp = () => {
   const t = new THREE.DataTexture(new Uint8Array([96, 178, 255]), 3, 1, THREE.RedFormat)
   t.minFilter = t.magFilter = THREE.NearestFilter
   t.generateMipmaps = false
@@ -48,7 +48,7 @@ const toonRamp = () => {
 }
 
 /** the soft dark under every pawn, so it sits on the lawn by day and by night */
-const contactTexture = () => {
+export const contactTexture = () => {
   const c = document.createElement('canvas')
   c.width = c.height = 64
   const x = c.getContext('2d')!

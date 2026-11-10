@@ -23,6 +23,7 @@ import { Post } from './Post'
 import { Decor } from './decor/Decor'
 import { YardProps } from './YardProps'
 import { ArrivalWave } from './ArrivalWave'
+import { RsvpWalkIns } from './RsvpWalkIns'
 import { updatePropMaterials } from './props/shared'
 import { pumpkinStare } from '../trailer/timeline'
 import { trailerTime } from '../trailer/store'
@@ -46,6 +47,8 @@ function EnvDriver() {
   return null
 }
 
+/** the guest page draws the house but is no host: RSVP walk-ins play on the host's screen only (as CameraRig.tsx reads it) */
+const GUEST = typeof location !== 'undefined' && new URLSearchParams(location.search).get('invite') === '1'
 const isTexture = (v: unknown): v is THREE.Texture => !!v && (v as THREE.Texture).isTexture === true
 
 /**
@@ -138,6 +141,7 @@ export function Scene() {
           <ArrivalWave layout={layout} />
         </group>
         <Crowd />
+        {!GUEST && <RsvpWalkIns layout={layout} />}
         <GuestPick />
         <Heatmap />
         <EventStage />
