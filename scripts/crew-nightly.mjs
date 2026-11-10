@@ -1,0 +1,119 @@
+#!/usr/bin/env node
+// Registers this project's nightly Kiro Crew schedule: a zero-credit check, then Builder, Reviewer and a Scout
+// morning brief, each bound to its Bot. Replaces the weekly jobs. See docs/kiroween/kiro-crew.md, "Nightly".
+//   node scripts/crew-nightly.mjs                     show the jobs
+//   node scripts/crew-nightly.mjs --apply             (re)register them; removes the weekly ones
+//   node scripts/crew-nightly.mjs --apply --builder-model minimax-m2.5
+//   node scripts/crew-nightly.mjs --remove            remove the nightly jobs
+// Every agent wake uses Kiro credits; the check job uses none. Jobs auto-pause after two failures in a row.
+import { execFileSync } from 'node:child_process'
+import { realpathSync } from 'node:fs'
+
+const args = process.argv.slice(2)
+const flag = (name, fallback) => {
+  const i = args.indexOf(name)
+  return i >= 0 && args[i + 1] ? args[i + 1] : fallback
+}
+const root = realpathSync(execFileSync('git', ['rev-parse', '--path-format=absolute', '--git-common-dir'], { encoding: 'utf8' }).trim() + '/..')
+const TZ = 'America/Los_Angeles'
+const builderModel = flag('--builder-model', 'minimax-m2.5')
+const nightly = `${root}/.claude/worktrees/nightly`
+
+const NO_GO = 'Do not push, merge, deploy, publish, read secrets, make paid external API calls, or mark a roadmap row done.'
+
+const JOBS = [
+  {
+    key: 'hauntplan:nightly-check',
+    name: 'Hauntplan nightly check',
+    cron: '30 0 * * *',
+    // committed main only, in its own worktree, so another session's uncommitted work never decides the result
+    command:
+      `cd ${nightly} && git checkout -q --detach main && npm ci --silent && npm run check` +
+      ` && (npx vite --port 5199 --strictPort >/tmp/hauntplan-nightly-vite.log 2>&1 & echo $! >/tmp/hauntplan-nightly-vite.pid; sleep 10;` +
+      ` node .kiro/skills/perf/scripts/probe.mjs 'http://localhost:5199/?perf' --guests 10,25,50; s=$?; kill $(cat /tmp/hauntplan-nightly-vite.pid); exit $s)`,
+    timeout: 1200,
+  },
+  {
+    key: 'hauntplan:nightly-builder',
+    name: 'Hauntplan Builder nightly',
+    cron: '0 1 * * *',
+    agent: 'hauntplan-builder',
+    model: builderModel,
+    timeout: 7200,
+    message: [
+      'Read AGENTS.md, ARCHITECTURE.md, .kiro/steering/lanes.md and .kiro/roadmap/roadmap.md.',
+      'Pick one roadmap row: the first `ready` or `specified` row that no lane owns (`npm run lane -- --list`, `git branch --list "lane/*"`); if there is none, the first `idea` row of Phase 4, then Phase 5.',
+      'Grep the code first: if the row is already built, tick its spec boxes and set it to `in review` in a lane, commit, report, and pick the next row.',
+      'Make a fresh lane with `npm run lane -- <short-name>` and work only inside it. If the row has no spec, write requirements.md (EARS), design.md and tasks.md under .kiro/specs/<short-name>/ and commit them.',
+      'Then build it with the Task Runner from inside the lane: `kirocrew run .kiro/specs/<short-name>/tasks.md --name hauntplan-<short-name> --timeout 5400`.',
+      'Dev server only on port 5194 (`npx vite --port 5194 --strictPort`), stopped by PID when done. Screenshot the acceptance line at 1440x900 under docs/local/evidence/<short-name>/. Set the row to `in review` in the lane and commit.',
+      NO_GO,
+      'Report in ten lines or fewer: the row, the lane, the commits, the evidence path, what you did not verify.',
+    ].join(' '),
+  },
+  {
+    key: 'hauntplan:nightly-reviewer',
+    name: 'Hauntplan Reviewer nightly',
+    cron: '0 4 * * *',
+    agent: 'hauntplan-reviewer',
+    timeout: 2700,
+    message: [
+      'Review, newest first and at most two, the lanes under .claude/worktrees/ whose branch has commits not on main and no review.md newer than their last commit.',
+      'For each: read its spec acceptance criteria and the diff against main, run `npm run check` inside the lane, start `npx vite --port 5195 --strictPort` there, and with Playwright screenshot the acceptance moment at 1440x900 and 390x844 into docs/local/evidence/<lane>/review/. Stop the server by PID.',
+      'Write the verdict to docs/local/evidence/<lane>/review.md: pass or fail, one line per finding with file:line and the screenshot it shows in.',
+      'Never edit source files and never commit. ' + NO_GO,
+      'If no lane needs review, say so and stop.',
+    ].join(' '),
+  },
+  {
+    key: 'hauntplan:nightly-scout',
+    name: 'Hauntplan Scout morning brief',
+    cron: '30 7 * * *',
+    agent: 'hauntplan-scout',
+    timeout: 900,
+    message: [
+      'Morning brief, read only, files only (run no commands).',
+      '1. Last night: each lane folder under .claude/worktrees/ with its spec tasks.md progress and its docs/local/evidence/<lane>/review.md verdict, and /tmp/hauntplan-nightly-vite.log if the check failed.',
+      '2. Stale rows: any row in .kiro/roadmap/roadmap.md whose status disagrees with its spec tasks.md or the code (for example `specified` while every task is built).',
+      '3. The one thing the owner should look at or merge first.',
+      'Ten lines or fewer, a file reference for each fact.',
+    ].join(' '),
+  },
+]
+const OLD = ['hauntplan:weekly-scout', 'hauntplan:weekly-builder', 'hauntplan:weekly-reviewer']
+
+const crew = (...a) => execFileSync('kirocrew', a, { encoding: 'utf8' }).trim()
+const remove = (key) => {
+  try {
+    crew('cron', 'remove', '--managed-by', key)
+    console.log(`removed ${key}`)
+  } catch {
+    // not registered
+  }
+}
+
+if (args.includes('--remove')) {
+  JOBS.forEach((j) => remove(j.key))
+  process.exit(0)
+}
+if (!args.includes('--apply')) {
+  for (const j of JOBS) console.log(`${j.cron} ${TZ}  ${j.name}  ${j.agent ?? 'shell, no credits'}${j.model ? ` on ${j.model}` : ''}`)
+  console.log('\nNothing was changed. Run with --apply to register these and remove the weekly jobs.')
+  process.exit(0)
+}
+
+// the check job's worktree: detached on committed main, refreshed each night by the job itself
+try {
+  execFileSync('git', ['-C', root, 'worktree', 'add', '--detach', nightly, 'main'], { stdio: 'ignore' })
+} catch {
+  // already there
+}
+
+;[...OLD, ...JOBS.map((j) => j.key)].forEach(remove)
+for (const j of JOBS) {
+  const base = ['cron', 'add', j.name, j.message ?? '', '--cron', j.cron, '--timezone', TZ, '--managed-by', j.key, '--auto-pause-after', '2']
+  const kind = j.command
+    ? ['--command', j.command, '--timeout', String(j.timeout - 10), '--timeout-secs', String(j.timeout), '--no-persistent-session', '--minimal-context']
+    : ['--agent', j.agent, '--project-path', root, '--approval-mode', 'auto', '--timeout-secs', String(j.timeout), '--no-persistent-session', ...(j.model ? ['--model', j.model] : [])]
+  console.log(`added ${crew(...base, ...kind)}  ${j.name}`)
+}
