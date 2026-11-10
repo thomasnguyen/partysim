@@ -6,7 +6,7 @@ The app already boots to the right place:
 
 1. **Entry point**: `src/App.tsx` mounts `Hud` (not `GuestPage`) when `?invite=1` is absent
 2. **Default stage**: `bootStage()` in `src/state/store.ts` returns `'plan'` (The Night) unless `?stage=` overrides it
-3. **House**: `boot()` loads the saved plan or falls back to the sample cottage (`defaultLayoutId` in `src/layout/samples.ts`)
+3. **House**: `bootLocalPlan()` loads the saved plan, else the owner's real floor plan from Convex (`convex/homeHouse.ts`); the sample cottage (`defaultLayoutId` in `src/layout/samples.ts`) only when no backend answers
 4. **"Preview my invite"**: The CTA button is in the top-right corner of `Hud.tsx`, test id `preview-invite`
 
 ## What needs evaluation

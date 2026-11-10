@@ -16,16 +16,16 @@ A first-time viewer opens the public URL with no prior context. Within one minut
 ## Preconditions
 
 - The production deployment is live (Netlify serving `dist/`, Convex prod deployment)
-- The bundled sample house (cottage) ships in the build
+- The bundled sample house (cottage) ships in the build as the fallback when no backend answers
 - No `?stage=` or `?invite=` parameters in the URL
 - No saved house in localStorage
 
 ## Business rules
 
-1. The first load shows the sample house in The Night stage, not an empty state
+1. The first load shows the owner's real floor plan (`convex/homeHouse.ts`) in The Night stage, not an empty state and not a sample
 2. The "Preview my invite" button is visible in the top-right corner within 2 seconds
 3. No modal, tooltip, or tour blocks interaction - the house is immediately explorable
-4. The FirstVisit hint ("A sample house - Make it yours") may appear after the house settles, but does not block the path to "Preview my invite"
+4. The FirstVisit hint ("A sample house - Make it yours") appears only when the fallback sample is the house, after it settles, but does not block the path to "Preview my invite"
 5. A phone viewer sees the same house and UI, adapted for touch and smaller viewport
 
 ## Acceptance criteria

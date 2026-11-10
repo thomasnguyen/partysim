@@ -65,7 +65,7 @@ Acceptance: Spec committed, evidence saved, roadmap updated.
 
 **No code changes needed.** The current implementation meets the acceptance criteria:
 
-1. **Desktop (1440x900)**: The sample cottage loads in The Night stage. The "Preview my invite" button is visible in the top-right corner as the orange CTA. Evidence: `docs/local/evidence/public-launch/first-load.png`
+1. **Desktop (1440x900)**: The owner's real floor plan loads in The Night stage (corrected 2026-11-10: this note first said the sample cottage). The "Preview my invite" button is visible in the top-right corner as the orange CTA. Evidence: `docs/local/evidence/public-launch/first-load.png`
 
 2. **Phone (390x844)**: Phone tier loads correctly. The button is reachable. Evidence: `docs/local/evidence/public-launch/phone-before-rsvp.png`
 
