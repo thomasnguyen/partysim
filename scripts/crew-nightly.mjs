@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// Registers this project's nightly Kiro Crew schedule: a zero-credit check, then Builder, Reviewer and a Scout
-// morning brief, each bound to its Bot. Replaces the weekly jobs. See docs/kiroween/kiro-crew.md, "Nightly".
+// Registers this project's Kiro Crew schedule: a zero-credit check every 2 h, the big build nightly, one P2 backlog row
+// an hour, the Reviewer every 2 h and a Scout brief three times a day, each bound to its Bot. Replaces the weekly jobs. See docs/kiroween/kiro-crew.md, "Nightly".
 //   node scripts/crew-nightly.mjs                     show the jobs
 //   node scripts/crew-nightly.mjs --apply             (re)register them; removes the weekly ones
 //   node scripts/crew-nightly.mjs --apply --builder-model glm-5
@@ -51,11 +51,12 @@ const JOBS = [
   },
   {
     key: 'hauntplan:nightly-p2',
-    name: 'Frankenstein (builder): the small stitches (P2)',
-    cron: '30 3 * * *',
+    name: 'Frankenstein (builder): one stitch an hour (P2)',
+    // hourly, one backlog row per run; 55 minutes so a run never overlaps the next (Crew has no overlap guard)
+    cron: '15 * * * *',
     agent: 'hauntplan-builder',
     model: builderModel,
-    timeout: 3600,
+    timeout: 3300,
     message: [
       'Read AGENTS.md, .kiro/steering/lanes.md and .kiro/roadmap/p2.md.',
       'Take the first `ready` row of p2.md that no lane owns (`npm run lane -- --list`) and whose After step, if it names one, is already on main. If there is none, say so and stop.',
@@ -71,11 +72,12 @@ const JOBS = [
   {
     key: 'hauntplan:nightly-reviewer',
     name: 'Grim Reaper (reviewer): judgment',
-    cron: '0 5 * * *',
+    // every two hours keeps up with the hourly builder (three lanes a run)
+    cron: '45 */2 * * *',
     agent: 'hauntplan-reviewer',
     timeout: 2700,
     message: [
-      'Review, newest first and at most three, the lanes under .claude/worktrees/ whose branch has commits not on main and no review.md newer than their last commit.',
+      'Review, newest first and at most three, the lanes under .claude/worktrees/ whose branch has commits not on main, whose row reads `in review` in that lane (skip a lane still being built), and no review.md newer than their last commit.',
       'For each: read its acceptance (the spec, or its row and brief in .kiro/roadmap/p2.md) and the diff against main, and run `npm run check` inside the lane.',
       'Then inside the lane run `node scripts/shots.mjs` (it reuses the Builder\'s saved screen; if there is none, pass --url and --click for the acceptance moment) and `node scripts/shots.mjs --phone --tag phone --url "<same path>"`. Open compare.png and compare-phone.png: the after half must show the acceptance, and nothing else in the frame may be worse than before.',
       'Write the verdict to docs/local/evidence/<lane>/review.md: PASS or FAIL, one line per finding with file:line and the screenshot it shows in (compare.png or compare-phone.png).',
