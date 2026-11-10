@@ -21,7 +21,7 @@ The host's party and the guests' replies live in one hosted record, so a reply o
 | Item | Status | Spec | Acceptance |
 |---|---|---|---|
 | Convex production deployment and host environment | `in review` | `convex-prod-deploy` | `VITE_CONVEX_URL` points at prod in the host's env; `npx convex deploy` from CI or by hand |
-| Static host (Cloudflare Pages, Netlify before it) serving `dist/`, no private files | `in review` | `convex-prod-deploy` | A stranger's first load is the default house (the owner's published plan; the sample cottage when the backend has none) in The Night stage at sunset; `/__local/*` returns no private data |
+| Static host (Cloudflare Pages, Netlify before it) serving `dist/`, no private files | `in review` | `convex-prod-deploy` | A stranger's first load is the owner's real floor plan in The Night stage at sunset; `/__local/*` returns no private data |
 | Stranger's first minute: which house boots, what to tap first, where the invite is | `idea` | none yet | A first-time viewer reaches "Preview my invite" without help, at 1440x900 and 390x844 |
 
 ## Phase 3 · The invite says the guest's name

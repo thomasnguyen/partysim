@@ -42,8 +42,10 @@ Each says what exists today and, where it differs, what is still to build (see `
 ## Product rules
 
 - **Sample content is invented.** Never put a real person's name, address or photo in code, mocks or seeds.
-  The owner's photos and notes live only in gitignored `docs/local/`. The one exception, by the owner's choice: their
-  floor plan (geometry and room names, no address or photos) is the default house on the live site (`convex/homeHouse.ts`).
+  The owner's photos and notes live only in gitignored `docs/local/`.
+- **The house is the owner's real floor plan.** Every first load, desktop and phone, host and guest, boots it from
+  `convex/homeHouse.ts` (geometry and room names, no address or photos). The two samples are only the fallback when
+  no backend answers; never make a sample the default.
 - **Scary, not graphic.** Invites reach people who did not ask for them. Dread, never gore. Guest names
   only, never generated faces.
 - **Numbers are honest.** The simulation is illustrative, not a prediction. Tallies are captions, never
