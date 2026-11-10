@@ -324,7 +324,8 @@ export const fitCard = (card: Card, vw: number): FitResult => {
     lines = result
   }
 
-  return { lines, px }
+  // a word wrap can leave the " · " separator at a line's edge ("· SATURDAY,"); the break already separates them
+  return { lines: lines.map((l) => l.replace(/^· /, '').replace(/ ·$/, '')), px }
 }
 
 /** the lines of a card, fitted to the viewport (delegates to fitCard) */

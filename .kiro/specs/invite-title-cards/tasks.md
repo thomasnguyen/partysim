@@ -1,23 +1,29 @@
 # Implementation plan: the guest's name on the trailer
 
-- [ ] 1. `CardSource.to` and the name card in `buildCards`, with the events card shortened only when a name exists
+- [x] 1. `CardSource.to` and the name card in `buildCards`, with the events card shortened only when a name exists
   - `first()` and `dayLine()` helpers beside `dateLine`; uppercase with `toLocaleUpperCase()`
+  - Seen 2026-11-10: "MABEL. / SATURDAY, OCTOBER 31." on the guest page trailer at 1440x900 (`docs/local/evidence/name-card/mabel-1440.png`)
   - _Requirements: 1.1, 1.2, 1.5, 4.1, 4.2_
 
 - [ ] 2. `fitCard(card, vw)` in `timeline.ts`
-  - [ ] 2.1 Normalise whitespace, keep the existing whole / ` · ` / balanced-wrap passes
+  - [x] 2.1 Normalise whitespace, keep the existing whole / ` · ` / balanced-wrap passes
+    - Seen 2026-11-10: a 14-letter name wraps to three lines at 390x844. Fixed then: the word wrap left the ` · ` separator at a line's start ("· SATURDAY,"); `fitCard` now drops a separator at a line's edge (`long-390.png` before, `long-390-fixed.png` after)
     - _Requirements: 2.5, 2.6_
   - [ ] 2.2 Shrink `px` in 4% steps to a 60% floor when a line still does not fit
+    - Code present; not yet exercised by a name that needed the shrink
     - _Requirements: 2.2_
   - [ ] 2.3 Hyphenate an unfittable word at the floor; never return an overflowing line
+    - Code present; not yet exercised by a name that needed hyphenation
     - _Requirements: 2.3, 2.4_
-  - [ ] 2.4 `cardLines` delegates to `fitCard`
+  - [x] 2.4 `cardLines` delegates to `fitCard`
     - _Requirements: 2.1_
 
 - [ ] 3. Apply `fitCard`'s `px` in `src/ui/Cinematic.tsx` (inline font size per card) and in `src/trailer/recorder.ts` (replacing the direct `cardFontPx` call; keep the hot-card ratio)
+  - Both renderers call `fitCard` (`Cinematic.tsx`, `recorder.ts`); seen on screen, the MP4 not yet checked
   - _Requirements: 3.1, 3.2_
 
 - [ ] 4. Feed the name: `useInvite.to` in stage 3, `partyDb.me()` on the guest page, read once per take
+  - The guest page's `?to=` name reaches the card (seen); stage 3's preview not yet checked
   - _Requirements: 1.3, 1.4_
 
 - [ ] 5. Verify by looking: the three names at 390 and 1440, plus one export frame beside the screen; stills to `docs/local/evidence/trailer/name-card/`

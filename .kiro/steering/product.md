@@ -6,9 +6,8 @@ inclusion: always
 
 **Your party invite is a horror movie trailer set in your real house.** A host turns their floor plan
 into a haunted toy house, rehearses the party with fifty tiny guests, places the scares, sees what to buy,
-and sends every guest a link that plays a trailer of the house with the date (their name on it is
-spec `invite-title-cards`). Guests RSVP, claim a
-potluck slot, vote in polls, enter the costume contest, and post on the wall.
+and sends every guest a link that plays a trailer of the house with their name and the date on it.
+Guests RSVP, claim a potluck slot, vote in polls, enter the costume contest, and post on the wall.
 
 How the code fits together: `ARCHITECTURE.md`. Visual direction: `DESIGN.md` (binding). Register and anti-references:
 `PRODUCT.md`. `docs/SPEC.md` is the original brainstorm, kept for its reasoning; it does not describe the product.
@@ -34,8 +33,8 @@ Each says what exists today and, where it differs, what is still to build (see `
 - **The flip:** the same house, daylight to haunted night. Today night follows the party clock; the sky in
   the stepper is a read-out, not a control.
 - **The trailer:** a 22 s camera flight over the house with title cards, exported as MP4 with audio.
-- **The invite:** a guest's phone, their name on the page, one RSVP tap. The trailer does not carry the
-  guest's name yet; spec `invite-title-cards` adds that card.
+- **The invite:** a guest's phone, their name on the page, one RSVP tap. The trailer carries the guest's
+  name and the date on one card before the scare (spec `invite-title-cards`).
 - **The picture is the shopping list:** the shop sheet lists the real products for what is in the house,
   with prices, buy links and a running total against the budget. Tapping a prop in the 3D house does not
   open its product yet.
