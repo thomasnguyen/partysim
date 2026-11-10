@@ -7,7 +7,7 @@
 //   node scripts/shots.mjs                       re-shoot with the settings saved last time (shots.json)
 //   node scripts/shots.mjs --only after          skip the before shot
 //   node scripts/shots.mjs --pending             every lane with shots.json and no compare newer than its last commit
-// Steps, run in the order given after the page loads: --click <testid> · --hover <testid> · --eval <js>.
+// Steps, run in the order given after the page loads: --click <testid> · --hover <testid> · --press <key> · --eval <js>.
 // Options: --wait <ms> after load (default 8000), --size WxH (default 1440x900), --phone (390x844, touch, 2x),
 // --name <id> (default: the lane's name from its branch lane/<name>), --tag <tag> (a second shot, files get -<tag>).
 // Writes docs/local/evidence/<name>/before[-tag].png, after[-tag].png, compare[-tag].png and shots.json.
@@ -24,7 +24,7 @@ const main = resolve(git(here, 'rev-parse', '--path-format=absolute', '--git-com
 const args = process.argv.slice(2)
 const all = (name) => args.flatMap((a, i) => (a === name && args[i + 1] ? [args[i + 1]] : []))
 const one = (name) => all(name)[0]
-const STEP = ['--click', '--hover', '--eval']
+const STEP = ['--click', '--hover', '--press', '--eval']
 const stepArgs = args.flatMap((a, i) => (STEP.includes(a) && args[i + 1] ? [{ [a.slice(2)]: args[i + 1] }] : []))
 
 if (args.includes('--pending')) {
@@ -99,7 +99,11 @@ async function shootIn(root, kind) {
     for (const step of shot.steps) {
       const [verb, value] = Object.entries(step)[0]
       const target = page.locator(`[data-testid="${value}"]`).first()
-      const run = verb === 'eval' ? page.evaluate(value) : verb === 'hover' ? target.hover({ timeout: 5000 }) : target.click({ timeout: 5000 })
+      const run =
+        verb === 'eval' ? page.evaluate(value)
+        : verb === 'press' ? page.keyboard.press(value)
+        : verb === 'hover' ? target.hover({ timeout: 5000 })
+        : target.click({ timeout: 5000 })
       // a missing test id in "before" is expected when the lane adds it
       await run.catch((e) => console.log(`${kind}: ${verb} ${value} failed: ${String(e.message).split('\n')[0]}`))
       await page.waitForTimeout(1500)
