@@ -48,7 +48,7 @@ shadow light, no per-guest allocation, no number the sim cannot back.
 
 | Item | Status | Spec | Acceptance |
 |---|---|---|---|
-| The picture is the shopping list: hover a shop line and its props pulse gold with price tags; click a prop and its line scrolls into view | `idea` | none yet | Hover "Jack-o'-lanterns x6" and all six pumpkins lift and glow; click one pumpkin and the shop sheet opens on its line |
+| The picture is the shopping list: hover a shop line and its props pulse gold with price tags; click a prop and its line scrolls into view | `in review` | `shop-picture-link` | Hover "Jack-o'-lanterns x6" and all six pumpkins lift and glow; click one pumpkin and the shop sheet opens on its line |
 | Three trailer beats: one lightning frame on the scare beat, a bat flock across the date card, a lights-out ending driven by departures with one porch light left on | `idea` | none yet | All three show on screen and in the exported MP4; windows go dark as their guests go home, not on a timer |
 | Your RSVP walks into the house: a Going tap on the phone adds one clay figure in the chosen costume walking up the path under a name flag on the host's screen (fallback: one porch candle per yes) | `idea` | none yet | Two browsers: tap Going on the phone, the figure enters on the laptop within a second, without a reload |
 | The music: the bar becomes movable (a second one allowed), a `dj` event preset with a booth, a speaker yard prop with a reach ring, guests inside the ring bob on the beat | `idea` | none yet | Drag the speaker, replay the same seed, more guests join the dance floor; the bar line shortens with a second bar; every caption says "illustrative"; no dB figure anywhere |

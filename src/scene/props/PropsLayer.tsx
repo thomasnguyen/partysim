@@ -1,12 +1,13 @@
 // Renders store props into the scene with a drop-and-squash landing, a fixed light pool, and the ghosted
 // placement preview.
 import { useLayoutEffect, useMemo, useRef } from 'react'
-import { useFrame } from '@react-three/fiber'
+import { useFrame, type ThreeEvent } from '@react-three/fiber'
 import * as THREE from 'three'
 import type { Layout, PlacedProp, PropKind } from '../../layout/types'
 import { clampToRoom, openingPoint, toPlan, toWorld } from '../../layout/derive'
 import { STEPS_DEPTH, STEPS_HALF_W } from '../../sim/elevation'
 import { useToy } from '../../state/store'
+import { CATALOG } from '../../shop/catalog'
 import { arrivalClock, WAVE } from '../arrival'
 import { AZ0 } from '../CameraRig'
 import { clamp01, damp, easeOutBack, env, lerp, smoothstep } from '../env'
@@ -16,6 +17,9 @@ import { Fog } from './Fog'
 import { Ghost } from './Ghost'
 import { Pumpkin } from './Pumpkin'
 import { FLOOR_Y, FRONT_TIERS, stepTopY, YARD_Y } from '../../layout/heights'
+
+/** find the catalog product for a prop kind */
+const productForProp = (kind: PropKind) => CATALOG.find((p) => p.mapsTo === `prop:${kind}`)
 
 const DROP = 0.3
 const SQUASH = 0.08
@@ -31,11 +35,11 @@ const floorAt = (layout: Layout, x: number, y: number) => {
   return stepTopY(tier, FRONT_TIERS)
 }
 
-export function PropVisual({ kind, seed }: { kind: PropKind; seed: number }) {
-  if (kind === 'pumpkin') return <Pumpkin seed={seed} />
-  if (kind === 'candle') return <Candles seed={seed} />
-  if (kind === 'ghost') return <Ghost seed={seed} />
-  return <Fog seed={seed} />
+export function PropVisual({ kind, seed, highlighted }: { kind: PropKind; seed: number; highlighted?: boolean }) {
+  if (kind === 'pumpkin') return <Pumpkin seed={seed} highlighted={highlighted} />
+  if (kind === 'candle') return <Candles seed={seed} highlighted={highlighted} />
+  if (kind === 'ghost') return <Ghost seed={seed} highlighted={highlighted} />
+  return <Fog seed={seed} highlighted={highlighted} />
 }
 
 function Placed({ layout, prop }: { layout: Layout; prop: PlacedProp }) {
@@ -44,54 +48,81 @@ function Placed({ layout, prop }: { layout: Layout; prop: PlacedProp }) {
   const ref = useRef<THREE.Group>(null)
   const start = useRef<number | null>(null)
   const settled = useRef(false)
+  const highlightY = useRef(0)
   const s2 = (prop.seed * 7.13) % 1
   const base = 1 + (s2 - 0.5) * 0.3
   // fog copies the camera, so it stays unrotated; the others keep their face toward the camera
   const yaw = prop.kind === 'fog' ? 0 : AZ0 + (prop.seed - 0.5) * 0.8
-  useFrame(() => {
+
+  const product = useMemo(() => productForProp(prop.kind), [prop.kind])
+  const productId = product?.id
+  const highlighted = useToy((s) => !!(productId && s.highlightProductId === productId))
+
+  useFrame((_, dt) => {
     const g = ref.current
-    if (!g || settled.current) return
-    if (useToy.getState().reducedMotion) {
-      g.position.y = floor
-      g.scale.setScalar(base)
-      g.visible = true
-      settled.current = true
-      return
-    }
-    if (start.current === null) {
-      if (!arrivalClock.ready) {
+    if (!g) return
+    const s = useToy.getState()
+
+    // lift when highlighted (skip if reduced motion)
+    const targetY = highlighted && !s.reducedMotion ? 0.15 : 0
+    highlightY.current = damp(highlightY.current, targetY, 14, dt)
+
+    if (!settled.current) {
+      if (s.reducedMotion) {
+        g.position.y = floor + highlightY.current
+        g.scale.setScalar(base)
+        g.visible = true
+        settled.current = true
+        return
+      }
+      if (start.current === null) {
+        if (!arrivalClock.ready) {
+          g.visible = false
+          return
+        }
+        // placed toys drop in with the wave; one dropped later lands at once
+        start.current = env.time + Math.max(0, WAVE.at + s2 * WAVE.spread - arrivalClock.t)
+      }
+      const t = env.time - start.current
+      if (t < 0) {
         g.visible = false
         return
       }
-      // placed toys drop in with the wave; one dropped later lands at once
-      start.current = env.time + Math.max(0, WAVE.at + s2 * WAVE.spread - arrivalClock.t)
-    }
-    const t = env.time - start.current
-    if (t < 0) {
-      g.visible = false
-      return
-    }
-    g.visible = true
-    if (t < DROP) {
-      const p = t / DROP
-      g.position.y = floor + (1 - p * p) * 1.7
-      g.scale.setScalar(base)
-    } else if (t < DROP + SQUASH) {
-      const p = (t - DROP) / SQUASH
-      g.position.y = floor
-      g.scale.set(base * lerp(1, 1.08, p), base * lerp(1, 0.92, p), base * lerp(1, 1.08, p))
-    } else if (t < DROP + SQUASH + SETTLE) {
-      const p = easeOutBack(clamp01((t - DROP - SQUASH) / SETTLE), 1.6)
-      g.scale.set(base * lerp(1.08, 1, p), base * lerp(0.92, 1, p), base * lerp(1.08, 1, p))
+      g.visible = true
+      if (t < DROP) {
+        const p = t / DROP
+        g.position.y = floor + (1 - p * p) * 1.7 + highlightY.current
+        g.scale.setScalar(base)
+      } else if (t < DROP + SQUASH) {
+        const p = (t - DROP) / SQUASH
+        g.position.y = floor + highlightY.current
+        g.scale.set(base * lerp(1, 1.08, p), base * lerp(1, 0.92, p), base * lerp(1, 1.08, p))
+      } else if (t < DROP + SQUASH + SETTLE) {
+        const p = easeOutBack(clamp01((t - DROP - SQUASH) / SETTLE), 1.6)
+        g.scale.set(base * lerp(1.08, 1, p), base * lerp(0.92, 1, p), base * lerp(1.08, 1, p))
+      } else {
+        g.position.y = floor + highlightY.current
+        g.scale.setScalar(base)
+        settled.current = true
+      }
     } else {
-      g.position.y = floor
-      g.scale.setScalar(base)
-      settled.current = true
+      g.position.y = floor + highlightY.current
     }
   })
+
+  const onClick = (e: ThreeEvent<MouseEvent>) => {
+    if (e.delta > 5) return
+    e.stopPropagation()
+    if (useToy.getState().cinematic) return
+    if (!product) return
+    const s = useToy.getState()
+    s.setShopOpen(true)
+    s.setFocusProduct(product.id)
+  }
+
   return (
-    <group ref={ref} position={[X, floor, Z]} rotation={[0, yaw, 0]} scale={base} visible={false}>
-      <PropVisual kind={prop.kind} seed={prop.seed} />
+    <group ref={ref} position={[X, floor, Z]} rotation={[0, yaw, 0]} scale={base} visible={false} onClick={onClick}>
+      <PropVisual kind={prop.kind} seed={prop.seed} highlighted={highlighted} />
     </group>
   )
 }

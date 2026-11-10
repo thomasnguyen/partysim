@@ -143,6 +143,10 @@ export interface ToyState {
   reducedMotion: boolean
   /** the last placed prop id, for a brief landing highlight in UI/scene */
   lastPlacedId: string | null
+  /** the product id whose props are highlighted (shop line hover); null when none */
+  highlightProductId: string | null
+  /** the product id to scroll to when the sheet opens (prop click); null when none */
+  focusProductId: string | null
 
   setHaunt: (v: number) => void
   addYardProp: (kind: YardPropKind, x: number, y: number, yaw?: number, length?: number) => string
@@ -162,6 +166,8 @@ export interface ToyState {
   setLayout: (id: string) => void
   setPhase: (p: Phase) => void
   setCinematic: (on: boolean) => void
+  setHighlightProduct: (id: string | null) => void
+  setFocusProduct: (id: string | null) => void
 
   /** import a plan: becomes the draft AND the current plan, compiled and applied, persisted locally */
   loadPlan: (plan: HousePlan) => { ok: true } | { ok: false; problems: string[] }
@@ -394,6 +400,8 @@ export const useToy = create<ToyState>((set, get) => ({
   cinematic: false,
   reducedMotion: !!prefersReduced,
   lastPlacedId: null,
+  highlightProductId: null,
+  focusProductId: null,
 
   setHaunt: (v) => set({ haunt: Math.min(1, Math.max(0, v)) }),
   addYardProp: (kind, x, y, yaw = 0, length) => {
@@ -430,6 +438,8 @@ export const useToy = create<ToyState>((set, get) => ({
   },
   setPhase: (p) => set({ phase: p }),
   setCinematic: (on) => set({ cinematic: on, selectedRoomId: on ? null : get().selectedRoomId }),
+  setHighlightProduct: (id) => set({ highlightProductId: id }),
+  setFocusProduct: (id) => set({ focusProductId: id }),
 
   loadPlan: (plan) => {
     const c = compilePlan(plan)

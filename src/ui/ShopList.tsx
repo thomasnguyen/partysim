@@ -70,12 +70,15 @@ const liveGames = (s: ReturnType<typeof useToy.getState>) =>
     .join(' ')
 
 function LineRow({ l, i, fresh, late, live }: { l: Line; i: number; fresh: boolean; late: boolean; live: boolean }) {
+  const setHighlightProduct = useToy((s) => s.setHighlightProduct)
   return (
     <li
       className={`shop__line${fresh ? ' shop__line--fresh' : ''}${late ? ' shop__line--late' : ''}${live ? ' shop__line--live' : ''}`}
       style={cssVars({ '--i': i })}
       data-testid={`shop-line-${l.key}`}
       data-flip={l.key}
+      onPointerEnter={() => setHighlightProduct(l.item.id)}
+      onPointerLeave={() => setHighlightProduct(null)}
     >
       <a href={l.item.url} target="_blank" rel="noopener" data-testid={`shop-link-${l.key}`}>
         <span className="shop__art">
@@ -230,6 +233,18 @@ export function ShopList() {
     window.addEventListener('keydown', key)
     return () => window.removeEventListener('keydown', key)
   }, [open, setOpen])
+
+  // scroll to the focused product line when a prop is clicked
+  const focusProductId = useToy((s) => s.focusProductId)
+  const setFocusProduct = useToy((s) => s.setFocusProduct)
+  useEffect(() => {
+    if (!focusProductId || !open || !sheet.current) return
+    const el = sheet.current.querySelector(`[data-flip="${focusProductId}"]`)
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'center' })
+      setFocusProduct(null)
+    }
+  }, [focusProductId, open, setFocusProduct])
 
   if (!shown) return null
   const shownTotal = held ?? total

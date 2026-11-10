@@ -17,10 +17,12 @@ interface Props {
   night?: number
   /** draw over solid geometry instead of being cut by it; only for fog outside the house */
   overlay?: boolean
+  /** highlighted by shop line hover (no visual effect for fog) */
+  highlighted?: boolean
 }
 
 /** Translucent soft planes drifting slowly. Must sit under an unrotated parent: they copy the camera. */
-export function Fog({ seed = 0, count = 3, spread = 0.5, size = 1.15, day = 0.3, night = 0.55, overlay = false }: Props) {
+export function Fog({ seed = 0, count = 3, spread = 0.5, size = 1.15, day = 0.3, night = 0.55, overlay = false, highlighted: _highlighted }: Props) {
   const camera = useThree((s) => s.camera)
   const refs = useRef<(THREE.Mesh | null)[]>([])
   const puffs = useMemo(
