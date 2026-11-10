@@ -1,20 +1,24 @@
 // The bought yard props the party reacts to, drawn from store.yardProps.
 // Path lights: staked lamps every 0.9 m down both edges of a run (posts, bulbs, halos: 3 instanced draws for every run
 // together) and one textured light pool per run. Fog machine: a little dark box with an ember LED, a ground fog
-// disc and drifting puffs that swell every 6 s. No point lights; everything glows from env.haunt.
+// disc and drifting puffs that swell every 6 s; at its cue its fog rolls up the front path and pools at the door
+// (FogRoll, one instanced draw). No point lights; everything glows from env.haunt.
 import { useLayoutEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import type { Layout, PlacedYardProp } from '../layout/types'
+import { frontPathOf, openingPoint } from '../layout/derive'
 import { useToy } from '../state/store'
 import { env, smoothstep, twistFx } from './env'
 import { fileTexture, puffTexture } from './textures'
 import { Fog } from './props/Fog'
 import bulbGlowUrl from '../assets/textures/bulb-glow.png'
-import { YARD_Y } from '../layout/heights'
+import { FLOOR_Y, YARD_Y } from '../layout/heights'
 import { hash01 } from '../sim/rng'
-import { FOG_RADIUS } from '../sim/tuning'
+import { STEPS_DEPTH } from '../sim/elevation'
+import { simFrame } from '../sim/host'
+import { FOG_HOLD_MIN, FOG_RADIUS, FOG_ROLL_MIN, FOG_THIN_MIN } from '../sim/tuning'
 
 /** stake spacing along a run, and how far either side of the centreline the stakes stand (guests walk between) */
 const STAKE_EVERY = 0.9
@@ -246,6 +250,147 @@ function FogMachine({ p, X, Z }: { p: PlacedYardProp; X: number; Z: number }) {
   )
 }
 
+/* ---------- the roll: at its cue a fog machine's fog creeps up the front path and the steps to the door ---------- */
+
+/** a puff every this many metres of route, this far either side of the centreline, and the pool at the door */
+const ROLL_STEP = 0.3
+const ROLL_SIDE = 0.5
+const ROLL_POOL = 9
+/** metres behind the head over which a puff thickens in */
+const ROLL_RAMP = 0.9
+
+/** the route in plan space (machine -> path at the machine's level -> foot of the steps -> doorstep) and its puffs */
+function rollGeometry(layout: Layout, p: PlacedYardProp, W2: number, D2: number) {
+  const door = openingPoint(layout, 'front')
+  if (!door) return null
+  const path = frontPathOf(layout)
+  const lift = FLOOR_Y - YARD_Y
+  // [x, y, height above the yard]
+  const pts: [number, number, number][] = [[p.x, p.y, 0]]
+  if (path) {
+    const cx = path.x + path.w / 2
+    const foot = Math.max(path.y, layout.depth) + STEPS_DEPTH + 0.1
+    pts.push([cx, Math.min(Math.max(p.y, foot + 0.5), path.y + path.d - 0.5), 0])
+    pts.push([door[0], foot, 0])
+  }
+  pts.push([door[0], door[1] + 0.4, lift])
+  const pos: number[] = []
+  const along: number[] = []
+  const size: number[] = []
+  const phase: number[] = []
+  const add = (x: number, y: number, h: number, s: number, sz: number, k: number) => {
+    pos.push(x - W2, h, y - D2)
+    along.push(s)
+    size.push(sz)
+    phase.push(hash01(p.seed * 97 + k) * Math.PI * 2)
+  }
+  let s0 = 0
+  let k = 0
+  for (let i = 1; i < pts.length; i++) {
+    const [ax, ay, ah] = pts[i - 1]
+    const [bx, by, bh] = pts[i]
+    const len = Math.hypot(bx - ax, by - ay)
+    if (len < 1e-3) continue
+    // across: the segment turned a quarter
+    const nx = -(by - ay) / len
+    const ny = (bx - ax) / len
+    for (let t = i === 1 ? 0 : ROLL_STEP; t <= len; t += ROLL_STEP) {
+      const f = t / len
+      const side = (hash01(p.seed * 31 + k) - 0.5) * 2 * ROLL_SIDE
+      add(ax + (bx - ax) * f + nx * side, ay + (by - ay) * f + ny * side, ah + (bh - ah) * f, s0 + t, 0.95 + hash01(p.seed * 53 + k) * 0.55, k)
+      k++
+    }
+    s0 += len
+  }
+  // the pool: wider puffs heaped round the doorstep and the top tread, arriving with the head
+  const [ex, ey, eh] = pts[pts.length - 1]
+  for (let j = 0; j < ROLL_POOL; j++) {
+    const a = (j / ROLL_POOL) * Math.PI * 2 + hash01(p.seed * 7 + j)
+    const r = 0.3 + hash01(p.seed * 11 + j) * 0.75
+    add(ex + Math.cos(a) * r, ey + 0.35 + Math.abs(Math.sin(a)) * r, eh * 0.8, s0 - 0.4 + (j / ROLL_POOL) * 0.6, 1.35 + hash01(p.seed * 13 + j) * 0.6, k++)
+  }
+  const plane = new THREE.PlaneGeometry(1, 1)
+  const geo = new THREE.InstancedBufferGeometry()
+  geo.index = plane.index
+  geo.setAttribute('position', plane.getAttribute('position'))
+  geo.setAttribute('uv', plane.getAttribute('uv'))
+  geo.setAttribute('aPos', new THREE.InstancedBufferAttribute(new Float32Array(pos), 3))
+  geo.setAttribute('aS', new THREE.InstancedBufferAttribute(new Float32Array(along), 1))
+  geo.setAttribute('aSize', new THREE.InstancedBufferAttribute(new Float32Array(size), 1))
+  geo.setAttribute('aPh', new THREE.InstancedBufferAttribute(new Float32Array(phase), 1))
+  geo.instanceCount = along.length
+  return { geo, length: s0 }
+}
+
+const rollMaterial = () =>
+  new THREE.ShaderMaterial({
+    uniforms: {
+      uMap: { value: puffTexture() },
+      uColor: { value: new THREE.Color('#d8c6ee') },
+      uHead: { value: 0 },
+      uTime: { value: 0 },
+      uLevel: { value: 0 },
+    },
+    transparent: true,
+    depthWrite: false,
+    // fog outside the house draws over the steps, like the machine's own puffs
+    depthTest: false,
+    vertexShader: /* glsl */ `
+      uniform float uHead; uniform float uTime; uniform float uLevel;
+      attribute vec3 aPos; attribute float aS; attribute float aSize; attribute float aPh;
+      varying vec2 vUv; varying float vA;
+      void main() {
+        vUv = uv;
+        float behind = uHead - aS;
+        float on = clamp(behind / ${ROLL_RAMP.toFixed(2)}, 0.0, 1.0);
+        // the puffs at the head swell as it passes, then settle
+        float front = 1.0 - clamp(behind / 2.0, 0.0, 1.0);
+        float s = aSize * (0.5 + 0.5 * on) * (1.0 + 0.3 * front * on);
+        vec3 p = aPos;
+        p.x += sin(uTime * 0.22 + aPh) * 0.16;
+        p.z += cos(uTime * 0.17 + aPh) * 0.1;
+        p.y += s * 0.34 + sin(uTime * 0.3 + aPh) * 0.04;
+        vec4 c = modelViewMatrix * vec4(p, 1.0);
+        c.xy += position.xy * s;
+        gl_Position = projectionMatrix * c;
+        vA = uLevel * on * (0.78 + 0.22 * sin(uTime * 0.4 + aPh));
+      }`,
+    fragmentShader: /* glsl */ `
+      uniform sampler2D uMap; uniform vec3 uColor;
+      varying vec2 vUv; varying float vA;
+      void main() {
+        gl_FragColor = vec4(uColor, texture2D(uMap, vUv).a * vA);
+        #include <colorspace_fragment>
+      }`,
+  })
+
+function FogRoll({ p, cue, layout, W2, D2 }: { p: PlacedYardProp; cue: number; layout: Layout; W2: number; D2: number }) {
+  const ref = useRef<THREE.Mesh>(null)
+  const roll = useMemo(() => rollGeometry(layout, p, W2, D2), [layout, p, W2, D2])
+  const mat = useMemo(rollMaterial, [])
+  useLayoutEffect(() => () => roll?.geo.dispose(), [roll])
+  useLayoutEffect(() => () => mat.dispose(), [mat])
+  useFrame(() => {
+    const m = ref.current
+    if (!m || !roll) return
+    const s = useToy.getState()
+    // the world's own minute moves every frame; the store's copy only 4 times a second
+    const minute = simFrame.world?.minute ?? s.party.minute
+    const t = (minute - cue) / FOG_ROLL_MIN
+    const thin = 1 - smoothstep(0, 1, (minute - cue - FOG_ROLL_MIN - FOG_HOLD_MIN) / FOG_THIN_MIN)
+    m.visible = t > 0 && thin > 0
+    if (!m.visible) return
+    // fog creeps and slows as it climbs
+    const u = Math.min(1, t)
+    const ease = 1 - (1 - u) * (1 - u)
+    mat.uniforms.uHead.value = ease * (roll.length + ROLL_RAMP)
+    mat.uniforms.uTime.value = s.reducedMotion ? 0 : env.time
+    mat.uniforms.uLevel.value = (0.34 + 0.24 * env.haunt) * thin
+  })
+  if (!roll) return null
+  return <mesh ref={ref} geometry={roll.geo} material={mat} visible={false} frustumCulled={false} renderOrder={3} raycast={() => null} />
+}
+
 export function YardProps({ layout }: { layout: Layout }) {
   const props = useToy((s) => s.yardProps)
   const W2 = layout.width / 2
@@ -276,6 +421,7 @@ export function YardProps({ layout }: { layout: Layout }) {
       {fogs.map((p) => (
         <FogMachine key={p.id} p={p} X={p.x - W2} Z={p.y - D2} />
       ))}
+      {fogs.map((p) => p.cue !== undefined && <FogRoll key={`${p.id}-roll`} p={p} cue={p.cue} layout={layout} W2={W2} D2={D2} />)}
     </group>
   )
 }

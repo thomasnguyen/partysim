@@ -6,6 +6,7 @@ import type { Layout, PlacedProp, PlacedYardProp, PropKind, Room, Site, SiteZone
 import { alongWall, frontPathOf, openingPoint, sidePassageOf } from '../layout/derive'
 import { STEPS_DEPTH, STEPS_HALF_W } from '../sim/elevation'
 import { hash01 as hash } from '../sim/rng'
+import { FOG_CUE_DEFAULT } from '../sim/tuning'
 import { yardSpot, type DecorLevel } from './decorPlan'
 
 export type LookId = 'pumpkin-patch' | 'graveyard' | 'full-haunt'
@@ -369,7 +370,7 @@ class Builder {
       this.yard.push({ id: `${this.look}-y${n}`, kind: 'pathlights', x: +x.toFixed(2), y: +y0.toFixed(2), yaw: 0, length: +(y1 - y0).toFixed(2), seed: this.seed(100 + n) })
     }
   }
-  fogMachine(site: Site, level: DecorLevel) {
+  fogMachine(site: Site, level: DecorLevel, cue?: number) {
     const g = frontPathOf(this.layout, site)
     if (!g) return
     // on the lawn just inside the gate, on the side away from the mailbox
@@ -377,7 +378,7 @@ class Builder {
     const p = yardSpot(this.layout, level, target, 0.4)
     if (!p) return
     const n = this.yard.length
-    this.yard.push({ id: `${this.look}-y${n}`, kind: 'fogmachine', x: p[0], y: p[1], yaw: -Math.PI / 4, seed: this.seed(100 + n) })
+    this.yard.push({ id: `${this.look}-y${n}`, kind: 'fogmachine', x: p[0], y: p[1], yaw: -Math.PI / 4, seed: this.seed(100 + n), cue })
   }
   result(decorLevel: DecorLevel): LookResult {
     // back to front: the order they land in, the same sweep the arrival uses
@@ -419,7 +420,7 @@ const graveyardProps = (b: Builder, layout: Layout) => {
 const graveyard = (layout: Layout, site: Site): LookResult => {
   const b = new Builder(layout, 'graveyard')
   graveyardProps(b, layout)
-  b.fogMachine(site, 3)
+  b.fogMachine(site, 3, FOG_CUE_DEFAULT)
   return b.result(3)
 }
 
@@ -436,7 +437,7 @@ const fullHaunt = (layout: Layout, site: Site): LookResult => {
   b.at('candle', living, 0.25, 0.4)
   b.porch()
   b.pathLights(site)
-  b.fogMachine(site, 3)
+  b.fogMachine(site, 3, FOG_CUE_DEFAULT)
   return b.result(3)
 }
 
