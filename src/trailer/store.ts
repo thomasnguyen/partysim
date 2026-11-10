@@ -4,6 +4,7 @@ import { create } from 'zustand'
 import { useToy } from '../state/store'
 import { fromPreset, type PartyEvent } from '../sim/types'
 import { TRAILER_TOTAL } from './timeline'
+import { exposeDev } from '../dev'
 
 export const recordSupported =
   typeof window !== 'undefined' &&
@@ -45,6 +46,8 @@ export const useTrailer = create<TrailerState>((set, get) => ({
   },
 }))
 
+exposeDev('__trailer', useTrailer)
+
 /** seconds into the current take */
 export const trailerTime = () => {
   const s = useTrailer.getState().startedAt
@@ -58,6 +61,9 @@ const SHOW_MIN = 68
 const SHOW_FROM = 50
 const SHOW_UNTIL = 320
 const SCARE_ID = 'trailer-scare'
+const LAST_CALL_ID = 'trailer-last-call'
+/** the take's own events, removed when it ends or restarts */
+const takeEvent = (e: PartyEvent) => e.id === SCARE_ID || e.id === LAST_CALL_ID
 
 const saved = {
   haunt: 0,
@@ -65,6 +71,9 @@ const saved = {
   playing: true,
   /** the party clock was moved (or advanced while paused): seek back on exit */
   restoreMinute: false,
+  /** the party minute the take started from, and whether this take sent the guests home (so a restart rewinds) */
+  takeMinute: 0,
+  sentHome: false,
 }
 
 const session = {
@@ -77,18 +86,24 @@ const session = {
     useTrailer.setState((t) => ({ startedAt: performance.now(), take: t.take + 1 }))
     s.setHaunt(1)
     const m = s.party.minute
+    saved.takeMinute = m
+    saved.sentHome = false
     if (m < SHOW_FROM || m > SHOW_UNTIL) {
       s.seekParty(SHOW_MIN)
       saved.restoreMinute = true
+      saved.takeMinute = SHOW_MIN
     }
   },
   restart() {
     const s = useToy.getState()
-    s.setEvents(s.party.events.filter((e) => e.id !== SCARE_ID))
+    s.setEvents(s.party.events.filter((e) => !takeEvent(e)))
+    // the last take emptied the house: the new one starts from the same full party
+    if (saved.sentHome) s.seekParty(saved.takeMinute)
+    saved.sentHome = false
   },
   end() {
     const s = useToy.getState()
-    const events = s.party.events.filter((e) => e.id !== SCARE_ID)
+    const events = s.party.events.filter((e) => !takeEvent(e))
     if (events.length !== s.party.events.length) s.setEvents(events)
     if (saved.restoreMinute) s.seekParty(saved.minute)
     if (!saved.playing) s.pauseParty()
@@ -105,6 +120,19 @@ export function fireTrailerScare(worldMinute: number) {
   const s = useToy.getState()
   const ev: PartyEvent = { ...fromPreset('scare', SCARE_ID, worldMinute + 0.02) }
   s.setEvents([...s.party.events.filter((e) => e.id !== SCARE_ID), ev].sort((a, b) => a.at - b.at))
+}
+
+/**
+ * Send the guests home for the ending: a last call that has just finished, so the world winds the party down through
+ * its own leaving path (one guest at a time heads for the street). The party is put back when the take ends.
+ */
+export function fireTrailerLastCall(worldMinute: number) {
+  const s = useToy.getState()
+  const base = fromPreset('last-call', LAST_CALL_ID, 0)
+  const ev: PartyEvent = { ...base, at: worldMinute - base.duration - 0.02 }
+  s.setEvents([...s.party.events.filter((e) => e.id !== LAST_CALL_ID), ev].sort((a, b) => a.at - b.at))
+  saved.sentHome = true
+  saved.restoreMinute = true
 }
 
 if (typeof window !== 'undefined') {
