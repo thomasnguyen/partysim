@@ -48,9 +48,9 @@ ones with `kirocrew agent create`, on the workspace Crew already has for this fo
 
 | Bot | Model | Permission | Job | Won't | Done when |
 |---|---|---|---|---|---|
-| Gravedigger (hauntplan-builder) | the Crew default (`auto`); `glm-5` on the nightly job | Default | moves one roadmap row to `in review` in a lane | push, merge, deploy, mark `done`, touch `north_star.md`, `.env*` or `docs/local` outside `evidence/` | `npm run check` passes and a 1440x900 screenshot of the acceptance line is under `docs/local/evidence/<lane>/` |
-| Medium (hauntplan-reviewer) | `claude-sonnet-4.5` | Reads | PASS or FAIL per acceptance line, with `file:line` and the screenshot | edit source, commit, merge, push | every line has a verdict and a screenshot path |
-| Bat (hauntplan-scout) | `claude-haiku-4.5` | Reads | read-only answers, ten lines or fewer | edit, run commands, answer without a file reference | each fact has a `file:line` |
+| Gravedigger (builder) | the Crew default (`auto`); `glm-5` on the nightly job | Default | moves one roadmap row to `in review` in a lane | push, merge, deploy, mark `done`, touch `north_star.md`, `.env*` or `docs/local` outside `evidence/` | `npm run check` passes and a 1440x900 screenshot of the acceptance line is under `docs/local/evidence/<lane>/` |
+| Medium (reviewer) | `claude-sonnet-4.5` | Reads | PASS or FAIL per acceptance line, with `file:line` and the screenshot | edit source, commit, merge, push | every line has a verdict and a screenshot path |
+| Bat (scout) | `claude-haiku-4.5` | Reads | read-only answers, ten lines or fewer | edit, run commands, answer without a file reference | each fact has a `file:line` |
 
 Heartbeat is off on all three. Check-ins are off, except a Weekly report on Builder.
 
