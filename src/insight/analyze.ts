@@ -6,7 +6,7 @@ import { frontPathOf, gatesOf, openingPoint, siteOf, streetYOf, tablesOf, ZONE_I
 import type { SimGrid, World } from '../sim/types'
 import { formatClock } from '../sim/clock'
 import { PLINTH_MARGIN } from '../sim/elevation'
-import { blurMasked, heat, LOG_K, quantile, RECENT_TAU } from './field'
+import { blurMasked, heat, LOG_K, quantile, RECENT_TAU, stuckNear } from './field'
 
 /** a straight run of path lights: from (x, y) along facing yaw ((sin yaw, cos yaw)) for `length` metres */
 export interface PathRun {
@@ -43,6 +43,8 @@ export interface InsightResult {
   hot: Hot[]
   /** the advice as something the host can tap */
   action: InsightAction
+  /** the problem's own count: different guests stuck within STUCK_RADIUS of the jam, from the start to now (0 when even) */
+  stuck: number
 }
 
 /** a cell is narrow when its free run across is at most this (metres) */
@@ -51,6 +53,8 @@ const NARROW = 1.25
 const GATE_PINCH = 2.6
 /** below this severity the night reads as even */
 const CALM = 0.18
+/** the jam's count covers guests stuck this close to its cell (metres): a doorway and the queue in front of it */
+export const STUCK_RADIUS = 2
 
 type PlaceKind = 'front-door' | 'back-door' | 'side-gate' | 'side-passage' | 'driveway' | 'front-path' | 'patio' | 'bar' | 'long-table' | 'room'
 
@@ -285,7 +289,7 @@ function actionFor(c: Context, p: Place, lit: boolean): { text: string; action: 
 
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
 
-export const EVEN: InsightResult = { sentence: 'Flow looks even; no jams so far.', place: null, minute: null, severity: 0, hot: [], action: { id: null } }
+export const EVEN: InsightResult = { sentence: 'Flow looks even; no jams so far.', place: null, minute: null, severity: 0, hot: [], action: { id: null }, stuck: 0 }
 
 /** the top `count` peaks of `a`, at least `sep` metres apart, normalised by the hottest (or `ref` when > 0) */
 function peaks(a: Float32Array, ref: number, count: number, sep: number): Hot[] {
@@ -421,5 +425,5 @@ function analyzeInner(world: World | null, startMin: number): InsightResult {
   const lit = world.yardProps.some((p) => p.kind === 'pathlights')
   const { text, action } = actionFor(c, place, lit)
   const sentence = `${cap(place.name)} ${verb}; ${text}.`
-  return { sentence, place: place.name, minute, severity, hot, action }
+  return { sentence, place: place.name, minute, severity, hot, action, stuck: stuckNear(bx, by, STUCK_RADIUS) }
 }

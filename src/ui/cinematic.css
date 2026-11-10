@@ -16,6 +16,9 @@
 /* the vignette's scale is sampled per frame from trailer/timeline.ts (vignetteScale): one slow breath every 7 s */
 .cine__vignette {
   position: absolute; inset: 0; will-change: transform;
+  /* the scare's tighten scales the layer under 1: the shadow keeps the edge it uncovers as dark as the gradient's rim,
+     which is what the recorder draws there (a lightning frame would otherwise show a bright band at each side) */
+  box-shadow: 0 0 0 240px rgba(10,3,6,.72);
   background: radial-gradient(70% 70% at 50% 55%, rgba(0,0,0,0) 34%, rgba(10,3,6,.72) 100%), linear-gradient(180deg, rgba(40,10,20,.18), rgba(60,20,10,.12));
   opacity: 0; transition: opacity var(--dur-hero) var(--ease-glide);
 }

@@ -9,7 +9,7 @@ import { frontDoor, openingPoint, toWorld } from '../layout/derive'
 import { STEPS_DEPTH, STEPS_HALF_W } from '../sim/elevation'
 import { GROUND, useArrival, WALLS, WAVE, waveAt } from './arrival'
 import { frameOf, wallSpan } from './buildHouse'
-import { env, lerp, smoothstep, twistFx } from './env'
+import { env, lerp, smoothstep, trailerFx, twistFx } from './env'
 import { bevelPrism, merge, rect, roundedRect, wallPoint } from './geometry'
 import { mats } from './materials'
 import { glowTexture, wedgeTexture } from './textures'
@@ -108,7 +108,7 @@ export function FrontDoor({ layout }: { layout: Layout }) {
 
   useFrame(() => {
     // a twist that darkens the yard closes the door's light down with it
-    const k = smoothstep(0.05, 0.75, env.haunt) * twistFx.yard
+    const k = smoothstep(0.05, 0.75, env.haunt) * twistFx.yard * trailerFx.yard
     backMat.color.copy(glowDay).lerp(glowNight, k)
     wedgeMat.opacity = k * 0.85
     haloMat.opacity = k * 0.5
@@ -243,6 +243,7 @@ function PorchLight({ f, layout }: { f: Feature; layout: Layout }) {
   const [X, Z] = toWorld(layout, f.x, f.y)
   const ref = useRef<THREE.Group>(null)
   useArrival(ref, 'pop', waveAt(layout, X, Z), WAVE.dur)
+  const haloRef = useRef<THREE.Mesh>(null)
   const bulb = useMemo(() => new THREE.MeshBasicMaterial({ color: '#d9c0a0', toneMapped: false }), [])
   const halo = useMemo(
     () =>
@@ -259,8 +260,11 @@ function PorchLight({ f, layout }: { f: Feature; layout: Layout }) {
   )
   useFrame(() => {
     const k = smoothstep(0.15, 0.7, env.haunt) * twistFx.yard
-    bulb.color.setRGB(lerp(0.72, 1, k), lerp(0.56, 0.72, k), lerp(0.4, 0.3, k))
-    halo.opacity = k * 0.7
+    // the trailer's lights-out: once the party has gone dark the porch is the one light left, a touch bigger and hotter
+    const p = trailerFx.porch
+    bulb.color.setRGB(lerp(0.72, 1, k), lerp(0.56, 0.72, k), lerp(0.4, 0.3, k)).multiplyScalar(1 + 0.9 * (p - 1))
+    halo.opacity = Math.min(1, k * 0.7 * p)
+    haloRef.current?.scale.setScalar(p * p)
   })
   return (
     <group ref={ref} position={[X, 1.62, Z + 0.34]}>
@@ -268,7 +272,7 @@ function PorchLight({ f, layout }: { f: Feature; layout: Layout }) {
       <mesh position={[0, 0, 0.09]} material={bulb}>
         <boxGeometry args={[0.1, 0.16, 0.01]} />
       </mesh>
-      <mesh position={[0, 0, 0.11]} material={halo} raycast={() => null}>
+      <mesh ref={haloRef} position={[0, 0, 0.11]} material={halo} raycast={() => null}>
         <planeGeometry args={[0.9, 0.9]} />
       </mesh>
     </group>
