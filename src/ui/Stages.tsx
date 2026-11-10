@@ -1,11 +1,11 @@
 // The three stage pills (house, night, invite) and the screen of whichever stage is not the night.
-import { useEffect, useLayoutEffect, useRef } from 'react'
+import { Fragment, useEffect, useLayoutEffect, useRef } from 'react'
 import { useToy, type Stage } from '../state/store'
 import { Setup, sheetMatch } from './Setup'
 import { beginPlanInk } from '../state/planInk'
 import { InviteStage } from './Invite'
 import { copyInvite, useInvite } from './inviteLink'
-import { SkyStatus } from './SkyClock'
+import { SkyFlip, SkyStatus } from './SkyClock'
 import { useCollection } from '../party/db'
 import type { ReplyDoc } from '../party/seed'
 import { Arrow, Check, Link } from './icons'
@@ -71,23 +71,27 @@ export function Stages() {
       <nav className="stepper" aria-label="Stages" data-testid="stage-stepper" ref={nav} style={cssVars({ '--i': 1 })}>
         {STAGES.map((s, i) => {
           const on = s.id === stage
+          // the night's sky is its own button (a button cannot hold one), laid inside the pill's right end
+          const sky = on && s.id === 'plan'
           return (
-            <button
-              key={s.id}
-              className={`stepper__pill${on ? ' on' : ''}`}
-              aria-current={on ? 'step' : undefined}
-              onClick={() => setStage(s.id)}
-              data-testid={`stage-${s.id}`}
-            >
-              <b>{i + 1}</b>
-              <span className="stepper__name">
-                <span className="stepper__long">{s.label}</span>
-                <span className="stepper__short">{s.short}</span>
-              </span>
-              {on && s.id === 'setup' && <HouseStatus />}
-              {on && s.id === 'plan' && <SkyStatus />}
-              {on && s.id === 'invite' && <InviteStatus />}
-            </button>
+            <Fragment key={s.id}>
+              <button
+                className={`stepper__pill${on ? ' on' : ''}${sky ? ' has-sky' : ''}`}
+                aria-current={on ? 'step' : undefined}
+                onClick={() => setStage(s.id)}
+                data-testid={`stage-${s.id}`}
+              >
+                <b>{i + 1}</b>
+                <span className="stepper__name">
+                  <span className="stepper__long">{s.label}</span>
+                  <span className="stepper__short">{s.short}</span>
+                </span>
+                {on && s.id === 'setup' && <HouseStatus />}
+                {sky && <SkyStatus />}
+                {on && s.id === 'invite' && <InviteStatus />}
+              </button>
+              {sky && <SkyFlip />}
+            </Fragment>
           )
         })}
       </nav>

@@ -55,6 +55,25 @@
 .stepper__sky img { position: absolute; left: 50%; top: 50%; z-index: 1; transform: translate(-50%, -50%); -webkit-user-drag: none; }
 .stepper__sun { width: 23px; height: 23px; opacity: var(--sun-k); }
 .stepper__moon { width: 17px; height: 17px; opacity: var(--moon-k); }
+/* a flip hands sun to moon at once in the store; the glyph crosses over while the house starts to turn */
+.stepper__sun, .stepper__moon, .stepper__sky::before { transition: opacity var(--dur-hero) var(--ease-glide); }
+
+/* the sky is a control: its own 32 px button (a button cannot hold one), laid inside the night pill's right end,
+   which pads out to make room. No fill: the glyph and its halo carry the colour. It pops in once the pill's glass
+   has grown to hold it, and slides with the pill's end like any sibling (useStepperGlide animates its `left`). */
+.stepper__pill.has-sky { padding-right: 37px; }
+.stepper__flip {
+  position: relative; z-index: 1; flex: none; align-self: center; display: grid; place-items: center;
+  width: 32px; height: 32px; margin: 0 2px 0 -40px; border-radius: 50%;
+  -webkit-tap-highlight-color: transparent;
+  animation: stepper-flip-in var(--dur-arrive) var(--ease-pop) var(--dur-quick) both;
+}
+@keyframes stepper-flip-in { from { opacity: 0; transform: scale(.6); } }
+/* the app's focus ring, drawn inside the button so it clears the phase beside it */
+.stepper__flip:focus-visible { outline-offset: -2px; }
+.stepper__flip .stepper__sky { margin: 0; transition: transform var(--dur-quick) var(--ease-glide); }
+.stepper__flip:hover .stepper__sky { transform: translateY(-1px) scale(1.08); }
+.stepper__flip:active .stepper__sky { transform: scale(.9); transition-duration: var(--dur-instant); }
 
 /* narrower desktops: the inactive pills shrink to their number in a ring (as on phone), then the phase goes, then
    the active pill's name; the stepper stays top-centre and clear of the top-right cluster */
@@ -85,10 +104,15 @@
   .stepper__phase::before { margin-right: 5px; }
   /* the pill's width is the strip's, not its words': a phase that does not fit ("after dark" on a narrow phone)
      wraps onto a hidden second line instead of running out of the glass */
-  .stepper__status { flex: 0 1 auto; min-width: 0; flex-wrap: wrap; gap: 14px 5px; height: 22px; overflow: clip; overflow-clip-margin: 8px; }
+  .stepper__status { flex: 0 1 auto; min-width: 0; flex-wrap: wrap; gap: 14px 5px; height: 22px; line-height: 22px; overflow: clip; overflow-clip-margin: 8px; }
+  /* the pill is 32 tall here: the button fills its round end exactly */
+  .stepper__pill.on.has-sky { padding-right: 36px; }
+  .stepper__flip { margin: 0 0 0 -37px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .stepper__sky.night::after { animation: none; }
+  .stepper__flip { animation: none; }
+  .stepper__flip .stepper__sky, .stepper__sun, .stepper__moon, .stepper__sky::before { transition: none; }
 }
 /* ---- end stepper ---- */
 

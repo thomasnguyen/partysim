@@ -21,6 +21,7 @@ const SFX: ReadonlySet<string> = new Set<Sfx>(['tap', 'toggle', 'open', 'close',
 const BY_TESTID: [RegExp, Sfx][] = [
   [/^sound-toggle$/, 'none'],
   [/^stage-(setup|plan|invite)$/, 'none'],
+  [/^sky-flip$/, 'none'],
   [/^(rail-shop|shop-close)$/, 'none'],
   [/^toy-/, 'none'],
   [/^look-(?!clear$|applied$)/, 'none'],

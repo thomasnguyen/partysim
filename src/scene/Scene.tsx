@@ -5,7 +5,7 @@ import * as THREE from 'three'
 import { useToy } from '../state/store'
 import { ArrivalDriver, arrivalClock } from './arrival'
 import { CameraRig } from './CameraRig'
-import { damp, env } from './env'
+import { damp, easeInOutSine, env, FLIP_S, lerp } from './env'
 import { Atmosphere } from './Atmosphere'
 import { Features } from './Features'
 import { Furniture } from './Furniture'
@@ -32,6 +32,13 @@ import { TwistDriver, TwistFx } from './TwistFx'
 import { TrailerBeats } from './TrailerBeats'
 import { InkDriver, PlanInk } from './PlanInk'
 
+/**
+ * The host's flip in progress: haunt eased from where it was to the held sky over FLIP_S. `t` < 0 = no flip, the
+ * damp follows the store. `hold` is the last skyHold seen, so a change starts a flip. Module state: nothing allocates
+ * per frame.
+ */
+const flip = { from: 0, to: 0, t: -1, hold: null as 0 | 1 | null }
+
 function EnvDriver() {
   const gl = useThree((s) => s.gl)
   useLayoutEffect(() => {
@@ -40,8 +47,23 @@ function EnvDriver() {
   }, [gl])
   useFrame((_, dt) => {
     const s = useToy.getState()
+    // a tap starts from wherever the light is, so a tap mid-flip turns it round without a jump; a cleared hold
+    // hands back to the damp, which carries haunt to the clock's sky
+    if (s.skyHold !== flip.hold) {
+      flip.hold = s.skyHold
+      flip.t = s.skyHold === null ? -1 : 0
+      flip.from = env.haunt
+      flip.to = s.skyHold ?? 0
+    }
     const target = s.cinematic ? 1 : s.haunt
-    env.haunt = s.reducedMotion ? target : damp(env.haunt, target, s.cinematic ? 2.2 : 7, dt)
+    if (s.cinematic || s.reducedMotion) flip.t = -1
+    if (s.reducedMotion) env.haunt = target
+    else if (flip.t >= 0) {
+      flip.t += dt
+      const u = Math.min(1, flip.t / FLIP_S)
+      env.haunt = lerp(flip.from, flip.to, easeInOutSine(u))
+      if (u >= 1) flip.t = -1
+    } else env.haunt = damp(env.haunt, target, s.cinematic ? 2.2 : 7, dt)
     env.time += dt
     updatePropMaterials(env.haunt, s.cinematic ? pumpkinStare(trailerTime()) : 0, !s.reducedMotion)
   }, -2)

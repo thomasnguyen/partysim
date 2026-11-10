@@ -119,6 +119,11 @@ export interface ToyState {
   editing: boolean
   /** 0 = full sun / daytime, 1 = moon / fully haunted */
   haunt: number
+  /**
+   * the sky the host flipped to (0 day, 1 night), held over the party clock until a seek, restart, reseed, house
+   * change or stage change; null = the clock's own sky
+   */
+  skyHold: 0 | 1 | null
   selectedRoomId: string | null
   /** the room the camera is framed on (the close-up); null = the orbit */
   closeUpRoomId: string | null
@@ -151,6 +156,8 @@ export interface ToyState {
   focusProductId: string | null
 
   setHaunt: (v: number) => void
+  /** one tap on the sky: night if the house is on the day side of 0.5, day otherwise; the party carries on */
+  flipSky: () => void
   addYardProp: (kind: YardPropKind, x: number, y: number, yaw?: number, length?: number) => string
   moveYardProp: (id: string, x: number, y: number, yaw?: number) => void
   removeYardProp: (id: string) => void
@@ -283,6 +290,8 @@ const houseReset = (s: ToyState, house: Layout, { keepProps = false } = {}): Par
     selectedRoomId: null,
     closeUpRoomId: null,
     activeProp: null,
+    // a new house restarts the night at its first minute, so the clock takes the sky back
+    skyHold: null,
     phase: 'intro',
     arrival: s.arrival + 1,
     party: { ...initialParty(layout, s.party.seed, s.party.events), ...keepPlan(s.party), target: s.party.target, generation: s.party.generation + 1 },
@@ -320,9 +329,10 @@ export const useToy = create<ToyState>((set, get) => ({
   playParty: () => set((s) => ({ party: { ...s.party, playing: true } })),
   pauseParty: () => set((s) => ({ party: { ...s.party, playing: false } })),
   restartParty: () =>
-    set((s) => ({ party: { ...s.party, generation: s.party.generation + 1, playing: true, summary: null, minute: 0, seeking: false, seekTo: null } })),
+    set((s) => ({ skyHold: null, party: { ...s.party, generation: s.party.generation + 1, playing: true, summary: null, minute: 0, seeking: false, seekTo: null } })),
   reseedParty: () =>
     set((s) => ({
+      skyHold: null,
       party: { ...s.party, seed: (s.party.seed * 7919 + 17) % 100000, generation: s.party.generation + 1, playing: true, summary: null, minute: 0, seeking: false, seekTo: null },
     })),
   setGuestTarget: (n) => set((s) => ({ party: { ...s.party, target: Math.max(0, Math.min(MAX_GUESTS, Math.round(n))) } })),
@@ -377,7 +387,7 @@ export const useToy = create<ToyState>((set, get) => ({
   setFollow: (on) => set((s) => ({ party: { ...s.party, follow: on, focusEventId: on ? s.party.focusEventId : null } })),
   seekParty: (minute) => {
     const m = Math.max(0, Math.min(PARTY_IDLE_MIN, minute))
-    set((s) => ({ party: { ...s.party, seekTo: m, seeking: true, minute: m } }))
+    set((s) => ({ skyHold: null, party: { ...s.party, seekTo: m, seeking: true, minute: m } }))
   },
   setMinute: (minute) => set((s) => ({ party: { ...s.party, minute } })),
   setPartyDate: (iso) => /^\d{4}-\d{2}-\d{2}$/.test(iso) && set((s) => ({ party: { ...s.party, date: iso } })),
@@ -395,6 +405,7 @@ export const useToy = create<ToyState>((set, get) => ({
   draft: boot.draft,
   editing: false,
   haunt: 0.35,
+  skyHold: null,
   selectedRoomId: null,
   closeUpRoomId: null,
   activeProp: null,
@@ -414,6 +425,9 @@ export const useToy = create<ToyState>((set, get) => ({
   focusProductId: null,
 
   setHaunt: (v) => set({ haunt: Math.min(1, Math.max(0, v)) }),
+  // decided by the held sky when there is one, so a second tap always undoes the first even before the clock's
+  // read-out has written the hold into haunt
+  flipSky: () => set((s) => ({ skyHold: (s.skyHold ?? s.haunt) < 0.5 ? 1 : 0 })),
   addYardProp: (kind, x, y, yaw = 0, length) => {
     const id = newId()
     set((s) => ({ yardProps: [...s.yardProps, { id, kind, x, y, yaw, length, seed: Math.random() }], lookId: null }))
@@ -530,6 +544,8 @@ export const useToy = create<ToyState>((set, get) => ({
   setStage: (stage) =>
     set((s) => ({
       stage,
+      // a real stage change hands the sky back; pressing the pill already on keeps the flip
+      skyHold: stage === s.stage ? s.skyHold : null,
       selectedRoomId: null,
       closeUpRoomId: null,
       activeProp: null,

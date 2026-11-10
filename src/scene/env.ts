@@ -46,6 +46,11 @@ export const moonBreath = (t: number) => 0.82 + 0.18 * Math.sin(t * 0.55) * Math
  * 8 pm to 9 pm wakes the house room by room. `ph` is the room's hash.
  */
 export const lampThreshold = (ph: number) => 0.22 + 0.38 * ph
+/**
+ * The host's flip (the sky button in stage 2's pill), in seconds: long enough that haunt crosses the lamp
+ * thresholds over about 0.7 s, so the rooms catch one by one instead of all at once.
+ */
+export const FLIP_S = 2.8
 /** the first 0.4 s after a switch is thrown: on, two quick stutters, then steady (a fluorescent catching) */
 export const switchOn = (dt: number) => {
   if (dt < 0 || dt >= 0.3) return 1
