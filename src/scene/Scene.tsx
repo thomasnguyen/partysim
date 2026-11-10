@@ -22,6 +22,7 @@ import { PropsLayer } from './props/PropsLayer'
 import { Post } from './Post'
 import { Decor } from './decor/Decor'
 import { YardProps } from './YardProps'
+import { ArrivalWave } from './ArrivalWave'
 import { updatePropMaterials } from './props/shared'
 import { fileTexturesSettled } from './textures'
 import { TwistDriver, TwistFx } from './TwistFx'
@@ -131,6 +132,7 @@ export function Scene() {
           <Animatronic layout={layout} />
           <Decor layout={layout} />
           <YardProps layout={layout} />
+          <ArrivalWave layout={layout} />
         </group>
         <Crowd />
         <GuestPick />
