@@ -1,14 +1,27 @@
 // The crowd-flow sentence (insight/), said over the place it is about through anchorBridge.ts.
 import { useLayoutEffect, useRef, useState } from 'react'
 import { useToy } from '../state/store'
-import { useInsight } from '../insight/store'
+import { fixOf, useInsight, type Beat } from '../insight/store'
 import { lastDebug } from '../insight/analyze'
+import { clockLabel } from '../sim/clock'
 import { insightAnchor } from './anchorBridge'
 import './tags.css'
 import './insight.css'
 
 /** a new spot has to be this far (plan metres) from the pinned one before the pill moves */
 const HOLD = 2
+/** a finished comparison stands this many party minutes while the night plays on, then the live sentence returns */
+const BEAT_STANDS = 20
+
+const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
+
+/** the verdict, in words that never claim more than the two counts show */
+function verdict(b: Beat) {
+  if (!b.done) return `Replaying the same night with ${b.fix}…`
+  if (b.after < b.before) return `With ${b.fix}, fewer guests get stuck at ${b.place}.`
+  if (b.after === b.before) return `${cap(b.fix)} made no difference at ${b.place} this night.`
+  return `${cap(b.fix)} made ${b.place} worse this night.`
+}
 
 /**
  * The crowd-flow sentence, said over the place it is about. While Flow is on, a glass pill stands over
@@ -22,17 +35,27 @@ export function InsightTag() {
   const place = useInsight((s) => s.place)
   const hot = useInsight((s) => s.hot[0])
   const action = useInsight((s) => s.action)
-  const addYardProp = useToy((s) => s.addYardProp)
-  const restart = useToy((s) => s.restartParty)
+  const stuck = useInsight((s) => s.stuck)
+  const stuckAt = useInsight((s) => s.stuckAt)
+  const fix = useInsight((s) => s.fix)
+  const beatNow = useInsight((s) => s.beat)
+  const generation = useToy((s) => s.party.generation)
+  const minute = useToy((s) => s.party.minute)
+  const seeking = useToy((s) => s.party.seeking)
+  const startMin = useToy((s) => s.party.startMin)
   const phase = useToy((s) => s.phase)
   const cinematic = useToy((s) => s.cinematic)
   const editing = useToy((s) => s.editing)
   const ref = useRef<HTMLDivElement>(null)
   const [pin, setPin] = useState<[number, number] | null>(null)
 
+  // the beat holds its spot while its replay runs, and after it until the night moves on (a seek, a restart,
+  // another house, or BEAT_STANDS minutes of play)
+  const beat =
+    beatNow && beatNow.generation === generation && (!beatNow.done || (!seeking && minute >= beatNow.minute - 1 && minute <= beatNow.minute + BEAT_STANDS)) ? beatNow : null
   // the sentence's own jam cell when it names a place (analyze() leaves it in lastDebug on the same run),
   // else the hottest spot in the picture
-  const cell = place ? lastDebug.cell : null
+  const cell = beat ? beat : place ? lastDebug.cell : null
   const tx = cell ? cell.x : hot?.x
   const ty = cell ? cell.y : hot?.y
   if (tx === undefined || ty === undefined) {
@@ -53,27 +76,38 @@ export function InsightTag() {
   }, [visible, pin])
 
   if (!visible || !pin) return null
-  const hotJam = severity >= 0.6
+  const better = !!beat?.done && beat.after < beat.before
+  const hotJam = beat ? !better : severity >= 0.6
+  const f = fixOf(action)
   return (
     <div ref={ref} className="tag-anchor insight-anchor" style={{ opacity: 0 }}>
-      <div className={`insight-tag${hotJam ? ' hot' : ''}`} key={`${pin[0]},${pin[1]}`} data-testid="insight-sentence" role="status">
-        <p className="insight-tag__pill">
-          {sentence}
-          {action.id === 'pathlights' && action.spot && (
-            <button
-              type="button"
-              className="insight-tag__act"
-              data-testid="insight-action-pathlights"
-              onClick={() => {
-                const sp = action.spot!
-                addYardProp('pathlights', sp.x, sp.y, sp.yaw, sp.length)
-                restart()
-              }}
-            >
-              + Path lights · replay the night
-            </button>
-          )}
-        </p>
+      <div className={`insight-tag${hotJam ? ' hot' : ''}${beat ? ' beat' : ''}`} key={`${pin[0]},${pin[1]}`} data-testid="insight-sentence" role="status">
+        {beat ? (
+          <div className="insight-tag__pill" data-testid="decision-beat" data-done={beat.done}>
+            <span key={String(beat.done)} className="insight-tag__line">{verdict(beat)}</span>
+            <span className="insight-tag__count" data-testid="decision-count">
+              stuck here by {clockLabel(beat.minute, startMin)}
+              <b className="insight-tag__was">{beat.before}</b>
+              <i aria-hidden="true">→</i>
+              <b key={beat.after} className={`insight-tag__now${beat.done ? (better ? ' better' : ' same') : ''}`}>{beat.after}</b>
+            </span>
+            <span className="insight-tag__note">{beat.done ? 'Same seed, same minute · illustrative simulation' : 'Same seed · illustrative simulation'}</span>
+          </div>
+        ) : (
+          <div className="insight-tag__pill">
+            {sentence}
+            {place && stuck > 0 && (
+              <span className="insight-tag__note" data-testid="insight-count">
+                <b>{stuck}</b> {stuck === 1 ? 'guest' : 'guests'} stuck here by {clockLabel(stuckAt, startMin)} · illustrative
+              </span>
+            )}
+            {f && (
+              <button type="button" className="insight-tag__act" data-testid={`insight-action-${action.id}`} onClick={fix}>
+                + {cap(f.label)} · replay the night
+              </button>
+            )}
+          </div>
+        )}
         <span className="insight-tag__pin" aria-hidden="true" />
       </div>
     </div>

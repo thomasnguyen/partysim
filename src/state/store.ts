@@ -120,6 +120,8 @@ export interface ToyState {
   /** 0 = full sun / daytime, 1 = moon / fully haunted */
   haunt: number
   selectedRoomId: string | null
+  /** the room the camera is framed on (the close-up); null = the orbit */
+  closeUpRoomId: string | null
   /** the toy currently picked up from the shelf, waiting for a room click */
   activeProp: PropKind | null
   props: PlacedProp[]
@@ -160,6 +162,8 @@ export interface ToyState {
   setDecorLevel: (level: 0 | 1 | 2 | 3) => void
   setShopOpen: (on: boolean) => void
   selectRoom: (id: string | null) => void
+  /** frame a room close up (it is selected with it); null = back to the view before */
+  closeUpRoom: (id: string | null) => void
   setActiveProp: (kind: PropKind | null) => void
   placeProp: (roomId: string, x: number, y: number) => void
   removeProp: (id: string) => void
@@ -277,6 +281,7 @@ const houseReset = (s: ToyState, house: Layout, { keepProps = false } = {}): Par
       ? { props: carryProps(s.props, layout) }
       : { props: seedProps(layout), yardProps: [], lookId: null, decorLevel: 2, roomSettings: defaultRoomSettings(layout) }),
     selectedRoomId: null,
+    closeUpRoomId: null,
     activeProp: null,
     phase: 'intro',
     arrival: s.arrival + 1,
@@ -323,7 +328,8 @@ export const useToy = create<ToyState>((set, get) => ({
   setGuestTarget: (n) => set((s) => ({ party: { ...s.party, target: Math.max(0, Math.min(MAX_GUESTS, Math.round(n))) } })),
   setAttraction: (x, y, yaw) => set((s) => ({ party: { ...s.party, attraction: { x, y, yaw } } })),
   rotateAttraction: (delta) => set((s) => ({ party: { ...s.party, attraction: { ...s.party.attraction, yaw: s.party.attraction.yaw + delta } } })),
-  selectAttraction: (on) => set((s) => ({ party: { ...s.party, attractionSelected: on }, selectedRoomId: on ? null : s.selectedRoomId })),
+  selectAttraction: (on) =>
+    set((s) => ({ party: { ...s.party, attractionSelected: on }, selectedRoomId: on ? null : s.selectedRoomId, closeUpRoomId: on ? null : s.closeUpRoomId })),
   setAttractionDragging: (on) => set((s) => ({ party: { ...s.party, dragging: on } })),
   setPartySummary: (summary) => set((s) => ({ party: { ...s.party, summary, minute: summary.minute } })),
   setEvents: (events) => set((s) => ({ party: { ...s.party, events } })),
@@ -367,7 +373,7 @@ export const useToy = create<ToyState>((set, get) => ({
     return copy.id
   },
   selectEvent: (id) => set((s) => ({ party: { ...s.party, selectedEventId: id } })),
-  focusEvent: (id) => set((s) => ({ party: { ...s.party, focusEventId: id } })),
+  focusEvent: (id) => set((s) => ({ party: { ...s.party, focusEventId: id }, closeUpRoomId: id ? null : s.closeUpRoomId })),
   setFollow: (on) => set((s) => ({ party: { ...s.party, follow: on, focusEventId: on ? s.party.focusEventId : null } })),
   seekParty: (minute) => {
     const m = Math.max(0, Math.min(PARTY_IDLE_MIN, minute))
@@ -390,6 +396,7 @@ export const useToy = create<ToyState>((set, get) => ({
   editing: false,
   haunt: 0.35,
   selectedRoomId: null,
+  closeUpRoomId: null,
   activeProp: null,
   props: seedProps(initialLayout),
   yardProps: [],
@@ -423,13 +430,21 @@ export const useToy = create<ToyState>((set, get) => ({
   setLookId: (lookId) => set({ lookId }),
   setDecorLevel: (decorLevel) => set({ decorLevel }),
   setShopOpen: (shopOpen) => set({ shopOpen }),
-  selectRoom: (id) => set((s) => ({ selectedRoomId: id, party: id ? { ...s.party, attractionSelected: false } : s.party })),
+  // in a close-up, picking another room glides there; letting go of the selection (a guest picked) keeps the shot
+  selectRoom: (id) =>
+    set((s) => ({ selectedRoomId: id, closeUpRoomId: id && s.closeUpRoomId ? id : s.closeUpRoomId, party: id ? { ...s.party, attractionSelected: false } : s.party })),
+  closeUpRoom: (id) =>
+    set((s) =>
+      id
+        ? { closeUpRoomId: id, selectedRoomId: id, party: { ...s.party, attractionSelected: false, focusEventId: null } }
+        : { closeUpRoomId: null, selectedRoomId: s.selectedRoomId === s.closeUpRoomId ? null : s.selectedRoomId },
+    ),
   setActiveProp: (kind) => set({ activeProp: kind }),
   placeProp: (roomId, x, y) => {
     const kind = get().activeProp
     if (!kind) return
     const prop: PlacedProp = { id: newId(), kind, roomId, x, y, seed: Math.random() }
-    set((s) => ({ props: [...s.props, prop], lastPlacedId: prop.id, selectedRoomId: roomId, lookId: null }))
+    set((s) => ({ props: [...s.props, prop], lastPlacedId: prop.id, selectedRoomId: roomId, closeUpRoomId: s.closeUpRoomId && roomId, lookId: null }))
   },
   removeProp: (id) => set((s) => ({ props: s.props.filter((p) => p.id !== id), lookId: null })),
   clearRoom: (roomId) => set((s) => ({ props: s.props.filter((p) => p.roomId !== roomId), lookId: null })),
@@ -444,7 +459,7 @@ export const useToy = create<ToyState>((set, get) => ({
     set((s) => ({ ...houseReset(s, layout), plan: null }))
   },
   setPhase: (p) => set({ phase: p }),
-  setCinematic: (on) => set({ cinematic: on, selectedRoomId: on ? null : get().selectedRoomId }),
+  setCinematic: (on) => set({ cinematic: on, selectedRoomId: on ? null : get().selectedRoomId, closeUpRoomId: on ? null : get().closeUpRoomId }),
   setHighlightProduct: (id) => set({ highlightProductId: id }),
   setFocusProduct: (id) => set({ focusProductId: id }),
 
@@ -468,6 +483,7 @@ export const useToy = create<ToyState>((set, get) => ({
       layout,
       props: carryProps(s.props, layout),
       selectedRoomId: s.selectedRoomId && layout.rooms.some((r) => r.id === s.selectedRoomId) ? s.selectedRoomId : null,
+      closeUpRoomId: null,
     }))
   },
   applyPlan: (plan) => {
@@ -515,6 +531,7 @@ export const useToy = create<ToyState>((set, get) => ({
     set((s) => ({
       stage,
       selectedRoomId: null,
+      closeUpRoomId: null,
       activeProp: null,
       shopOpen: false,
       party: { ...s.party, selectedEventId: null, attractionSelected: false },
@@ -523,6 +540,7 @@ export const useToy = create<ToyState>((set, get) => ({
     set((s) => ({
       editing: on,
       selectedRoomId: null,
+      closeUpRoomId: null,
       activeProp: null,
       party: { ...s.party, playing: on ? false : s.party.playing, attractionSelected: false },
     })),
