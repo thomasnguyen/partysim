@@ -7,7 +7,7 @@ import { openingPoint, siteOf, tablesOf, toWorld } from '../layout/derive'
 import { siteNav } from '../sim/siteNav'
 import { makePathFinder } from '../sim/astar'
 import type { SimGrid } from '../sim/types'
-import { AZ0, extents, frameBox } from './framing'
+import { AZ0, extents, frameBox, ringBox } from './framing'
 import { BEATS } from './timeline'
 
 const D = THREE.MathUtils.degToRad
@@ -105,6 +105,8 @@ export interface FlightInput {
   w: number
   h: number
   attraction: { x: number; y: number; yaw: number }
+  /** the DJ set's booth (plan space), when the night has one: the backyard beat orbits its dance floor instead */
+  dj?: { x: number; y: number } | null
 }
 
 export interface Flight {
@@ -120,7 +122,11 @@ const POL_INSIDE = D(42)
 const POL_YARD = D(49)
 const POL_SCARE = D(54)
 const POL_HERO = D(46)
-export function planFlight({ layout, grid, homeZoom, homeAz = AZ0, w, h, attraction }: FlightInput): Flight {
+/** metres round the booth the party beat holds: the booth, the floor's rings (from DJ_FLOOR_R0) and the dancers' edge */
+const DJ_FRAME_R = 2.8
+/** where the floor sits: mid-frame, above the events card (y 0.71) */
+const DJ_BAND = { x0: 0.2, x1: 0.8, y0: 0.14, y1: 0.62 }
+export function planFlight({ layout, grid, homeZoom, homeAz = AZ0, w, h, attraction, dj }: FlightInput): Flight {
   const AZ_HERO = homeAz + D(1.5)
   const site = siteOf(layout)
   const W = (x: number, y: number, Y: number, out = new THREE.Vector3()) => {
@@ -159,8 +165,16 @@ export function planFlight({ layout, grid, homeZoom, homeAz = AZ0, w, h, attract
   if (long) pts.push([long.x, long.y])
   const fx = pts.reduce((a, p) => a + p[0], 0) / pts.length
   const fy = pts.reduce((a, p) => a + p[1], 0) / pts.length
-  const focal = W(fx, fy, 0.5)
-  const Z3 = homeZoom * 1.65
+  let focal = W(fx, fy, 0.5)
+  let Z3 = homeZoom * 1.65
+  if (dj) {
+    // a DJ set: the booth and the packed floor round it, set above the events card, framed at the orbit's middle
+    const [bx, bz] = toWorld(layout, dj.x, dj.y)
+    const azMid = homeAz + D(8)
+    const fit = frameBox(ringBox(bx, bz, DJ_FRAME_R, azMid, POL_YARD), azMid, POL_YARD, w, h, DJ_BAND)
+    focal = fit.target
+    Z3 = fit.zoom
+  }
 
   // beat 4: the reaper, from in front of it
   const reaper = W(attraction.x, attraction.y, 1.0)

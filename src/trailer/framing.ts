@@ -121,6 +121,24 @@ export function extents(layout: Layout, az: number, pol: number, extent: Extent,
   return { minU, maxU, minV, maxV }
 }
 
+/** screen-space extents (world units, as `extents`) of a ground circle at (cx, cz) and the figures standing in it, up to `top` */
+export function ringBox(cx: number, cz: number, r: number, az: number, pol: number, top = 1.2): Box {
+  const rx = Math.cos(az), rz = -Math.sin(az)
+  const ux = -Math.cos(pol) * Math.sin(az), uy = Math.sin(pol), uz = -Math.cos(pol) * Math.cos(az)
+  let minU = Infinity, maxU = -Infinity, minV = Infinity, maxV = -Infinity
+  for (let k = 0; k < 16; k++) {
+    const x = cx + r * Math.cos((k / 16) * Math.PI * 2)
+    const z = cz + r * Math.sin((k / 16) * Math.PI * 2)
+    for (const y of [GROUND_Y, top]) {
+      const u = x * rx + z * rz
+      const v = x * ux + y * uy + z * uz
+      minU = Math.min(minU, u); maxU = Math.max(maxU, u)
+      minV = Math.min(minV, v); maxV = Math.max(maxV, v)
+    }
+  }
+  return { minU, maxU, minV, maxV }
+}
+
 /** a screen band, fractions of the viewport */
 export interface Band {
   x0: number

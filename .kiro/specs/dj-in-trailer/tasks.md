@@ -6,15 +6,17 @@
   - Checked: set at 110 → take starts at minute 107; 26 of 50 guests within 3.4 m of the booth at 9.2 s, 30 at 14 s; no-set take still starts at 68.3 (old branch). The clock after a played-out preview reads 151.8 in both runs: stage 3's own invite seek (`Stages.tsx`), not the session.
   - _Requirements: 1.1, 1.2, 1.3, 1.4_
 
-- [ ] 2. Frame the dance floor in the backyard beat
-  - [ ] 2.1 `ringBox` in `src/trailer/framing.ts`; `FlightInput.dj` and the backyard beat's focal and zoom in `src/trailer/flight.ts`
+- [x] 2. Frame the dance floor in the backyard beat
+  - [x] 2.1 `ringBox` in `src/trailer/framing.ts`; `FlightInput.dj` and the backyard beat's focal and zoom in `src/trailer/flight.ts`
+    - Tried a 3.4 m frame radius: the floor filled under half the band, because the outer dancers stand about 2.5 m out; 2.8 m kept.
     - _Requirements: 2.1, 2.2, 2.3_
-  - [ ] 2.2 `src/scene/CameraRig.tsx` passes the headline set's `eventSpotOf` spot to `planFlight`
+  - [x] 2.2 `src/scene/CameraRig.tsx` passes the headline set's `eventSpotOf` spot to `planFlight`
     - Acceptance: a 1440x900 still at trailer second 12 shows the booth and a packed floor round it, mid-frame, above the events card
     - _Requirements: 2.1, 2.4_
-  - [ ]* 2.3 Check Property 3 with the live camera at t = 12 s
+  - [x]* 2.3 Check Property 3 with the live camera at t = 12 s
     - **Property 3: The booth is in the band**
     - **Validates: Requirements 2.1**
+    - Checked: booth projects to (720, 354) at 12.0 s and (749, 353) at 14.0 s, inside x 288-1152, y 126-558; 33 of 50 guests within 3.4 m of it.
 
 - [ ] 3. Prove the MP4 and the no-set trailer
   - Save a trailer with a DJ set (`trailer-export`), pull frames at 10, 12 and 14 s with ffmpeg; shoot a no-set take at 12 s

@@ -44,7 +44,7 @@ Out of scope: the sim (`src/sim/**`), the title cards' text and timing, the gues
 
 #### Acceptance Criteria
 
-1. WHILE the Backyard_Beat plays and the timeline has a Headline_Set, THE Flight SHALL centre the Booth_Spot and frame the Dance_Floor (a 3.4 m radius round the booth) inside the band from 20 % to 80 % of the viewport's width and 14 % to 62 % of its height, at 1440x900.
+1. WHILE the Backyard_Beat plays and the timeline has a Headline_Set, THE Flight SHALL centre the Booth_Spot and frame the Dance_Floor (a 2.8 m radius round the booth) inside the band from 20 % to 80 % of the viewport's width and 14 % to 62 % of its height, at 1440x900.
 2. WHILE the Backyard_Beat plays with a Headline_Set, THE Flight SHALL keep the beat's slow 12 degree orbit and its ease-in from the inside beat.
 3. IF the timeline has no DJ set, THEN THE Flight SHALL fly every beat exactly as before.
 4. WHILE `prefers-reduced-motion` is on, THE Flight SHALL hold the hero frame as before (the booth and floor show only where the hero frame holds them).

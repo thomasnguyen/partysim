@@ -27,7 +27,7 @@ scene/DjBooth.tsx draws the booth; sim gathers the floor (unchanged) ─▶ canv
 - `src/trailer/framing.ts` `ringBox(cx, cz, r, az, pol)`: the screen box of a circle of radius `r` on the ground (and its
   dancers up to 1.2 m), the same projection as `extents`, so `frameBox` can set it in a band.
 - `src/trailer/flight.ts` `FlightInput.dj?: { x: number; y: number }` (plan space). When present the backyard beat's
-  focal and zoom come from `frameBox(ringBox(booth, 3.4 m), …, { x0: 0.2, x1: 0.8, y0: 0.14, y1: 0.62 })` at the beat's
+  focal and zoom come from `frameBox(ringBox(booth, 2.8 m), …, { x0: 0.2, x1: 0.8, y0: 0.14, y1: 0.62 })` at the beat's
   middle azimuth; the orbit (`homeAz + 2° + 12° k`), polar angle and blend-in stay.
 - `src/scene/CameraRig.tsx` trailer mode: when planning a take, pass `dj: eventSpotOf(headlineSet(events), layout,
   attraction, yardProps)` when there is a set.

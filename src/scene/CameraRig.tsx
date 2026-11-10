@@ -18,7 +18,7 @@ import { eventSpotOf } from '../sim/places'
 import { arrivalClock, WALLS } from './arrival'
 import { AZ0, POL0, extents, frameBox, homeAz, isDeep, place, targetOf, type Band } from '../trailer/framing'
 import { planFlight, type Flight, type Shot } from '../trailer/flight'
-import { glide, SCARE_FIRE_AT } from '../trailer/timeline'
+import { glide, headlineSet, SCARE_FIRE_AT } from '../trailer/timeline'
 import { fireTrailerScare, trailerTime, useTrailer } from '../trailer/store'
 import { TrailerSim } from '../trailer/TrailerSim'
 import { drawRoomVeil, ROOM_POL } from './roomVeil'
@@ -552,8 +552,11 @@ export function CameraRig({ layout }: { layout: Layout }) {
         // a new take (or a restart into record mode): plan the flight from the house as it stands now
         s.take = tr.take
         s.scared = false
-        const a = useToy.getState().party.attraction
-        s.flight = planFlight({ layout, grid: simFrame.world?.grid ?? null, homeZoom: f.zoom, homeAz: f.az, w: width, h: height, attraction: a })
+        const { party, yardProps } = useToy.getState()
+        const a = party.attraction
+        const set = headlineSet(party.events)
+        const dj = set ? eventSpotOf(set, layout, a, yardProps) : null
+        s.flight = planFlight({ layout, grid: simFrame.world?.grid ?? null, homeZoom: f.zoom, homeAz: f.az, w: width, h: height, attraction: a, dj })
         // the take opens on the plan's sheet (PlanInk.tsx starts it a step before this frame) and eases into the first beat
         s.opener = inkRun.active && inkRun.trailer ? { ...inkRun.shot, target: inkRun.shot.target.clone() } : null
       }
