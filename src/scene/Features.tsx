@@ -8,9 +8,10 @@ import { WALL_DEFAULTS } from '../layout/types'
 import { frontDoor, openingPoint, toWorld } from '../layout/derive'
 import { STEPS_DEPTH, STEPS_HALF_W } from '../sim/elevation'
 import { GROUND, useArrival, WALLS, WAVE, waveAt } from './arrival'
-import { frameOf, wallSpan } from './buildHouse'
+import { wallSpan } from './buildHouse'
+import { frontDoorSpot } from './doorSpot'
 import { env, lerp, smoothstep, trailerFx, twistFx } from './env'
-import { bevelPrism, merge, rect, roundedRect, wallPoint } from './geometry'
+import { bevelPrism, merge, rect, roundedRect } from './geometry'
 import { mats } from './materials'
 import { glowTexture, wedgeTexture } from './textures'
 import { BACK_TIERS, FLOOR_Y, FRONT_TIERS, GROUND_Y, STAGE_Y, stepTopY } from '../layout/heights'
@@ -50,11 +51,9 @@ export function FrontDoor({ layout }: { layout: Layout }) {
 
   const door = useMemo(() => {
     const d = frontDoor(layout)
-    if (!d) return null
-    const f = frameOf(layout, d.wall)
+    const spot = frontDoorSpot(layout)
+    if (!d || !spot) return null
     const { w0, w1 } = wallSpan(d.wall)
-    const mid = (w0 + w1) / 2
-    const [x, , z] = wallPoint(f, d.opening.at, 0, mid)
     const depth = w1 - w0 + 0.16
     const h = d.opening.height ?? WALL_DEFAULTS.doorHeight
     const ih = d.opening.width / 2 + 0.03
@@ -88,7 +87,7 @@ export function FrontDoor({ layout }: { layout: Layout }) {
 
     const backing = new THREE.ShapeGeometry(outlineShape([[-ih, 0], [ih, 0], [ih, jamb], [0, top], [-ih, jamb]]))
     return {
-      x, z, yaw: Math.atan2(f.nx, f.nz), depth, ih2, jamb, h,
+      x: spot.x, z: spot.z, yaw: spot.yaw, depth, ih2, jamb, h,
       portal, frame, backing,
     }
   }, [layout])

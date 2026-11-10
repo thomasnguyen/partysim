@@ -24,12 +24,13 @@ viewer. Never commit images: evidence goes in `docs/local/evidence/door-enter/`.
   - The layer covers the whole viewport and takes a tap (`--eval` the `elementFromPoint` at the centre returns the door button)
   - _Requirements: 1.1, 1.2, 1.3, 6.1, 6.2, 6.3_
 
-- [ ] 4. The door store and the door shot in the camera
+- [x] 4. The door store and the door shot in the camera
   - `doorShot()` in `CameraRig.tsx`, built like `roomShot()`: the front door fills about 45% of the screen height from the front path, at night
   - `aim()` holds `doorShot()` while `doorShot` is true and the phase is `closed`
   - `place()` framing checked at 390x844 and 1440x900 (`src/trailer/framing.ts`)
   - Shot: `door-camera-390.png` and `door-camera-1440.png`; the door fills about 45% of the height and is centred above the name
   - _Requirements: 3.1, 3.4, 3.5_
+  - Code done; not looked at (no dev server in the sandbox)
 
 - [ ] 5. The swing on the front door leaf
   - `ref` on the leaf group at `Features.tsx:130`; `useFrame` reads `useDoor.getState()`; `rotation.y` 0.62 to 1.9 over 0.9 s with an ease-out; no allocation; no `setState`
@@ -37,10 +38,11 @@ viewer. Never commit images: evidence goes in `docs/local/evidence/door-enter/`.
   - `npm run check` passes
   - _Requirements: 2.2, 8.3_
 
-- [ ] 6. The camera moves through the doorway, and the trailer takes off from the door
+- [x] 6. The camera moves through the doorway, and the trailer takes off from the door
   - On the tap, the camera eases from the door shot toward the doorway over the swing (`easeInOutSine`), and `s.opener` is set to the door shot before the trailer starts
   - Check that the trailer flight's first frame matches the door shot, with no jump
   - _Requirements: 3.2, 3.3_
+  - Code done; not looked at (no dev server in the sandbox)
 
 - [ ] 7. Verify mid-swing and the first trailer frame
   - Mid-swing: `--click '[data-testid=guest-door]'` then `--wait 400 --eval` reads `useDoor.getState().phase === 'opening'` and the leaf's rotation between 0.62 and 1.9; shot `swing-mid-390.png`

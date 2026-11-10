@@ -23,6 +23,8 @@ import { fireTrailerScare, trailerTime, useTrailer } from '../trailer/store'
 import { TrailerSim } from '../trailer/TrailerSim'
 import { drawRoomVeil, ROOM_POL } from './roomVeil'
 import { inkRun } from './PlanInk'
+import { frontDoorSpot } from './doorSpot'
+import { SWING_MS, useDoor } from '../state/door'
 
 export { AZ0 }
 const AZ_RANGE = THREE.MathUtils.degToRad(42)
@@ -207,6 +209,36 @@ function roomShot(out: Shot, layout: Layout, room: Room, home: { zoom: number; a
   return out
 }
 
+/* ---------- the guest's front door ---------- */
+/** the door and its porch fill the middle of a screen: this many times the home zoom */
+const DOOR_ZOOM = 3.4
+/** the aim sits this high above the threshold, so the door's middle is near the centre */
+const DOOR_LIFT = 0.9
+/** the swing walks the camera this far through the doorway, and zooms this far in */
+const THROUGH_M = 1.2
+const THROUGH_ZOOM = 1.6
+
+/**
+ * The shot that frames the front door at the home view's angle. Returns the door's outward yaw, or null when the
+ * house has no front door. The pivot is the door's threshold lifted DOOR_LIFT, so the caller sees the door, not the house.
+ */
+function doorShot(out: Shot, layout: Layout, home: { zoom: number; az: number; pol: number }): number | null {
+  const spot = frontDoorSpot(layout)
+  if (!spot) return null
+  out.target.set(spot.x, spot.y + DOOR_LIFT, spot.z)
+  out.az = home.az
+  out.pol = home.pol
+  out.zoom = home.zoom * DOOR_ZOOM
+  return spot.yaw
+}
+
+const copyTo = (o: Shot, s: Shot) => {
+  o.target.copy(s.target)
+  o.az = s.az
+  o.pol = s.pol
+  o.zoom = s.zoom
+}
+
 /** a gathering the camera should lean in to (anything with a place people stand) */
 const leansIn = (ev: PartyEvent | null) => !!ev && ev.style !== 'none'
 
@@ -222,6 +254,17 @@ export function CameraRig({ layout }: { layout: Layout }) {
   const editing = useToy((s) => s.editing)
   const f = useMemo(() => fit(layout, width, height, editing), [layout, width, height, editing])
   const homeTarget = f.target
+
+  // the guest's front door: its shot, and the shot after the swing (through the doorway); null on a house with no door
+  const doorView = useMemo(() => {
+    const view: Shot = { target: new THREE.Vector3(), az: f.az, pol: POL0, zoom: f.zoom }
+    const yaw = doorShot(view, layout, { zoom: f.zoom, az: f.az, pol: POL0 })
+    if (yaw === null) return null
+    const through: Shot = { target: view.target.clone(), az: view.az, pol: view.pol, zoom: view.zoom * THROUGH_ZOOM }
+    through.target.x -= Math.sin(yaw) * THROUGH_M
+    through.target.z -= Math.cos(yaw) * THROUGH_M
+    return { view, through }
+  }, [layout, f])
 
   useLayoutEffect(() => {
     const c = cam.current
@@ -279,6 +322,9 @@ export function CameraRig({ layout }: { layout: Layout }) {
     /** the plan-ink cut this rig last took up (PlanInk.tsx), and the trailer take that opens on the sheet */
     inkRun: 0,
     opener: null as Shot | null,
+    /** the take began from the guest's door: its first frame is doorFrom (the camera where the door left it) */
+    fromDoor: false,
+    doorFrom: { target: new THREE.Vector3(), az: AZ0, pol: POL0, zoom: 1 },
   })
 
   // every arrival (first load, layout switch, plan apply) opens with a gentle 6% push-in; a focus gives way to it
@@ -391,6 +437,12 @@ export function CameraRig({ layout }: { layout: Layout }) {
         s.home.pol = o.getPolarAngle()
         s.home.zoom = s.zoomTarget
         s.home.target.copy(o.target)
+        s.fromDoor = false
+      } else if (s.mode === 'door' && doorView) {
+        // the take leaves from the doorway: the swing's end once it has gone through, else where the camera is now
+        if (useDoor.getState().phase === 'open') copyTo(s.cur, doorView.through)
+        copyTo(s.doorFrom, s.cur)
+        s.fromDoor = true
       }
       s.mode = 'trailer'
       s.take = -1
@@ -401,10 +453,25 @@ export function CameraRig({ layout }: { layout: Layout }) {
     } else if (!cinematic && s.mode === 'trailer') {
       s.mode = 'out'
       s.t = 0
+      s.fromDoor = false
       s.from.target.copy(s.cur.target)
       s.from.az = s.cur.az
       s.from.pol = s.cur.pol
       s.from.zoom = s.cur.zoom
+    }
+
+    // ---- the guest's front door: hold its shot until the tap; the swing then walks the camera through the doorway ----
+    if (doorView && !cinematic && s.mode !== 'trailer' && s.mode !== 'ink' && s.mode !== 'door' && useToy.getState().doorShot && useDoor.getState().phase !== 'open') {
+      s.home.target.copy(homeTarget)
+      s.home.az = f.az
+      s.home.pol = POL0
+      s.home.zoom = f.zoom
+      s.focusId = null
+      s.roomId = null
+      s.outFromFocus = false
+      s.push = false
+      s.mode = 'door'
+      o.enabled = false
     }
 
     // ---- the plan-ink cut: from the sheet, top-down, to the night's home view ----
@@ -428,7 +495,7 @@ export function CameraRig({ layout }: { layout: Layout }) {
 
     // ---- the event punch-in: lean in when a gathering starts (or one is asked for), hold, then come home ----
     s.clock += dt
-    if (s.mode !== 'trailer' && s.mode !== 'ink' && !cinematic) {
+    if (s.mode !== 'trailer' && s.mode !== 'ink' && s.mode !== 'door' && !cinematic) {
       const store = useToy.getState()
       const { party } = store
       const focusing = s.mode === 'focus' || (s.mode === 'out' && s.outFromFocus)
@@ -558,7 +625,7 @@ export function CameraRig({ layout }: { layout: Layout }) {
         const dj = set ? eventSpotOf(set, layout, a, yardProps) : null
         s.flight = planFlight({ layout, grid: simFrame.world?.grid ?? null, homeZoom: f.zoom, homeAz: f.az, w: width, h: height, attraction: a, dj })
         // the take opens on the plan's sheet (PlanInk.tsx starts it a step before this frame) and eases into the first beat
-        s.opener = inkRun.active && inkRun.trailer ? { ...inkRun.shot, target: inkRun.shot.target.clone() } : null
+        s.opener = inkRun.active && inkRun.trailer ? { ...inkRun.shot, target: inkRun.shot.target.clone() } : s.fromDoor ? s.doorFrom : null
       }
       const t = trailerTime()
       if (!s.scared && t >= SCARE_FIRE_AT && simFrame.world) {
@@ -621,6 +688,27 @@ export function CameraRig({ layout }: { layout: Layout }) {
         o.enabled = true
         s.shownZoom = s.home.zoom
         s.zoomTarget = s.home.zoom
+      }
+    } else if (s.mode === 'door' && doorView) {
+      const ph = useDoor.getState()
+      const { view, through } = doorView
+      if (ph.phase === 'open') {
+        // the trailer did not take the doorway: ease home from where the camera stands
+        s.mode = 'out'
+        s.t = 0
+        s.from.target.copy(s.cur.target)
+        s.from.az = s.cur.az
+        s.from.pol = s.cur.pol
+        s.from.zoom = s.cur.zoom
+      } else if (ph.phase === 'opening') {
+        const u = reducedMotion ? 1 : clamp01((performance.now() - ph.openedAt) / SWING_MS)
+        const k = easeInOutSine(u)
+        s.cur.target.lerpVectors(view.target, through.target, k)
+        s.cur.az = view.az
+        s.cur.pol = view.pol
+        s.cur.zoom = lerp(view.zoom, through.zoom, k)
+      } else {
+        copyTo(s.cur, view)
       }
     } else {
       s.t += dt
