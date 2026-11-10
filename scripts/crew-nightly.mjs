@@ -31,7 +31,7 @@ const JOBS = [
   },
   {
     key: 'hauntplan:nightly-builder',
-    name: 'Gravedigger (builder): the big dig',
+    name: 'Frankenstein (builder): the big build',
     cron: '0 1 * * *',
     agent: 'hauntplan-builder',
     model: builderModel,
@@ -49,7 +49,7 @@ const JOBS = [
   },
   {
     key: 'hauntplan:nightly-p2',
-    name: 'Gravedigger (builder): the small graves (P2)',
+    name: 'Frankenstein (builder): the small stitches (P2)',
     cron: '30 3 * * *',
     agent: 'hauntplan-builder',
     model: builderModel,
@@ -66,7 +66,7 @@ const JOBS = [
   },
   {
     key: 'hauntplan:nightly-reviewer',
-    name: 'Medium (reviewer): the seance',
+    name: 'Grim Reaper (reviewer): judgment',
     cron: '0 5 * * *',
     agent: 'hauntplan-reviewer',
     timeout: 2700,
@@ -81,7 +81,7 @@ const JOBS = [
   },
   {
     key: 'hauntplan:nightly-scout',
-    name: 'Bat (scout): the brief',
+    name: 'Raven (scout): the brief',
     cron: '30 7,12,17 * * *',
     agent: 'hauntplan-scout',
     timeout: 900,
