@@ -12,14 +12,23 @@
   - Checked: stills at 8:01 and 8:04 pm show the car parked at the gate, lights on, in the same place (full motion: mid-swing at 8:01); paused, held Still_Drift 0.
   - _Requirements: 1.4, 2.3_
 
-- [ ] 3. Film every moment with and without reduced motion
-  - [ ] 3.1 Write `docs/local/evidence/reduced-motion/film.mjs`: both modes, each Moment, a still, a clip, the read-out.
+- [x] 3. Film every moment with and without reduced motion
+  - [x] 3.1 Write `docs/local/evidence/reduced-motion/film.mjs`: both modes, each Moment, a still, a clip, the read-out.
     - Acceptance: `readout.json` with Still_Drift, camera and luminance samples per Moment per mode.
     - _Requirements: 1.1, 1.2, 1.3, 1.5, 2.1, 2.2, 2.4, 2.5_
-  - [ ]* 3.2 Check Properties 1 to 4 against the read-out
+  - [x]* 3.2 Check Properties 1 to 4 against the read-out
     - **Property 1: Held still** **Property 2: No camera move** **Property 3: No flash** **Property 4: Parked car**
     - **Validates: Requirements 1.1, 1.2, 1.3, 1.4, 1.5, 2.2, 2.4**
-  - [ ] 3.3 Fix anything the read-out shows moving under reduced motion, inside `src/scene/**` and `src/ui/**` CSS
+    - Checked (reduced / full): camera samples that moved: close-up 0/9, plan ink 0/9, trailer 0/18, flip 0/0. Paused
+      Still_Drift: speaker 0.014/0.99, DJ set 0.03/2.7, arrival 0.001/0.08. Largest luminance jump: flash twist 6 %/28 %,
+      flicker 6 %/40 %, lights-out 6 %/6 %, trailer scare (clock pinned) 3.4 %/63 %. Flip: lands by 300 ms / eases over
+      2.8 s. Read-outs `all/readout.json`, `all2/readout.json`.
+      - Tried 24 frames at 60 ms on the twists: full motion showed no flash, because the pop comes every 3 to 5 s; 60
+        frames caught it. Tried seekParty(116) after addEvent(…, 110): the twist was not live, because the timeline
+        placed the game at 11:30 pm; the script now seeks to the event's own `at`.
+  - [x] 3.3 Fix anything the read-out shows moving under reduced motion, inside `src/scene/**` and `src/ui/**` CSS
+    - Nothing moved under reduced motion beyond the two gaps fixed in tasks 1 and 2; `src/index.css`'s global reduced-motion rule
+      already clamps every CSS animation to 1 ms. No change.
     - _Requirements: 1.1, 1.2, 1.3_
 
 - [ ] 4. Update `docs/FEATURES.md` (the arrival wave's and the pumpkin eyes' reduced-motion lines) and log the calls in

@@ -47,7 +47,9 @@ nothing on the screen moves the camera, hops or flashes.
    in any twist (flash, power-cut dip, flicker stutter).
 4. WHILE Reduced_Motion is on, THE arrival wave's car SHALL stand parked at the kerb by the gate from minute 0, with
    no swing and no nose dip.
-5. WHILE Reduced_Motion is on AND the party is paused, THE Scene SHALL show a Still_Drift under 0.5 at each Moment.
+5. WHILE Reduced_Motion is on AND the party is paused, THE Scene SHALL show a Still_Drift under 0.5 at the sky flip,
+   the DJ set, the speaker dance floor and the arrival wave (the RSVP walk-ins walk on real time and the trailer runs on
+   its own clock; Properties 2 and 3 cover them).
 
 ### Requirement 2
 
