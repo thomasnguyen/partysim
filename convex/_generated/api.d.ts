@@ -9,6 +9,7 @@
  */
 
 import type * as docs from "../docs.js";
+import type * as homeHouse from "../homeHouse.js";
 import type * as parties from "../parties.js";
 import type * as planReader from "../planReader.js";
 import type * as planReaderPrompt from "../planReaderPrompt.js";
@@ -23,6 +24,7 @@ import type {
 
 declare const fullApi: ApiFromModules<{
   docs: typeof docs;
+  homeHouse: typeof homeHouse;
   parties: typeof parties;
   planReader: typeof planReader;
   planReaderPrompt: typeof planReaderPrompt;

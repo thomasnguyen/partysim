@@ -9,7 +9,7 @@ import type { LookId } from '../shop/looks'
 import { layouts, defaultLayoutId } from '../layout/samples'
 import { levelOf, siteOf } from '../layout/derive'
 import { compilePlan } from '../editor/compile'
-import { clearSavedHouse, fetchLocalPlan, loadSavedDraft, loadSavedPlan, saveDraft, savePlan } from '../local/houseStorage'
+import { clearSavedHouse, fetchHomePlan, fetchLocalPlan, loadSavedDraft, loadSavedPlan, saveDraft, savePlan } from '../local/houseStorage'
 import { nextSaturday } from '../sim/clock'
 import { partyDb } from '../party/db'
 import { currentLeader, ensureContestSeed, type Leader } from '../party/contest'
@@ -179,7 +179,8 @@ export interface ToyState {
   clearHouse: () => void
   setEditing: (on: boolean) => void
   /** boot/live restore of a saved party snapshot (party/partySync.ts): the house (plan or sample), the night, the decor */
-  restoreNight: (snapshot: PartySnapshot) => void
+  /** `keepHouse`: a snapshot naming a sample does not replace the owner's house that just booted */
+  restoreNight: (snapshot: PartySnapshot, keepHouse?: boolean) => void
 
   /** which stage of the event page is showing; the 3D house stays mounted behind all three */
   stage: Stage
@@ -476,9 +477,16 @@ export const useToy = create<ToyState>((set, get) => ({
     // same path as picking a sample, including the arrival beat, in one set so house and layout never disagree
     set((s) => ({ ...houseReset(s, sampleLayout), plan: null, draft: null, editing: false }))
   },
-  restoreNight: (snapshot) => {
+  restoreNight: (snapshot, keepHouse = false) => {
     const house = snapshot.house
     let houseFields: Partial<ToyState> = {}
+    if (keepHouse && 'sample' in house) {
+      // saved while the sample stood in for the owner's house: its props, yard props, reaper spot and events were
+      // placed in the sample's rooms, so only the date, the time, the guest count and the budget carry over
+      const { date, startMin, target } = snapshot.night
+      set((s) => ({ party: { ...s.party, date, startMin, target }, budget: snapshot.decor.budget }))
+      return
+    }
     if ('plan' in house) {
       const c = compilePlan(house.plan)
       if (!c.problems.some((p) => p.fatal)) houseFields = { house: c.layout, layout: levelOf(c.layout, 0), plan: house.plan, draft: house.plan }
@@ -525,26 +533,25 @@ export const snapshotOf = (s: ToyState): PartySnapshot => ({
 })
 
 /**
- * On this machine the dev server exposes the owner's draft from docs/local. First visit: it becomes
- * the house. Later visits: the saved, corrected plan wins, but a newer draft file refreshes what
- * "Reset to draft" returns to.
+ * The owner's house: the dev server's draft from docs/local, else the one on Convex (convex/homeHouse.ts). First
+ * visit: it becomes the house. Later visits: the saved, corrected plan wins, but a newer draft refreshes what
+ * "Reset to draft" returns to. Returns true when it became the house on this boot.
  */
-export const bootLocalPlan = async () => {
-  const file = await fetchLocalPlan()
-  if (!file) return
+export const bootLocalPlan = async (): Promise<boolean> => {
+  const file = (await fetchLocalPlan()) ?? (await fetchHomePlan())
+  if (!file) return false
   const s = useToy.getState()
   const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
   if (!s.plan || same(s.draft, file)) {
-    if (!s.plan) s.loadPlan(file)
-    return
+    if (s.plan) return false
+    return s.loadPlan(file).ok
   }
   // the draft file changed since this browser saved it: if the owner never edited (plan still equals
   // the old draft) the new draft simply takes over; otherwise keep their edits and refresh the draft
-  if (same(s.plan, s.draft)) s.loadPlan(file)
-  else {
-    saveDraft(file)
-    useToy.setState({ draft: file })
-  }
+  if (same(s.plan, s.draft)) return s.loadPlan(file).ok
+  saveDraft(file)
+  useToy.setState({ draft: file })
+  return false
 }
 
 exposeDev('__toyStore', useToy)
