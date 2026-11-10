@@ -8,7 +8,7 @@ import { roomLight, useToy } from '../state/store'
 import { GROUND, useArrival, WALLS } from './arrival'
 import { buildHouse, type BuiltWall, type WindowSpec } from './buildHouse'
 import { bevelPrism, roundedRect, rect } from './geometry'
-import { damp, env, lampFlicker, lampThreshold, roomFlicker, roomOut, smoothstep, switchOn, twistFx } from './env'
+import { damp, env, lampFlicker, lampThreshold, roomFlicker, roomOut, smoothstep, switchOn, trailerLamp, twistFx } from './env'
 import { hash01 } from '../sim/rng'
 import { mats } from './materials'
 import { glowTexture } from './textures'
@@ -193,7 +193,7 @@ function RoomGlow({ room, cx, cz }: { room: Room; cx: number; cz: number }) {
     // the switch: this room's lamp comes on at its own moment in the flip, then deepens with the night
     // a lights-out twist throws each room's switch off in turn, a blackout turns every room down; coming back, the
     // switch catches like the flip's
-    const k = smoothstep(th - 0.05, th + 0.03, env.haunt) * (0.7 + 0.3 * smoothstep(0.55, 0.95, env.haunt)) * on.current * roomOut(ph) * twistFx.rooms
+    const k = smoothstep(th - 0.05, th + 0.03, env.haunt) * (0.7 + 0.3 * smoothstep(0.55, 0.95, env.haunt)) * on.current * roomOut(ph) * twistFx.rooms * trailerLamp(room.id)
     const catching = catchOn(sw.current, k, s.reducedMotion)
     // the same lamp breath as this room's windows, a little gentler on the walls it lights; a flicker twist stutters it
     const f = (s.reducedMotion ? 1 : lampFlicker(env.time, ph, 0.045)) * catching * roomFlicker(ph)
@@ -257,16 +257,18 @@ function WindowPane({ spec }: { spec: WindowSpec }) {
     const lit = spec.roomId ? roomLight(s, spec.roomId) === 'warm' : true
     on.current = damp(on.current, lit ? 1 : 0, 6, dt)
     // the twists: lights-out throws the switch, a blackout turns the lamp down (the pane cools with it)
-    const lamp = on.current * roomOut(ph) * twistFx.rooms
+    // the trailer's lights-out: the room's guests have gone home, so its window goes dark, glass and halo
+    const out = trailerLamp(spec.roomId)
+    const lamp = on.current * roomOut(ph) * twistFx.rooms * out
     // the pane goes from sky to lamp when its room throws the switch (the same threshold as the room's lamp)
     const k = smoothstep(th - 0.05, th + 0.03, env.haunt)
     const catching = catchOn(sw.current, k * lamp, s.reducedMotion)
     // a lit window breathes with its room's lamp; a dark one holds still
     const f = (s.reducedMotion ? 1 : 1 + (lampFlicker(env.time, ph, 0.07) - 1) * lamp * k) * (1 - (1 - catching) * lamp) * (1 - (1 - roomFlicker(ph)) * lamp)
     tmp.copy(coolPane).lerp(warmPane, lamp)
-    paneMat.color.copy(dayPane).lerp(tmp, k).multiplyScalar(f)
+    paneMat.color.copy(dayPane).lerp(tmp, k).multiplyScalar(f * (0.22 + 0.78 * out))
     haloMat.color.copy(tmp).multiplyScalar(0.45 * f)
-    haloMat.opacity = k * 0.46 * (0.75 + 0.25 * smoothstep(0.55, 0.95, env.haunt))
+    haloMat.opacity = k * 0.46 * (0.75 + 0.25 * smoothstep(0.55, 0.95, env.haunt)) * out
   })
   return (
     <group position={spec.position} rotation={[0, spec.yaw, 0]}>
