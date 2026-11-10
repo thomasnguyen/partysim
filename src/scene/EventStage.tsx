@@ -1,5 +1,6 @@
 // Ground marker under the active / focused / selected event (inside the Canvas):
 // one soft pumpkin ring and one faint warm light, plus the ground raycast the HUD tag drags with.
+// For the costume contest, also shows the winner's photo as a billboard above the ring.
 import { useEffect, useMemo, useRef } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
@@ -76,17 +77,26 @@ function twistLight(l: THREE.PointLight) {
 export function EventStage() {
   const mesh = useRef<THREE.Mesh>(null)
   const light = useRef<THREE.PointLight>(null)
+  const photoMesh = useRef<THREE.Mesh>(null)
   const { geo, mat } = useMemo(() => {
     const geo = new THREE.CircleGeometry(1, 64)
     geo.rotateX(-Math.PI / 2)
     const mat = new THREE.MeshBasicMaterial({ map: ringTexture(), color: PUMPKIN.clone(), transparent: true, opacity: 0, depthWrite: false, toneMapped: false })
     return { geo, mat }
   }, [])
+  const photoGeo = useMemo(() => new THREE.PlaneGeometry(1, 1), [])
+  const photoMat = useMemo(() => new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide, toneMapped: true }), [])
+  const texLoader = useMemo(() => new THREE.TextureLoader(), [])
   useEffect(() => () => {
     geo.dispose()
     mat.map?.dispose()
     mat.dispose()
-  }, [geo, mat])
+    photoGeo.dispose()
+    photoMat.map?.dispose()
+    photoMat.dispose()
+  }, [geo, mat, photoGeo, photoMat])
+  // the winner's photo: loaded once per leader change, disposed on change
+  const photoSt = useRef({ url: '' })
 
   const gl = useThree((s) => s.gl)
   const camera = useThree((s) => s.camera)
@@ -110,7 +120,8 @@ export function EventStage() {
   useFrame((_, dt) => {
     const m = mesh.current
     const l = light.current
-    if (!m || !l) return
+    const pm = photoMesh.current
+    if (!m || !l || !pm) return
     const s = st.current
     const store = useToy.getState()
     const { party, layout, cinematic, reducedMotion, phase } = store
@@ -135,6 +146,37 @@ export function EventStage() {
     }
     s.live = same && !!shown?.live
 
+    // the winner's photo: show when the costume contest is live and there's a leader with a photo
+    const isCostume = same && shown?.ev.preset === 'costume'
+    const photoUrl = s.live && isCostume && party.contestLeader?.photo ? party.contestLeader.photo : ''
+    if (photoUrl !== photoSt.current.url) {
+      // dispose old texture
+      if (photoMat.map) {
+        photoMat.map.dispose()
+        photoMat.map = null
+      }
+      photoSt.current.url = photoUrl
+      if (photoUrl) {
+        texLoader.load(
+          photoUrl,
+          (tex) => {
+            tex.colorSpace = THREE.SRGBColorSpace
+            // only apply if the url is still current
+            if (photoSt.current.url === photoUrl) {
+              photoMat.map = tex
+              photoMat.needsUpdate = true
+            } else {
+              tex.dispose()
+            }
+          },
+          undefined,
+          () => {
+            if (photoSt.current.url === photoUrl) photoSt.current.url = ''
+          },
+        )
+      }
+    }
+
     const dragging = same && eventDrag.id === want
     let x = s.x, y = s.y, gy = s.gy
     if (dragging) {
@@ -153,6 +195,19 @@ export function EventStage() {
     l.intensity = 0
     if (twistFx.beam > 0.002) twistLight(l)
     else l.distance = RING_LIGHT_D
+
+    // photo mesh: 1 m square, 1.5 m above ground at the ring center, facing slightly toward the camera
+    const showPhoto = m.visible && s.live && isCostume && photoMat.map
+    pm.visible = !!showPhoto
+    if (showPhoto) {
+      const [X, Z] = toWorld(layout, x, y)
+      pm.position.set(X, gy + 1.5, Z)
+      // face the camera: the orthographic camera looks down at a 45-degree angle, so tilt back
+      pm.rotation.x = -Math.PI / 4
+      pm.scale.set(1, 1, 1)
+      photoMat.opacity = vis * 0.95
+    }
+
     if (!m.visible) return
     let pulse = s.live && !dragging && !reducedMotion ? 0.5 - 0.5 * Math.cos((env.time / PULSE_S) * Math.PI * 2) : 0
     // the sync twist: the ring thumps on the crowd's beat instead of breathing on its own
@@ -182,6 +237,8 @@ export function EventStage() {
   return (
     <>
       <mesh ref={mesh} geometry={geo} material={mat} visible={false} renderOrder={2} raycast={() => null} />
+      {/* winner's photo on the costume contest stage */}
+      <mesh ref={photoMesh} geometry={photoGeo} material={photoMat} visible={false} renderOrder={3} raycast={() => null} />
       {/* always mounted (intensity 0 when idle) so the light count never changes and no shader recompiles */}
       <pointLight ref={light} color="#ffa25a" intensity={0} distance={RING_LIGHT_D} decay={1.6} />
     </>
