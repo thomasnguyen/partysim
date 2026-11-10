@@ -1,73 +1,47 @@
 # Design: Room close-up
 
-## Camera move
+## State
 
-The close-up reuses the existing focus machinery (event punch-in) with a new mode: `room`. The shot frames the room's center at 2x home zoom, the camera slightly higher (polar angle 4° steeper), and the azimuth nudged 5° toward the room's longest wall so the furniture reads.
+`closeUpRoomId: string | null` in `useToy` (beside `selectedRoomId`), set with `closeUpRoom(id)`.
 
-- Duration: 1.1 s in (same as event focus), 1.4 s out (same as event out).
-- Easing: `easeInOutSine` for the move, with the last 10% snapping on `easeOutCubic` for the landing.
-- Reduced motion: hold at the home view, only the dim changes.
+- `closeUpRoom(id)` selects the room too and clears `focusEventId`; `closeUpRoom(null)` drops the selection if it
+  was the framed room, so Back lands on the closed pill again.
+- `selectRoom(id)` during a close-up moves it to that room; `selectRoom(null)` (a guest picked) keeps the shot.
+- Cleared by `houseReset`, `previewHouse`, `setStage`, `setEditing`, `setCinematic(true)`, `selectAttraction(true)`,
+  `focusEvent(id)`. `placeProp` carries it to the toy's room.
 
-## Dimming
+## Camera (`scene/CameraRig.tsx`)
 
-While a room is framed, everything outside that room dims to 40% brightness. This is achieved through a new `env.roomDim` value (0 = no dim, 1 = full dim). Shared materials in the scene read this via a uniform:
+The close-up is the existing `focus` mode with a room as its subject (`st.roomId`) instead of an event
+(`st.focusId`). It reuses the punch-in's glide (1.1 s in on `easeInOutSine`, the zoom landing on `easeOutCubic`, 1.4 s
+out), its hand-off to a wheel or drag (`take()` also clears `closeUpRoomId`), its cancel on the editor, the trailer
+and an arrival. A room asked for wins over follow.
 
-- House walls, floors, trim: dimmed.
-- Furniture in other rooms: dimmed.
-- Props in other rooms: dimmed.
-- Guests in other rooms (or outside): dimmed.
-- Yard (fence, lawn, path, trees, pergola, drinks table): dimmed.
-- The framed room's furniture, props, guests: full brightness.
-- The attraction (reaper): dimmed unless the close-up is the yard (no room has id 'yard', so this is always dimmed).
+`roomShot`: home azimuth, polar `ROOM_POL` (6° more overhead than home, to see over the near walls). The room's box
+(footprint grown to the wall centre lines, `FLOOR_Y` to `WALL_DEFAULTS.height`) is fitted into `ROOM_BAND`
+(x 0.2–0.86, y 0.24–0.8 of the screen: clear of the rail, the clock, the vibe pill and the timeline, with headroom
+for the tag), zoom clamped to 1.5x–2.55x home (the orbit's own limit is 2.6x).
 
-The dimming uses material brightness (uniform `brightness` on shared materials), not a post effect, to stay within the draw call budget. No new meshes, no new passes.
+## Dimming (`scene/roomVeil.ts` + `ui/RoomTags.tsx`)
 
-## Store
+Not through materials: the house, furniture, props and crowd share materials across rooms, so a per-room dim would
+mean new materials or shader patches and new draw calls. Instead a veil:
 
-New field in `ToyState`:
+- RoomTags renders one full-screen `<svg class="closeup-veil">` in the HUD at `z-index: -1` (over the canvas, under
+  every pill), one `<path fill-rule="evenodd">`, night ink at 0.7 alpha, the whole svg blurred 10 px so the edge is
+  light, not a cut.
+- Each frame, after the rig places the camera, `drawRoomVeil` projects the room box's 8 corners, wraps their convex
+  hull (gift wrap, preallocated arrays), and writes `d` and opacity only when they change. Fade 0.6 s in and out.
+- Cost: zero draw calls, zero materials, no shader change; one attribute write per frame only while the camera moves.
 
-```ts
-focusRoomId: string | null
-focusRoom: (id: string | null) => void
-```
+## Tag
 
-This mirrors `focusEventId`. Setting it triggers the camera transition. Clearing it returns to orbit mode.
-
-## Cancel conditions
-
-The close-up cancels (returns to orbit, clears `focusRoomId`) when:
-
-1. `focusRoom(null)` is called (tap the tag again, tap outside, Escape key).
-2. The editor opens (`editing` becomes true).
-3. The trailer starts (`cinematic` becomes true).
-4. The house changes (`layout` changes).
-5. A seek or restart (`generation` bumps or `seekTo` is set).
-
-## Interaction
-
-- Tapping a room tag when not in close-up: starts the close-up.
-- Tapping the same room tag while in close-up: exits.
-- Tapping a different room tag: switches to that room (glide, not jump).
-- Clicking empty canvas (no room, no prop, no event): exits.
-- Escape key: exits.
-
-The room tag itself stays visible and clickable during the close-up, showing "Back" instead of "Living room +".
+In a close-up the tag shows `Back · Room name · Lights · Clear N` (`room-back`); out of one, the open controls gain
+`Look in` (`room-closeup`). The anchor height in a close-up comes from `closeUpTagHeight`: the height over the
+room's centre whose screen point clears the back wall's top, so the pill floats above the room like a title; the
+tether and dot are hidden there (they would point at air). Escape leaves the close-up before Hud's own Escape.
 
 ## Test ids
 
-- `room-tag`: unchanged, but while in close-up shows "Back" text.
-- `room-controls`: unchanged.
-
-## Files
-
-| File | Change |
-|---|---|
-| `src/state/store.ts` | Add `focusRoomId`, `focusRoom`. |
-| `src/scene/CameraRig.tsx` | Add `room` mode, compute room shot, handle transitions. |
-| `src/scene/env.ts` | Add `roomDim`, `roomBright` (inverse, for the focused room). |
-| `src/scene/House.tsx` | Read `roomDim` on floor materials; pass to child floors. |
-| `src/scene/Furniture.tsx` | Dim furniture not in focused room. |
-| `src/scene/props/PropsLayer.tsx` | Dim props not in focused room. |
-| `src/scene/Crowd.tsx` | Dim guests not in focused room. |
-| `src/scene/Yard.tsx` | Dim yard geometry during close-up. |
-| `src/ui/RoomTags.tsx` | Trigger `focusRoom` on tap; show "Back" during close-up. |
+`room-tag` (now frames the room), `room-controls`, `room-closeup` (new), `room-back` (new), `room-light`,
+`room-clear`.

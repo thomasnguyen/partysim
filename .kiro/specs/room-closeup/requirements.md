@@ -1,32 +1,35 @@
 # Requirements: Room close-up
 
-## EARS form
+Roadmap row: tap a room tag and the camera punches in, the rest of the house dims, the room's furniture, props and
+guests read at toy scale; tap again to come back.
 
-**When** a host taps a room tag in the 3D house,
-**If** the party is live and no other modal is open,
-**Then** the camera shall punch in to frame that room at toy scale, the rest of the house shall dim, and the room's furniture, props and guests shall remain visible at full brightness.
+## Requirements (EARS)
 
-**When** the camera is in a room close-up,
-**If** the host taps the room tag again, or taps outside the room, or presses Escape, or the party ends,
-**Then** the camera shall glide back to the home view and the house shall return to full brightness.
-
-**When** the host switches house, opens the editor, starts the trailer, or a seek moves the clock,
-**If** a room close-up is active,
-**Then** it shall cancel and return the camera to the home view.
+1. **When** the host taps the closed room tag ("Living room +"), the system **shall** glide the camera in to frame
+   that room, select it, and open its controls with Back first.
+2. **When** a room's controls are open outside a close-up, the system **shall** offer "Look in", which frames that
+   room the same way.
+3. **While** a room is framed, the system **shall** dim everything on screen outside the room's box (floor to wall
+   tops) and keep the room itself at full brightness.
+4. **While** a room is framed, the system **shall** hold the room in the free band of the screen at between 1.5x and
+   2.55x the home zoom, so its furniture, props and guests read at toy scale.
+5. **While** a room is framed, the system **shall** float the room's tag above its back wall, clear of the floor.
+6. **When** the host taps Back, presses Escape, or wheels, pinches or drags the view, the system **shall** glide back
+   to the view before (or hand the camera to the gesture) and lift the dim.
+7. **When** the host picks another room (a floor click or a toy dropped in it) during a close-up, the system **shall**
+   glide to that room.
+8. **When** the host changes house, opens the editor, changes stage, starts the trailer, picks the reaper, or asks
+   for an event's punch-in, the system **shall** end the close-up.
+9. **While** a room is framed, the system **shall not** let follow lean in to events.
+10. **Where** reduced motion is set, the system **shall** cut to the shot and the dim without a glide.
 
 ## Acceptance
 
-Every room in both sample houses (Corner Cottage and Long Bungalow) has a framed close-up at 1440x900 desktop. The frame budget holds while in close-up: renderMs under 6 ms, no new draw calls.
+Every room in both samples (Corner Cottage: 4 rooms, Long Bungalow: 6) has a framed close-up at 1440x900, and the
+tap-again return is visible. The frame budget holds while in close-up: renderMs at or under home, no new draw
+calls, no new material or pass.
 
-## Scope
+## Out of scope
 
-- In scope: camera punch-in to room center, dimming of non-room geometry, tap-out to return, cancel on stage/edit/trailer change.
-- Out of scope: phone (same behavior, tested only on desktop), per-guest highlighting, zoom or pan within the close-up, persisting the close-up state.
-
-## Dependencies
-
-- `src/scene/CameraRig.tsx`: camera modes (orbit, focus, trailer). Adds `room` mode.
-- `src/ui/RoomTags.tsx`: triggers the punch-in on tap.
-- `src/state/store.ts`: `focusRoomId` field, `focusRoom` action.
-- `src/scene/env.ts`: `roomDim` value for dimming.
-- `src/scene/House.tsx`, `src/scene/Yard.tsx`, `src/scene/Furniture.tsx`, `src/scene/props/PropsLayer.tsx`, `src/scene/Crowd.tsx`: read `roomDim` to dim non-focused geometry.
+Phone tuning (it has a band, unverified), per-guest highlighting, zoom or pan inside the close-up, saving the
+close-up across reloads.
