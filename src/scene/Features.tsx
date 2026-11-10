@@ -15,6 +15,17 @@ import { mats } from './materials'
 import { glowTexture, wedgeTexture } from './textures'
 import { BACK_TIERS, FLOOR_Y, FRONT_TIERS, GROUND_Y, STAGE_Y, stepTopY } from '../layout/heights'
 import { hash01 } from '../sim/rng'
+import { SWING_MS, useDoor, type DoorPhase } from '../state/door'
+
+/** the leaf's angle on its hinge: ajar on the host, swung open after a guest's tap */
+const AJAR = 0.62
+const OPEN_ANGLE = 1.9
+function leafAngle(phase: DoorPhase, openedAt: number): number {
+  if (phase === 'closed') return AJAR
+  if (phase === 'open') return OPEN_ANGLE
+  const t = Math.min(1, (performance.now() - openedAt) / SWING_MS)
+  return AJAR + (OPEN_ANGLE - AJAR) * (1 - (1 - t) * (1 - t) * (1 - t))
+}
 
 const outlineShape = (pts: [number, number][]) => {
   const s = new THREE.Shape()
@@ -31,6 +42,11 @@ export function FrontDoor({ layout }: { layout: Layout }) {
   // the portal is part of the house body: it rises with the walls
   useArrival(root, 'rise', WALLS.at + 0.12, WALLS.end - WALLS.at - 0.12)
   const spot = useRef<THREE.SpotLight>(null)
+  // the leaf swings only when a guest taps it (state/door.ts); on the host it stays ajar
+  const leaf = useRef<THREE.Group>(null)
+  useFrame(() => {
+    if (leaf.current) leaf.current.rotation.y = leafAngle(useDoor.getState().phase, useDoor.getState().openedAt)
+  })
 
   const door = useMemo(() => {
     const d = frontDoor(layout)
@@ -127,7 +143,7 @@ export function FrontDoor({ layout }: { layout: Layout }) {
       <mesh geometry={door.backing} material={backMat} position={[0, 0.01, -door.depth / 2 + 0.03]} raycast={() => null} />
 
       {/* leaf: hinged on the camera side, swung outward so the gap leaks light */}
-      <group position={[door.ih2, FLOOR_Y, door.depth / 2 + 0.01]} rotation={[0, 0.62, 0]}>
+      <group ref={leaf} position={[door.ih2, FLOOR_Y, door.depth / 2 + 0.01]} rotation={[0, AJAR, 0]}>
         <RoundedBox args={[W, H, 0.1]} radius={0.035} smoothness={2} position={[-W / 2, H / 2, 0]} material={mats.doorWood} castShadow receiveShadow />
         <RoundedBox args={[W * 0.62, H * 0.3, 0.03]} radius={0.012} smoothness={1} position={[-W / 2, H * 0.7, 0.05]} material={mats.clayDark} />
         <RoundedBox args={[W * 0.62, H * 0.3, 0.03]} radius={0.012} smoothness={1} position={[-W / 2, H * 0.3, 0.05]} material={mats.clayDark} />
