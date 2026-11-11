@@ -169,12 +169,13 @@ const CAT_EYE = new THREE.Color('#d8ff6a')
 
 const DRESS = {
   post: new THREE.Color('#c98a74'),
+  postFoot: new THREE.Color('#a86a58'),
   beam: new THREE.Color('#b06f5c'),
   slat: new THREE.Color('#f0cfae'),
   iron: new THREE.Color('#2e2232'),
-  binA: new THREE.Color('#4d6c8c'),
-  binB: new THREE.Color('#5d7a43'),
-  binLid: new THREE.Color('#3a3150'),
+  binA: new THREE.Color('#577f94'),
+  binB: new THREE.Color('#6a8a4c'),
+  binLid: new THREE.Color('#40385a'),
 }
 
 interface Pergola {
@@ -283,18 +284,38 @@ function dress(layout: Layout, plan: DecorPlan): Dressed {
   return out
 }
 
+/** a rafter: a beam whose two ends are cut away underneath, the way a carpenter finishes them */
+function rafter(len: number, h: number, d: number) {
+  const s = new THREE.Shape()
+  const cut = Math.min(0.18, len * 0.1)
+  s.moveTo(-len / 2 + cut, 0)
+  s.lineTo(len / 2 - cut, 0)
+  s.lineTo(len / 2, h * 0.5)
+  s.lineTo(len / 2, h)
+  s.lineTo(-len / 2, h)
+  s.lineTo(-len / 2, h * 0.5)
+  s.closePath()
+  const g = new THREE.ExtrudeGeometry(s, { depth: d, bevelEnabled: false })
+  g.translate(0, 0, -d / 2)
+  return g
+}
+
 function pergola(k: kit.Kit, base: (x: number, y: number) => THREE.Matrix4, p: Pergola) {
+  const mx = (p.x0 + p.x1) / 2
   for (const [x, y] of p.posts) {
     const b = base(x, y)
+    k.add(kit.rounded(0.28, 0.14, 0.28, 0.05), DRESS.postFoot, b, kit.xf(0, 0.07, 0))
+    k.add(kit.rounded(0.2, 0.06, 0.2, 0.03), DRESS.beam, b, kit.xf(0, 0.17, 0))
     k.box(b, DRESS.post, 0, PERGOLA_H / 2, 0, 0.16, PERGOLA_H, 0.16)
-    k.box(b, DRESS.beam, 0, 0.06, 0, 0.26, 0.12, 0.26)
+    // a capital under the beam, and a knee brace toward the middle
+    k.add(kit.rounded(0.24, 0.08, 0.24, 0.03), DRESS.beam, b, kit.xf(0, PERGOLA_H - 0.04, 0))
+    const dir = Math.sign(mx - x) || 1
+    k.box(b, DRESS.beam, dir * 0.24, PERGOLA_H - 0.25, 0, 0.6, 0.08, 0.08, 0, 0, dir * Math.PI / 4)
   }
   const over = 0.3
   const len = p.x1 - p.x0 + over * 2
-  const mx = (p.x0 + p.x1) / 2
   for (const y of [p.yOuter, p.yHouse]) {
-    const b = base(mx, y)
-    k.box(b, DRESS.beam, 0, PERGOLA_H + BEAM_H / 2, 0, len, BEAM_H, 0.14)
+    k.add(rafter(len, BEAM_H, 0.14), DRESS.beam, base(mx, y), kit.xf(0, PERGOLA_H, 0))
   }
   // slats across the beams: 0.12 wide every 0.42 m, so the camera sees the party between them
   const yA = Math.min(p.yOuter, p.yHouse) - 0.3
@@ -303,7 +324,7 @@ function pergola(k: kit.Kit, base: (x: number, y: number) => THREE.Matrix4, p: P
   const start = mx - (n * 0.42) / 2
   for (let i = 0; i <= n; i++) {
     const b = base(start + i * 0.42, (yA + yB) / 2)
-    k.box(b, DRESS.slat, 0, PERGOLA_H + BEAM_H + 0.04, 0, 0.12, 0.08, yB - yA)
+    k.add(rafter(yB - yA, 0.08, 0.12), DRESS.slat, b, kit.xf(0, PERGOLA_H + BEAM_H, 0, 0, Math.PI / 2, 0))
   }
 }
 
@@ -331,10 +352,27 @@ function gate(k: kit.Kit, base: (x: number, y: number, yaw?: number) => THREE.Ma
 }
 
 function bin(k: kit.Kit, b: THREE.Matrix4, c: THREE.Color) {
-  k.box(b, c, 0, 0.46, 0, 0.56, 0.86, 0.64)
-  k.box(b, DRESS.binLid, 0, 0.92, 0.02, 0.6, 0.06, 0.7, 0, -0.04)
-  k.box(b, DRESS.binLid, 0, 0.88, -0.36, 0.5, 0.05, 0.06)
-  for (const x of [-0.22, 0.22]) k.add(new THREE.CylinderGeometry(0.08, 0.08, 0.06, 10), kit.PAL.tyre, b, kit.xf(x, 0.08, -0.3, 0, 0, Math.PI / 2))
+  const deep = c.clone().multiplyScalar(0.82)
+  // a body that widens toward the top, with a rim
+  const body = new THREE.BoxGeometry(0.56, 0.8, 0.64)
+  const p = body.attributes.position
+  for (let i = 0; i < p.count; i++) if (p.getY(i) > 0) p.setXYZ(i, p.getX(i) * 1.07, p.getY(i), p.getZ(i) * 1.06)
+  k.add(body, c, b, kit.xf(0, 0.46, 0))
+  k.add(kit.rounded(0.62, 0.07, 0.7, 0.03), deep, b, kit.xf(0, 0.85, 0))
+  // ribs down the front and the sides
+  for (const x of [-0.16, 0, 0.16]) k.box(b, deep, x, 0.44, 0.326, 0.05, 0.6, 0.03, 0, -0.035)
+  for (const s of [-1, 1]) for (const z of [-0.14, 0.14]) k.box(b, deep, s * 0.288, 0.44, z, 0.03, 0.6, 0.05, 0, 0, s * 0.03)
+  // the lid with a lip over the front, its hinge and handle at the back
+  k.add(kit.rounded(0.64, 0.06, 0.74, 0.03), DRESS.binLid, b, kit.xf(0, 0.92, 0.02, -0.03))
+  k.box(b, DRESS.binLid, 0, 0.885, 0.38, 0.4, 0.05, 0.04)
+  k.box(b, DRESS.binLid, 0, 0.88, -0.38, 0.5, 0.05, 0.06)
+  for (const x of [-0.2, 0.2]) k.box(b, DRESS.binLid, x, 0.83, -0.38, 0.04, 0.1, 0.06)
+  // wheels on an axle at the back foot
+  k.box(b, DRESS.binLid, 0, 0.08, -0.3, 0.5, 0.04, 0.04)
+  for (const x of [-0.26, 0.26]) {
+    k.add(new THREE.CylinderGeometry(0.09, 0.09, 0.06, 10), kit.PAL.tyre, b, kit.xf(x, 0.09, -0.3, 0, 0, Math.PI / 2))
+    k.add(new THREE.CylinderGeometry(0.04, 0.04, 0.07, 6), kit.PAL.hubcap, b, kit.xf(x, 0.09, -0.3, 0, 0, Math.PI / 2))
+  }
 }
 
 interface Built {

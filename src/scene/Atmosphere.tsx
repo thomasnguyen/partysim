@@ -262,7 +262,7 @@ const mistMat = new THREE.ShaderMaterial({
       float a = body * (0.45 + 0.7 * texture2D(uMap, vUv).a) * vA;
       // moon lavender held low: a bank thickens toward --moon at half value, never toward white
       vec3 c = mix(vec3(0.36, 0.32, 0.58), vec3(0.62, 0.58, 0.84), clamp(a * 2.0, 0.0, 1.0));
-      gl_FragColor = vec4(c, a * 0.22);
+      gl_FragColor = vec4(c, a * 0.12);
       #include <colorspace_fragment>
     }`,
 })

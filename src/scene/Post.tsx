@@ -22,10 +22,13 @@ const GRADE = /* glsl */ `
     vec3 c = inputColor.rgb;
     float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
     c = mix(vec3(l), c, mix(1.07, 1.1, uHaunt));
+    // moonlight on a blue thing must not go electric: rein in only the cold, over-saturated end at night
+    float cold = smoothstep(0.0, 0.35, c.b - max(c.r, c.g));
+    c = mix(c, mix(vec3(l), c, 0.62), cold * uHaunt);
     c *= mix(vec3(1.0), vec3(1.035, 1.0, 0.95), (1.0 - uHaunt) * smoothstep(0.08, 0.6, l));
     c *= mix(vec3(1.0), vec3(1.05, 0.97, 0.95), uDusk);
     float shade = 1.0 - smoothstep(0.03, 0.32, l);
-    c *= mix(vec3(1.0), vec3(0.9, 0.925, 1.12), shade * uHaunt);
+    c *= mix(vec3(1.0), vec3(0.93, 0.94, 1.08), shade * uHaunt);
     c *= mix(vec3(1.0), vec3(1.06, 1.0, 0.9), smoothstep(0.3, 0.85, l) * uHaunt);
     c = 0.18 * pow(max(c, vec3(0.0)) / 0.18, vec3(mix(1.0, 1.07, uHaunt)));
     // lightning: the frame goes cold and blown, the shapes kept by their own light, brightest from the sky down
