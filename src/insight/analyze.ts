@@ -6,6 +6,7 @@ import { frontPathOf, gatesOf, openingPoint, siteOf, streetYOf, tablesOf, ZONE_I
 import type { SimGrid, World } from '../sim/types'
 import { formatClock } from '../sim/clock'
 import { PLINTH_MARGIN } from '../sim/elevation'
+import { MAX_FOODS } from '../sim/tuning'
 import { blurMasked, heat, LOG_K, quantile, RECENT_TAU, stuckNear } from './field'
 
 /** a straight run of path lights: from (x, y) along facing yaw ((sin yaw, cos yaw)) for `length` metres */
@@ -17,7 +18,7 @@ export interface PathRun {
 }
 
 /** what the advice's button does; the sentence says it in words */
-export type InsightActionId = 'pathlights' | 'move-bar' | 'open-front' | 'prop-gate'
+export type InsightActionId = 'pathlights' | 'move-bar' | 'open-front' | 'prop-gate' | 'move-food' | 'add-food'
 export interface InsightAction {
   id: InsightActionId | null
   /** where to put it: for 'pathlights', the run (feed straight into addYardProp('pathlights', x, y, yaw, length)) */
@@ -56,7 +57,7 @@ const CALM = 0.18
 /** the jam's count covers guests stuck this close to its cell (metres): a doorway and the queue in front of it */
 export const STUCK_RADIUS = 2
 
-type PlaceKind = 'front-door' | 'back-door' | 'side-gate' | 'side-passage' | 'driveway' | 'front-path' | 'patio' | 'bar' | 'long-table' | 'room'
+type PlaceKind = 'front-door' | 'back-door' | 'side-gate' | 'side-passage' | 'driveway' | 'front-path' | 'patio' | 'bar' | 'long-table' | 'room' | 'food'
 
 interface Place {
   kind: PlaceKind
@@ -78,6 +79,10 @@ interface Context {
   barRoom: string | null
   /** where path lights would go round the house, or null when there is no way round */
   run: PathRun | null
+  /** the rooms a food table stands in now (`the kitchen`), whether a second one can still go out, and whether one is outdoors */
+  foodRooms: string[]
+  foodSpare: boolean
+  foodOut: boolean
 }
 
 const pointPlace = (kind: PlaceKind, name: string, px: number, py: number, bias = 0): Place => ({
@@ -214,8 +219,35 @@ function contextFor(world: World): Context {
     barInside: p.barInside,
     barRoom: p.barRoom,
     run: sidePathRun(layout, site),
+    foodRooms: [],
+    foodSpare: true,
+    foodOut: false,
   }
   return ctx
+}
+
+/** the food tables as places (they move, so they are read off the world on every run, not cached with the rest) */
+function foodPlaces(c: Context, world: World): Place[] {
+  const out: Place[] = []
+  c.foodRooms = []
+  c.foodOut = false
+  for (const t of world.foodTables) {
+    out.push(pointPlace('food', 'the food table', t.x, t.y, 0.1))
+    const r = c.layout.rooms.find((q) => rectDist(q, t.x, t.y) === 0)
+    if (r) c.foodRooms.push(`the ${r.name.toLowerCase()}`)
+    else c.foodOut = true
+  }
+  c.foodSpare = world.foodTables.length < MAX_FOODS
+  return out
+}
+
+const foodIndoors = (c: Context) => c.foodRooms.length > 0 && !c.foodOut
+
+/** the food fix: a table indoors goes out to the lawn; else a second table while there is room for one */
+function foodFix(c: Context): { text: string; action: InsightAction } {
+  if (foodIndoors(c)) return { text: 'move the food out to the lawn', action: { id: 'move-food' } }
+  if (c.foodSpare) return { text: 'set out a second food table', action: { id: 'add-food' } }
+  return { text: 'spread the food along the table so two can serve at once', action: { id: null } }
 }
 
 /** "10 pm", "10:30 pm": the party minute rounded to the quarter hour, on a night that starts at startMin */
@@ -274,10 +306,15 @@ function actionFor(c: Context, p: Place, lit: boolean): { text: string; action: 
       return c.front ? say('open the front door to split the crowd', 'open-front') : say('prop the gate wide open', 'prop-gate')
     case 'back-door':
       if (c.barInside) return say('move the bar to the patio', 'move-bar')
+      // the food indoors: the whole party walks in through the back for a plate and out again
+      if (foodIndoors(c)) return foodFix(c)
       return roundTheSide()
     case 'room':
       if (c.barInside && p.name === `the ${c.barRoom}`) return say('move the bar to the patio', 'move-bar')
+      if (foodIndoors(c)) return foodFix(c)
       return roundTheSide()
+    case 'food':
+      return foodFix(c)
     case 'bar':
       return say('set up a second drinks table on the lawn')
     case 'long-table':
@@ -350,9 +387,39 @@ export function analyze(world: World | null, startMin: number): InsightResult {
   return r
 }
 
+/** this many guests hungry at once, or a food line this long indoors, is worth a sentence of its own */
+const HUNGRY_MANY = 3
+const FOOD_LINE_FILLS = 5
+
+/**
+ * The food's own sentence, when no hard jam outranks it: nobody can reach a table, a long line fills the room the
+ * table is in, or guests are going hungry. Said over the first food table; its count is the guests stuck by it.
+ */
+function foodInsight(world: World, c: Context, startMin: number, hot: Hot[]): InsightResult | null {
+  const s = world.summary()
+  const t = world.foodTables[0]
+  if (!t) return null
+  const hungry = s.gripes.hungry
+  const room = c.foodRooms[0] ?? null
+  const fills = room !== null && !c.foodOut && s.foodLine >= FOOD_LINE_FILLS
+  if (!fills && hungry < HUNGRY_MANY) return null
+  const when = roughTime(world.minute, startMin)
+  const { text, action } = foodFix(c)
+  const sentence = fills ? `The food line fills ${room} around ${when}; ${text}.` : `Guests go hungry around ${when} waiting for food; ${text}.`
+  lastDebug.cell = { x: t.x, y: t.y }
+  return { sentence, place: 'the food table', minute: world.minute, severity: 0.5, hot, action, stuck: stuckNear(t.x, t.y, STUCK_RADIUS) }
+}
+
 function analyzeInner(world: World | null, startMin: number): InsightResult {
   if (!world || heat.world !== world || heat.n === 0) return EVEN
   const c = contextFor(world)
+  const food = foodPlaces(c, world)
+  const r = jamInner(world, startMin, c, food)
+  if (r.severity >= 0.6 || heat.elapsed < 8) return r
+  return foodInsight(world, c, startMin, r.hot) ?? r
+}
+
+function jamInner(world: World, startMin: number, c: Context, food: Place[]): InsightResult {
   lastDebug.narrow = c.narrow
   const { cols, cell, x0, y0, n, blocked, flow, occ, peak, peakMin } = heat
 
@@ -412,7 +479,7 @@ function analyzeInner(world: World | null, startMin: number): InsightResult {
 
   let place = c.places[0]
   let pd = Infinity
-  for (const p of c.places) {
+  for (const p of c.places.concat(food)) {
     const d = p.dist(bx, by)
     if (d < pd) {
       pd = d

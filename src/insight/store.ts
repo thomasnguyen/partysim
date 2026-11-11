@@ -7,6 +7,7 @@ import { simFrame } from '../sim/host'
 import { useToy } from '../state/store'
 import { analyze as analyzeField, EVEN, lastDebug, STUCK_RADIUS, type Hot, type InsightAction, type InsightActionId, type InsightResult } from './analyze'
 import { heat, stuckNear } from './field'
+import { putFoodOnLawn, putSecondFood } from '../state/musicBeat'
 
 /** a one-tap fix the sim can replay: what it is called, and how it changes the night (false when it cannot) */
 interface Fix {
@@ -23,6 +24,17 @@ const FIXES: Partial<Record<InsightActionId, Fix>> = {
       useToy.getState().addYardProp('pathlights', a.spot.x, a.spot.y, a.spot.yaw, a.spot.length)
       return true
     },
+  },
+  'move-food': {
+    label: 'the food on the lawn',
+    apply: () => {
+      putFoodOnLawn()
+      return true
+    },
+  },
+  'add-food': {
+    label: 'a second food table',
+    apply: () => putSecondFood() !== null,
   },
 }
 
