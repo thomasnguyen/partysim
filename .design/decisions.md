@@ -341,3 +341,10 @@ The night's bottom bar held five jobs at one weight (transport, the rail, add, a
 - **Sparse lenses are softened more** (more blur passes, normalised lower) so a conversation circle or a drinks line reads as a pool around the guests rather than a speck hidden under their feet.
 - **Lens changes cross-fade** over `--dur-base` between two texture slots in the same shader (opacity only, one draw call); reduced motion swaps and holds the rings still.
 - Vetoes checked: the five lens glyphs are 1.6-stroke UI glyphs in the `icons.tsx` family (like the timeline's), not toy art, so the 2026-11-07 raster-art veto does not apply. Evidence: `docs/local/evidence/heat-lenses/` (with the insight pill: one shot per lens, a mid-fade shot and the phone; `no-tag/`: the same with the pill hidden, to see the field under it).
+## 2026-11-11 · Visual pass over the sim-depth features (food table, tags, dark rooms)
+
+- **The food table is dressed to be found at night.** A cream cloth to the knees with a pumpkin hem (the one light shape on a dark lawn), a tiered cupcake stand for a silhouette, two candlesticks whose flames pass the bloom threshold after dark, and a painted pool of their light. No light added; the dishes spread with the table's length.
+- **The Flow sentence stands on a long stem** (58 px, 34 on a phone) so the crowd it names stays in view, and near the top of the screen it is held under the stepper rather than hung below its spot, where it would cover that crowd.
+- **Yard captions are small labels** (12.5 / 11.5 px) while live; the before-and-after comparison keeps the full size. Two captions over props that stand close together stack, the later one above the earlier and off its pin, so they never sit on each other.
+- **A dark room's floor falls into cool shadow at night** (a navy wash, 0.55 at full night, fading with the room's switch), so dark reads beside lit neighbours from the overview and not only by its unlit windows.
+- Vetoes checked: no icons or UI art were made here; the food is modelled like the drinks table beside it. Evidence: `docs/local/evidence/visual-pass/`.
