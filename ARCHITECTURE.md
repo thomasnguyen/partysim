@@ -56,7 +56,7 @@ event or the reaper is on screen; tags in `ui/` read it). `ui/` may import pure 
 | `useEditor` | `editor/editorStore.ts` | the plan being edited, undo/redo |
 | `usePreview` | `preview/store.ts` | which haunted photo preview is open |
 | `useInvite` | `ui/inviteLink.ts` | who the invite preview is addressed to |
-| `useMusic` | `state/musicBeat.ts` | the speaker's and the second drinks table's beat (same seed replayed, dance-floor count or drinks wait before and after); add, move, remove them |
+| `useMusic` | `state/musicBeat.ts` | the speaker's and the second drinks table's beat (same seed replayed, dance-floor count and guests talking, or drinks wait, before and after); add, move, remove them |
 | `useInspect` | `state/inspect.ts` | the guest whose card is open (by stable id), the guest under the pointer, the lens |
 | `usePlaces` | `state/placeDecor.ts` | the yard whose place panel is open, whether every place shows its tag, which places a tap dressed (and their undo) |
 
@@ -94,6 +94,7 @@ During the trailer, `trailer/TrailerSim.tsx` steps the world instead of `SimDriv
 | Colour, glass, radius, motion tokens | `src/index.css`; JS copies of motion in `ui/motion.ts` |
 | Paper tokens (stage 1, editor), night-sky stops and event tones | `src/index.css` `:root` (`--paper*`, `--pen*`, `--polaroid*`, `--film`, `--sky-*`, `--tone-*`) |
 | Media queries (phone, reduced motion) | `ui/media.ts` |
+| Friends, circles and loudness (group sizes, circle sizes and lifetimes, the loud band) | `GROUP_*`, `CIRCLE_*`, `TALK_*`, `SPEAKER_LOUD`, `LOUD_*` in `sim/tuning.ts` |
 | The speaker's reach, pull and dance lift; the shared song beat | `SPEAKER_*`, `DANCE_*` in `sim/tuning.ts`; `MUSIC_BPM`, `beatPhase`, `beatPulse` in `scene/env.ts` |
 | Glyphs | `ui/icons.tsx` |
 | Dev-only window globals | `src/dev.ts` (`exposeDev`) |
@@ -133,6 +134,9 @@ Words that mean one thing in this code. Use them exactly.
 | **Party record** | the guest side's data: replies, comments, potluck, polls, contest, votes (`party/db.ts`) | `useToy.party` (the simulated night) |
 | **Anchor** | a scene point whose screen position the HUD reads to place a tag (`ui/anchorBridge.ts`); a following anchor (`follow`) tracks a guest | |
 | **Story / beat** | a guest's night as dated beats (`World.story`, `STORY` in `sim/types.ts`), told on the guest card | the trailer's title cards |
+| **Group** | the guests who arrived together (1 to 4, seeded; `group` is its first guest's stable id); a group of one is a loner | an event's gathering |
+| **Circle** | a conversation circle: 2 to 5 guests on a ring round a centre, facing in (`circle`, `cX`/`cY` in `sim/world.ts`); `guests.talk` marks who is talking in one now; where one may form is `circleSpotScore` | a gathering's `circle` style (a loose ring round an event) |
+| **Loud** | the gripe of a guest who wants to talk inside a speaker's loud band (past its reach ring, inside `SPEAKER_LOUD`): "can't hear". A picture, never a decibel figure | the dance floor (inside the reach ring) |
 | **Lens** | rings (and pins) on the ground under guests, by mood or one gripe, while the Vibe readout is open (`scene/GuestPick.tsx`) | the Flow heatmap |
 
 ## Couplings

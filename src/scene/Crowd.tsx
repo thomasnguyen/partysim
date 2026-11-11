@@ -513,6 +513,11 @@ export function Crowd() {
         lean += 0.06 * hop
         impact = Math.max(impact, (1 - hop) ** 6 * 0.8)
       }
+      // talking in a circle: leaning in a touch, nodding along now and then
+      if (g.talk[i]) {
+        lean += 0.06 + (reduced ? 0 : Math.max(0, Math.sin(clock * 2.3 + seed * 17)) * 0.07)
+        idle *= 0.6
+      }
       if (sync > 0 && g.state[i] === S.socializing) {
         const dx = px - twistFx.x, dy = py - twistFx.y
         if (dx * dx + dy * dy < twistFx.r2) {
