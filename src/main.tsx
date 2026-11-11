@@ -3,7 +3,7 @@
 // react-dom) downloads beside it as its own chunk; a slow phone no longer waits for the whole script to ask for its house.
 import { StrictMode } from 'react'
 import '@fontsource-variable/nunito'
-import '@fontsource/bagel-fat-one'
+import '@fontsource/fredoka/600.css'
 import './index.css'
 import { bootLocalPlan } from './state/store'
 import { loadSavedPlan } from './local/houseStorage'
