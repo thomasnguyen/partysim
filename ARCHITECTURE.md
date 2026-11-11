@@ -7,7 +7,7 @@ file gets fixed in the same commit.
 ## The data flow
 
 ```
-HousePlan (editor, saved in localStorage)          two fictional samples (layout/samples.ts)
+HousePlan (editor, saved in localStorage)        three fictional samples (layout/samples.ts)
       │ editor/compile.ts                                   │
       ▼                                                     ▼
   Layout ──────────────── the one description of a house: rooms, walls, openings, site, yards
@@ -83,6 +83,8 @@ During the trailer, `trailer/TrailerSim.tsx` steps the world instead of `SimDriv
 | Heights (floor, stage, yard, step tiers) | `layout/heights.ts` |
 | Wall height and thickness | `WALL_DEFAULTS` in `layout/types.ts` |
 | Street, gates, fence, front path, side passage, driveway | `layout/derive.ts` |
+| Courts (open-air ground inside the footprint): which court a point is in, inside the house proper, the steps down from a court's open side | `courtAt`, `inHouse`, `courtStepsOf`, `zoneName` in `layout/derive.ts`; the ramp in `sim/elevation.ts`, the cut in the plinth ring in `sim/grid.ts` |
+| A galley kitchen (narrow and long: counters down both long walls) | `isGalley`, `galleySides`, `galleyRun` in `sim/grid.ts`; drawn by `scene/Furniture.tsx`, kept to by `shop/looks.ts` |
 | Guest states, gripes, emotes, costumes, event presets, `MAX_GUESTS` | `sim/types.ts` |
 | Clock text ("10:45 pm") | `formatClock` in `sim/clock.ts` |
 | Where the food tables stand and how their line runs (the house's default spot, the lawn spot, the line along the front) | `foodTablesOf`, `lawnFoodSpot`, `layFoodLine` in `sim/places.ts`; hunger and serving numbers in `sim/tuning.ts` |
@@ -121,7 +123,8 @@ Words that mean one thing in this code. Use them exactly.
 |---|---|---|
 | **HousePlan** | the editable plan (`layout/plan.ts`), what the editor and import produce and localStorage saves | `Layout` |
 | **Layout** | the compiled house the scene and sim read (`layout/types.ts`). `useToy.house` is every storey; `useToy.layout` is the storey on screen | `HousePlan` |
-| **Sample** | one of the two fictional houses in `layout/samples.ts` | the owner's plan (dev only, `/__local/*`) |
+| **Sample** | one of the three fictional houses in `layout/samples.ts` | the owner's plan (dev only, `/__local/*`) |
+| **Court** | a site zone of kind `court`: open-air paved ground inside the footprint, level with the floors, open to the yard down broad steps (Lantern Court's courtyard). Outdoors for the sim, the places and the insight; no room light, no furniture | a patio (outside the footprint, on the yard) |
 | **Stage** | the host's step: `'setup'` (1 Your house), `'plan'` (2 The night), `'invite'` (3 The invite). `?stage=` takes these ids | `Phase` |
 | **Phase** | `'intro'` while the house rises and the camera arrives, then `'live'` | `Stage` |
 | **Haunt** | 0 day to 1 night, the dial behind the flip; `env.haunt` is its eased value | `decorLevel` |

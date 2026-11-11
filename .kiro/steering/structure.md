@@ -8,7 +8,7 @@ inclusion: always
 src/
   App.tsx            one Canvas + Scene + SimDriver; guest page or HUD on top
   index.css          design tokens (colour, glass, radii, type, motion); HUD layout
-  layout/            the plan model: types, two fictional samples, derive (levels, site, yard zones), heights,
+  layout/            the plan model: types, three fictional samples, derive (levels, site, yard zones, courts), heights,
                      validate, ink (the plan's lines as the sheet draws them)
   editor/            plan editor: PlanEditor, ops (undo/redo), compile (plan -> Layout), geom, glyphs, readDraft
                      (a floor plan picture's reading -> HousePlan)
