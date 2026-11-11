@@ -1,123 +1,814 @@
 {
-  "rooms": {
-    "front": {
-      "before": "front-before.jpg",
-      "after": {
-        "pumpkin-patch": {
-          "url": "front-pumpkin-patch.png",
-          "items": []
-        },
-        "graveyard": {
-          "url": "front-graveyard.png",
-          "items": []
-        },
-        "full-haunt": {
-          "url": "front-full-haunt.png",
-          "items": []
-        }
+ "rooms": {
+  "living": {
+   "before": "living-before.jpg",
+   "after": {
+    "full-haunt": "living-full-haunt.jpg",
+    "pumpkin-patch": "living-pumpkin-patch.jpg",
+    "graveyard": "living-graveyard.jpg"
+   },
+   "meta": {
+    "full-haunt": {
+     "model": "gpt-image",
+     "mode": "edit of attached photo",
+     "generatedAt": "2026-11-11T21:21:20.303Z",
+     "items": [
+      {
+       "id": "led-tapers",
+       "name": "LED taper candles, 4-pack",
+       "retailer": "Target",
+       "url": "https://www.target.com/p/4pk-led-taper-candle-set-cream-threshold-8482/-/A-91271800",
+       "price": 20,
+       "qty": 2
+      },
+      {
+       "id": "jack-o-lanterns",
+       "name": "LED jack-o'-lanterns, set of 3",
+       "retailer": "Home Depot",
+       "url": "https://www.homedepot.com/p/Northlight-LED-Lighted-Jack-O-Lantern-Outdoor-Halloween-Decorations-Set-of-3-35681652/330880111",
+       "price": 94.98,
+       "qty": 1
+      },
+      {
+       "id": "webbing",
+       "name": "Stretch spider webbing",
+       "retailer": "Spirit Halloween",
+       "url": "https://www.spirithalloween.com/product/wicked-webbing/285558.uts",
+       "price": 21.99,
+       "qty": 1
+      },
+      {
+       "id": "flying-ghost",
+       "name": "Small flying ghost",
+       "retailer": "Spirit Halloween",
+       "url": "https://www.spirithalloween.com/product/small-flying-ghost-decorations/55717.uts",
+       "price": 19.99,
+       "qty": 1
       }
+     ]
     },
-    "back": {
-      "before": "back-before.jpg",
-      "after": {
-        "pumpkin-patch": {
-          "url": "back-pumpkin-patch.png",
-          "items": []
-        },
-        "graveyard": {
-          "url": "back-graveyard.png",
-          "items": []
-        },
-        "full-haunt": {
-          "url": "back-full-haunt.png",
-          "items": []
-        }
+    "pumpkin-patch": {
+     "model": "gpt-image",
+     "mode": "edit of attached photo",
+     "generatedAt": "2026-11-11T20:14:08.332Z",
+     "items": [
+      {
+       "id": "led-tapers",
+       "name": "LED taper candles, 4-pack",
+       "retailer": "Target",
+       "url": "https://www.target.com/p/4pk-led-taper-candle-set-cream-threshold-8482/-/A-91271800",
+       "price": 20,
+       "qty": 1
+      },
+      {
+       "id": "jack-o-lanterns",
+       "name": "LED jack-o'-lanterns, set of 3",
+       "retailer": "Home Depot",
+       "url": "https://www.homedepot.com/p/Northlight-LED-Lighted-Jack-O-Lantern-Outdoor-Halloween-Decorations-Set-of-3-35681652/330880111",
+       "price": 94.98,
+       "qty": 1
       }
+     ]
     },
-    "living": {
-      "before": "living-before.jpg",
-      "after": {
-        "pumpkin-patch": {
-          "url": "living-pumpkin-patch.png",
-          "items": []
-        },
-        "graveyard": {
-          "url": "living-graveyard.png",
-          "items": []
-        },
-        "full-haunt": {
-          "url": "living-full-haunt.png",
-          "items": []
-        }
+    "graveyard": {
+     "model": "gpt-image",
+     "mode": "edit of attached photo",
+     "generatedAt": "2026-11-11T20:15:18.239Z",
+     "items": [
+      {
+       "id": "webbing",
+       "name": "Stretch spider webbing",
+       "retailer": "Spirit Halloween",
+       "url": "https://www.spirithalloween.com/product/wicked-webbing/285558.uts",
+       "price": 21.99,
+       "qty": 1
+      },
+      {
+       "id": "flying-ghost",
+       "name": "Small flying ghost",
+       "retailer": "Spirit Halloween",
+       "url": "https://www.spirithalloween.com/product/small-flying-ghost-decorations/55717.uts",
+       "price": 19.99,
+       "qty": 1
       }
-    },
-    "kitchen": {
-      "before": "kitchen-before.jpg",
-      "after": {
-        "pumpkin-patch": {
-          "url": "kitchen-pumpkin-patch.png",
-          "items": []
-        },
-        "graveyard": {
-          "url": "kitchen-graveyard.png",
-          "items": []
-        },
-        "full-haunt": {
-          "url": "kitchen-full-haunt.png",
-          "items": []
-        }
-      }
-    },
-    "dining": {
-      "before": "dining-before.jpg",
-      "after": {
-        "pumpkin-patch": {
-          "url": "dining-pumpkin-patch.png",
-          "items": []
-        },
-        "graveyard": {
-          "url": "dining-graveyard.png",
-          "items": []
-        },
-        "full-haunt": {
-          "url": "dining-full-haunt.png",
-          "items": []
-        }
-      }
-    },
-    "study": {
-      "before": "study-before.jpg",
-      "after": {
-        "pumpkin-patch": {
-          "url": "study-pumpkin-patch.png",
-          "items": []
-        },
-        "graveyard": {
-          "url": "study-graveyard.png",
-          "items": []
-        },
-        "full-haunt": {
-          "url": "study-full-haunt.png",
-          "items": []
-        }
-      }
-    },
-    "entry": {
-      "before": "entry-before.jpg",
-      "after": {
-        "pumpkin-patch": {
-          "url": "entry-pumpkin-patch.png",
-          "items": []
-        },
-        "graveyard": {
-          "url": "entry-graveyard.png",
-          "items": []
-        },
-        "full-haunt": {
-          "url": "entry-full-haunt.png",
-          "items": []
-        }
-      }
+     ]
     }
+   }
+  },
+  "study": {
+   "before": "study-before.jpg",
+   "after": {
+    "full-haunt": "study-full-haunt.jpg",
+    "pumpkin-patch": "study-pumpkin-patch.jpg",
+    "graveyard": "study-graveyard.jpg"
+   },
+   "meta": {
+    "full-haunt": {
+     "model": "gpt-image",
+     "mode": "edit of attached photo",
+     "generatedAt": "2026-11-11T20:16:12.817Z",
+     "items": [
+      {
+       "id": "led-tapers",
+       "name": "LED taper candles, 4-pack",
+       "retailer": "Target",
+       "url": "https://www.target.com/p/4pk-led-taper-candle-set-cream-threshold-8482/-/A-91271800",
+       "price": 20,
+       "qty": 1
+      },
+      {
+       "id": "jack-o-lanterns",
+       "name": "LED jack-o'-lanterns, set of 3",
+       "retailer": "Home Depot",
+       "url": "https://www.homedepot.com/p/Northlight-LED-Lighted-Jack-O-Lantern-Outdoor-Halloween-Decorations-Set-of-3-35681652/330880111",
+       "price": 94.98,
+       "qty": 1
+      },
+      {
+       "id": "webbing",
+       "name": "Stretch spider webbing",
+       "retailer": "Spirit Halloween",
+       "url": "https://www.spirithalloween.com/product/wicked-webbing/285558.uts",
+       "price": 21.99,
+       "qty": 1
+      },
+      {
+       "id": "flying-ghost",
+       "name": "Small flying ghost",
+       "retailer": "Spirit Halloween",
+       "url": "https://www.spirithalloween.com/product/small-flying-ghost-decorations/55717.uts",
+       "price": 19.99,
+       "qty": 1
+      }
+     ]
+    },
+    "pumpkin-patch": {
+     "model": "gpt-image",
+     "mode": "edit of attached photo",
+     "generatedAt": "2026-11-11T20:17:47.081Z",
+     "items": [
+      {
+       "id": "led-tapers",
+       "name": "LED taper candles, 4-pack",
+       "retailer": "Target",
+       "url": "https://www.target.com/p/4pk-led-taper-candle-set-cream-threshold-8482/-/A-91271800",
+       "price": 20,
+       "qty": 1
+      },
+      {
+       "id": "jack-o-lanterns",
+       "name": "LED jack-o'-lanterns, set of 3",
+       "retailer": "Home Depot",
+       "url": "https://www.homedepot.com/p/Northlight-LED-Lighted-Jack-O-Lantern-Outdoor-Halloween-Decorations-Set-of-3-35681652/330880111",
+       "price": 94.98,
+       "qty": 1
+      }
+     ]
+    },
+    "graveyard": {
+     "model": "gpt-image",
+     "mode": "edit of attached photo",
+     "generatedAt": "2026-11-11T20:19:39.825Z",
+     "items": [
+      {
+       "id": "webbing",
+       "name": "Stretch spider webbing",
+       "retailer": "Spirit Halloween",
+       "url": "https://www.spirithalloween.com/product/wicked-webbing/285558.uts",
+       "price": 21.99,
+       "qty": 1
+      },
+      {
+       "id": "flying-ghost",
+       "name": "Small flying ghost",
+       "retailer": "Spirit Halloween",
+       "url": "https://www.spirithalloween.com/product/small-flying-ghost-decorations/55717.uts",
+       "price": 19.99,
+       "qty": 1
+      }
+     ]
+    }
+   }
+  },
+  "dining": {
+   "before": "dining-before.jpg",
+   "after": {
+    "full-haunt": "dining-full-haunt.jpg",
+    "pumpkin-patch": "dining-pumpkin-patch.jpg",
+    "graveyard": "dining-graveyard.jpg"
+   },
+   "meta": {
+    "full-haunt": {
+     "model": "gpt-image",
+     "mode": "edit of attached photo",
+     "generatedAt": "2026-11-11T20:20:52.401Z",
+     "items": [
+      {
+       "id": "led-tapers",
+       "name": "LED taper candles, 4-pack",
+       "retailer": "Target",
+       "url": "https://www.target.com/p/4pk-led-taper-candle-set-cream-threshold-8482/-/A-91271800",
+       "price": 20,
+       "qty": 1
+      },
+      {
+       "id": "jack-o-lanterns",
+       "name": "LED jack-o'-lanterns, set of 3",
+       "retailer": "Home Depot",
+       "url": "https://www.homedepot.com/p/Northlight-LED-Lighted-Jack-O-Lantern-Outdoor-Halloween-Decorations-Set-of-3-35681652/330880111",
+       "price": 94.98,
+       "qty": 1
+      },
+      {
+       "id": "webbing",
+       "name": "Stretch spider webbing",
+       "retailer": "Spirit Halloween",
+       "url": "https://www.spirithalloween.com/product/wicked-webbing/285558.uts",
+       "price": 21.99,
+       "qty": 1
+      },
+      {
+       "id": "flying-ghost",
+       "name": "Small flying ghost",
+       "retailer": "Spirit Halloween",
+       "url": "https://www.spirithalloween.com/product/small-flying-ghost-decorations/55717.uts",
+       "price": 19.99,
+       "qty": 1
+      }
+     ]
+    },
+    "pumpkin-patch": {
+     "model": "gpt-image",
+     "mode": "edit of attached photo",
+     "generatedAt": "2026-11-11T20:21:42.593Z",
+     "items": [
+      {
+       "id": "led-tapers",
+       "name": "LED taper candles, 4-pack",
+       "retailer": "Target",
+       "url": "https://www.target.com/p/4pk-led-taper-candle-set-cream-threshold-8482/-/A-91271800",
+       "price": 20,
+       "qty": 1
+      },
+      {
+       "id": "jack-o-lanterns",
+       "name": "LED jack-o'-lanterns, set of 3",
+       "retailer": "Home Depot",
+       "url": "https://www.homedepot.com/p/Northlight-LED-Lighted-Jack-O-Lantern-Outdoor-Halloween-Decorations-Set-of-3-35681652/330880111",
+       "price": 94.98,
+       "qty": 1
+      }
+     ]
+    },
+    "graveyard": {
+     "model": "gpt-image",
+     "mode": "edit of attached photo",
+     "generatedAt": "2026-11-11T20:22:40.823Z",
+     "items": [
+      {
+       "id": "webbing",
+       "name": "Stretch spider webbing",
+       "retailer": "Spirit Halloween",
+       "url": "https://www.spirithalloween.com/product/wicked-webbing/285558.uts",
+       "price": 21.99,
+       "qty": 1
+      },
+      {
+       "id": "flying-ghost",
+       "name": "Small flying ghost",
+       "retailer": "Spirit Halloween",
+       "url": "https://www.spirithalloween.com/product/small-flying-ghost-decorations/55717.uts",
+       "price": 19.99,
+       "qty": 1
+      }
+     ]
+    }
+   }
+  },
+  "kitchen": {
+   "before": "kitchen-before.jpg",
+   "after": {
+    "full-haunt": "kitchen-full-haunt.jpg",
+    "pumpkin-patch": "kitchen-pumpkin-patch.jpg",
+    "graveyard": "kitchen-graveyard.jpg"
+   },
+   "meta": {
+    "full-haunt": {
+     "model": "gpt-image",
+     "mode": "edit of attached photo",
+     "generatedAt": "2026-11-11T20:24:02.759Z",
+     "items": [
+      {
+       "id": "led-tapers",
+       "name": "LED taper candles, 4-pack",
+       "retailer": "Target",
+       "url": "https://www.target.com/p/4pk-led-taper-candle-set-cream-threshold-8482/-/A-91271800",
+       "price": 20,
+       "qty": 1
+      },
+      {
+       "id": "jack-o-lanterns",
+       "name": "LED jack-o'-lanterns, set of 3",
+       "retailer": "Home Depot",
+       "url": "https://www.homedepot.com/p/Northlight-LED-Lighted-Jack-O-Lantern-Outdoor-Halloween-Decorations-Set-of-3-35681652/330880111",
+       "price": 94.98,
+       "qty": 1
+      },
+      {
+       "id": "webbing",
+       "name": "Stretch spider webbing",
+       "retailer": "Spirit Halloween",
+       "url": "https://www.spirithalloween.com/product/wicked-webbing/285558.uts",
+       "price": 21.99,
+       "qty": 1
+      },
+      {
+       "id": "flying-ghost",
+       "name": "Small flying ghost",
+       "retailer": "Spirit Halloween",
+       "url": "https://www.spirithalloween.com/product/small-flying-ghost-decorations/55717.uts",
+       "price": 19.99,
+       "qty": 1
+      }
+     ]
+    },
+    "pumpkin-patch": {
+     "model": "gpt-image",
+     "mode": "edit of attached photo",
+     "generatedAt": "2026-11-11T20:24:46.642Z",
+     "items": [
+      {
+       "id": "led-tapers",
+       "name": "LED taper candles, 4-pack",
+       "retailer": "Target",
+       "url": "https://www.target.com/p/4pk-led-taper-candle-set-cream-threshold-8482/-/A-91271800",
+       "price": 20,
+       "qty": 1
+      },
+      {
+       "id": "jack-o-lanterns",
+       "name": "LED jack-o'-lanterns, set of 3",
+       "retailer": "Home Depot",
+       "url": "https://www.homedepot.com/p/Northlight-LED-Lighted-Jack-O-Lantern-Outdoor-Halloween-Decorations-Set-of-3-35681652/330880111",
+       "price": 94.98,
+       "qty": 1
+      }
+     ]
+    },
+    "graveyard": {
+     "model": "gpt-image",
+     "mode": "edit of attached photo",
+     "generatedAt": "2026-11-11T20:25:32.340Z",
+     "items": [
+      {
+       "id": "webbing",
+       "name": "Stretch spider webbing",
+       "retailer": "Spirit Halloween",
+       "url": "https://www.spirithalloween.com/product/wicked-webbing/285558.uts",
+       "price": 21.99,
+       "qty": 1
+      },
+      {
+       "id": "flying-ghost",
+       "name": "Small flying ghost",
+       "retailer": "Spirit Halloween",
+       "url": "https://www.spirithalloween.com/product/small-flying-ghost-decorations/55717.uts",
+       "price": 19.99,
+       "qty": 1
+      }
+     ]
+    }
+   }
+  },
+  "entry": {
+   "before": "entry-before.jpg",
+   "after": {
+    "full-haunt": "entry-full-haunt.jpg",
+    "pumpkin-patch": "entry-pumpkin-patch.jpg",
+    "graveyard": "entry-graveyard.jpg"
+   },
+   "meta": {
+    "full-haunt": {
+     "model": "gpt-image",
+     "mode": "edit of attached photo",
+     "generatedAt": "2026-11-11T20:26:21.721Z",
+     "items": [
+      {
+       "id": "led-tapers",
+       "name": "LED taper candles, 4-pack",
+       "retailer": "Target",
+       "url": "https://www.target.com/p/4pk-led-taper-candle-set-cream-threshold-8482/-/A-91271800",
+       "price": 20,
+       "qty": 1
+      },
+      {
+       "id": "jack-o-lanterns",
+       "name": "LED jack-o'-lanterns, set of 3",
+       "retailer": "Home Depot",
+       "url": "https://www.homedepot.com/p/Northlight-LED-Lighted-Jack-O-Lantern-Outdoor-Halloween-Decorations-Set-of-3-35681652/330880111",
+       "price": 94.98,
+       "qty": 1
+      },
+      {
+       "id": "webbing",
+       "name": "Stretch spider webbing",
+       "retailer": "Spirit Halloween",
+       "url": "https://www.spirithalloween.com/product/wicked-webbing/285558.uts",
+       "price": 21.99,
+       "qty": 1
+      },
+      {
+       "id": "flying-ghost",
+       "name": "Small flying ghost",
+       "retailer": "Spirit Halloween",
+       "url": "https://www.spirithalloween.com/product/small-flying-ghost-decorations/55717.uts",
+       "price": 19.99,
+       "qty": 1
+      }
+     ]
+    },
+    "pumpkin-patch": {
+     "model": "gpt-image",
+     "mode": "edit of attached photo",
+     "generatedAt": "2026-11-11T20:27:20.556Z",
+     "items": [
+      {
+       "id": "led-tapers",
+       "name": "LED taper candles, 4-pack",
+       "retailer": "Target",
+       "url": "https://www.target.com/p/4pk-led-taper-candle-set-cream-threshold-8482/-/A-91271800",
+       "price": 20,
+       "qty": 1
+      },
+      {
+       "id": "jack-o-lanterns",
+       "name": "LED jack-o'-lanterns, set of 3",
+       "retailer": "Home Depot",
+       "url": "https://www.homedepot.com/p/Northlight-LED-Lighted-Jack-O-Lantern-Outdoor-Halloween-Decorations-Set-of-3-35681652/330880111",
+       "price": 94.98,
+       "qty": 1
+      }
+     ]
+    },
+    "graveyard": {
+     "model": "gpt-image",
+     "mode": "edit of attached photo",
+     "generatedAt": "2026-11-11T20:28:20.470Z",
+     "items": [
+      {
+       "id": "webbing",
+       "name": "Stretch spider webbing",
+       "retailer": "Spirit Halloween",
+       "url": "https://www.spirithalloween.com/product/wicked-webbing/285558.uts",
+       "price": 21.99,
+       "qty": 1
+      },
+      {
+       "id": "flying-ghost",
+       "name": "Small flying ghost",
+       "retailer": "Spirit Halloween",
+       "url": "https://www.spirithalloween.com/product/small-flying-ghost-decorations/55717.uts",
+       "price": 19.99,
+       "qty": 1
+      }
+     ]
+    }
+   }
+  },
+  "front": {
+   "before": "front-before.jpg",
+   "after": {
+    "full-haunt": "front-full-haunt.jpg",
+    "pumpkin-patch": "front-pumpkin-patch.jpg",
+    "graveyard": "front-graveyard.jpg"
+   },
+   "meta": {
+    "full-haunt": {
+     "model": "gpt-image",
+     "mode": "edit of attached photo",
+     "generatedAt": "2026-11-11T21:25:36.117Z",
+     "items": [
+      {
+       "id": "jack-o-lanterns",
+       "name": "LED jack-o'-lanterns, set of 3",
+       "retailer": "Home Depot",
+       "url": "https://www.homedepot.com/p/Northlight-LED-Lighted-Jack-O-Lantern-Outdoor-Halloween-Decorations-Set-of-3-35681652/330880111",
+       "price": 94.98,
+       "qty": 1
+      },
+      {
+       "id": "tombstones",
+       "name": "Foam tombstones, 6-pack",
+       "retailer": "Amazon",
+       "url": "https://www.amazon.com/dp/B0B593ZPZS",
+       "price": 29.97,
+       "qty": 1
+      },
+      {
+       "id": "webbing",
+       "name": "Stretch spider webbing",
+       "retailer": "Spirit Halloween",
+       "url": "https://www.spirithalloween.com/product/wicked-webbing/285558.uts",
+       "price": 21.99,
+       "qty": 1
+      },
+      {
+       "id": "flying-ghost",
+       "name": "Small flying ghost",
+       "retailer": "Spirit Halloween",
+       "url": "https://www.spirithalloween.com/product/small-flying-ghost-decorations/55717.uts",
+       "price": 19.99,
+       "qty": 1
+      },
+      {
+       "id": "path-lights",
+       "name": "Solar path lights, 8-pack",
+       "retailer": "Home Depot",
+       "url": "https://www.homedepot.com/p/GIGALUMI-Solar-Black-integrated-LED-Path-Light-with-Waterproof-8-Pack-P-L-YD-WH1/316609782",
+       "price": 27.85,
+       "qty": 1
+      },
+      {
+       "id": "solar-lanterns",
+       "name": "Black solar lanterns, 4-pack",
+       "retailer": "Target",
+       "url": "https://www.target.com/p/c-cattleya-4-pack-matte-black-outdoor-lantern-with-integrated-led-and-clip-for-landscape-pathway/-/A-1010416241",
+       "price": 58.49,
+       "qty": 1
+      },
+      {
+       "id": "reaper",
+       "name": "7 ft animated grim reaper",
+       "retailer": "Home Depot",
+       "url": "https://www.homedepot.com/p/Joyfy-7-ft-Grim-Reaper-Skeleton-Halloween-Decoration-w-Scythe-Light-and-IR-Sensor-Animatronic-Indoor-Covered-Outdoor-Prop-16557/335367412",
+       "price": 249.99,
+       "qty": 1
+      },
+      {
+       "id": "fog-1200",
+       "name": "1200-watt yard fog machine",
+       "retailer": "Home Depot",
+       "url": "https://www.homedepot.com/p/Justincity-1200-Watt-Fog-Machine-with-1-Gallon-Tank-and-Remote-Control-for-Halloween-Party-and-Stage-Decor-025SA1128D/337827779",
+       "price": 199,
+       "qty": 1
+      },
+      {
+       "id": "fog-fluid",
+       "name": "Fog machine fluid, gallon",
+       "retailer": "Spirit Halloween",
+       "url": "https://www.spirithalloween.com/product/fog-machine-fluid-gallon/3739.uts",
+       "price": 26.99,
+       "qty": 1
+      }
+     ]
+    },
+    "pumpkin-patch": {
+     "model": "gpt-image",
+     "mode": "edit of attached photo",
+     "generatedAt": "2026-11-11T21:27:38.302Z",
+     "items": [
+      {
+       "id": "jack-o-lanterns",
+       "name": "LED jack-o'-lanterns, set of 3",
+       "retailer": "Home Depot",
+       "url": "https://www.homedepot.com/p/Northlight-LED-Lighted-Jack-O-Lantern-Outdoor-Halloween-Decorations-Set-of-3-35681652/330880111",
+       "price": 94.98,
+       "qty": 1
+      },
+      {
+       "id": "straw-bale",
+       "name": "Decorative straw bale",
+       "retailer": "Lowe's",
+       "url": "https://www.lowes.com/pd/EZ-Straw-Decorative-Straw-Bale-Lightweight-No-Mess-Hay-Bale-for-Fall-Halloween-Decor/9035721",
+       "price": 24.33,
+       "qty": 2
+      },
+      {
+       "id": "string-lights",
+       "name": "Edison string lights, 48 ft",
+       "retailer": "Home Depot",
+       "url": "https://www.homedepot.com/p/Westinghouse-24-Bulbs-48-ft-Indoor-Outdoor-Plug-in-Color-Changing-LED-Edison-String-Light-RMTHDSL009601HR/336065177",
+       "price": 59.98,
+       "qty": 1
+      }
+     ]
+    },
+    "graveyard": {
+     "model": "gpt-image",
+     "mode": "edit of attached photo",
+     "generatedAt": "2026-11-11T21:28:51.774Z",
+     "items": [
+      {
+       "id": "tombstones",
+       "name": "Foam tombstones, 6-pack",
+       "retailer": "Amazon",
+       "url": "https://www.amazon.com/dp/B0B593ZPZS",
+       "price": 29.97,
+       "qty": 1
+      },
+      {
+       "id": "webbing",
+       "name": "Stretch spider webbing",
+       "retailer": "Spirit Halloween",
+       "url": "https://www.spirithalloween.com/product/wicked-webbing/285558.uts",
+       "price": 21.99,
+       "qty": 1
+      },
+      {
+       "id": "flying-ghost",
+       "name": "Small flying ghost",
+       "retailer": "Spirit Halloween",
+       "url": "https://www.spirithalloween.com/product/small-flying-ghost-decorations/55717.uts",
+       "price": 19.99,
+       "qty": 1
+      },
+      {
+       "id": "fog-1200",
+       "name": "1200-watt yard fog machine",
+       "retailer": "Home Depot",
+       "url": "https://www.homedepot.com/p/Justincity-1200-Watt-Fog-Machine-with-1-Gallon-Tank-and-Remote-Control-for-Halloween-Party-and-Stage-Decor-025SA1128D/337827779",
+       "price": 199,
+       "qty": 1
+      },
+      {
+       "id": "fog-fluid",
+       "name": "Fog machine fluid, gallon",
+       "retailer": "Spirit Halloween",
+       "url": "https://www.spirithalloween.com/product/fog-machine-fluid-gallon/3739.uts",
+       "price": 26.99,
+       "qty": 1
+      }
+     ]
+    }
+   }
+  },
+  "back": {
+   "before": "back-before.jpg",
+   "after": {
+    "full-haunt": "back-full-haunt.jpg",
+    "pumpkin-patch": "back-pumpkin-patch.jpg",
+    "graveyard": "back-graveyard.jpg"
+   },
+   "meta": {
+    "full-haunt": {
+     "model": "gpt-image",
+     "mode": "edit of attached photo",
+     "generatedAt": "2026-11-11T21:30:31.113Z",
+     "items": [
+      {
+       "id": "string-lights",
+       "name": "Edison string lights, 48 ft",
+       "retailer": "Home Depot",
+       "url": "https://www.homedepot.com/p/Westinghouse-24-Bulbs-48-ft-Indoor-Outdoor-Plug-in-Color-Changing-LED-Edison-String-Light-RMTHDSL009601HR/336065177",
+       "price": 59.98,
+       "qty": 1
+      },
+      {
+       "id": "webbing",
+       "name": "Stretch spider webbing",
+       "retailer": "Spirit Halloween",
+       "url": "https://www.spirithalloween.com/product/wicked-webbing/285558.uts",
+       "price": 21.99,
+       "qty": 1
+      },
+      {
+       "id": "flying-ghost",
+       "name": "Small flying ghost",
+       "retailer": "Spirit Halloween",
+       "url": "https://www.spirithalloween.com/product/small-flying-ghost-decorations/55717.uts",
+       "price": 19.99,
+       "qty": 1
+      },
+      {
+       "id": "jack-o-lanterns",
+       "name": "LED jack-o'-lanterns, set of 3",
+       "retailer": "Home Depot",
+       "url": "https://www.homedepot.com/p/Northlight-LED-Lighted-Jack-O-Lantern-Outdoor-Halloween-Decorations-Set-of-3-35681652/330880111",
+       "price": 94.98,
+       "qty": 1
+      },
+      {
+       "id": "solar-lanterns",
+       "name": "Black solar lanterns, 4-pack",
+       "retailer": "Target",
+       "url": "https://www.target.com/p/c-cattleya-4-pack-matte-black-outdoor-lantern-with-integrated-led-and-clip-for-landscape-pathway/-/A-1010416241",
+       "price": 58.49,
+       "qty": 1
+      },
+      {
+       "id": "path-lights",
+       "name": "Solar path lights, 8-pack",
+       "retailer": "Home Depot",
+       "url": "https://www.homedepot.com/p/GIGALUMI-Solar-Black-integrated-LED-Path-Light-with-Waterproof-8-Pack-P-L-YD-WH1/316609782",
+       "price": 27.85,
+       "qty": 1
+      },
+      {
+       "id": "reaper",
+       "name": "7 ft animated grim reaper",
+       "retailer": "Home Depot",
+       "url": "https://www.homedepot.com/p/Joyfy-7-ft-Grim-Reaper-Skeleton-Halloween-Decoration-w-Scythe-Light-and-IR-Sensor-Animatronic-Indoor-Covered-Outdoor-Prop-16557/335367412",
+       "price": 249.99,
+       "qty": 1
+      },
+      {
+       "id": "fire-pit",
+       "name": "Steel wood-burning fire pit",
+       "retailer": "Lowe's",
+       "url": "https://www.lowes.com/pd/allen-roth-Aspen-32-In-Deep-Bowl-Fire-Pit/5005330887",
+       "price": 129,
+       "qty": 1
+      },
+      {
+       "id": "fog-1200",
+       "name": "1200-watt yard fog machine",
+       "retailer": "Home Depot",
+       "url": "https://www.homedepot.com/p/Justincity-1200-Watt-Fog-Machine-with-1-Gallon-Tank-and-Remote-Control-for-Halloween-Party-and-Stage-Decor-025SA1128D/337827779",
+       "price": 199,
+       "qty": 1
+      },
+      {
+       "id": "fog-fluid",
+       "name": "Fog machine fluid, gallon",
+       "retailer": "Spirit Halloween",
+       "url": "https://www.spirithalloween.com/product/fog-machine-fluid-gallon/3739.uts",
+       "price": 26.99,
+       "qty": 1
+      }
+     ]
+    },
+    "pumpkin-patch": {
+     "model": "gpt-image",
+     "mode": "edit of attached photo",
+     "generatedAt": "2026-11-11T21:31:24.641Z",
+     "items": [
+      {
+       "id": "string-lights",
+       "name": "Edison string lights, 48 ft",
+       "retailer": "Home Depot",
+       "url": "https://www.homedepot.com/p/Westinghouse-24-Bulbs-48-ft-Indoor-Outdoor-Plug-in-Color-Changing-LED-Edison-String-Light-RMTHDSL009601HR/336065177",
+       "price": 59.98,
+       "qty": 1
+      },
+      {
+       "id": "jack-o-lanterns",
+       "name": "LED jack-o'-lanterns, set of 3",
+       "retailer": "Home Depot",
+       "url": "https://www.homedepot.com/p/Northlight-LED-Lighted-Jack-O-Lantern-Outdoor-Halloween-Decorations-Set-of-3-35681652/330880111",
+       "price": 94.98,
+       "qty": 1
+      },
+      {
+       "id": "straw-bale",
+       "name": "Decorative straw bale",
+       "retailer": "Lowe's",
+       "url": "https://www.lowes.com/pd/EZ-Straw-Decorative-Straw-Bale-Lightweight-No-Mess-Hay-Bale-for-Fall-Halloween-Decor/9035721",
+       "price": 24.33,
+       "qty": 2
+      }
+     ]
+    },
+    "graveyard": {
+     "model": "gpt-image",
+     "mode": "edit of attached photo",
+     "generatedAt": "2026-11-11T21:34:40.409Z",
+     "items": [
+      {
+       "id": "webbing",
+       "name": "Stretch spider webbing",
+       "retailer": "Spirit Halloween",
+       "url": "https://www.spirithalloween.com/product/wicked-webbing/285558.uts",
+       "price": 21.99,
+       "qty": 1
+      },
+      {
+       "id": "flying-ghost",
+       "name": "Small flying ghost",
+       "retailer": "Spirit Halloween",
+       "url": "https://www.spirithalloween.com/product/small-flying-ghost-decorations/55717.uts",
+       "price": 19.99,
+       "qty": 1
+      },
+      {
+       "id": "fog-1200",
+       "name": "1200-watt yard fog machine",
+       "retailer": "Home Depot",
+       "url": "https://www.homedepot.com/p/Justincity-1200-Watt-Fog-Machine-with-1-Gallon-Tank-and-Remote-Control-for-Halloween-Party-and-Stage-Decor-025SA1128D/337827779",
+       "price": 199,
+       "qty": 1
+      },
+      {
+       "id": "fog-fluid",
+       "name": "Fog machine fluid, gallon",
+       "retailer": "Spirit Halloween",
+       "url": "https://www.spirithalloween.com/product/fog-machine-fluid-gallon/3739.uts",
+       "price": 26.99,
+       "qty": 1
+      }
+     ]
+    }
+   }
   }
+ },
+ "updatedAt": "2026-11-11T21:34:40.409Z"
 }
