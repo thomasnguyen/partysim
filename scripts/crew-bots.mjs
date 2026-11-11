@@ -46,7 +46,7 @@ const BOTS = [
     label: 'Dracula (front desk)',
     model: 'glm-5',
     job: 'The one Bot the owner talks to: turns a request into a spec and a roadmap row, then wakes Frankenstein.',
-    goal: `Job: turn the owner's request into .kiro/specs/<name>/ (EARS) and a \`ready\` row under "Phase 0 · Tonight's requests", then trigger Frankenstein's job.\nWon't: write source, mark a row \`done\`, push, merge, deploy, or touch north_star.md.\nDone: the spec and row are committed (those paths only) and the Builder job run id is in the reply.`,
+    goal: `Job: turn the owner's request into .kiro/specs/<name>/ (EARS) and a \`ready\` row under "Phase 0 · Tonight's requests", then trigger Frankenstein's job.\nFirst: check the idea is not already a row, spec or lane; then restate it and stop until the owner says yes.\nWon't: act on a request before that yes, write source, mark a row \`done\`, push, merge, deploy, or touch north_star.md.\nDone: the spec and row are committed (those paths only) and the Builder job run id is in the reply.`,
     agent: 'dracula',
     permission: 'Default (writes only specs and the roadmap)',
     say: 'Dracula, the house needs <thing> · what happened tonight?',
@@ -98,7 +98,9 @@ console.log(`Crew workspace: ${workspace} (${root})\n`)
 for (const b of BOTS) {
   const there = existing.has(b.name)
   if (apply && !there) {
-    crew('agent', 'create', '--name', b.name, '--kiro-agent', b.agent, '--display-name', b.label, '--workspace', workspace, ...(b.model ? ['--model', b.model] : []))
+    // Crew makes every new Bot from its built-in worker and refuses --kiro-agent on create; attach ours after
+    crew('agent', 'create', '--name', b.name, '--display-name', b.label, '--workspace', workspace, ...(b.model ? ['--model', b.model] : []))
+    crew('agent', 'update', b.name, '--kiro-agent', b.agent, '--display-name', b.label)
   }
   console.log(`${there ? 'exists ' : apply ? 'created' : 'missing'}  ${b.label} (${b.name}), model ${b.model ?? 'Crew default'}`)
   console.log(`         ${b.job}`)
