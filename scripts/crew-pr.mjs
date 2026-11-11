@@ -33,7 +33,7 @@ if (args.includes('--needs-review')) {
   const due = lanes
     .map((branch) => ({ lane: branch.slice('lane/'.length), at: Number(git('log', '-1', '--format=%ct', branch)) }))
     .filter(({ lane }) => existsSync(join(root, '.claude/worktrees', lane)))
-    .filter(({ lane }) => Number(git('rev-list', '--count', `main..lane/${lane}`)) > 0)
+    .filter(({ lane }) => unlanded(`lane/${lane}`) > 0)
     .filter(({ lane, at }) => {
       const review = join(root, 'docs/local/evidence', lane, 'review.md')
       return !existsSync(review) || statSync(review).mtimeMs / 1000 < at
@@ -48,7 +48,7 @@ let ready = 0
 for (const branch of lanes) {
   const lane = branch.slice('lane/'.length)
   if (only && only !== lane) continue
-  if (!Number(git('rev-list', '--count', `main..${branch}`))) continue
+  if (!unlanded(branch)) continue
   const evidence = join(root, 'docs/local/evidence', lane)
   const review = join(evidence, 'review.md')
   if (!existsSync(review)) continue
@@ -181,4 +181,10 @@ function bodyOf(lane, branch, review, pictures) {
     review.slice(0, 4000),
     '\nDraft until the owner marks it ready. The owner merges.',
   ].join('\n')
+}
+
+// commits of the branch whose change is not on main yet (git cherry: a commit main already has, cherry-picked or
+// merged by another route, does not count), so a lane that already landed is neither reviewed nor opened again
+function unlanded(branch) {
+  return git('cherry', 'main', branch).split('\n').filter((l) => l.startsWith('+')).length
 }
