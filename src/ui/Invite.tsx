@@ -60,7 +60,7 @@ const shoutDate = (iso: string) => {
   return `${d.toLocaleDateString('en-US', { weekday: 'long' })} ${d.toLocaleDateString('en-US', { month: 'short' })} ${d.getDate()}.`.toUpperCase()
 }
 
-function GuestCard({ to, date, startMin, events, cover, live }: { to: string; date: string; startMin: number; events: string | null; cover?: string | null; live?: boolean }) {
+function GuestCard({ to, date, startMin, events, cover, live, where }: { to: string; date: string; startMin: number; events: string | null; cover?: string | null; live?: boolean; where?: string }) {
   const w = useWho(to)
   const reply = useReply(w)
   const card = useRef<HTMLElement>(null)
@@ -104,6 +104,14 @@ function GuestCard({ to, date, startMin, events, cover, live }: { to: string; da
         <p className="gcard__when" style={cssVars({ '--i': 1 })}>
           {dateLine(date, startMin)}
         </p>
+        {where && (
+          <p className="gcard__where" style={cssVars({ '--i': 2 })} data-testid="guest-where">
+            {where} ·{' '}
+            <a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(where)}`} target="_blank" rel="noopener noreferrer" data-testid="guest-map">
+              Map
+            </a>
+          </p>
+        )}
         {events && (
           <p className="gcard__events" style={cssVars({ '--i': 2 })}>
             {events}
@@ -163,6 +171,8 @@ export function InviteStage() {
   const setTo = useInvite((s) => s.setTo)
   const poster = useInvite((s) => s.poster)
   const copied = useInvite((s) => s.copied)
+  const where = useInvite((s) => s.where)
+  const setWhere = useInvite((s) => s.setWhere)
   useState(() => ensureSeed(partyDb))
   const events = useMemo(() => eventsLine(party.events, party.startMin), [party.events, party.startMin])
 
@@ -193,7 +203,7 @@ export function InviteStage() {
         <div className={`inv__phone${poster ? ' has-poster' : ''}`}>
           <span className="inv__island" aria-hidden="true" />
           <div className="inv__screen">
-            <GuestCard to={to} date={party.date} startMin={party.startMin} events={events} cover={poster} />
+            <GuestCard to={to} date={party.date} startMin={party.startMin} events={events} cover={poster} where={where} />
           </div>
           <span className="inv__glass" aria-hidden="true" />
         </div>
@@ -209,6 +219,23 @@ export function InviteStage() {
               Anyone
             </button>
           </div>
+          <label className="scard__kicker" htmlFor="invite-where">
+            Where
+          </label>
+          <input
+            id="invite-where"
+            className="inv__where"
+            defaultValue={where}
+            placeholder="13 Hollow Lane, ring twice"
+            maxLength={80}
+            autoComplete="off"
+            onBlur={(e) => setWhere(e.currentTarget.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') setWhere(e.currentTarget.value)
+            }}
+            data-testid="invite-where"
+          />
+          <p className="inv__note">Only on the guest page, never in the trailer or the poster. Anyone with the link can see it.</p>
           <p className="inv__link" data-testid="invite-link" title={inviteLink(to)}>
             {copied && <b>Copied · </b>}
             {inviteLink(to).replace(/^https?:\/\//, '')}
@@ -266,7 +293,7 @@ export function GuestPage() {
       <div className="stage-fx" aria-hidden="true" />
       <DoorLayer name={link.to} />
       <div className={`guest${cinematic || doorPhase !== 'open' ? ' is-hidden' : ''}`} data-testid="guest-page" aria-hidden={cinematic || doorPhase !== 'open'}>
-        <GuestCard to={link.to} date={date} startMin={startMin} events={events} live />
+        <GuestCard to={link.to} date={date} startMin={startMin} events={events} where={link.where} live />
       </div>
       <Cinematic />
     </>

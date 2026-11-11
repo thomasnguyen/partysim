@@ -15,8 +15,17 @@ interface InviteState {
   /** the house at night, grabbed from the canvas when stage 3 opens */
   poster: string | null
   setTo: (to: string) => void
+  /** the host's Where line: saved on this device, sent in the link as `wh`, shown only on the guest page */
+  where: string
+  setWhere: (where: string) => void
 }
 export const useInvite = create<InviteState>((set) => ({
+  where: partyDb.pref('where') ?? '',
+  setWhere: (s) => {
+    const where = s.trim().slice(0, 80)
+    partyDb.setPref('where', where)
+    set({ where })
+  },
   to: undefined,
   copied: false,
   poster: null,
@@ -44,6 +53,9 @@ export const inviteLink = (to: string) => {
   q.set('at', hhmm(p.startMin))
   const ev = eventsLine(p.events, p.startMin)
   if (ev) q.set('ev', ev)
+  // last: the Where line rides in the link, so anyone holding the link can read it
+  const wh = useInvite.getState().where
+  if (wh) q.set('wh', wh)
   return `${location.origin}/?${q.toString()}`
 }
 
@@ -68,5 +80,6 @@ export const readLink = () => {
     date: /^\d{4}-\d{2}-\d{2}$/.test(q.get('on') ?? '') ? q.get('on')! : undefined,
     startMin: at ? Number(at[1]) * 60 + Number(at[2]) : undefined,
     events: q.get('ev')?.slice(0, 90) ?? undefined,
+    where: q.get('wh')?.trim().slice(0, 80) || undefined,
   }
 }

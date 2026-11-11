@@ -237,6 +237,7 @@ The guest page inside a phone frame, who it is addressed to, the link that carri
 - **Get there:** `/?stage=invite` or the stepper's `stage-invite`.
 - **Drive it:** the phone holds `guest-card` (same controls as the guest page). Pick the guest: `invite-for-<firstname lowercase>` (first five guest-list names) or `invite-for-anyone`. Link text `invite-link`; `invite-copy` copies it ("Link copied" for 2.6 s). Pulse `pulse`: `replies-going|maybe|cant`, `pulse-potluck`, `pulse-poll-<pollDocId>`, `pulse-contest` (with `contest-crown`), `pulse-wall`; `pulse-see-all` expands (`contest-host` standings, `replies-comments`).
 - **States:** no guest list (only "Anyone", the card shows the date alone); a named guest ("MABEL." over the date); a fresh reply bumps its count; poster grabbed from the canvas after about 1.4 s.
+- **Where:** `invite-where` in the side column (saved on this device as the `where` pref, sent in the link as `wh`; anyone holding the link can read it). The guest page shows it under the date as `guest-where` with a `guest-map` link.
 - **Code:** `ui/Invite.tsx` (`InviteStage`, `GuestCard`), `ui/inviteLink.ts` (`useInvite`, `inviteLink`, `copyInvite`), `ui/GuestHost.tsx` (`Pulse`), `party/seed.ts` (`ensureSeed`: nine invented replies, six potluck slots, two polls, four comments).
 - **Gotchas:** an early party is fast-forwarded to 10:30 pm (minute 150) on entering and put back on leaving. Tapping RSVP in the phone preview writes a real reply as that guest. Pulse updates live from another tab in the same browser only; there is no server yet.
 
