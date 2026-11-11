@@ -5,11 +5,69 @@ import { roomAnchor } from './anchorBridge'
 import { roomCenter } from '../layout/derive'
 import { closeUpTagHeight, roomVeil } from '../scene/roomVeil'
 import { homeAz } from '../trailer/framing'
-import { Back, Broom, Jump, Lamp, Plus, X as XIcon } from './icons'
+import { Back, Broom, Jump, LightGlyph, Plus, X as XIcon } from './icons'
 import { PhotoPreview } from './PhotoPreview'
 import { useRoomBare } from './PlaceTags'
 import { usePlaces } from '../state/placeDecor'
+import { setRoomLight, useRoomLight } from '../state/roomLightBeat'
+import type { RoomLight } from '../layout/types'
+import { clockLabel } from '../sim/clock'
+import { cssVars } from './cssVars'
 import './tags.css'
+
+const LIGHTS: { id: RoomLight; label: string }[] = [
+  { id: 'bright', label: 'Bright' },
+  { id: 'cozy', label: 'Cozy' },
+  { id: 'dark', label: 'Dark' },
+]
+/** a finished comparison stands this many party minutes while the night plays on */
+const BEAT_STANDS = 20
+
+/** the room's light as three stops on one sunken pill, and under it, after a change, the same night's count before and after */
+function LightControl({ roomId }: { roomId: string }) {
+  const light = useToy((s) => roomLight(s, roomId))
+  const beatNow = useRoomLight((s) => s.beat)
+  const generation = useToy((s) => s.party.generation)
+  const minute = useToy((s) => s.party.minute)
+  const startMin = useToy((s) => s.party.startMin)
+  const beat =
+    beatNow && beatNow.roomId === roomId && beatNow.generation === generation && (!beatNow.done || (minute >= beatNow.minute - 1 && minute <= beatNow.minute + BEAT_STANDS))
+      ? beatNow
+      : null
+  const on = LIGHTS.findIndex((l) => l.id === light)
+  return (
+    <span className="tag__light">
+      <span className={`tag__seg is-${light}`} role="radiogroup" aria-label="Light" style={cssVars({ '--on': on })}>
+        <span className="tag__thumb" aria-hidden="true" />
+        {LIGHTS.map((l) => (
+          <button
+            key={l.id}
+            className={l.id === light ? 'on' : ''}
+            role="radio"
+            aria-checked={l.id === light}
+            onClick={() => setRoomLight(roomId, l.id)}
+            data-testid={`room-light-${l.id}`}
+          >
+            <LightGlyph light={l.id} /> {l.label}
+          </button>
+        ))}
+      </span>
+      {beat && (
+        <span className="tag__beat" data-testid="room-light-beat" data-done={beat.done} role="status">
+          {beat.done ? (
+            <>
+              talked in here by {clockLabel(beat.minute, startMin)} <b className="tag__was">{beat.before}</b>
+              <i aria-hidden="true">→</i>
+              <b key={beat.after} className={`tag__now${beat.after > beat.before ? ' up' : beat.after < beat.before ? ' down' : ''}`}>{beat.after}</b> · same seed, illustrative
+            </>
+          ) : (
+            <>replaying the same night…</>
+          )}
+        </span>
+      )}
+    </span>
+  )
+}
 
 /**
  * HUD room tag, positioned over the room's centre by RoomAnchor (inside the Canvas).
@@ -27,13 +85,10 @@ export function RoomTags() {
   const selectRoom = useToy((s) => s.selectRoom)
   const closeUp = useToy((s) => s.closeUpRoomId)
   const closeUpRoom = useToy((s) => s.closeUpRoom)
-  const toggleLight = useToy((s) => s.toggleRoomLight)
   const clearRoom = useToy((s) => s.clearRoom)
   const props = useToy((s) => s.props)
-  const lit = closeUp ?? selected
   // while the host decorates, every place has its own tag (PlaceTags); this one only stays to hold a room's controls
   const placeTags = usePlaces((s) => s.tags)
-  const light = useToy((s) => (lit ? roomLight(s, lit) : 'warm'))
   const ref = useRef<HTMLDivElement>(null)
   const veil = useRef<SVGPathElement>(null)
 
@@ -104,9 +159,7 @@ export function RoomTags() {
               <Jump /> Look in
             </button>
           )}
-          <button className={`tag__btn${light === 'warm' ? ' on' : ''}`} onClick={() => toggleLight(room.id)} data-testid="room-light">
-            <Lamp on={light === 'warm'} /> {light === 'warm' ? 'Lights on' : 'Lights off'}
-          </button>
+          <LightControl roomId={room.id} />
           {count > 0 && (
             <button className="tag__btn" onClick={() => clearRoom(room.id)} data-testid="room-clear">
               <Broom /> Clear {count}

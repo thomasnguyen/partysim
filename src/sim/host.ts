@@ -1,6 +1,6 @@
 // One world per (layout, seed, generation) behind a stable handle, and the frame values the renderers read.
 // Pure: the host's inputs arrive through `read`, so the React driver (src/scene/SimDriver.tsx) owns the store.
-import type { Layout, PlacedYardProp } from '../layout/types'
+import type { Layout, PlacedYardProp, RoomLight } from '../layout/types'
 import { createWorld } from './world'
 import { resolveEvents } from './places'
 import type { PartyEvent, World } from './types'
@@ -34,6 +34,8 @@ export interface HostInputs {
   yardProps: readonly PlacedYardProp[]
   /** the costume contest's vote leader, or null */
   leader: string | null
+  /** each room's light by room id (a room not named is bright) */
+  roomLights: Readonly<Record<string, { light: RoomLight }>>
 }
 
 /**
@@ -48,12 +50,13 @@ export interface WorldHandle extends World {
   appliedNames: readonly string[]
   appliedYard: readonly PlacedYardProp[]
   appliedLeader: string | null
+  appliedRooms: HostInputs['roomLights']
 }
 
 export function makeHandle(layout: Layout, seed: number, read: () => HostInputs): WorldHandle {
   const build = () => {
     const s = read()
-    const w = createWorld(layout, seed, s.target, resolveEvents(s.events, layout, s.attraction, s.yardProps), s.guestNames, s.yardProps)
+    const w = createWorld(layout, seed, s.target, resolveEvents(s.events, layout, s.attraction, s.yardProps), s.guestNames, s.yardProps, s.roomLights)
     w.setAttraction(s.attraction.x, s.attraction.y, s.attraction.yaw)
     h.appliedLeader = s.leader
     w.setContestLeader(h.appliedLeader)
@@ -61,6 +64,7 @@ export function makeHandle(layout: Layout, seed: number, read: () => HostInputs)
     h.resolvedFor = s.attraction
     h.appliedNames = s.guestNames
     h.appliedYard = s.yardProps
+    h.appliedRooms = s.roomLights
     return w
   }
   let inner: World
@@ -70,6 +74,7 @@ export function makeHandle(layout: Layout, seed: number, read: () => HostInputs)
     appliedNames: [],
     appliedYard: [],
     appliedLeader: null,
+    appliedRooms: {},
     get layout() {
       return inner.layout
     },
@@ -138,6 +143,14 @@ export function makeHandle(layout: Layout, seed: number, read: () => HostInputs)
     setContestLeader: (name) => {
       h.appliedLeader = name
       inner.setContestLeader(name)
+    },
+    get roomLights() {
+      return inner.roomLights
+    },
+    talkedIn: (id) => inner.talkedIn(id),
+    setRoomLights: (lights) => {
+      h.appliedRooms = lights
+      inner.setRoomLights(lights)
     },
     rebuild: () => {
       inner = build()

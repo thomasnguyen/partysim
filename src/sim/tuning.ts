@@ -178,6 +178,22 @@ export const LOUD_HOLD = 8
 export const LOUD_DRAIN = 0.005
 export const LOUD_PATIENCE_MIN = 1
 export const LOUD_PATIENCE_MAX = 3
+
+/* ---------- room lights: the host's bright / cozy / dark per room. A toy model, not a claim about real rooms ---------- */
+/** a circle spot's score by its room's light (circleSpotScore): outdoors and bright rooms 1, a cozy room this, a dark room
+ *  none forms */
+export const COZY_TALK = 1.8
+/** a guest choosing what to do next heads for a circle in a cozy room this often (only while a room is cozy) */
+export const COZY_PULL = 0.12
+/** a circle in a cozy room, and each member's stay in it, lasts this much longer */
+export const COZY_LIFE = 1.4
+/** party minutes a guest stands about in a dark room before moving on (hunters and guests by the reaper excepted) */
+export const DARK_LINGER_MIN = 0.5
+export const DARK_LINGER_MAX = 2
+/** within this of the reaper a dark room is no reason to move on, and a fright there is a little more of a thrill */
+export const DARK_REAPER_R = 3.5
+export const DARK_THRILL = 0.06
+
 /* ---------- the food table: guests get hungry, queue, fill a plate, eat it walking about ---------- */
 /** one food table every house boots with, and a second the host may put out; its top blocks walking */
 export const MAX_FOODS = 2
