@@ -10,6 +10,7 @@ import { useCollection } from '../party/db'
 import type { ReplyDoc } from '../party/seed'
 import { Arrow, Check, Link } from './icons'
 import { PosterButton } from './PosterButton'
+import { SetupSheetButton } from './SetupSheet'
 import { REDUCED } from './media'
 import { DUR_ARRIVE, EASE_GLIDE } from './motion'
 import { cssVars } from './cssVars'
@@ -180,6 +181,7 @@ export function StageCta() {
   if (stage === 'invite')
     return (
       <>
+        <SetupSheetButton />
         <PosterButton />
         <button className={`cta stage-copy${copied ? ' done' : ''}`} onClick={() => void copyInvite()} data-testid="invite-copy">
           {copied ? (
