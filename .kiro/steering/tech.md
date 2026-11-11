@@ -12,7 +12,7 @@ inclusion: always
 | 3D | three 0.187 via `@react-three/fiber` 9, `@react-three/drei` 10, `@react-three/postprocessing` | one orthographic `Canvas`, `dpr={[1, 2]}` |
 | State | zustand 5 | one store in `src/state/store.ts`; small feature stores (`trailer`, `editor`, `invite`) beside their feature |
 | Styling | plain CSS, tokens in `src/index.css`, one `.css` per feature in `src/ui` | no CSS-in-JS, no Tailwind, no component library |
-| Fonts | `@fontsource-variable/nunito`; `@fontsource/bagel-fat-one` | Nunito is the UI's only typeface; Bagel Fat One sets the wordmark alone (`--font-brand`, and the loader in `index.html`) |
+| Fonts | `@fontsource-variable/nunito`; `@fontsource/fredoka` | Nunito is the UI's only typeface; Fredoka 600 sets the wordmark alone (`--font-brand`, and the loader in `index.html`) |
 | Build | Vite 8, `npm run build` = `tsc -b && vite build` | must pass before a step is done |
 | Lint | oxlint, type-aware (`npm run lint`), config `.oxlintrc.json` | zero warnings: any warning fails. Errors: hook rules, exhaustive switches, floating/misused promises, needless assertions, the layer order |
 | Dead code | knip (`npm run unused`), config `knip.json` | unused files and exports; run before committing |

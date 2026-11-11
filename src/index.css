@@ -82,7 +82,7 @@
 
   --pad: clamp(18px, 2.6vw, 40px);
   --font: 'Nunito Variable', ui-rounded, 'SF Pro Rounded', system-ui, sans-serif;
-  --font-brand: 'Bagel Fat One', var(--font); /* the wordmark only; index.html's loader sets the same face */
+  --font-brand: 'Fredoka', var(--font); /* the wordmark only; index.html's loader sets the same face */
 }
 
 * { box-sizing: border-box; }
@@ -126,10 +126,10 @@ svg { display: block; }
   display: flex; align-items: flex-start; gap: 10px;
   text-decoration: none; color: var(--peach);
 }
-/* the two-line stack sits beside the lantern's body, under its hat */
+/* the two-line stack sits beside the little house */
 .wordmark__text {
-  font-family: var(--font-brand); font-weight: 400; font-size: 22px; line-height: 18px; letter-spacing: .005em;
-  margin-top: 3px;
+  font-family: var(--font-brand); font-weight: 600; font-size: 22px; line-height: 18px; letter-spacing: -.01em;
+  margin-top: 2px;
   text-shadow: 0 2px 14px rgba(0, 0, 0, .45), 0 1px 0 rgba(0, 0, 0, .25);
 }
 /* two lines, "Party" and a lavender "sim": the loader (index.html) flies each half of its title onto its own line */

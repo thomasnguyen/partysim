@@ -278,3 +278,10 @@ The night's bottom bar held five jobs at one weight (transport, the rail, add, a
 - **Dropped with them:** the halo, the under-rule, the three bats that peeled off the moon, the candle-flame dot on the i, and the tracked caps on the status line.
 - **The wordmark is set in Bagel Fat One** (`--font-brand`), chosen by eye from a sheet of nine beside the mark; the owner asked for a better font for the name. Nunito stays the UI's only face.
 - `.design/variants/intro/C/` shows the earlier moon version, not what ships. Evidence: `docs/local/evidence/partysim-intro/` (`loop-desktop.png`, `loop-phone.png`, `strip-desktop.jpg`, `hud-corner-2x.png`).
+
+## 2026-11-10 · The mark is the little house, the name is plain Fredoka (partysim-intro, owner's second revision)
+
+- **The owner picked the toy haunted house** (round 1 concept C) over the winking lantern. It is the mark, its unlit twin and the favicon.
+- **The name is set in Fredoka 600,** one clean rounded face. Bagel Fat One was too much; asked whether to go fancier (clay lettering, storybook fonts), the owner said simpler is better. `--font-brand` is still for the wordmark alone.
+- **The bat is gone too.** The loader is the house, the name, one line: the house drops in dark, its door and window light, the letters hop in, the brand flies to the HUD corner.
+- Unused, kept for reference only: Astra's clay lettering in `output/imagegen/partysim-mark/wordmark/`. Evidence: `docs/local/evidence/partysim-intro/` (`loop-desktop.png`, `strip-desktop.jpg`, `hud-corner-2x.png`).
