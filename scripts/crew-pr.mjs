@@ -5,6 +5,7 @@
 //   node scripts/crew-pr.mjs <lane> --open   only that lane
 //   node scripts/crew-pr.mjs --needs-review  lanes the Reviewer should take, newest first: a worktree, commits not on main,
 //                                            no review.md newer than the last commit
+//   node scripts/crew-pr.mjs <lane> --refresh  re-upload the lane's compare pictures and rewrite its open PR's title and body
 //   node scripts/crew-pr.mjs --dry           everything but publishing: pictures and the PR text land in
 //                                            docs/local/evidence/<lane>/pr-preview/ (pr.md, pr.html)
 // A lane is ready when its branch has commits not on main and docs/local/evidence/<lane>/review.md says PASS.
@@ -22,6 +23,7 @@ const sh = (cmd, a, env) => execFileSync(cmd, a, { encoding: 'utf8', env: env ? 
 const args = process.argv.slice(2)
 const dry = args.includes('--dry')
 const open = args.includes('--open') && !dry
+const refresh = args.includes('--refresh') && !dry
 const only = args.find((a) => !a.startsWith('--'))
 const root = join(sh('git', ['rev-parse', '--path-format=absolute', '--git-common-dir']), '..')
 const git = (...a) => sh('git', ['-C', root, ...a])
@@ -56,7 +58,23 @@ for (const branch of lanes) {
     console.log(`${lane}: review says ${verdict ?? 'no verdict'}, skipped`)
     continue
   }
-  if (sh('gh', ['pr', 'list', '--head', branch, '--state', 'all', '--json', 'number', '--jq', 'length']) !== '0') continue
+  const existing = sh('gh', ['pr', 'list', '--head', branch, '--state', 'open', '--json', 'number', '--jq', '.[0].number // empty'])
+  if (refresh) {
+    if (!existing) {
+      console.log(`${lane}: no open PR to refresh`)
+      continue
+    }
+    const shots = existsSync(evidence) ? readdirSync(evidence).filter((f) => /^compare(-[\w-]+)?\.png$/.test(f)).sort() : []
+    const pictures = shots.length ? publishShots(lane, evidence, shots) : []
+    // keep a title the owner or an earlier run wrote; only add the ghost
+    const current = sh('gh', ['pr', 'view', existing, '--json', 'title', '--jq', '.title'])
+    const title = current.startsWith('👻') ? current : `👻 ${current}`
+    sh('gh', ['pr', 'edit', existing, '--title', title, '--body', bodyOf(lane, branch, text, pictures)])
+    console.log(`${lane}: PR #${existing} refreshed, ${pictures.length} picture(s)`)
+    ready++
+    continue
+  }
+  if (existing || sh('gh', ['pr', 'list', '--head', branch, '--state', 'all', '--json', 'number', '--jq', 'length']) !== '0') continue
   // a lane cut from local commits GitHub has not seen would drag them all into its PR: wait until main is pushed
   try {
     git('merge-base', '--is-ancestor', git('merge-base', 'main', branch), 'origin/main')
@@ -71,23 +89,15 @@ for (const branch of lanes) {
 
   if (!dry) git('push', '-u', 'origin', branch)
   const pictures = shots.length ? publishShots(lane, evidence, shots) : []
-  const title = git('log', '-1', '--no-merges', '--format=%s', branch) // a "Merge branch 'main'" subject says nothing
-  const brief = `.kiro/roadmap/p2/${lane}.md`
-  const body = [
-    pictures.length ? '## Before and after\n\nTop half: `main`. Bottom half (or right): this branch. Same URL, same steps.\n' : '',
-    ...pictures.map(({ name, url }) => `**${name}**\n\n![${name}](${url})\n`),
-    existsSync(join(root, brief)) ? `Brief: [\`${brief}\`](https://github.com/${repo}/blob/main/${brief})\n` : '',
-    '## Review\n',
-    text.slice(0, 4000),
-    '\nDraft. The owner merges.',
-  ].join('\n')
+  const title = titleOf(branch)
+  const body = bodyOf(lane, branch, text, pictures)
   if (dry) {
     preview(evidence, title, body, pictures)
     continue
   }
   console.log(sh('gh', ['pr', 'create', '--draft', '--base', 'main', '--head', branch, '--title', title, '--body', body]))
 }
-if (!ready) console.log('No passed lane is waiting for a PR.')
+if (!ready) console.log(refresh ? 'Nothing refreshed.' : 'No passed lane is waiting for a PR.')
 else if (!open && !dry) console.log('\nOpen draft PRs with: node scripts/crew-pr.mjs --open')
 
 // Add <lane>/<compare>.jpg to the pictures-only `pr-shots` branch without touching any checkout: a private index,
@@ -141,4 +151,34 @@ function preview(evidence, title, body, pictures) {
 ${pictures.map((p) => `<h3>${esc(p.name)}</h3><img src="${p.url}" style="width:100%;border-radius:8px">`).join('\n')}
 <pre style="white-space:pre-wrap">${esc(body.split('## Review')[1] ?? '')}</pre></body>`)
   console.log(`  preview: ${join(out, 'pr.html')}`)
+}
+
+// The ghost marks a PR the Crew opened (GitHub shows the owner's account as author; the title and first line say who).
+function titleOf(branch) {
+  return `👻 ${git('log', '-1', '--no-merges', '--format=%s', branch)}` // a "Merge branch 'main'" subject says nothing
+}
+
+function bodyOf(lane, branch, review, pictures) {
+  // credit Kiro only where its commits say it built them
+  const byKiro = git('log', '--format=%B', `origin/main..${branch}`).includes('Built by Kiro')
+  const brief = `.kiro/roadmap/p2/${lane}.md`
+  const evidence = join(root, 'docs/local/evidence', lane)
+  // shots.json says, per picture, what to look at (note) and whether it proves that nothing changed (same)
+  const saved = existsSync(join(evidence, 'shots.json')) ? JSON.parse(readFileSync(join(evidence, 'shots.json'), 'utf8')) : {}
+  const meta = (name) => saved[name === 'compare' ? 'default' : name.replace(/^compare-/, '')] ?? {}
+  const show = ({ name, url }) => `${meta(name).note ? `**${meta(name).note}**` : `**${name}**`}\n\n![${name}](${url})\n`
+  const changed = pictures.filter((p) => !meta(p.name).same)
+  const same = pictures.filter((p) => meta(p.name).same)
+  const notes = existsSync(join(evidence, 'notes.md')) ? readFileSync(join(evidence, 'notes.md'), 'utf8').trim() : ''
+  return [
+    `> 👻 Opened by **Ferryman**, the Hauntplan Crew's PR job.${byKiro ? ' Built by **Frankenstein** (Kiro).' : ''} Reviewed by **Grim Reaper** (Kiro): PASS.\n`,
+    notes ? `## Open questions\n\n${notes}\n` : '',
+    changed.length ? '## Before and after\n\nClose-up first, then the full screen. Before is `main`, after is this branch: same URL, same steps.\n' : '',
+    ...changed.map(show),
+    same.length ? `<details><summary>Unchanged, on purpose (${same.length})</summary>\n\n${same.map(show).join('\n')}\n</details>\n` : '',
+    existsSync(join(root, brief)) ? `Brief: [\`${brief}\`](https://github.com/${repo}/blob/main/${brief})\n` : '',
+    '## Review\n',
+    review.slice(0, 4000),
+    '\nDraft until the owner marks it ready. The owner merges.',
+  ].join('\n')
 }

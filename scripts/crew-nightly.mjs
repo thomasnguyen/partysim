@@ -69,7 +69,7 @@ const JOBS = [
       'Follow the brief exactly: its shots commands, its Steps in order, its Check. Touch only the files it lists. Make no design choice the brief does not make. If a Stop and set blocked condition is met, do that.',
       'Grep the code first: if it is already built, set the row to `in review` in a lane with a note and stop.',
       'Make a lane `npm run lane -- <row id>`. No new dependency, and no convex/ files unless the brief says so; if the row needs something the brief does not allow, set it to `blocked` with one line why and stop.',
-      'Before changing code, run the brief\'s before shots exactly as written. They run their own server: never start a dev server yourself.',
+      'Before changing code, run the brief\'s before shots exactly as written, adding to each: `--focus <data-testid or CSS selector of the thing that changes>` and `--note "<one line: what the viewer should see change>"`; add `--same` to a shot whose point is that nothing changes. They run their own server: never start a dev server yourself.',
       'When done: `npm run check`, then the brief\'s after shots. Open each compare png under docs/local/evidence/<lane>/ and check what the brief lists. Set the row to `in review` in p2.md in the lane, commit, and report in the brief\'s Report format. For evidence, paste the output of `ls docs/local/evidence/<lane>/`: name only files that list shows, and if a compare png is missing run `node scripts/shots.mjs --compare` (add `--tag <name>` for each tag).',
       CREDIT,
       NO_GO,

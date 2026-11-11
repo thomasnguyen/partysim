@@ -12,7 +12,10 @@
 // --checkout <dir>: shoot that checkout as "after" with this copy of the script (for lanes older than it).
 // Options: --wait <ms> after load (default 8000), --size WxH (default 1440x900), --phone (390x844, touch, 2x),
 // --name <id> (default: the lane's name from its branch lane/<name>), --tag <tag> (a second shot, files get -<tag>).
-// Writes docs/local/evidence/<name>/before[-tag].png, after[-tag].png, compare[-tag].png and shots.json.
+// What the reader should look at: --focus <testid or css> (a 2x close-up of that element, shown first in the compare),
+// --note "<one line>" (the caption: what changed, or what must not), --same (this shot proves nothing changed;
+// --differs undoes it). All are saved per tag in shots.json, so a re-run keeps them.
+// Writes docs/local/evidence/<name>/before[-tag].png, after[-tag].png, -focus crops, compare[-tag].png and shots.json.
 import { execFileSync } from 'node:child_process'
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, symlinkSync, unlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -52,6 +55,9 @@ const shot = {
   size: `${w}x${h}`,
   phone,
   wait: Number(one('--wait') ?? prev.wait ?? 8000),
+  focus: one('--focus') ?? prev.focus,
+  note: one('--note') ?? prev.note,
+  same: args.includes('--same') || (prev.same === true && !args.includes('--differs')),
 }
 if (!shot.url && !args.includes('--compare')) {
   console.error('shots: no --url and no saved shots.json for this lane. Example: node scripts/shots.mjs --url "/?stage=plan" --click rail-shop')
@@ -99,7 +105,12 @@ async function shootIn(root, kind) {
   })
   await server.listen()
   const base = server.resolvedUrls.local[0].replace(/\/$/, '')
-  const page = await browser.newPage({ viewport: { width: w, height: h }, ...(phone ? { isMobile: true, hasTouch: true, deviceScaleFactor: 2 } : {}) })
+  // 2x pixels whenever there is a close-up to take; the full frame is still saved at CSS size
+  const page = await browser.newPage({
+    viewport: { width: w, height: h },
+    deviceScaleFactor: phone || shot.focus ? 2 : 1,
+    ...(phone ? { isMobile: true, hasTouch: true } : {}),
+  })
   page.on('pageerror', (e) => console.log(`${kind}: page error: ${e.message}`))
   try {
     await page.goto(base + shot.url, { waitUntil: 'load', timeout: 120000 })
@@ -119,7 +130,8 @@ async function shootIn(root, kind) {
       await page.waitForTimeout(1500)
     }
     const file = join(out, `${kind}${suffix}.png`)
-    await page.screenshot({ path: file })
+    await page.screenshot({ path: file, scale: phone ? 'device' : 'css' })
+    if (shot.focus) await closeUp(page, kind)
     return file
   } finally {
     await page.close()
@@ -127,12 +139,39 @@ async function shootIn(root, kind) {
   }
 }
 
-// Before and after side by side, labelled, drawn by the same browser so no image library is needed.
+// The element named by --focus, scrolled into view (inside any scrolling panel) and cut out with some room around it.
+async function closeUp(page, kind) {
+  const target = page.locator(/^[a-z0-9-]+$/.test(shot.focus) ? `[data-testid="${shot.focus}"]` : shot.focus).first()
+  await target.scrollIntoViewIfNeeded({ timeout: 3000 }).catch(() => undefined)
+  const box = await target.boundingBox().catch(() => null)
+  if (!box) {
+    console.log(`${kind}: focus ${shot.focus} not found, no close-up`)
+    return
+  }
+  const pad = { x: Math.min(160, w / 6), y: Math.min(70, h / 8) }
+  const x = Math.max(0, box.x - pad.x)
+  const y = Math.max(0, box.y - pad.y)
+  const clip = { x, y, width: Math.min(w - x, box.width + pad.x * 2), height: Math.min(h - y, box.height + pad.y * 2) }
+  await page.screenshot({ path: join(out, `${kind}-focus${suffix}.png`), clip, scale: 'device' })
+}
+
+// Before and after, labelled, drawn by the same browser so no image library is needed. The caption says what to look
+// for; a close-up pair (side by side, large) comes first when there is one; then the full frames.
 async function compare(before, after) {
   const src = (f) => `data:image/png;base64,${readFileSync(f).toString('base64')}`
+  const esc = (t) => String(t).replaceAll('&', '&amp;').replaceAll('<', '&lt;')
   const wide = w >= h
-  const page = await browser.newPage({ viewport: { width: wide ? w : w * 2 + 72, height: 400 }, deviceScaleFactor: 1 })
+  const width = wide ? w : w * 2 + 72
+  const zoom = ['before', 'after'].map((k) => join(out, `${k}-focus${suffix}.png`))
+  const hasZoom = zoom.every((f) => existsSync(f))
+  const head = shot.same ? `Unchanged on purpose${shot.note ? `: ${esc(shot.note)}` : ''}` : esc(shot.note ?? '')
+  const page = await browser.newPage({ viewport: { width, height: 400 }, deviceScaleFactor: 1 })
   await page.setContent(`<body style="margin:0;background:#1c0f1a;color:#ffe3cf;font:700 22px system-ui;padding:24px">
+    ${head ? `<p style="margin:0 0 18px;font-size:26px;color:${shot.same ? '#cfbaff' : '#ffc93f'}">${head}</p>` : ''}
+    ${hasZoom ? `<div style="display:flex;gap:24px;margin-bottom:28px">
+      ${['before', 'after'].map((k, i) => `<figure style="margin:0;flex:1"><figcaption style="margin-bottom:10px">${label[k]} · close-up</figcaption>
+        <img src="${src(zoom[i])}" style="display:block;width:100%;border-radius:12px;outline:3px solid ${k === 'after' && !shot.same ? '#ffc93f' : 'transparent'}"></figure>`).join('')}
+    </div>` : ''}
     <div style="display:flex;flex-direction:${wide ? 'column' : 'row'};gap:24px">
       ${['before', 'after'].map((k) => `<figure style="margin:0"><figcaption style="margin-bottom:10px">${label[k]}</figcaption>
         <img src="${src(k === 'before' ? before : after)}" style="display:block;width:${wide ? w - 48 : w}px;border-radius:12px"></figure>`).join('')}
