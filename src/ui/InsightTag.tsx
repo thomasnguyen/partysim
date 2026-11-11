@@ -18,6 +18,11 @@ const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
 /** the verdict, in words that never claim more than the two counts show */
 function verdict(b: Beat) {
   if (!b.done) return `Replaying the same night with ${b.fix}…`
+  if (b.measure === 'loud') {
+    if (b.after < b.before) return `With ${b.fix}, fewer guests are drowned out at ${b.place}.`
+    if (b.after === b.before) return `${cap(b.fix)} made no difference at ${b.place} this night.`
+    return `${cap(b.fix)} drowned out more guests this night.`
+  }
   if (b.after < b.before) return `With ${b.fix}, fewer guests get stuck at ${b.place}.`
   if (b.after === b.before) return `${cap(b.fix)} made no difference at ${b.place} this night.`
   return `${cap(b.fix)} made ${b.place} worse this night.`
@@ -31,6 +36,7 @@ function verdict(b: Beat) {
 export function InsightTag() {
   const show = useInsight((s) => s.show)
   const sentence = useInsight((s) => s.sentence)
+  const kind = useInsight((s) => s.kind)
   const severity = useInsight((s) => s.severity)
   const place = useInsight((s) => s.place)
   const hot = useInsight((s) => s.hot[0])
@@ -86,7 +92,7 @@ export function InsightTag() {
           <div className="insight-tag__pill" data-testid="decision-beat" data-done={beat.done}>
             <span key={String(beat.done)} className="insight-tag__line">{verdict(beat)}</span>
             <span className="insight-tag__count" data-testid="decision-count">
-              stuck here by {clockLabel(beat.minute, startMin)}
+              {beat.measure === 'loud' ? "couldn't hear by" : 'stuck here by'} {clockLabel(beat.minute, startMin)}
               <b className="insight-tag__was">{beat.before}</b>
               <i aria-hidden="true">→</i>
               <b key={beat.after} className={`insight-tag__now${beat.done ? (better ? ' better' : ' same') : ''}`}>{beat.after}</b>
@@ -98,12 +104,12 @@ export function InsightTag() {
             {sentence}
             {place && stuck > 0 && (
               <span className="insight-tag__note" data-testid="insight-count">
-                <b>{stuck}</b> {stuck === 1 ? 'guest' : 'guests'} stuck here by {clockLabel(stuckAt, startMin)} · illustrative
+                <b>{stuck}</b> {stuck === 1 ? 'guest' : 'guests'} {kind === 'loud' ? "couldn't hear over the music" : 'stuck here'} by {clockLabel(stuckAt, startMin)} · illustrative
               </span>
             )}
             {f && (
               <button type="button" className="insight-tag__act" data-testid={`insight-action-${action.id}`} onClick={fix}>
-                + {cap(f.label)} · replay the night
+                {f.button ?? `+ ${cap(f.label)}`} · replay the night
               </button>
             )}
           </div>
