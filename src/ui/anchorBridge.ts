@@ -14,15 +14,16 @@ export interface Anchor {
   /** a moving anchor (a guest) rewrites `point` here each frame, before it is projected; false hides it */
   follow?: (a: Anchor) => boolean
   /** a tall pill that would cross `top` (CSS px) hangs below its point instead (projected at `height`, data-below on the
-   *  element), and either way stays between `top` and `bottom` (px kept clear at each edge); `lift` is its tether */
-  flip?: { top: number; bottom: number; height: number; lift: number }
+   *  element), and either way stays between `top` and `bottom` (px kept clear at each edge); `lift` is its tether.
+   *  `stay` never hangs it below (it would cover what it is about): it is only held inside the band */
+  flip?: { top: number; bottom: number; height: number; lift: number; stay?: boolean }
 }
 export const roomAnchor: Anchor = { el: null, point: null, height: 1.15 }
 export const attractionAnchor: Anchor = { el: null, point: null, height: 2.75 }
 /** the active or focused event's tag, over its spot */
 export const eventAnchor: Anchor = { el: null, point: null, height: 1.6 }
 /** the crowd-flow insight's pill, over the worst jam */
-export const insightAnchor: Anchor = { el: null, point: null, height: 1.4 }
+export const insightAnchor: Anchor = { el: null, point: null, height: 1.4, flip: { top: 96, bottom: 120, height: 0.1, lift: 12, stay: true } }
 
 const registry: Anchor[] = [roomAnchor, attractionAnchor, eventAnchor, insightAnchor]
 /** every live anchor; AnchorFrame walks this each frame (an array, so the loop never allocates) */
