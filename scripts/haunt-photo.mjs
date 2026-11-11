@@ -38,13 +38,14 @@ const CATALOG_TS = resolve(HERE, '../src/shop/catalog.ts')
  */
 export function loadCatalog(file = CATALOG_TS) {
   const src = readFileSync(file, 'utf8')
-  const checked = src.match(/const CHECKED = '([^']+)'/)?.[1] ?? null
+  // every `const CHECKED… = '<date>'` the rows may name (CHECKED, CHECKED_GAMES, …)
+  const dates = [...src.matchAll(/^const (CHECKED\w*) = '([^']+)'/gm)]
   const at = src.indexOf('export const CATALOG')
   const open = src.indexOf('[', src.indexOf('=', at))
   const close = src.indexOf('\n]', open)
   if (at < 0 || open < 0 || close < 0) throw new Error(`could not find CATALOG in ${file}`)
   // oxlint-disable-next-line typescript/no-implied-eval -- evaluates our own catalog.ts array literal on the owner's machine, never user input
-  const list = new Function('CHECKED', `return ${src.slice(open, close + 2)}`)(checked)
+  const list = new Function(...dates.map((d) => d[1]), `return ${src.slice(open, close + 2)}`)(...dates.map((d) => d[2]))
   return new Map(list.map((p) => [p.id, p]))
 }
 
