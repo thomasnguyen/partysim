@@ -70,7 +70,7 @@ const JOBS = [
       'Grep the code first: if it is already built, set the row to `in review` in a lane with a note and stop.',
       'Make a lane `npm run lane -- <row id>`. No new dependency, and no convex/ files unless the brief says so; if the row needs something the brief does not allow, set it to `blocked` with one line why and stop.',
       'Before changing code, run the brief\'s before shots exactly as written. They run their own server: never start a dev server yourself.',
-      'When done: `npm run check`, then the brief\'s after shots. Open each compare png under docs/local/evidence/<lane>/ and check what the brief lists. Set the row to `in review` in p2.md in the lane, commit, and report in the brief\'s Report format.',
+      'When done: `npm run check`, then the brief\'s after shots. Open each compare png under docs/local/evidence/<lane>/ and check what the brief lists. Set the row to `in review` in p2.md in the lane, commit, and report in the brief\'s Report format. For evidence, paste the output of `ls docs/local/evidence/<lane>/`: name only files that list shows, and if a compare png is missing run `node scripts/shots.mjs --compare` (add `--tag <name>` for each tag).',
       CREDIT,
       NO_GO,
       'Report in five lines or fewer: the row, the lane, the commit, the evidence path, what you did not verify.',

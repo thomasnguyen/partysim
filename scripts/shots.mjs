@@ -5,7 +5,8 @@
 //   node scripts/shots.mjs --url "/?invite=1&to=Mabel" --phone --tag phone
 //   node scripts/shots.mjs --url "/" --eval "__toyStore.getState().seekParty(175)" --click vibe
 //   node scripts/shots.mjs                       re-shoot with the settings saved last time (shots.json)
-//   node scripts/shots.mjs --only after          skip the before shot
+//   node scripts/shots.mjs --only after          skip the before shot (compare.png still made if before.png exists)
+//   node scripts/shots.mjs --compare --tag phone  shoot nothing, rebuild compare-phone.png from saved shots
 //   node scripts/shots.mjs --pending             every lane with shots.json and no compare newer than its last commit
 // Steps, run in the order given after the page loads: --click <testid> · --hover <testid> · --press <key> · --eval <js>.
 // Options: --wait <ms> after load (default 8000), --size WxH (default 1440x900), --phone (390x844, touch, 2x),
@@ -50,26 +51,33 @@ const shot = {
   phone,
   wait: Number(one('--wait') ?? prev.wait ?? 8000),
 }
-if (!shot.url) {
+if (!shot.url && !args.includes('--compare')) {
   console.error('shots: no --url and no saved shots.json for this lane. Example: node scripts/shots.mjs --url "/?stage=plan" --click rail-shop')
   process.exit(1)
 }
 saved[tag ?? 'default'] = shot
 writeFileSync(join(out, 'shots.json'), JSON.stringify(saved, null, 2) + '\n')
 
-const only = one('--only')
+// --compare: shoot nothing, only rebuild compare[-tag].png from the before and after already saved
+const only = args.includes('--compare') ? 'none' : one('--only')
 let tree // the before worktree, removed in cleanup()
 const links = []
 const baseRef = git(here, 'merge-base', 'HEAD', 'main')
 const { chromium } = await import(pathToFileURL(join(here, 'node_modules/playwright-core/index.mjs')).href)
 const browser = await chromium.launch({ channel: 'chrome', args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] })
   .catch(() => chromium.launch({ args: ['--ignore-gpu-blocklist'] }))
-const label = { before: `before · main ${baseRef.slice(0, 7)}`, after: `after · ${branch} ${git(here, 'rev-parse', '--short', 'HEAD')}` }
+const label = only === 'none'
+  ? { before: 'before · main', after: `after · lane/${name}` }
+  : { before: `before · main ${baseRef.slice(0, 7)}`, after: `after · ${branch} ${git(here, 'rev-parse', '--short', 'HEAD')}` }
 const files = {}
 try {
-  if (only !== 'after') files.before = await shootIn(beforeTree(baseRef), 'before')
-  if (only !== 'before') files.after = await shootIn(here, 'after')
-  if (files.before && files.after) files.compare = await compare(files.before, files.after)
+  if (only !== 'after' && only !== 'none') files.before = await shootIn(beforeTree(baseRef), 'before')
+  if (only !== 'before' && only !== 'none') files.after = await shootIn(here, 'after')
+  // a before and an after from separate runs (--only before, later --only after) still make a compare
+  const kept = (kind) => files[kind] ?? (existsSync(join(out, `${kind}${suffix}.png`)) ? join(out, `${kind}${suffix}.png`) : undefined)
+  const [b, a] = [kept('before'), kept('after')]
+  if (b && a) files.compare = await compare(b, a)
+  else if (only !== 'before') console.log(`shots: no compare yet: ${b ? 'after' : 'before'}${suffix}.png is missing`)
 } finally {
   await browser.close()
   cleanup()
