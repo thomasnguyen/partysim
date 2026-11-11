@@ -7,7 +7,7 @@ import { KindGlyph, fitLabel } from '../editor/glyphs'
 import { compilePlan } from '../editor/compile'
 import { releaseUnderlay, useEditor } from '../editor/editorStore'
 import { Plan } from '../plan/Plan'
-import { levelOf } from '../layout/derive'
+import { courtsOf, levelOf, siteOf, zoneName } from '../layout/derive'
 import { INK_DASH, INK_PAD, INK_STROKE, inkLines, inkUnit } from '../layout/ink'
 import { parsePlanFile } from '../local/houseStorage'
 import { SLOTS, usePhotos, type PhotoKind, type Photos } from '../local/photos'
@@ -357,7 +357,7 @@ function PlanBody({ still, hot, pinned, dragging, onDropped }: { still: boolean;
           )
         })}
         {plan && minePlan ? (
-          <button role="radio" aria-checked={mine} className={`house house--mine${mine ? ' on' : ''}`} onClick={() => !mine && applyPlan(plan)} style={cssVars({ '--i': 2 })} data-testid="setup-plan-mine">
+          <button role="radio" aria-checked={mine} className={`house house--mine${mine ? ' on' : ''}`} onClick={() => !mine && applyPlan(plan)} style={cssVars({ '--i': layouts.length })} data-testid="setup-plan-mine">
             <span className="house__art">
               <Plan layout={mine ? layout : minePlan} size={64} />
             </span>
@@ -365,7 +365,7 @@ function PlanBody({ still, hot, pinned, dragging, onDropped }: { still: boolean;
             <small>Yours · {(mine ? layout : minePlan).rooms.length} rooms</small>
           </button>
         ) : (
-          <div className={`house house--new${dragging ? ' can-drop' : ''}`} style={cssVars({ '--i': 2 })} data-testid="setup-plan-new">
+          <div className={`house house--new${dragging ? ' can-drop' : ''}`} style={cssVars({ '--i': layouts.length })} data-testid="setup-plan-new">
             <img className="house__mark" src={blueprintIcon} alt="" width={48} height={48} draggable={false} />
             <b>Drop your floor plan</b>
             <small>a picture or a PDF</small>
@@ -465,6 +465,16 @@ function PlanLineArt({ layout, draw, hot, pinned }: { layout: Layout; draw: bool
                       {line}
                     </tspan>
                   ))}
+            </text>
+          )
+        })}
+        {/* an open-air court is lettered like a room, in the same hand */}
+        {courtsOf(siteOf(layout)).map((z, k) => {
+          const fit = fitLabel(zoneName(z), z.w / px, 12.5, 10)
+          if (!fit.fits) return null
+          return (
+            <text key={z.id} x={z.x + z.w / 2} y={z.y + z.d / 2} fontSize={fit.fs * px} textAnchor="middle" dominantBaseline="central" style={cssVars({ '--i': layout.rooms.length + k })}>
+              {fit.lines.join(' ')}
             </text>
           )
         })}
