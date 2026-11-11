@@ -354,3 +354,8 @@ The night's bottom bar held five jobs at one weight (transport, the rail, add, a
 - **A buffet, two plates at once**: the table is 1.7 m long (`FOOD_HALF_W` 0.85, the scene scales its dishes from it); two guests fill plates side by side, the line runs single file past one end at the drinks line's spacing and snakes back a row only after ten places.
 - **"Food's out" is the food table opening**, not a second crowd at the picnic bench: its ring and tag stand over the table, its "N eating" is the food table's own count, and the food table's caption steps aside while it is on, so there is one tag over one table.
 - Vetoes checked: no new art or colour; the existing tag and ring. Evidence: `docs/local/evidence/sim-tune/`.
+
+## 2026-11-12 · The name is spelled PartySim (rename)
+
+- **"Partysim" becomes "PartySim" wherever a person reads it:** page title, the boot wordmark (its "sim" half now starts with a capital S), the HUD wordmark and its aria-label, "Made with PartySim", the setup sheet caption, and prose in README, AGENTS, ARCHITECTURE, DESIGN, docs and .kiro. Code identifiers, lowercase ids, file names, URLs, `partysim:` prefixes, the calendar PRODID, output/ and .design/variants/ keep their spelling.
+- Vetoes checked: copy and one letter only; no new colour, type or motion.

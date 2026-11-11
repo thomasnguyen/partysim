@@ -1,6 +1,6 @@
 # Architecture
 
-How Partysim fits together, for an agent opening the repo cold. Read `AGENTS.md` first; the steering in
+How PartySim fits together, for an agent opening the repo cold. Read `AGENTS.md` first; the steering in
 `.kiro/steering/` has the rules for each area. When this file and the code disagree, the code wins and this
 file gets fixed in the same commit.
 

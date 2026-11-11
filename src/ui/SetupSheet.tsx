@@ -272,7 +272,7 @@ function SetupSheet({ onBack }: { onBack: () => void }) {
         </section>
 
         <footer className="sheet__foot">
-          <img src={mark} alt="" width="16" height="16" /> Illustrative plan from Partysim
+          <img src={mark} alt="" width="16" height="16" /> Illustrative plan from PartySim
         </footer>
       </article>
     </div>,

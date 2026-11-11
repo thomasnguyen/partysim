@@ -2,7 +2,7 @@
 inclusion: always
 ---
 
-# Product: Partysim
+# Product: PartySim
 
 **Your party invite is a horror movie trailer set in your real house.** A host turns their floor plan
 into a haunted toy house, rehearses the party with fifty tiny guests, places the scares, sees what to buy,
