@@ -101,9 +101,12 @@ function PropTag({ kind, spot }: { kind: BeatKind; spot: { x: number; y: number 
   const editing = useToy((s) => s.editing)
   const beatNow = useMusic((s) => s.beat)
   // while a DJ set plays at the speaker its own tag counts the floor; the speaker's caption steps aside for it
+  // and while "Food's out" is on its tag stands over the food table with the same eating count; the table's steps aside
   const djLive = useToy((s) => {
     const a = s.party.summary?.activeEvent
-    return kind === 'dance' && !!a && s.party.events.some((e) => e.id === a && e.style === 'dj' && e.place === 'auto')
+    if (!a) return false
+    if (kind === 'food') return s.party.events.some((e) => e.id === a && e.preset === 'food')
+    return kind === 'dance' && s.party.events.some((e) => e.id === a && e.style === 'dj' && e.place === 'auto')
   })
   // while the Flow pill says the speaker drowns out the talk (or replays moving it), it stands over the same spot: the
   // speaker's own caption steps aside for it

@@ -17,7 +17,8 @@ import { batGeometry } from '../Atmosphere'
 import { clamp01, env, lerp, smoothstep, trailerFx, twistFx } from '../env'
 import { propMats, pumpkinBody, pumpkinFace, pumpkinStem } from '../props/shared'
 import { fileTexture, glowTexture } from '../textures'
-import { planDecor, type DecorPlan, type P2, type Placed } from '../../shop/decorPlan'
+import { firePitOf, planDecor, type DecorPlan, type P2, type Placed } from '../../shop/decorPlan'
+import { foodPropsOf } from '../../sim/places'
 import * as kit from './kit'
 import bulbGlowUrl from '../../assets/textures/bulb-glow.png'
 import emberUrl from '../../assets/textures/ember.png'
@@ -217,25 +218,8 @@ function dress(layout: Layout, plan: DecorPlan): Dressed {
     const x1 = patio.x + patio.w - 0.25
     const posts: P2[] = [[x0, yOuter], [x1, yOuter], [x0, yHouse], [x1, yHouse]]
     out.pergola = { posts, yOuter, yHouse, x0, x1 }
-    // the fire pit stays out in the open: the slats at 2.5 m would hang over it in the camera's view
-    if (plan.firePit && behind) {
-      const [fx, fy] = plan.firePit
-      const clearOfAll = (x: number, y: number) =>
-        y > site.y + 1.3 &&
-        tablesOf(site).every((t) => Math.hypot(t.x - x, t.y - y) > (t.kind === 'long' ? 2.4 : 1.9)) &&
-        Math.hypot(site.drinks.x - x, site.drinks.y - y) > 2.6 &&
-        Math.hypot(site.attraction.x - x, site.attraction.y - y) > 2 &&
-        layout.features.every((f) => f.kind !== 'tree' || Math.hypot(f.x - x, f.y - y) > 1.8)
-      if (fy > patio.y - 2.6) {
-        for (let dy = 0.5; dy <= 3; dy += 0.25) {
-          const y = Math.min(fy, patio.y - 2.6) - dy + 0.5
-          if (clearOfAll(fx, y)) {
-            out.firePit = [fx, y]
-            break
-          }
-        }
-      }
-    }
+    // the fire pit stays out in the open (shop/decorPlan.ts firePitOf; the guests walk round the same spot)
+    out.firePit = firePitOf(layout, plan)
     const inPatio = (x: number, y: number) => x > patio.x - 0.4 && x < patio.x + patio.w + 0.4 && y > patio.y - 0.4 && y < patio.y + patio.d + 0.4
     out.posts = plan.posts.filter(([x, y]) => !posts.some((p) => Math.hypot(p[0] - x, p[1] - y) < 0.4))
     // the patio's own swags (wall to posts) give way to runs along the beams and down the middle
@@ -753,7 +737,9 @@ function useRegrow(ref: React.RefObject<THREE.Group | null>, key: unknown) {
 
 export function Decor({ layout }: { layout: Layout }) {
   const level = useToy((s) => s.decorLevel)
-  const plan = useMemo(() => dress(layout, planDecor(layout, level)), [layout, level])
+  // the yard decor keeps clear of the food tables in effect: rebuilt when one moves, not when any yard prop does
+  const foods = useToy((s) => foodPropsOf(s.yardProps))
+  const plan = useMemo(() => dress(layout, planDecor(layout, level, foods)), [layout, level, foods])
   const built = useMemo(() => build(layout, plan), [layout, plan])
   useLayoutEffect(
     () => () => {

@@ -158,6 +158,12 @@ export const MAX_CIRCLES = 20
 export const CIRCLE_MAX = 5
 export const CIRCLE_R = 0.55
 export const CIRCLE_GAP = 1.7
+/** no circle stands within this (metres) of a doorway, or of a queue's lane; none on a path zone (the front path) */
+export const CIRCLE_DOOR_CLEAR = 1.1
+export const CIRCLE_LANE_CLEAR = 0.8
+/** the fire pit (shop/decorPlan.ts firePitOf): its ring blocks walking; a circle's centre keeps FIRE_PIT_CLEAR from it */
+export const FIRE_PIT_R = 0.55
+export const FIRE_PIT_CLEAR = 1.35
 /** a newcomer joins an open circle whose centre is within this of where they meant to stand */
 export const CIRCLE_JOIN_R = 2.6
 /** party minutes a circle keeps talking once two are in it, then it breaks up; a member's own stay */
@@ -197,29 +203,60 @@ export const DARK_THRILL = 0.06
 /* ---------- the food table: guests get hungry, queue, fill a plate, eat it walking about ---------- */
 /** one food table every house boots with, and a second the host may put out; its top blocks walking */
 export const MAX_FOODS = 2
-/** the drawn top (src/scene/FoodTable.tsx); two circles along its long axis block it on the walk grid */
-export const FOOD_HALF_W = 0.55
+/** the drawn top (src/scene/FoodTable.tsx), a buffet; three circles along its long axis block it on the walk grid */
+export const FOOD_HALF_W = 0.85
 export const FOOD_HALF_D = 0.28
 export const FOOD_LOBE_R = 0.32
-export const FOOD_LOBE_OFF = 0.26
+export const FOOD_LOBE_OFF = 0.55
+/** guests filling a plate at once, side by side along the front, FOOD_SERVE_OFF either side of its middle */
+export const FOOD_SERVERS = 2
+export const FOOD_SERVE_OFF = 0.42
 /** party minutes after arriving before the first hunger, and after a plate before the next */
 export const HUNGER_FIRST_MIN = 20
 export const HUNGER_FIRST_MAX = 80
-export const HUNGER_AGAIN_MIN = 100
-export const HUNGER_AGAIN_MAX = 180
+export const HUNGER_AGAIN_MIN = 120
+export const HUNGER_AGAIN_MAX = 210
 /** hungry this long and still no plate (a long line, or no table they can reach): the hungry gripe and its drain */
 export const HUNGRY_AFTER = 20
 export const HUNGER_DRAIN = 0.003
+/** hungry this long (party minutes) with the food out, a guest standing about leaves the chat to go and eat */
+export const HUNGER_CALL = 4
+/** a food line is part of a party: it wears on a guest (the hungry gripe) only after this many party minutes in it */
+export const FOOD_PATIENCE = 8
+/** a guest off for food takes their place in the line once this close (metres) to its back */
+export const QUEUE_JOIN_R = 0.8
 /** party minutes at the table filling a plate (the line waits behind them), then minutes eating it with the plate in hand */
-export const SERVE_MIN = 1.2
-export const SERVE_MAX = 2.6
+export const SERVE_MIN = 0.8
+export const SERVE_MAX = 1.8
 export const PLATE_MIN = 8
 export const PLATE_MAX = 16
 export const FOOD_BOOST = 0.1
+/** while "Food's out" is on, a guest off for a drink who will be hungry within this many party minutes takes a plate
+ *  (and the drink poured beside it) at the spread instead of queueing at the drinks table */
+export const FOOD_PECKISH = 25
+/** "Food's out": the share of the crowd it calls to the table come over its first FOOD_WAVE of its length */
+export const FOOD_WAVE = 0.6
 /** the default table stands this far (metres) from any doorway, so its line never fills a door */
 export const FOOD_DOOR_CLEAR = 1.3
-/** queue places laid out per food table: the line runs along its front and folds round walls and furniture */
+/** queue places laid out per food table: the line runs along its front, on past one end, and snakes back after
+ *  FOOD_RUN places in a row, FOOD_ROW apart, round walls and furniture */
 export const FOOD_QUEUE_CAP = 24
+/** the first places of a food line no conversation circle stands in */
+export const FOOD_LANE_PLACES = 12
+export const FOOD_RUN = 10
+export const FOOD_ROW = 0.8
+/** the default table: the first FOOD_CLEAR_PLACES of its line keep this far (metres) off hangout rings, the drinks line,
+ *  event spots and the reaper's trigger; indoors, a room keeps FOOD_ROOM_FREE square metres to stand in beside it */
+export const FOOD_CLEAR_PLACES = 12
+export const FOOD_LANE_CLEAR = 0.7
+export const FOOD_ROOM_FREE = 8
+/** ...and stands with this much open ground (metres) in front of its serving side */
+export const FOOD_FRONT_OPEN = 1.6
+/** the default camera looks from this azimuth (trailer/framing.ts AZ0..AZ_DEEP): the default table turns its serving side
+ *  away from it, so the line stands behind the table and never hides it */
+export const VIEW_AZ = 0.5
+/** ...and its angle from straight down (trailer/framing.ts POL0): a table closer behind the house than the walls' shade is hidden */
+export const VIEW_POL = 0.72
 /** two guests walking into each other each step this far (metres per step) to their own right, so a doorway used both
  *  ways (in for a plate, out with one) flows instead of jamming */
 export const PASS_STEP = 0.02

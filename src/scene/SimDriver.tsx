@@ -3,7 +3,9 @@
 // from now) in chunks.
 import { useEffect, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
-import type { Layout } from '../layout/types'
+import type { Layout, PlacedYardProp } from '../layout/types'
+import { firePitOf, planDecor, type DecorLevel } from '../shop/decorPlan'
+import { foodPropsOf } from '../sim/places'
 import { useToy } from '../state/store'
 import { makeHandle, simFrame, type HostInputs, type WorldHandle } from '../sim/host'
 import { accumulate } from '../insight/field'
@@ -23,7 +25,18 @@ const readInputs = (): HostInputs => {
     yardProps: s.yardProps,
     leader: s.party.contestLeader?.name ?? null,
     roomLights: s.roomSettings,
+    firePit: firePitAt(s.layout, s.decorLevel, s.yardProps),
   }
+}
+
+let pitMemo: { layout: Layout | null; level: number; foods: readonly PlacedYardProp[]; at: { x: number; y: number } | null } = { layout: null, level: -1, foods: [], at: null }
+/** where the yard decor puts the fire pit (the same spot scene/decor/Decor.tsx draws it), the same object until it moves */
+function firePitAt(layout: Layout, level: DecorLevel, yardProps: readonly PlacedYardProp[]) {
+  const foods = foodPropsOf(yardProps)
+  if (pitMemo.layout === layout && pitMemo.level === level && pitMemo.foods === foods) return pitMemo.at
+  const p = firePitOf(layout, planDecor(layout, level, foods))
+  pitMemo = { layout, level, foods, at: p ? { x: p[0], y: p[1] } : null }
+  return pitMemo.at
 }
 
 let cached: { key: string; world: WorldHandle } | null = null
@@ -65,6 +78,8 @@ export function SimDriver() {
     if (s.party.guestNames !== world.appliedNames) world.setGuestNames(s.party.guestNames)
     if (s.yardProps !== world.appliedYard) world.setYardProps(s.yardProps)
     if (s.roomSettings !== world.appliedRooms) world.setRoomLights(s.roomSettings)
+    const pit = firePitAt(s.layout, s.decorLevel, s.yardProps)
+    if (pit !== world.appliedPit) world.setFirePit(pit)
     const leader = s.party.contestLeader?.name ?? null
     if (leader !== world.appliedLeader) world.setContestLeader(leader)
 
