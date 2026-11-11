@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useToy } from '../state/store'
-import { ROOM_NAMES, usePreviews, type PreviewItem } from '../preview/manifest'
+import { ROOM_NAMES, isOwnPreview, previewBaseOf, usePreviews, type PreviewItem } from '../preview/manifest'
 import { CATALOG, PRICES_CHECKED, about, dollars } from '../shop/catalog'
 import { ShopPicture } from './shopArt'
 import { usePreview } from '../preview/store'
@@ -36,7 +36,7 @@ function ProductPic({ item }: { item: PreviewItem }) {
  * picture, the total and the honesty line at the foot. Keyed by the look so switching looks lands a new
  * set of rows in a stagger.
  */
-function BuyRail({ items, made }: { items: PreviewItem[]; made: string }) {
+function BuyRail({ items, made, own }: { items: PreviewItem[]; made: string; own: boolean }) {
   const total = items.reduce((t, i) => t + i.price * i.qty, 0)
   return (
     <aside className="photo__rail" data-testid="photo-items" aria-label="In this picture">
@@ -65,7 +65,7 @@ function BuyRail({ items, made }: { items: PreviewItem[]; made: string }) {
           ))}
         </ul>
       ) : (
-        <p className="photo__rail-empty">This preview was made before the shopping list existed. Try another look.</p>
+        <p className="photo__rail-empty">{own ? 'This preview was made before the shopping list existed. Try another look.' : 'No shopping list for this look yet. Try another.'}</p>
       )}
       {items.length > 0 && (
         <p className="photo__total" title={`Prices checked ${PRICES_CHECKED}; they change`}>
@@ -74,8 +74,13 @@ function BuyRail({ items, made }: { items: PreviewItem[]; made: string }) {
       )}
       <div className="photo__rail-foot">
         <p className="photo__caption" title={made ? `Generated with ${made}` : undefined}>
-          AI preview · not a product render · from your photo
+          AI preview · not a product render{own ? ' · from your photo' : ''}
         </p>
+        {!own && (
+          <p className="photo__sample" data-testid="photo-sample-note">
+            Generated sample photo · not a real home
+          </p>
+        )}
       </div>
     </aside>
   )
@@ -94,7 +99,10 @@ export function PhotoPreview() {
   const setLook = usePreview((s) => s.setLook)
   const close = usePreview((s) => s.close)
   const toyLook = useToy((s) => s.lookId)
-  const previews = usePreviews()
+  const layout = useToy((s) => s.layout)
+  const base = previewBaseOf(layout)
+  const own = isOwnPreview(base)
+  const previews = usePreviews(base)
   const entry = room ? previews?.rooms[room] : undefined
 
   const [split, setSplit] = useState(50)
@@ -162,7 +170,13 @@ export function PhotoPreview() {
   }, [])
 
   if (!entry || !shot || !room) return null
-  const title = `${ROOM_NAMES[room] ?? `Your ${room}`} · ${shot.name}`
+  // the owner's house says "Your living room"; a sample names the room or yard by the layout's own name
+  const roomName = own
+    ? (ROOM_NAMES[room] ?? `Your ${room}`)
+    : room === 'front' ? 'Front yard'
+    : room === 'back' ? 'Backyard'
+    : (layout.rooms.filter((r) => r.kind === room).sort((a, b) => b.w * b.d - a.w * a.d)[0]?.name ?? room)
+  const title = `${roomName} · ${shot.name}`
   const made = [shot.shot.model, shot.shot.generatedAt?.slice(0, 10)].filter(Boolean).join(', ')
 
   return createPortal(
@@ -186,12 +200,12 @@ export function PhotoPreview() {
           onPointerUp={() => setDrag(false)}
           onPointerCancel={() => setDrag(false)}
         >
-          <img className="photo__img" src={entry.before} alt={`${ROOM_NAMES[room] ?? room}, as photographed`} draggable={false} />
+          <img className="photo__img" src={entry.before} alt={`${roomName}, as photographed`} draggable={false} />
           <img key={shot.shot.url} className="photo__img photo__after" src={shot.shot.url} onLoad={() => {
               if (!armed.current) return
               armed.current = false
               setLoaded(true)
-            }} alt={`${ROOM_NAMES[room] ?? room}, AI preview of the ${shot.name} look`} draggable={false} />
+            }} alt={`${roomName}, AI preview of the ${shot.name} look`} draggable={false} />
           <span className="photo__label photo__label--before" aria-hidden="true">Before</span>
           <span className="photo__label photo__label--after" aria-hidden="true">{shot.name}</span>
           <div className="photo__track">
@@ -241,7 +255,7 @@ export function PhotoPreview() {
           )}
         </div>
 
-        <BuyRail key={`${room}:${shot.look}`} items={shot.shot.items} made={made} />
+        <BuyRail key={`${room}:${shot.look}`} items={shot.shot.items} made={made} own={own} />
       </figure>
     </div>,
     document.body,
