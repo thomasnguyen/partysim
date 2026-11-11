@@ -220,14 +220,16 @@ export interface GuestBuffers {
   emoteFor: Float32Array
   /** 1 = dancing: standing in a speaker's reach ring, or at the DJ set; the renderer bobs them on the beat */
   dance: Uint8Array
+  /** 1 = talking: standing in a conversation circle with at least one other guest there (never while dancing) */
+  talk: Uint8Array
 }
 
 /** the gripe byte; each value is its key's index, so GRIPES[byte] names it */
-export const GRIPE = { none: 0, thirsty: 1, crowded: 2, bored: 3 } as const
+export const GRIPE = { none: 0, thirsty: 1, crowded: 2, bored: 3, loud: 4 } as const
 export type GripeName = keyof typeof GRIPE
 export const GRIPES = Object.keys(GRIPE) as GripeName[]
 /** the emote byte: what floats over a guest's head; EMOTES[byte] names it */
-export const EMOTE = { none: 0, love: 1, thirsty: 2, squeezed: 3, bored: 4, thrilled: 5, cheer: 6 } as const
+export const EMOTE = { none: 0, love: 1, thirsty: 2, squeezed: 3, bored: 4, thrilled: 5, cheer: 6, talk: 7, loud: 8 } as const
 export type EmoteName = keyof typeof EMOTE
 export const EMOTES = Object.keys(EMOTE) as EmoteName[]
 /** mood bands */
@@ -237,9 +239,12 @@ export const MOOD_GRUMPY = 0.4
 /* ---------- a guest's night, told: the story log and the readout the guest card shows ---------- */
 /**
  * A beat in one guest's night, as a byte. `arg` by kind: drink = party minutes waited in the line,
- * joined = an index into World.storyLabel, startled = 1 when the fright turned into a thrill, gripe and early = a GRIPE byte.
+ * joined = an index into World.storyLabel, startled = 1 when the fright turned into a thrill, gripe and early = a GRIPE byte,
+ * met = the other guest's stable id + MET_IDS * (a World.storyLabel index naming where: "in the kitchen").
  */
-export const STORY = { arrived: 0, drink: 1, joined: 2, startled: 3, gripe: 4, happy: 5, grumpy: 6, won: 7, early: 8, home: 9, fog: 10, danced: 11 } as const
+export const STORY = { arrived: 0, drink: 1, joined: 2, startled: 3, gripe: 4, happy: 5, grumpy: 6, won: 7, early: 8, home: 9, fog: 10, danced: 11, met: 12 } as const
+/** a 'met' beat names guests with stable ids below this (a night spawns well under it) */
+export const MET_IDS = 256
 /** what a guest is up to right now (the guest card's thought), as a byte. `arg`: inLine = place in the line, toEvent / atEvent / hunting = a storyLabel index, givingUp = a GRIPE byte */
 export const DOING = { arriving: 0, toBar: 1, inLine: 2, drinking: 3, toEvent: 4, atEvent: 5, hunting: 6, chatting: 7, wandering: 8, startled: 9, leaving: 10, givingUp: 11, dancing: 12 } as const
 
@@ -367,6 +372,14 @@ export interface PartySummary {
   /** drinks served tonight, and the party minutes their guests waited in line in all */
   served: number
   waited: number
+  /** guests talking in a conversation circle right now (guests.talk) */
+  talking: number
+  /** conversation circles with two or more guests standing in them right now */
+  circles: number
+  /** guests who have met someone from outside the group they came with tonight (a running count) */
+  metNew: number
+  /** guests who have been drowned out by a speaker at least once tonight (a running count; `gripes.loud` is right now) */
+  drowned: number
 }
 
 /** how long the winner moment lasts, party minutes */
@@ -416,6 +429,10 @@ export interface World {
   storyLabel(k: number): string
   /** guest i's needs and what they are doing, into `out` (no allocation) */
   inspect(i: number, out: GuestReadout): void
+  /** the name of the guest with stable id `id` (here, gone home or not arrived yet) */
+  nameOfId(id: number): string
+  /** the stable ids of the rest of the group guest i arrived with (empty for someone who came alone). Allocates: UI only */
+  cameWith(i: number): number[]
 }
 
 export const makeGuestBuffers = (): GuestBuffers => ({
@@ -436,4 +453,5 @@ export const makeGuestBuffers = (): GuestBuffers => ({
   emote: new Uint8Array(MAX_GUESTS),
   emoteFor: new Float32Array(MAX_GUESTS),
   dance: new Uint8Array(MAX_GUESTS),
+  talk: new Uint8Array(MAX_GUESTS),
 })

@@ -115,6 +115,8 @@ export function makeHandle(layout: Layout, seed: number, read: () => HostInputs)
     },
     storyLabel: (k) => inner.storyLabel(k),
     inspect: (i, out) => inner.inspect(i, out),
+    nameOfId: (id) => inner.nameOfId(id),
+    cameWith: (i) => inner.cameWith(i),
     setGuestNames: (names) => {
       h.appliedNames = names
       inner.setGuestNames(names)

@@ -3,7 +3,7 @@
 import { create } from 'zustand'
 
 /** what the lens paints: every guest in their mood's colour, or only the guests in one mood band or with one gripe */
-export type Lens = 'all' | 'happy' | 'okay' | 'grumpy' | 'thirsty' | 'crowded' | 'bored'
+export type Lens = 'all' | 'happy' | 'okay' | 'grumpy' | 'thirsty' | 'crowded' | 'bored' | 'loud'
 
 interface InspectState {
   /** the guest whose card is open, or null */
