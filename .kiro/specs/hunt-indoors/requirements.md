@@ -18,7 +18,7 @@ in the drinks line or at another game when the hunt begins (they join when free,
 
 ## Glossary
 
-- **Hauntplan**: the web app in this repository.
+- **Partysim**: the web app in this repository.
 - **Sim_World**: the party simulation, `createWorld` in `src/sim/world.ts`.
 - **Lights_Out_Hunt**: a style-`none` event whose twist's `fx` is `lights-out` (today only the scavenger hunt's Lights out).
 - **Hunter**: a guest the Sim_World put in on the style-`none` event under way (`noneRole` is 1); `inspect` reads `DOING.hunting` for them while free.
@@ -60,5 +60,5 @@ in the drinks line or at another game when the hunt begins (they join when free,
 
 #### Acceptance Criteria
 
-1. WHILE Hunters dash in, THE Hauntplan SHALL draw them hurrying through the doors with no guest crossing a wall, on the owner's house at 1440x900.
-2. THE Hauntplan SHALL keep the change honest: the measured shares are reported as illustrative sim read-outs, never as a claim about real guests.
+1. WHILE Hunters dash in, THE Partysim SHALL draw them hurrying through the doors with no guest crossing a wall, on the owner's house at 1440x900.
+2. THE Partysim SHALL keep the change honest: the measured shares are reported as illustrative sim read-outs, never as a claim about real guests.

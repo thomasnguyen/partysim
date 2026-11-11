@@ -31,7 +31,7 @@ const houseKnown = loadSavedPlan() ? undefined : Promise.race([house.then(() => 
 const ready = Promise.race([restore.catch(() => undefined), Promise.all([sleep(RESTORE_WAIT_MS), houseKnown])])
 void Promise.all([app, ready]).then(([[{ createRoot }, { default: App }, Page]]) => {
   startPartySync()
-  bootLine('Warming the lamps')
+  bootLine('Lighting the candles')
   armBoot()
   // what the first frame left out comes down once the house is up, so nothing is late when it is opened
   if (!isGuestBoot()) addEventListener('hauntplan:scene-ready', () => void import('./editor/Editor').catch(() => undefined), { once: true })

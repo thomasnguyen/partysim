@@ -84,9 +84,9 @@ export function Hud() {
     <>
       <div className="stage-fx" aria-hidden="true" />
       <div className={`hud${editing ? ' editing' : ''}${settle === 'off' ? '' : ` settle-${settle}`}`} data-stage={stage} aria-hidden={cinematic} style={cinematic ? { opacity: 0, transition: 'opacity var(--dur-stage) var(--ease-glide)' } : { transition: 'opacity var(--dur-stage) var(--ease-glide)' }}>
-        <a className="wordmark" href="#" onClick={(e) => { e.preventDefault(); if (!editing) setStage('plan') }} aria-label="Hauntplan, back to the night" data-testid="wordmark" style={cssVars({ '--i': 0 })}>
+        <a className="wordmark" href="#" onClick={(e) => { e.preventDefault(); if (!editing) setStage('plan') }} aria-label="Partysim, back to the night" data-testid="wordmark" style={cssVars({ '--i': 0 })}>
           <img className="wordmark__mark" src={markPng} alt="" draggable={false} />
-          <span className="wordmark__text">{'Haunt\nplan'}</span>
+          <span className="wordmark__text"><span>Party</span><span className="wordmark__sim">sim</span></span>
         </a>
         {/* one stepper across all three stages, in one place: it never remounts and never moves on its own */}
         {!editing && <Stages />}

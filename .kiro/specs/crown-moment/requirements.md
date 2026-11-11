@@ -16,7 +16,7 @@ Out of scope: any change to the simulation, the winner rules, the contest vote, 
 
 ## Glossary
 
-- **Hauntplan**: the web app in this repository.
+- **Partysim**: the web app in this repository.
 - **Party_Clock**: the simulated night's clock in party minutes. `MINUTES_PER_SECOND = 1` (`src/sim/types.ts`), so one
   party minute is one real second.
 - **Contest_Winner**: the guest `simFrame.world.winner()` returns (`src/sim/world.ts`, proxied by `src/sim/host.ts`), or

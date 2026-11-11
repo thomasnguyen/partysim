@@ -173,7 +173,7 @@ function bodyOf(lane, branch, review, pictures) {
   const same = pictures.filter((p) => meta(p.name).same)
   const notes = existsSync(join(evidence, 'notes.md')) ? readFileSync(join(evidence, 'notes.md'), 'utf8').trim() : ''
   return [
-    `> 👻 Opened by **Ferryman**, the Hauntplan Crew's PR job.${byKiro ? ' Built by **Frankenstein** (Kiro).' : ''} Reviewed by **Grim Reaper** (Kiro): PASS.\n`,
+    `> 👻 Opened by **Ferryman**, the Partysim Crew's PR job.${byKiro ? ' Built by **Frankenstein** (Kiro).' : ''} Reviewed by **Grim Reaper** (Kiro): PASS.\n`,
     notes ? `## Open questions\n\n${notes}\n` : '',
     changed.length ? '## Before and after\n\nClose-up first, then the full screen. Before is `main`, after is this branch: same URL, same steps.\n' : '',
     ...changed.map(show),

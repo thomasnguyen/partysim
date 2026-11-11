@@ -7,20 +7,29 @@
       {
         "rule": "bounce-easing",
         "value": "cubic-bezier(0.2, 0.9, 0.3, 1.18)",
-        "reason": "house pop curve (eye-candy skill)",
-        "createdAt": "2026-11-07T17:29:26.112Z"
+        "createdAt": "2026-11-07T17:29:26.112Z",
+        "reason": "house pop curve (eye-candy skill)"
       },
       {
         "rule": "bounce-easing",
         "value": "cubic-bezier(0.34, 1.56, 0.64, 1)",
-        "reason": "house snap curve (eye-candy skill)",
-        "createdAt": "2026-11-07T17:29:26.112Z"
+        "createdAt": "2026-11-07T17:29:26.112Z",
+        "reason": "house snap curve (eye-candy skill)"
       },
       {
         "rule": "bounce-easing",
         "value": "cubic-bezier(0.16, 1, 0.3, 1)",
-        "reason": "house glide curve (eye-candy skill)",
-        "createdAt": "2026-11-07T17:29:26.112Z"
+        "createdAt": "2026-11-07T17:29:26.112Z",
+        "reason": "house glide curve (eye-candy skill)"
+      },
+      {
+        "rule": "dark-glow",
+        "value": "*",
+        "files": [
+          ".design/variants/intro/C/index.html"
+        ],
+        "createdAt": "2026-11-11T07:20:13.499Z",
+        "reason": "design-lead round 2 picked variant C: the glows are the moon and candle light the intro is built on"
       }
     ]
   }

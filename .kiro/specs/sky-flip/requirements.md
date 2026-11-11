@@ -16,7 +16,7 @@ page (always night) and stage 1's near-day light.
 
 ## Glossary
 
-- **Hauntplan**: the web app in this repository.
+- **Partysim**: the web app in this repository.
 - **Host**: the person planning the party on a laptop.
 - **Sky_Control**: the sun and moon glyph at the end of stage 2's stepper pill, made a button by this feature
   (`data-testid="sky-flip"`).
@@ -40,16 +40,16 @@ that I can show the flip at any moment of the night.
 
 #### Acceptance Criteria
 
-1. WHEN the Host activates the Sky_Control while Haunt is below 0.5, THE Hauntplan SHALL set Sky_Hold to 1
-2. WHEN the Host activates the Sky_Control while Haunt is 0.5 or above, THE Hauntplan SHALL set Sky_Hold to 0
-3. WHILE Sky_Hold is set, THE Hauntplan SHALL keep Haunt equal to Sky_Hold at every Party_Clock minute
-4. WHEN Sky_Hold is set, THE Hauntplan SHALL move `env.haunt` from its current value to Sky_Hold over 2.8 s on an
+1. WHEN the Host activates the Sky_Control while Haunt is below 0.5, THE Partysim SHALL set Sky_Hold to 1
+2. WHEN the Host activates the Sky_Control while Haunt is 0.5 or above, THE Partysim SHALL set Sky_Hold to 0
+3. WHILE Sky_Hold is set, THE Partysim SHALL keep Haunt equal to Sky_Hold at every Party_Clock minute
+4. WHEN Sky_Hold is set, THE Partysim SHALL move `env.haunt` from its current value to Sky_Hold over 2.8 s on an
    ease-in-out curve
-5. WHEN a Flip passes a Room_Lamp's threshold, THE Hauntplan SHALL switch that Room_Lamp with its existing stutter,
+5. WHEN a Flip passes a Room_Lamp's threshold, THE Partysim SHALL switch that Room_Lamp with its existing stutter,
    so that the rooms catch one after another and not together
-6. WHEN a Flip starts at least 1.2 s after the previous flip sound, THE Hauntplan SHALL play the existing flip
+6. WHEN a Flip starts at least 1.2 s after the previous flip sound, THE Partysim SHALL play the existing flip
    sound (`foley.flip`) once
-7. WHERE the viewer's system requests reduced motion, THE Hauntplan SHALL set `env.haunt` to Sky_Hold in one frame
+7. WHERE the viewer's system requests reduced motion, THE Partysim SHALL set `env.haunt` to Sky_Hold in one frame
    and play the flip sound without its whoosh
 
 ### Requirement 2
@@ -70,10 +70,10 @@ the timeline and the sky never disagree for long.
 
 #### Acceptance Criteria
 
-1. WHEN the Host seeks the party (`timeline-track` or `seekParty`), THE Hauntplan SHALL clear Sky_Hold
-2. WHEN the party restarts or reseeds, including the insight fix's replay, THE Hauntplan SHALL clear Sky_Hold
-3. WHEN the stage changes, THE Hauntplan SHALL clear Sky_Hold
-4. WHEN Sky_Hold is cleared, THE Hauntplan SHALL return Haunt to Clock_Haunt with the easing used today
+1. WHEN the Host seeks the party (`timeline-track` or `seekParty`), THE Partysim SHALL clear Sky_Hold
+2. WHEN the party restarts or reseeds, including the insight fix's replay, THE Partysim SHALL clear Sky_Hold
+3. WHEN the stage changes, THE Partysim SHALL clear Sky_Hold
+4. WHEN Sky_Hold is cleared, THE Partysim SHALL return Haunt to Clock_Haunt with the easing used today
 
 ### Requirement 4
 
@@ -88,7 +88,7 @@ told.
 3. WHILE Sky_Hold is 0, THE Sky_Status SHALL show the phase "daylight"; WHILE Sky_Hold is 1, it SHALL show
    "after dark"
 4. THE Sky_Control SHALL have a hit area of at least 32 by 32 px at 1440x900 and at 390x844
-5. WHEN the pointer hovers the Sky_Control, THE Hauntplan SHALL lift the glyph with a transform only, timed by the
+5. WHEN the pointer hovers the Sky_Control, THE Partysim SHALL lift the glyph with a transform only, timed by the
    motion tokens in `src/index.css`
 6. THE Sky_Control SHALL add no saturated orange fill, so that "Preview my invite" stays the one bright thing
-7. WHILE the trailer plays, THE Hauntplan SHALL hold full night whatever Sky_Hold is
+7. WHILE the trailer plays, THE Partysim SHALL hold full night whatever Sky_Hold is
