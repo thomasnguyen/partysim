@@ -8,15 +8,15 @@ type ByteField = { [K in keyof GuestBuffers]: GuestBuffers[K] extends Uint8Array
 
 /**
  * How a lens's field fills: `everyone` is the original Flow picture (every guest, `heat.occ`); `guest` adds the
- * guest-seconds of guests whose `field[i] === is`; `speakers` is drawn from the yard's speakers, not accumulated.
+ * guest-seconds of guests whose `field[i] === is` (or whose `or.field[i] === or.is`); `speakers` is drawn from the yard's speakers, not accumulated.
  */
-type LensSource = { by: 'everyone' } | { by: 'guest'; field: ByteField; is: number } | { by: 'speakers' }
+type LensSource = { by: 'everyone' } | { by: 'guest'; field: ByteField; is: number; or?: { field: ByteField; is: number } } | { by: 'speakers' }
 
 export interface Lens {
   id: string
   label: string
   /** the glyph's id in ui/icons.tsx (LensGlyph) */
-  glyph: 'flow' | 'talk' | 'dance' | 'lines' | 'loud'
+  glyph: 'flow' | 'talk' | 'dance' | 'lines' | 'loud' | 'food'
   /** low, mid, top of the ramp (sRGB); for `speakers`: the dance floor, the loud band, the ring crests */
   ramp: readonly [string, string, string]
   source: LensSource
@@ -85,6 +85,19 @@ export const LENSES = [
     shows: 'Dance floor, then no talk',
     count: (s) => s.gripes.loud,
     counted: "can't hear now",
+  },
+  {
+    // a plate in hand, or at the head of a food line filling one; the food line itself is a queuing guest the buffers
+    // cannot tell from a drinks line, so Lines keeps showing every line
+    id: 'food',
+    label: 'Food',
+    glyph: 'food',
+    ramp: ['#b07a3c', '#e0a458', '#fff0cf'],
+    source: { by: 'guest', field: 'plate', is: 1, or: { field: 'state', is: S.eating } },
+    soften: 5,
+    shows: 'Where guests eat',
+    count: (s) => s.eating,
+    counted: 'eating now',
   },
 ] as const satisfies readonly Lens[]
 

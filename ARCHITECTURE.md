@@ -142,7 +142,7 @@ Words that mean one thing in this code. Use them exactly.
 | **Circle** | a conversation circle: 2 to 5 guests on a ring round a centre, facing in (`circle`, `cX`/`cY` in `sim/world.ts`); `guests.talk` marks who is talking in one now; where one may form is `circleSpotScore` | a gathering's `circle` style (a loose ring round an event) |
 | **Loud** | the gripe of a guest who wants to talk inside a speaker's loud band (past its reach ring, inside `SPEAKER_LOUD`): "can't hear". A picture, never a decibel figure | the dance floor (inside the reach ring) |
 | **Lens** | rings (and pins) on the ground under guests, by mood or one gripe, while the Vibe readout is open (`scene/GuestPick.tsx`) | a heatmap lens |
-| **Heatmap lens** | which question the Flow heatmap's ground overlay answers: Flow, Talk, Dance, Lines, Loud (`LENSES` in `insight/lenses.ts`, `useInsight.lens`); one field per lens over the same grid (`heat.lens`) | the guest lens (rings under guests) |
+| **Heatmap lens** | which question the Flow heatmap's ground overlay answers: Flow, Talk, Dance, Lines, Loud, Food (`LENSES` in `insight/lenses.ts`, `useInsight.lens`); one field per lens over the same grid (`heat.lens`) | the guest lens (rings under guests) |
 
 ## Couplings
 
