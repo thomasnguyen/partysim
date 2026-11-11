@@ -10,7 +10,7 @@ import { buildHouse, type BuiltWall, type WindowSpec } from './buildHouse'
 import { bevelPrism, roundedRect, rect } from './geometry'
 import { damp, env, lampFlicker, lampThreshold, roomFlicker, roomOut, smoothstep, switchOn, trailerLamp, twistFx } from './env'
 import { hash01 } from '../sim/rng'
-import { mats } from './materials'
+import { floorFinish, mats, type FloorStyle } from './materials'
 import { glowTexture } from './textures'
 import { interaction } from './interaction'
 import { EXTERIOR_GROW, FLOOR_Y, GROUND_Y, STAGE_Y } from '../layout/heights'
@@ -46,6 +46,11 @@ function Plinth({ layout }: { layout: Layout }) {
   )
 }
 
+/** what each room is floored with; anything not listed is boards */
+const FLOOR_STYLE: Partial<Record<Room['kind'], FloorStyle>> = { kitchen: 'checker', bath: 'tile', laundry: 'tile' }
+/** plum-stained boards and tiles: the rooms stay the dark half of the house's colour split, but read as floors */
+const FLOOR_COLOR: Record<FloorStyle, string> = { planks: '#5c3350', checker: '#6b4160', tile: '#5f4468' }
+
 /** One floor slab: hit target for clicks, hover lift, selection tint and outline, night lamp glow. */
 function Floor({ layout, room }: { layout: Layout; room: Room }) {
   const ref = useRef<THREE.Group>(null)
@@ -57,13 +62,17 @@ function Floor({ layout, room }: { layout: Layout; room: Room }) {
   const { geo, ring, mat, ringMat } = useMemo(() => {
     // run the slab to the wall centre lines so door thresholds stay floored
     const geo = bevelPrism(rect(cx, cz, room.w + WALL_DEFAULTS.thickness, room.d + WALL_DEFAULTS.thickness), { y0: -0.03, top: FLOOR_Y, bevel: 0.012 })
-    const mat = new THREE.MeshStandardMaterial({
-      color: '#3f2046',
-      roughness: 0.9,
-      metalness: 0,
-      emissive: '#ff9a5a',
-      emissiveIntensity: 0,
-    })
+    const style = FLOOR_STYLE[room.kind] ?? 'planks'
+    const mat = floorFinish(
+      new THREE.MeshStandardMaterial({
+        color: FLOOR_COLOR[style],
+        roughness: 0.82,
+        metalness: 0,
+        emissive: '#ff9a5a',
+        emissiveIntensity: 0,
+      }),
+      style,
+    )
     const shape = new THREE.Shape()
     const hw = room.w / 2 - 0.05, hd = room.d / 2 - 0.05, r = 0.22
     const outline = (s: THREE.Shape | THREE.Path, hw: number, hd: number, r: number) => {
@@ -90,7 +99,7 @@ function Floor({ layout, room }: { layout: Layout; room: Room }) {
       toneMapped: false,
     })
     return { geo, ring, mat, ringMat }
-  }, [cx, cz, room.w, room.d])
+  }, [cx, cz, room.w, room.d, room.kind])
 
   const k = useRef({ hover: 0, sel: 0 })
   useFrame((_, dt) => {

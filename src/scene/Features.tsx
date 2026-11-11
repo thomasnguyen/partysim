@@ -1,22 +1,23 @@
 // Front door portal, steps, shrubs, chimney, porch light. Positions come from layout features/openings.
 import { useLayoutEffect, useMemo, useRef } from 'react'
-import { useFrame } from '@react-three/fiber'
+import { useFrame, useThree } from '@react-three/fiber'
 import { RoundedBox } from '@react-three/drei'
 import * as THREE from 'three'
 import type { Feature, Layout } from '../layout/types'
 import { WALL_DEFAULTS } from '../layout/types'
 import { frontDoor, openingPoint, toWorld } from '../layout/derive'
 import { STEPS_DEPTH, STEPS_HALF_W } from '../sim/elevation'
-import { GROUND, useArrival, WALLS, WAVE, waveAt } from './arrival'
+import { arrivalK, GROUND, useArrival, WALLS, WAVE, waveAt } from './arrival'
 import { wallSpan } from './buildHouse'
 import { frontDoorSpot } from './doorSpot'
 import { env, lerp, smoothstep, trailerFx, twistFx } from './env'
 import { bevelPrism, merge, rect, roundedRect } from './geometry'
 import { mats } from './materials'
-import { glowTexture, wedgeTexture } from './textures'
+import { glowTexture, puffTexture, wedgeTexture } from './textures'
 import { BACK_TIERS, FLOOR_Y, FRONT_TIERS, GROUND_Y, STAGE_Y, stepTopY } from '../layout/heights'
 import { hash01 } from '../sim/rng'
 import { SWING_MS, useDoor, type DoorPhase } from '../state/door'
+import { useToy } from '../state/store'
 
 /** the leaf's angle on its hinge: ajar on the host, swung open after a guest's tap */
 const AJAR = 0.62
@@ -34,6 +35,9 @@ const outlineShape = (pts: [number, number][]) => {
   s.closePath()
   return s
 }
+
+/** angle on the wreath, size */
+const WREATH_BERRIES: [number, number][] = [[0.5, 0.045], [2.2, 0.04], [3.5, 0.05], [4.6, 0.038], [5.6, 0.042]]
 
 const glowDay = new THREE.Color('#5b2f2c')
 const glowNight = new THREE.Color('#ffa63f')
@@ -125,9 +129,9 @@ export function FrontDoor({ layout }: { layout: Layout }) {
     // a twist that darkens the yard closes the door's light down with it
     const k = smoothstep(0.05, 0.75, env.haunt) * twistFx.yard * trailerFx.yard
     backMat.color.copy(glowDay).lerp(glowNight, k)
-    wedgeMat.opacity = k * 0.85
+    wedgeMat.opacity = k * 0.7
     haloMat.opacity = k * 0.5
-    if (spot.current) spot.current.intensity = k * 26
+    if (spot.current) spot.current.intensity = k * 19
     // the leaf catches the light it is holding back
     mats.doorWood.emissiveIntensity = k * 0.42
   })
@@ -149,6 +153,17 @@ export function FrontDoor({ layout }: { layout: Layout }) {
         <mesh position={[-W + 0.11, H * 0.48, 0.09]} material={mats.knob} castShadow>
           <sphereGeometry args={[0.055, 10, 8]} />
         </mesh>
+        {/* an autumn-leaf wreath on the upper panel: the one hand-hung thing on the house */}
+        <group position={[-W / 2, H * 0.7, 0.075]}>
+          <mesh material={mats.apricotDeep} castShadow>
+            <torusGeometry args={[0.17, 0.055, 5, 11]} />
+          </mesh>
+          {WREATH_BERRIES.map(([a, r], i) => (
+            <mesh key={i} position={[Math.cos(a) * 0.17, Math.sin(a) * 0.17, 0.045]} material={i % 2 ? mats.trim : mats.cream}>
+              <icosahedronGeometry args={[r, 0]} />
+            </mesh>
+          ))}
+        </group>
       </group>
 
       {/* the wedge of light on the steps */}
@@ -229,6 +244,68 @@ function Shrub({ f, layout, index }: { f: Feature; layout: Layout; index: number
   )
 }
 
+const SMOKE_N = 7
+/**
+ * Chimney smoke: a few soft puffs that leave the flue, swell, lean with the wind and thin out. All motion is in
+ * the vertex shader from one clock, so it costs one draw call and nothing per frame on the CPU.
+ */
+const smokeMat = new THREE.ShaderMaterial({
+  uniforms: { uTime: { value: 0 }, uMap: { value: null as THREE.Texture | null }, uViewH: { value: 900 }, uTint: { value: new THREE.Color() }, uAlpha: { value: 0 } },
+  transparent: true,
+  depthWrite: false,
+  vertexShader: /* glsl */ `
+    uniform float uTime; uniform float uViewH;
+    attribute float aSeed; varying float vA;
+    void main() {
+      float life = fract(uTime * 0.085 + aSeed);
+      vec3 p = position;
+      p.y += life * 1.5;
+      p.x += life * life * 0.9 + sin(uTime * 0.6 + aSeed * 30.0) * 0.07 * life;
+      p.z += -life * life * 0.3 + cos(uTime * 0.5 + aSeed * 17.0) * 0.06 * life;
+      vA = smoothstep(0.0, 0.12, life) * (1.0 - smoothstep(0.45, 1.0, life));
+      vec4 mv = modelViewMatrix * vec4(p, 1.0);
+      gl_Position = projectionMatrix * mv;
+      gl_PointSize = (0.26 + 0.6 * life) * projectionMatrix[1][1] * 0.5 * uViewH;
+    }`,
+  fragmentShader: /* glsl */ `
+    uniform sampler2D uMap; uniform vec3 uTint; uniform float uAlpha; varying float vA;
+    void main() {
+      vec2 d = (gl_PointCoord - 0.5) * 2.0;
+      float a = texture2D(uMap, gl_PointCoord).a * clamp(1.0 - dot(d, d), 0.0, 1.0) * vA * uAlpha;
+      gl_FragColor = vec4(uTint, a);
+      #include <colorspace_fragment>
+    }`,
+})
+const smokeDay = new THREE.Color('#ffe3cf')
+const smokeNight = new THREE.Color('#b9a9e6')
+const smokeGeo = (() => {
+  const g = new THREE.BufferGeometry()
+  const pos = new Float32Array(SMOKE_N * 3)
+  const seed = new Float32Array(SMOKE_N)
+  for (let i = 0; i < SMOKE_N; i++) {
+    pos.set([(hash01(`sx${i}`) - 0.5) * 0.12, 3.72, (hash01(`sz${i}`) - 0.5) * 0.08], i * 3)
+    seed[i] = i / SMOKE_N + hash01(`ss${i}`) * 0.06
+  }
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3))
+  g.setAttribute('aSeed', new THREE.BufferAttribute(seed, 1))
+  g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 4.5, 0), 4)
+  return g
+})()
+
+function ChimneySmoke() {
+  const gl = useThree((s) => s.gl)
+  useFrame(() => {
+    const u = smokeMat.uniforms
+    u.uMap.value ??= puffTexture()
+    // reduced motion holds the plume where it is: still there, not moving
+    u.uTime.value = useToy.getState().reducedMotion ? 12 : env.time
+    u.uViewH.value = gl.domElement.height
+    u.uTint.value.copy(smokeDay).lerp(smokeNight, smoothstep(0.2, 0.9, env.haunt))
+    u.uAlpha.value = lerp(0.5, 0.4, env.haunt) * arrivalK(WALLS.end, 0.6)
+  })
+  return <points geometry={smokeGeo} material={smokeMat} renderOrder={5} frustumCulled={false} raycast={() => null} />
+}
+
 function Chimney({ f, layout }: { f: Feature; layout: Layout }) {
   const [X, Z] = toWorld(layout, f.x, f.y)
   const ref = useRef<THREE.Group>(null)
@@ -250,6 +327,7 @@ function Chimney({ f, layout }: { f: Feature; layout: Layout }) {
       <mesh geometry={geos.flue} material={mats.wall} castShadow receiveShadow />
       <mesh geometry={geos.cap} material={mats.plinth} castShadow receiveShadow />
       <mesh geometry={geos.slot} material={mats.ink} position={[0, 3.685, 0]} rotation={[-Math.PI / 2, 0, 0]} />
+      <ChimneySmoke />
     </group>
   )
 }

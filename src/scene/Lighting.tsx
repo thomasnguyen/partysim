@@ -13,9 +13,9 @@ import { GROUND_Y } from '../layout/heights'
 const c = (s: string) => new THREE.Color(s)
 const P = {
   sun: c('#ffe4d2'),
-  moon: c('#8c84f2'),
+  moon: c('#aaa2ee'),
   hemiSkyDay: c('#fff0e6'),
-  hemiSkyNight: c('#5a4a8a'),
+  hemiSkyNight: c('#64558c'),
   hemiGroundDay: c('#a26c86'),
   hemiGroundNight: c('#3a2458'),
   rimDay: c('#d9b8ff'),

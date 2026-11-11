@@ -205,22 +205,14 @@ function Pop({ delay, position, yaw = 0, children }: { delay: number; position: 
 
 /* ---- pieces: origin on the floor at the middle of the back edge, front faces +Z ---- */
 
-function Sofa({ w, mat = mats.apricot, cushion = mats.apricotDeep }: { w: number; mat?: Mat; cushion?: Mat }) {
-  const d = 1.04
-  const arm = 0.28
-  return (
-    <>
-      <Block size={[w, 0.34, d]} at={[0, 0, d / 2]} mat={cushion} r={0.09} />
-      <Block size={[w - arm * 2 - 0.02, 0.2, d - 0.3]} at={[0, 0.3, d / 2 + 0.13]} mat={mat} r={0.09} />
-      <Block size={[w, 0.74, 0.3]} at={[0, 0.02, 0.17]} mat={mat} r={0.13} />
-      <Block size={[arm, 0.54, d]} at={[-w / 2 + arm / 2, 0, d / 2]} mat={mat} r={0.1} />
-      <Block size={[arm, 0.54, d]} at={[w / 2 - arm / 2, 0, d / 2]} mat={mat} r={0.1} />
-    </>
-  )
+/** an upholstered sofa in one merged piece: feet, a base, seat and back cushions, rolled arms, a throw cushion */
+function Sofa({ w, tone = 'apricot' }: { w: number; tone?: 'apricot' | 'lavender' }) {
+  const geo = useMemo(() => sofaGeometry(w, tone), [w, tone])
+  return <Solid geo={geo} />
 }
 
 function Armchair({ w = 1.05 }: { w?: number }) {
-  return <Sofa w={w} mat={mats.lavender} cushion={mats.lavenderDeep} />
+  return <Sofa w={w} tone="lavender" />
 }
 
 function Counter({ w, upper }: { w: number; upper: [number, number] }) {
@@ -350,12 +342,42 @@ const PAL = {
   tub: C('#8f8aa6'),
   tubLid: C('#6d6888'),
   moss: C('#6f8a4a'),
-  joint: C('#83808a'),
-  slab: C('#aba8ae'),
+  joint: C('#93857f'),
+  slab: C('#b9a99f'),
 }
 const kitMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.86, metalness: 0 })
 /** the garage slab: cool grey, and at night a faint cool self-light so the closed garage is not a hole */
 const slabMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, metalness: 0, emissive: '#43507a', emissiveIntensity: 0 })
+slabMat.onBeforeCompile = (sh) => {
+  sh.vertexShader = sh.vertexShader
+    .replace('#include <common>', '#include <common>\nvarying vec3 vSlabP;')
+    .replace('#include <begin_vertex>', '#include <begin_vertex>\nvSlabP = position;')
+  sh.fragmentShader = sh.fragmentShader
+    .replace(
+      '#include <common>',
+      `#include <common>
+      varying vec3 vSlabP;
+      float sh1(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+      float sn(vec2 p){ vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f);
+        return mix(mix(sh1(i), sh1(i + vec2(1.0, 0.0)), f.x), mix(sh1(i + vec2(0.0, 1.0)), sh1(i + vec2(1.0, 1.0)), f.x), f.y); }`,
+    )
+    .replace(
+      '#include <color_fragment>',
+      `#include <color_fragment>
+      vec2 sp = vSlabP.xz;
+      // poured concrete: broad trowel clouds, a fine fleck, and the stain where the car usually sleeps
+      float cloud = sn(sp * 0.9) * 0.6 + sn(sp * 2.7 + 4.0) * 0.4;
+      float fleck = sh1(floor(sp * 26.0));
+      diffuseColor.rgb *= 0.93 + cloud * 0.13;
+      diffuseColor.rgb *= 1.0 - step(0.93, fleck) * 0.1 + step(fleck, 0.05) * 0.07;
+      vec2 st = sp - vec2(0.35, 0.5);
+      float stain = smoothstep(0.62, 0.1, length(st * vec2(1.0, 1.5)) + (sn(sp * 5.0) - 0.5) * 0.3);
+      diffuseColor.rgb *= 1.0 - stain * 0.2;`,
+    )
+}
+slabMat.customProgramCacheKey = () => 'garage-slab'
+/** the warm pool under the garage's bare bulb, so the garage joins the lit rooms after dark */
+const garagePool = new THREE.MeshBasicMaterial({ map: glowTexture(), color: '#ffa55a', transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false })
 /** warm glass and embers: dark by day, glowing after dark */
 const lampMat = new THREE.MeshStandardMaterial({ color: '#f6d9a8', roughness: 0.6, metalness: 0, emissive: '#ffb25a', emissiveIntensity: 0, toneMapped: false })
 const emberMat = new THREE.MeshStandardMaterial({ color: '#5a2a24', roughness: 0.9, metalness: 0, emissive: '#ff6a1f', emissiveIntensity: 0.15, toneMapped: false })
@@ -437,6 +459,119 @@ function shelfGeometry(w: number, seed: number) {
   })
   p.rb(0.42, 0.2, 0.34, -w / 4, SLAB + 1.665, d / 2, PAL.tub, 0.04)
   p.rb(0.38, 0.16, 0.3, w / 4, SLAB + 1.665, d / 2, PAL.kraft, 0.02)
+  return p.build()
+}
+
+const SOFA_TONES = {
+  apricot: { body: PAL.apricot, deep: C('#e0814c'), soft: C('#f8b784'), throwA: C('#7a4a6e'), throwB: PAL.cream },
+  lavender: { body: PAL.lavender, deep: PAL.lavenderDeep, soft: C('#b3a0cf'), throwA: PAL.apricot, throwB: PAL.cream },
+}
+/** origin at the middle of the back edge, front +Z; 1.04 deep and 0.76 tall, whatever the width */
+function sofaGeometry(w: number, tone: keyof typeof SOFA_TONES) {
+  const t = SOFA_TONES[tone]
+  const p = new Parts()
+  const d = 1.04
+  const arm = Math.min(0.28, w * 0.2)
+  const foot = 0.07
+  for (const x of [-w / 2 + 0.13, w / 2 - 0.13]) for (const z of [0.12, d - 0.12]) p.rb(0.1, foot, 0.1, x, 0, z, PAL.ink, 0.02)
+  p.rb(w, 0.27, d, 0, foot, d / 2, t.deep, 0.08)
+  p.rb(w, 0.69, 0.28, 0, foot, 0.16, t.body, 0.12)
+  const inner = w - arm * 2
+  const n = inner > 1.7 ? 3 : inner > 0.95 ? 2 : 1
+  const cw = inner / n
+  for (let i = 0; i < n; i++) {
+    const x = -inner / 2 + cw * (i + 0.5)
+    p.rb(cw - 0.025, 0.17, d - 0.36, x, foot + 0.24, d / 2 + 0.16, t.body, 0.07)
+    p.rb(cw - 0.05, 0.36, 0.17, x, foot + 0.38, 0.36, t.soft, 0.075)
+  }
+  for (const sx of [-1, 1]) {
+    const x = sx * (w / 2 - arm / 2)
+    p.rb(arm, 0.46, d, x, foot, d / 2, t.body, 0.1)
+    p.rb(arm + 0.05, 0.15, d + 0.03, x, foot + 0.4, d / 2, t.soft, 0.07)
+  }
+  // a throw cushion slumped in one corner, a second on a long sofa
+  p.rb(0.34, 0.3, 0.13, -inner / 2 + 0.2, foot + 0.4, 0.5, t.throwA, 0.06, 0.38)
+  if (n > 2) p.rb(0.3, 0.26, 0.12, inner / 2 - 0.19, foot + 0.4, 0.5, t.throwB, 0.055, -0.3)
+  return p.build()
+}
+
+/** a garage workbench under a pegboard of tools, with a toolbox and paint cans; origin at the wall, front +Z */
+function workbenchGeometry(w: number) {
+  const p = new Parts()
+  const d = 0.62
+  const H = 0.86
+  for (const x of [-w / 2 + 0.06, w / 2 - 0.06]) for (const z of [0.07, d - 0.07]) p.rb(0.08, H, 0.08, x, SLAB, z, PAL.clayDark, 0.02)
+  p.rb(w, 0.08, d + 0.03, 0, SLAB + H, d / 2, PAL.kraft, 0.02)
+  p.rb(w - 0.16, 0.04, d - 0.14, 0, SLAB + 0.22, d / 2, PAL.kraftDark, 0.015)
+  // under the bench: a crate and a tub
+  p.rb(0.5, 0.3, 0.38, -w / 4, SLAB + 0.26, d / 2, PAL.kraft, 0.02)
+  p.rb(0.46, 0.26, 0.36, w / 4, SLAB + 0.26, d / 2, PAL.tub, 0.04)
+  p.rb(0.5, 0.045, 0.4, w / 4, SLAB + 0.52, d / 2, PAL.tubLid, 0.02)
+  // the pegboard and what hangs on it
+  const py = SLAB + H + 0.2
+  p.rb(w - 0.08, 0.74, 0.04, 0, py, 0.035, PAL.cream, 0.015)
+  const z = 0.07
+  // hammer
+  p.rb(0.035, 0.3, 0.03, -w * 0.36, py + 0.16, z, PAL.kraftDark, 0.01)
+  p.rb(0.16, 0.07, 0.05, -w * 0.36, py + 0.46, z, PAL.ink, 0.015)
+  // saw
+  p.rb(0.34, 0.13, 0.02, -w * 0.12, py + 0.34, z, PAL.tub, 0.008, 0)
+  p.rb(0.1, 0.15, 0.035, -w * 0.12 - 0.2, py + 0.33, z, PAL.kraftDark, 0.02)
+  // wrenches
+  for (let i = 0; i < 3; i++) p.rb(0.035, 0.2 + i * 0.05, 0.02, w * 0.1 + i * 0.075, py + 0.36 - i * 0.05, z, PAL.tubLid, 0.008)
+  // a coil of hose on its hook
+  p.add(new THREE.TorusGeometry(0.13, 0.035, 6, 16), PAL.moss, xf(w * 0.36, py + 0.36, z + 0.02))
+  p.add(new THREE.TorusGeometry(0.09, 0.03, 6, 14), PAL.moss, xf(w * 0.36, py + 0.36, z + 0.055))
+  // on the bench top: a toolbox and two paint cans
+  const ty = SLAB + H + 0.08
+  p.rb(0.42, 0.18, 0.22, -w * 0.2, ty, d / 2 + 0.06, PAL.apricot, 0.03)
+  p.rb(0.2, 0.03, 0.05, -w * 0.2, ty + 0.2, d / 2 + 0.06, PAL.ink, 0.012)
+  p.add(new THREE.CylinderGeometry(0.085, 0.085, 0.17, 12), PAL.lavender, xf(w * 0.24, ty + 0.085, d / 2 + 0.02))
+  p.add(new THREE.CylinderGeometry(0.07, 0.07, 0.14, 12), PAL.cream, xf(w * 0.24 + 0.18, ty + 0.07, d / 2 + 0.12))
+  return p.build()
+}
+
+/** a ping-pong table with its net, two bats and a cooler beside it: the garage's own corner of the party */
+function pingPongGeometry() {
+  const p = new Parts()
+  const W = 2.3
+  const D = 1.28
+  const H = 0.72
+  for (const x of [-W / 2 + 0.22, W / 2 - 0.22]) {
+    for (const z of [-D / 2 + 0.14, D / 2 - 0.14]) p.rb(0.07, H, 0.07, x, SLAB, z, PAL.ink, 0.02)
+    p.rb(0.05, 0.05, D - 0.28, x, SLAB + 0.2, 0, PAL.ink, 0.015)
+  }
+  p.rb(W, 0.06, D, 0, SLAB + H, 0, PAL.moss, 0.02)
+  // the painted lines and the net
+  const y = SLAB + H + 0.06
+  p.add(new THREE.BoxGeometry(W - 0.04, 0.004, 0.03), PAL.cream, xf(0, y, 0))
+  for (const z of [-D / 2 + 0.03, D / 2 - 0.03]) p.add(new THREE.BoxGeometry(W - 0.04, 0.004, 0.03), PAL.cream, xf(0, y, z))
+  for (const x of [-W / 2 + 0.03, W / 2 - 0.03]) p.add(new THREE.BoxGeometry(0.03, 0.004, D - 0.04), PAL.cream, xf(x, y, 0))
+  p.rb(0.025, 0.15, D + 0.1, 0, y, 0, PAL.cream, 0.008)
+  for (const z of [-D / 2 - 0.05, D / 2 + 0.05]) p.rb(0.04, 0.19, 0.04, 0, y - 0.02, z, PAL.ink, 0.01)
+  // two bats and a ball left mid-game
+  p.add(new THREE.CylinderGeometry(0.09, 0.09, 0.018, 12), PAL.clay, xf(-0.6, y + 0.01, 0.25))
+  p.rb(0.035, 0.018, 0.12, -0.6, y, 0.38, PAL.kraft, 0.006)
+  p.add(new THREE.CylinderGeometry(0.09, 0.09, 0.018, 12), PAL.lavender, xf(0.7, y + 0.01, -0.3))
+  p.rb(0.12, 0.018, 0.035, 0.83, y, -0.3, PAL.kraft, 0.006)
+  p.add(new THREE.SphereGeometry(0.03, 8, 6), PAL.cream, xf(0.3, y + 0.03, 0.2))
+  // the cooler
+  p.rb(0.6, 0.36, 0.4, W / 2 + 0.55, SLAB, 0.2, PAL.lavender, 0.05)
+  p.rb(0.63, 0.09, 0.43, W / 2 + 0.55, SLAB + 0.36, 0.2, PAL.cream, 0.035)
+  p.rb(0.3, 0.03, 0.05, W / 2 + 0.55, SLAB + 0.47, 0.2, PAL.ink, 0.012)
+  return p.build()
+}
+
+/** an apple crate of pumpkins beside a short step ladder: what the garage holds the week of the party */
+function crateGeometry() {
+  const p = new Parts()
+  p.rb(0.62, 0.3, 0.46, 0, SLAB, 0.27, PAL.kraftDark, 0.02)
+  for (const y of [0.06, 0.2]) p.rb(0.66, 0.07, 0.5, 0, SLAB + y, 0.27, PAL.kraft, 0.012)
+  const pk: [number, number, number][] = [[-0.16, 0.2, 0.13], [0.13, 0.32, 0.14], [0.0, 0.24, 0.11]]
+  for (const [x, z, r] of pk) {
+    p.add(new THREE.SphereGeometry(r, 10, 7), PAL.apricot, xf(x, SLAB + 0.3 + r * 0.55, z).scale(_s.set(1, 0.8, 1)))
+    p.add(new THREE.CylinderGeometry(0.014, 0.02, 0.06, 5), PAL.moss, xf(x, SLAB + 0.3 + r * 1.35, z))
+  }
   return p.build()
 }
 
@@ -621,6 +756,29 @@ function furnish(layout: Layout, room: Room): Item[] {
       if (t) put('tubs', <Solid geo={tubsGeometry()} />, t)
       const b = p.take(1.5, ['w', 'e', 'n'], 'start', 1.4)
       if (b) put('bike', <Solid geo={bikeGeometry()} />, b)
+      const wb = p.take(1.9, ['w', 'e', 'n'], 'center', 1.5)
+      if (wb) put('bench', <Solid geo={workbenchGeometry(wb.width)} />, wb)
+      const cr = p.take(0.8, ['e', 'w', 'n'], 'start', 0.7)
+      if (cr) put('crate', <Solid geo={crateGeometry()} />, cr)
+      // a bare bulb on a cord over the middle of the slab
+      items.push({
+        key: 'bulb',
+        node: (
+          <>
+            {room.w > 4.4 && room.d > 3.6 && <Solid geo={pingPongGeometry()} />}
+            <Solid geo={pendantGeometry(1.75)} />
+            <mesh position={[0, 1.53, 0]} material={lampMat} raycast={() => null}>
+              <sphereGeometry args={[0.1, 12, 8]} />
+            </mesh>
+            <mesh position={[0, SLAB + 0.012, 0]} rotation={[-Math.PI / 2, 0, 0]} material={garagePool} raycast={() => null}>
+              <planeGeometry args={[Math.min(room.w, 6.5), Math.min(room.d, 6.5)]} />
+            </mesh>
+          </>
+        ),
+        x,
+        y,
+        yaw: 0,
+      })
       break
     }
     case 'laundry': {
@@ -792,6 +950,7 @@ export function Furniture({ layout }: { layout: Layout }) {
     const k = smoothstep(0.15, 0.85, env.haunt)
     slabMat.emissiveIntensity = smoothstep(0.2, 1, env.haunt) * 0.26
     lampMat.emissiveIntensity = 0.12 + k * 2.4 * o.lamp
+    garagePool.opacity = k * 0.5 * o.lamp
     const flicker = useToy.getState().reducedMotion ? 1 : 0.88 + 0.12 * Math.sin(env.time * 7.3) * Math.sin(env.time * 2.9 + 1)
     emberMat.emissiveIntensity = 0.25 + k * 2.6 * flicker * o.hearth
     hearthGlow.opacity = k * 0.55 * flicker * o.hearth
