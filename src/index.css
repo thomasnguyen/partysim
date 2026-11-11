@@ -82,6 +82,7 @@
 
   --pad: clamp(18px, 2.6vw, 40px);
   --font: 'Nunito Variable', ui-rounded, 'SF Pro Rounded', system-ui, sans-serif;
+  --font-brand: 'Bagel Fat One', var(--font); /* the wordmark only; index.html's loader sets the same face */
 }
 
 * { box-sizing: border-box; }
@@ -125,11 +126,10 @@ svg { display: block; }
   display: flex; align-items: flex-start; gap: 10px;
   text-decoration: none; color: var(--peach);
 }
-/* the mark's doorway runs 4..37 px of its 40 px box; the two-line stack spans cap-top of "Haunt" to the
-   baseline of "plan" over exactly that run, so the word stands on the same step as the door */
+/* the two-line stack sits beside the lantern's body, under its hat */
 .wordmark__text {
-  font-weight: 900; font-size: 21px; line-height: 18px; letter-spacing: -0.025em;
-  margin-top: 1px;
+  font-family: var(--font-brand); font-weight: 400; font-size: 22px; line-height: 18px; letter-spacing: .005em;
+  margin-top: 3px;
   text-shadow: 0 2px 14px rgba(0, 0, 0, .45), 0 1px 0 rgba(0, 0, 0, .25);
 }
 /* two lines, "Party" and a lavender "sim": the loader (index.html) flies each half of its title onto its own line */
@@ -242,7 +242,7 @@ html:has(#boot:not(.landed)) .hero { opacity: 0; }
   :root { --pad: 16px; }
   .cta { padding: 10px 14px 10px 16px; font-size: 14px; }
   .wordmark { gap: 8px; }
-  .wordmark__text { font-size: 17px; line-height: 14.5px; margin-top: 1px; }
+  .wordmark__text { font-size: 18px; line-height: 14.5px; margin-top: 2px; }
   .wordmark__mark { width: 32px; height: 32px; }
   /* the stepper takes the slot under the wordmark, so the title and line say what this is just under the rail
      (whose 64 px glass starts at --pad + 96, rail.css), over the empty sky behind the house. It never takes a tap. */

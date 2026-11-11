@@ -270,3 +270,11 @@ The night's bottom bar held five jobs at one weight (transport, the rail, add, a
 - **Exit:** the veil opens from the lantern, the moon irises shut, and the lantern, "Party" and "sim" fly onto the HUD wordmark's mark and two lines. The lantern lands with a squash, the one snap beat. The HUD title waits for the landing. The guest page does not wait and has no flight.
 - **The HUD wordmark is "Party" cream over "sim" lavender (`--moon`).** At 21 px it keeps a plain i.
 - Vetoes checked: the bats and the mark are generated art. The moon and candle glows are the light the idea is made of. Evidence: `docs/local/evidence/partysim-intro/`. Variants: `.design/variants/intro/C/`.
+
+## 2026-11-10 · The intro is just the lantern and the name (partysim-intro, owner's revision)
+
+- **The moon and the floor plan in it are gone.** The owner did not like the yellow disc or the plan behind the lantern and asked for simpler. The loader is now the lantern, the name, one line, on the plain plum ground.
+- **Kept:** the lantern drops in unlit and catches, with a low pool of candlelight under it; the letters hop in like guests; one clay bat crosses above now and then; the veil opens from the lantern and the brand flies onto the HUD wordmark.
+- **Dropped with them:** the halo, the under-rule, the three bats that peeled off the moon, the candle-flame dot on the i, and the tracked caps on the status line.
+- **The wordmark is set in Bagel Fat One** (`--font-brand`), chosen by eye from a sheet of nine beside the mark; the owner asked for a better font for the name. Nunito stays the UI's only face.
+- `.design/variants/intro/C/` shows the earlier moon version, not what ships. Evidence: `docs/local/evidence/partysim-intro/` (`loop-desktop.png`, `loop-phone.png`, `strip-desktop.jpg`, `hud-corner-2x.png`).

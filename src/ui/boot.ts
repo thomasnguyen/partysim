@@ -1,6 +1,6 @@
-// The loader painted by index.html (the moon, the lantern, the name, one line): what it says, and how it leaves.
+// The loader painted by index.html (the lantern, the name, one line): what it says, and how it leaves.
 // main.tsx writes the line as boot progresses; the scene's 'hauntplan:scene-ready' takes it down as the house rises.
-// The host's exit: the veil opens from the lantern, the moon irises shut, and the lantern, "Party" and "sim" fly onto the
+// The host's exit: the veil opens from the lantern, and the lantern, "Party" and "sim" fly onto the
 // HUD's wordmark (its mark and its two lines) and land with one squash. A guest has no wordmark and does not wait.
 import { REDUCED } from './media'
 import { isGuestBoot } from './inviteLink'
@@ -9,7 +9,7 @@ import { DUR_BASE, DUR_INSTANT, DUR_STAGE, EASE_GLIDE, EASE_SNAP } from './motio
 /** the loader can never stick: if the scene never reports ready, it leaves on its own */
 const FALLBACK_MS = 7000
 /** the entrance's closing beats (index.html): the host's loader hands off only once these have played, by ~1.25 s */
-const ENTRANCE = '.boot__title *, .boot__rule, .boot__line, .boot__pose'
+const ENTRANCE = '.boot__title *, .boot__line, .boot__pose'
 /** "sim" leaves this long after "Party", and both a little after the lantern */
 const LINE_STAGGER_MS = 40
 
@@ -55,8 +55,7 @@ function bootDone() {
   const halves = boot.querySelectorAll<HTMLElement>('.boot__half')
   const pose = boot.querySelector<HTMLElement>('.boot__pose')
   if (!mark || !flyer || !pose || lines.length !== 2 || halves.length !== 2) {
-    // no corner to fly to: the moon irises shut (index.html), the lantern and the words fade with it. Fading the whole
-    // stack instead would turn the moon a muddy grey on its way out.
+    // no corner to fly to: the lantern and the words fade as the veil opens
     const fades = [...boot.querySelectorAll('.boot__mark, .boot__title')].map((e) => e.animate([{ opacity: 1 }, { opacity: 0 }], { duration: DUR_STAGE * 0.6, easing: EASE_GLIDE, fill: 'forwards' }).finished)
     void Promise.all(fades).catch(() => undefined).then(() => window.setTimeout(() => boot.remove(), DUR_BASE))
     return
