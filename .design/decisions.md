@@ -308,3 +308,10 @@ The night's bottom bar held five jobs at one weight (transport, the rail, add, a
 - **Fog:** the lawn's mist is now many soft, rounded low banks that drift with the wind (44 on desktop, the phone tier unchanged at 10), in place of a few long streaks that critics read as a glitch. Night only, held under reduced motion, never over the house.
 - **Textures (four, generated 2026-11-11, prompts in `src/assets/textures/prompts.json`):** `floor-boards` is the rooms' floor; `plaster` modulates the walls; `concrete` the garage slab; `paint-strokes`, a neutral grey gouache, is multiplied over every flat-coloured toy part (props, furniture, fence, cars) from object space, so no model needed UVs. The generated tiles are not edge-seamless, so they repeat mirrored.
 - Colours are unchanged: the textures only move lightness, except the floorboards, which keep the plum stain.
+
+## 2026-11-11 · The food table (lane food-table)
+
+- **The table** is the drinks station's walnut in a shorter top (1.1 x 0.56 m) with a plum runner, a cream bowl of apples, a tray of orange treats, a pumpkin pie with a slice gone and a stack of plates: one vertex-coloured mesh, toy scale, no bulbs, so the drinks station stays the yard's one lit table. A later visual pass may refine it.
+- **The plate** a guest carries is a cream disc with an orange heap and a green bite, held out in front of the left hand (the cup keeps the right), so it reads over the pawn's round middle from the house camera.
+- **The hungry bubble** is an empty plate and a fork in lavender, like the other gripes.
+- **The caption** over the table is the bar's glass pill: "Food table · N in line · M eating · illustrative"; after a move, plates served before and after.
