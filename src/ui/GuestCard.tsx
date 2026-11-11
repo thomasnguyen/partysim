@@ -283,6 +283,7 @@ function Card({ view, last, phone, cardRef, onClose }: { view: View; last: LastR
         <Need label="Drink" value={r.drink} i={1} />
         <Need label="Space" value={r.room} i={2} />
         <Need label="Fun" value={r.fun} i={3} />
+        <Need label="Food" value={r.food} i={4} />
       </ul>
       <ol className="guestcard__story" data-testid="guest-card-story" aria-label="Their night so far">
         {view.earlier > 0 && <li className="guestcard__earlier">{view.earlier} earlier</li>}

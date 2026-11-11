@@ -176,8 +176,8 @@ export interface PlacedProp {
 }
 
 /** Yard placeables the party simulation reacts to (bought things): stake lights along a route, a fog machine, a party
- *  speaker, a second drinks table */
-export type YardPropKind = 'pathlights' | 'fogmachine' | 'speaker' | 'bar'
+ *  speaker, a second drinks table, a food table (which may also stand indoors: sim/places.ts foodPlaceable) */
+export type YardPropKind = 'pathlights' | 'fogmachine' | 'speaker' | 'bar' | 'food'
 export interface PlacedYardProp {
   id: string
   kind: YardPropKind

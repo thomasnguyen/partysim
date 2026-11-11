@@ -12,7 +12,7 @@ import type { previewCue, recordMaster, renderCue, startSpeakers, stopSpeakers, 
 import type { usePreview } from './preview/store'
 import type { VibeData } from './ui/Vibe'
 import type { useInspect } from './state/inspect'
-import type { addBar, addSpeaker, moveBar, moveSpeaker, removeBars, removeSpeakers, useMusic } from './state/musicBeat'
+import type { addBar, addFood, addSpeaker, moveBar, moveFood, moveSpeaker, removeBars, removeFoods, removeSpeakers, useMusic } from './state/musicBeat'
 import type { useTrailer } from './trailer/store'
 import type { inkRun } from './scene/PlanInk'
 import type { crownFx } from './scene/env'
@@ -61,7 +61,7 @@ declare global {
     __preview?: typeof usePreview
     /** the guest card: its store, and every guest now as [id, plan x, plan y, mood, doing byte] (src/ui/GuestCard.tsx) */
     __inspect?: { store: typeof useInspect; guests: () => number[][] }
-    /** the speaker and the second drinks table: put out, move (with the same-seed replay beat), take away (src/state/musicBeat.ts) */
+    /** the speaker, the second drinks table and the food tables: put out, move (with the same-seed replay beat), take away (src/state/musicBeat.ts) */
     __music?: {
       useMusic: typeof useMusic
       addSpeaker: typeof addSpeaker
@@ -70,6 +70,9 @@ declare global {
       addBar: typeof addBar
       moveBar: typeof moveBar
       removeBars: typeof removeBars
+      moveFood: typeof moveFood
+      addFood: typeof addFood
+      removeFoods: typeof removeFoods
     }
     /** the costume contest moment: phase, t, arc, still (src/scene/env.ts crownFx) */
     __crown?: typeof crownFx
