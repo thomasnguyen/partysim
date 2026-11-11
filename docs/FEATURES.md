@@ -183,7 +183,7 @@ Pick a toy (pumpkin, candles, ghost, fog), tap a room to drop it; select a room 
 - **Drive it:** `toy-pumpkin|candle|ghost|fog` picks one up (the canvas gets a placing cursor, Escape puts it down), then click a room in the 3D house. A drop shows "Dropped a … in the …" in the tray hint. Room tag `room-tag` ("Living room +") frames that room close up (the camera glides in, a veil dims the rest of the screen) and opens `room-controls` led by `room-back` (Back, or Escape, or any wheel or drag, glides home), with `room-light` and `room-clear` ("Clear N"). A room selected by a floor click shows `room-closeup` ("Look in") instead of Back. Dev: `closeUpRoom(id)`; the veil is `scene/roomVeil.ts`. Dev: `setActiveProp('ghost')` then `placeProp(roomId, x, y)` (plan metres); `selectRoom(id)`, `toggleRoomLight(id)`, `clearRoom(id)`.
 - **States:** a toy held; just dropped (landing squash); a room selected; lights off (cool and dark at night).
 - **Code:** `ui/BuildRail.tsx` (`TOYS`), `scene/House.tsx` (room click → `placeProp` or `selectRoom`), `scene/props/PropsLayer.tsx`, `ui/RoomTags.tsx`. Store: `activeProp`, `props`, `lastPlacedId`, `selectedRoomId`, `roomSettings`.
-- **Gotchas:** room ids differ per house (`living`, `kitchen`, `entry`, `study` in the cottage). A single prop cannot be removed from the UI, only a whole room (`removeProp` has no caller). Tags hide while a toy is held.
+- **Gotchas:** room ids differ per house (`living`, `kitchen`, `entry`, `study` in the cottage). For 5 s after a drop the hint offers `tray-undo`, which removes that one toy (`removeProp`) and reads "Took it back."; otherwise a toy goes only with its whole room. Tags hide while a toy is held.
 
 ## Looks
 
