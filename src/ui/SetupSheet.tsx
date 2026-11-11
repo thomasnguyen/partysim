@@ -11,6 +11,7 @@ import { shoppingList } from '../shop/shopList'
 import { MARKS, setupMarkers, type Marker } from '../shop/setupMarkers'
 import { Sheet } from './icons'
 import { isSheetBoot, useSheet } from './sheetOpen'
+import mark from '../assets/brand/mark.png'
 import './setupSheet.css'
 
 /** marker radius in sheet px; the map's unit converts it to metres */
@@ -30,6 +31,12 @@ function spread(ms: Marker[], unit: number): Marker[] {
     out.push({ ...m, x, y })
   }
   return out
+}
+
+/** a room name's size: as set, or shrunk to fit the room's width; 0 when it would be too small to read */
+function roomFont(name: string, roomW: number, px: number): number {
+  const fit = Math.min(px * 8.5, (roomW * 0.86) / (name.length * 0.56))
+  return fit >= px * 5.5 ? fit : 0
 }
 
 function PlanMap({ markers }: { markers: Marker[] }) {
@@ -52,21 +59,34 @@ function PlanMap({ markers }: { markers: Marker[] }) {
   const y0 = Math.max(minY, site.y)
   const w = Math.min(maxX, site.x + site.w) - x0
   const h = Math.min(maxY, site.y + site.d) - y0
-  // one sheet px in metres: the frame fits a ~560 x 330 box, so walls stay readable
-  const px = Math.max(w / 560, h / 330)
+  // the map hugs what it draws: the largest size that fits a 4.9 x 3.9 in box; px is one sheet px in metres
+  const scale = Math.min((4.9 * 96) / w, (3.9 * 96) / h)
+  const px = 1 / scale
   const inks = inkLines(layout)
   const placed = useMemo(() => spread(markers, px), [markers, px])
   return (
-    <svg className="sheet__map" viewBox={`${x0} ${y0} ${w} ${h}`} preserveAspectRatio="xMidYMid meet" role="img" aria-label={`Plan of ${layout.name} with numbered set-up spots`} data-testid="setup-sheet-map">
+    <svg className="sheet__map" width={w * scale} height={h * scale} viewBox={`${x0} ${y0} ${w} ${h}`} preserveAspectRatio="xMidYMid meet" role="img" aria-label={`Plan of ${layout.name} with numbered set-up spots`} data-testid="setup-sheet-map">
       <rect className="sheet__yard" x={site.x} y={site.y} width={site.w} height={site.d} />
       {site.zones.map((z) => (
         <rect key={z.id} className={`sheet__zone sheet__zone--${z.kind}`} x={z.x} y={z.y} width={z.w} height={z.d} />
       ))}
+      {site.zones.map((z) => {
+        // name the big open zones in a corner, so the host knows which way the sheet faces
+        if (z.kind !== 'street' && !z.placeable) return null
+        const zx = Math.max(z.x, x0)
+        const zy = Math.max(z.y, y0)
+        if (zx > x0 + w || zy > y0 + h) return null
+        return (
+          <text key={`name-${z.id}`} className="sheet__zonename" x={zx + px * 7} y={zy + px * 13} fontSize={px * 7.5} letterSpacing={px * 0.9}>
+            {z.id.replace(/-/g, ' ').toUpperCase()}
+          </text>
+        )
+      })}
       {layout.rooms.map((r) => (
         <g key={r.id}>
           <rect className="sheet__room" x={r.x} y={r.y} width={r.w} height={r.d} />
-          {r.name.length * px * 5 < r.w && (
-            <text className="sheet__roomname" x={r.x + r.w / 2} y={r.y + r.d / 2} fontSize={px * 8.5} textAnchor="middle" dominantBaseline="central">
+          {roomFont(r.name, r.w, px) > 0 && (
+            <text className="sheet__roomname" x={r.x + r.w / 2} y={r.y + r.d / 2} fontSize={roomFont(r.name, r.w, px)} textAnchor="middle" dominantBaseline="central">
               {r.name}
             </text>
           )}
@@ -162,18 +182,32 @@ function SetupSheet({ onBack }: { onBack: () => void }) {
 
         <section className="sheet__mapwrap">
           <PlanMap markers={markers} />
-          <ol className="sheet__legend" data-testid="setup-sheet-legend">
-            {markers.map((m) => (
-              <li key={m.n} data-testid={`setup-sheet-legend-${m.n}`}>
-                <span className={`sheet__num${m.kind === 'event' ? ' sheet__num--event' : ''}`}>{m.n}</span>
-                <Glyph kind={m.kind} />
-                <span>
-                  {m.label}
-                  {m.note && <small> · {m.note}</small>}
-                </span>
-              </li>
-            ))}
-          </ol>
+          <div className="sheet__legend" data-testid="setup-sheet-legend">
+            <h3>Set up before doors</h3>
+            <ol>
+              {markers.filter((m) => m.kind !== 'event').map((m) => (
+                <li key={m.n} data-testid={`setup-sheet-legend-${m.n}`}>
+                  <span className="sheet__num">{m.n}</span>
+                  <Glyph kind={m.kind} />
+                  <span>
+                    {m.label}
+                    {m.note && <small> · {m.note}</small>}
+                  </span>
+                  <span className="sheet__box" aria-hidden="true" />
+                </li>
+              ))}
+            </ol>
+            {markers.some((m) => m.kind === 'event') && <h3>Where it happens</h3>}
+            <ol>
+              {markers.filter((m) => m.kind === 'event').map((m) => (
+                <li key={m.n} className="sheet__where" data-testid={`setup-sheet-legend-${m.n}`}>
+                  <span className="sheet__num sheet__num--event">{m.n}</span>
+                  <span>{m.label}</span>
+                  <small>{m.note}</small>
+                </li>
+              ))}
+            </ol>
+          </div>
         </section>
 
         <section>
@@ -237,7 +271,9 @@ function SetupSheet({ onBack }: { onBack: () => void }) {
           <p className="sheet__fine">Prices checked {PRICES_CHECKED}; they change.</p>
         </section>
 
-        <footer className="sheet__foot">Illustrative plan from Partysim</footer>
+        <footer className="sheet__foot">
+          <img src={mark} alt="" width="16" height="16" /> Illustrative plan from Partysim
+        </footer>
       </article>
     </div>,
     document.body,

@@ -26,8 +26,9 @@
 .sheet__kicker { margin: 0 0 2px; font-size: 11px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; opacity: .7; }
 .sheet__facts { margin: 0; font-size: 12px; font-weight: 700; text-align: right; }
 
-.sheet__mapwrap { display: grid; grid-template-columns: 1fr 150px; gap: 12px; margin-top: 12px; align-items: start; }
-.sheet__map { width: 100%; height: auto; max-height: 3.6in; border: 1.5px solid var(--pen); background: #fff8f0; }
+.sheet__mapwrap { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 20px; margin-top: 12px; align-items: start; }
+.sheet__map { max-width: 100%; height: auto; border: 1.5px solid var(--pen); border-radius: 3px; background: #fff8f0; }
+.sheet__zonename { fill: var(--pen); opacity: .5; font-weight: 800; }
 .sheet__yard { fill: none; }
 .sheet__zone { fill: none; }
 .sheet__zone--lawn, .sheet__zone--bed { fill: rgba(90, 45, 75, .04); }
@@ -44,9 +45,13 @@
 .sheet__pin--event text { fill: var(--pen); }
 .sheet__pin text { font-weight: 800; }
 
-.sheet__legend { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
-.sheet__legend li { display: grid; grid-template-columns: 18px 14px 1fr; gap: 5px; align-items: center; break-inside: avoid; font-weight: 700; }
-.sheet__legend small { font-weight: 600; opacity: .75; }
+.sheet__legend h3 { margin: 0 0 5px; font-size: 10px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; opacity: .7; }
+.sheet__legend ol + h3 { margin-top: 14px; }
+.sheet__legend ol { list-style: none; margin: 0; padding: 0; }
+.sheet__legend li { display: grid; grid-template-columns: 18px 14px 1fr auto; gap: 7px; align-items: center; padding: 4px 0; border-top: 1px solid rgba(74, 38, 64, .18); break-inside: avoid; font-size: 12px; font-weight: 700; }
+.sheet__legend li.sheet__where { grid-template-columns: 18px 1fr auto; }
+.sheet__legend small { font-size: 11px; font-weight: 600; opacity: .75; white-space: nowrap; }
+.sheet__legend .sheet__box { margin-top: 0; }
 .sheet__num { width: 18px; height: 18px; border-radius: 50%; background: var(--pen); color: #fff; font-size: 10px; font-weight: 800; display: grid; place-items: center; }
 .sheet__num--event { background: #fff; color: var(--pen); box-shadow: inset 0 0 0 1.5px var(--pen); }
 
@@ -63,11 +68,12 @@
 .sheet__cost { font-weight: 700; white-space: nowrap; }
 .sheet__total { display: flex; justify-content: space-between; margin: 6px 0 0; padding-top: 5px; border-top: 2px solid currentColor; font-weight: 800; font-size: 13px; break-inside: avoid; }
 .sheet__fine, .sheet__empty { margin: 4px 0 0; font-size: 10px; opacity: .7; }
+.sheet__foot img { vertical-align: -3px; margin-right: 4px; }
 .sheet__foot { margin-top: 14px; text-align: center; font-size: 10px; font-weight: 700; opacity: .7; }
 
 @media (max-width: 640px) {
   .sheet__page { padding: 18px; }
-  .sheet__mapwrap { grid-template-columns: 1fr; }
+  .sheet__mapwrap { grid-template-columns: minmax(0, 1fr); }
 }
 
 @page { size: auto; margin: .5in; }
@@ -86,7 +92,8 @@
   .sheet__pin--event text { fill: #000; }
   .sheet__num--event { color: #000; box-shadow: inset 0 0 0 1.5px #000; }
   .sheet__room, .sheet__zone { fill: rgba(0, 0, 0, .05); }
-  .sheet__roomname { fill: #000; }
+  .sheet__roomname, .sheet__zonename { fill: #000; }
+  .sheet__legend li { border-color: #bbb; }
   .sheet__box { border-color: #000; }
   .sheet__table td, .sheet__shop li { border-color: #999; }
 }
