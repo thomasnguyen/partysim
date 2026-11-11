@@ -38,6 +38,7 @@
           "cat *",
           "node docs/local/evidence/fleet/look.mjs*",
     "node scripts/shots.mjs*",
+    "node scripts/crew-pr.mjs --needs-review",
           "npx vite --port*"
         ],
         "effect": "allow"

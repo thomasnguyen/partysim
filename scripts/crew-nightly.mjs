@@ -69,8 +69,8 @@ const JOBS = [
       'Follow the brief exactly: its shots commands, its Steps in order, its Check. Touch only the files it lists. Make no design choice the brief does not make. If a Stop and set blocked condition is met, do that.',
       'Grep the code first: if it is already built, set the row to `in review` in a lane with a note and stop.',
       'Make a lane `npm run lane -- <row id>`. No new dependency, and no convex/ files unless the brief says so; if the row needs something the brief does not allow, set it to `blocked` with one line why and stop.',
-      'Before changing code, run the brief\'s before shots exactly as written. They run their own server: never start a dev server yourself.',
-      'When done: `npm run check`, then the brief\'s after shots. Open each compare png under docs/local/evidence/<lane>/ and check what the brief lists. Set the row to `in review` in p2.md in the lane, commit, and report in the brief\'s Report format.',
+      'Before changing code, run the brief\'s before shots exactly as written, adding to each: `--focus <data-testid or CSS selector of the thing that changes>` and `--note "<one line: what the viewer should see change>"`; add `--same` to a shot whose point is that nothing changes. They run their own server: never start a dev server yourself.',
+      'When done: `npm run check`, then the brief\'s after shots. Open each compare png under docs/local/evidence/<lane>/ and check what the brief lists. Set the row to `in review` in p2.md in the lane, commit, and report in the brief\'s Report format. For evidence, paste the output of `ls docs/local/evidence/<lane>/`: name only files that list shows, and if a compare png is missing run `node scripts/shots.mjs --compare` (add `--tag <name>` for each tag).',
       CREDIT,
       NO_GO,
       'Report in five lines or fewer: the row, the lane, the commit, the evidence path, what you did not verify.',
@@ -84,7 +84,7 @@ const JOBS = [
     agent: 'hauntplan-reviewer',
     timeout: 2700,
     message: [
-      'Review, newest first and at most three, the lanes under .claude/worktrees/ whose branch has commits not on main, whose row reads `in review` in that lane (skip a lane still being built), and no review.md newer than their last commit.',
+      'Run `node scripts/crew-pr.mjs --needs-review`. It prints the lanes to review, newest first (worktree at .claude/worktrees/<lane>, branch lane/<lane>). Review the first three it prints, in that order, and no others.',
       'For each: read its acceptance (the spec, or its row in .kiro/roadmap/p2.md and its brief .kiro/roadmap/p2/<id>.md) and the diff against main, and run `npm run check` inside the lane.',
       'Then inside the lane run `node scripts/shots.mjs` (it reuses the Builder\'s saved screen; if there is none, pass --url and --click for the acceptance moment) and `node scripts/shots.mjs --phone --tag phone --url "<same path>"`. Open compare.png and compare-phone.png: the after half must show the acceptance, and nothing else in the frame may be worse than before.',
       'Write the verdict to docs/local/evidence/<lane>/review.md: PASS or FAIL, one line per finding with file:line and the screenshot it shows in (compare.png or compare-phone.png).',
@@ -92,6 +92,15 @@ const JOBS = [
       'If you cannot run commands (no shell), start your reply with BLOCKED and stop: do not guess a verdict.',
       'If no lane needs review, say so and stop.',
     ].join(' '),
+  },
+  {
+    key: 'hauntplan:ferryman',
+    name: 'Ferryman (draft PRs, every 2h)',
+    // after the Reviewer (even hours at :45, done within 45 min): carries each PASS lane across as a draft PR with
+    // before and after pictures. Shell only, no credits, never merges; pushes go through the pre-push leak guard.
+    cron: '40 1-23/2 * * *',
+    command: `node ${root}/scripts/crew-pr.mjs --open`,
+    timeout: 600,
   },
   {
     key: 'hauntplan:nightly-scout',
