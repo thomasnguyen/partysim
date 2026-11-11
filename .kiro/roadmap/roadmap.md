@@ -5,12 +5,6 @@ item for an autonomous session is the first `ready` item in the first unfinished
 items are skipped. Statuses: `idea` · `specified` · `ready` · `running` · `blocked` · `in review` · `done`.
 Agents may move an item forward as far as `in review`; only the owner marks `done`. Updated 2026-11-10.
 
-## Phase 0 · Tonight's requests
-
-| Item | Status | Spec | Acceptance |
-|---|---|---|---|
-| Countdown on the invite: how many nights until the party | `in review` | `invite-countdown` | "3 nights to go." under the date on the guest page at 390x844; "Tonight." when the party is today |
-
 ## Phase 1 · The guest loop is real
 
 The host's party and the guests' replies live in one hosted record, so a reply on a phone reaches the host.
