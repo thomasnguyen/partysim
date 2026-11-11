@@ -23,6 +23,7 @@ import { PropsLayer } from './props/PropsLayer'
 import { Post } from './Post'
 import { Decor } from './decor/Decor'
 import { YardProps } from './YardProps'
+import { DjEar } from './DjEar'
 import { ArrivalWave } from './ArrivalWave'
 import { RsvpWalkIns } from './RsvpWalkIns'
 import { updatePropMaterials } from './props/shared'
@@ -150,6 +151,7 @@ export function Scene() {
       <InkDriver layout={layout} />
       <Backdrop />
       <CameraRig layout={layout} />
+      <DjEar />
       <PlanInk layout={layout} />
       <Lighting layout={layout} />
       {/* everything lit lives under the gate: a lit material drawn while new programs are linking blocks the

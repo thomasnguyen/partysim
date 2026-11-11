@@ -362,3 +362,10 @@ The night's bottom bar held five jobs at one weight (transport, the rail, add, a
 - **The oak stands on the paving and the fire pit sits in it**, both at floor height; the bar stands at the court's open edge so the party fills the court before it spills onto the lawn.
 - **A galley kitchen gets two counter runs and a clear aisle**, never a table in the middle.
 - Vetoes checked: no new art, icons or colours; existing materials only. Evidence: `docs/local/evidence/new-house/`.
+
+## 2026-11-11 · Recorded sounds and the DJ
+
+- **The host picked the sounds** from two Pixabay options each (a private picker page): recorded crickets, wind, crowd, laughs, gasp, cheer, toast glasses, last-call bell, contest winner, blackout, flicker, brew, the trailer's drone and low hit. Kept synthesized: the scream, the flash, the flip, the riser.
+- **The DJ is quiet unless you go to it**: a muffled thump across the yard; it opens up with the camera zoomed in on the speaker (2.4x the fit view, speaker near the middle), or while the DJ set plays or is selected, and the background music steps back 14 dB under it. Levels measured, not guessed (`docs/local/evidence/sounds/levels.txt`).
+- **The dancers bob at 80 BPM** (was 116), half the DJ loop's 160, on the DJ's audio clock, so the speaker cone, the rings and the dance floor land on the music you hear.
+- Vetoes checked: nothing on sound or the beat.

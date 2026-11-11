@@ -1,5 +1,6 @@
-// The party's sound layer. Synthesized with Web Audio; the one file is the background music (music.ts), fetched after
-// the first gesture and kept out of the trailer's record tap.
+// The party's sound layer. Web Audio: synthesized cues, recorded beds and one-shots (samples.ts), the background music
+// (music.ts) and the DJ (dj.ts). Every file is fetched after the first gesture; the music and the DJ stay out of the
+// trailer's record tap.
 //
 //   import { audio } from '../audio/party'
 //   <button onClick={() => audio.start()}>…</button>   // start() must run inside a user gesture
@@ -22,6 +23,9 @@ import { createAmbient, createMurmur } from './beds'
 import type { Ambient, Murmur } from './beds'
 import { createMusic, loadMusic } from './music'
 import type { Music } from './music'
+import { createDj } from './dj'
+import type { Dj } from './dj'
+import { ALL_SAMPLES, GUEST_SAMPLES, loadSamples } from './samples'
 import { drinkingGame, drone, fanfare, gasp, lastCall, scare, toast } from './cues'
 import { brew, flash, flicker, powerCut, toggle, winner } from './foley'
 import { twistOf } from '../sim/games'
@@ -61,6 +65,8 @@ interface Live {
   releaseDrone: (() => void) | null
   /** the background track; null until it has loaded, and always on a guest's phone */
   music: Music | null
+  /** the DJ at the speaker; null until it has loaded, and always on a guest's phone */
+  dj: Dj | null
 }
 
 let live: Live | null = null
@@ -255,6 +261,7 @@ const setCinematic = (l: Live, on: boolean) => {
   l.e.duck.gain.linearRampToValueAtTime(on ? DUCK : 1, t + (on ? 0.6 : 1.8))
   trace(l, on ? 'cinematic on' : 'cinematic off')
   l.music?.setCinematic(on)
+  l.dj?.setCinematic(on)
   if (on) {
     l.releaseDrone?.()
     l.releaseDrone = drone(l.e)
@@ -275,6 +282,25 @@ const tick = (l: Live) => {
   }
   l.ambient.tick(dt)
   l.murmur.tick(dt)
+  if (l.dj) tickDj(l, l.dj)
+}
+
+/** the DJ set's pull: 1 while it plays, 0.8 while it is the selected or focused event on the timeline (its detail) */
+const djSetOf = (party: LiveParty) => {
+  const evs = party.events ?? defaultEvents()
+  const isDj = (id: string | null | undefined) => !!id && evs.some((x) => x.id === id && x.style === 'dj')
+  if (isDj(party.summary?.activeEvent)) return 1
+  return isDj(party.selectedEventId) || isDj(party.focusEventId) ? 0.8 : 0
+}
+
+const tickDj = (l: Live, dj: Dj) => {
+  const st = useToy.getState()
+  const set = djSetOf(st.party)
+  dj.update({ present: set > 0 || st.yardProps.some((p) => p.kind === 'speaker'), near: env.djNear, set })
+  l.music?.setDjPresence(dj.presence)
+  // the scene's beat follows the DJ's audio clock: small drifts ease in, a jump (a resumed tab) lands at once
+  const shift = dj.beatTime() - env.time
+  env.beatShift = Math.abs(shift - env.beatShift) > 0.5 ? shift : env.beatShift + (shift - env.beatShift) * 0.3
 }
 
 let suspendTimer: ReturnType<typeof setTimeout> | null = null
@@ -290,6 +316,7 @@ const rampOut = (l: Live, muted: boolean) => {
     p.setValueAtTime(p.value, t)
     p.linearRampToValueAtTime(muted ? 0 : 1, t + 0.15)
     l.music?.setMuted(muted)
+    l.dj?.setMuted(muted)
   }
   if (muted) {
     ramp()
@@ -323,6 +350,7 @@ const boot = async () => {
     onVisibility,
     releaseDrone: null,
     music: null,
+    dj: null,
   }
   live = l
   resetBaselines()
@@ -354,7 +382,19 @@ const boot = async () => {
   rampOut(l, audio.muted)
   audio.enabled = true
   notify()
+  void startSamples(l)
   if (!guest) void startMusic(l)
+}
+
+/** the recordings, fetched after the gesture like the music; each bed swaps in as soon as its files have decoded */
+const startSamples = async (l: Live) => {
+  await loadSamples(l.e.ctx, guest ? GUEST_SAMPLES : ALL_SAMPLES)
+  if (live !== l) return
+  l.ambient.attachSamples()
+  if (guest) return
+  l.murmur.attachSamples()
+  l.dj = createDj(l.e, { muted: audio.muted, cinematic: useToy.getState().cinematic })
+  trace(l, 'samples')
 }
 
 /** fetched after the gesture that started the audio, so it never sits in the page's first load; never on a guest's phone */
@@ -433,6 +473,7 @@ export const audio: PartyAudio = {
     document.removeEventListener('visibilitychange', l.onVisibility)
     l.releaseDrone?.()
     l.music?.stop()
+    l.dj?.stop()
     l.ambient.stop()
     l.murmur.stop()
     void l.e.dispose()
