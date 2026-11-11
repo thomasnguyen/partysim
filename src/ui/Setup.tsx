@@ -679,7 +679,7 @@ function NightBody() {
         value={text}
         onChange={(e) => setText(e.target.value)}
         onBlur={() => setNames(parsed)}
-        placeholder={`Guest list, one name per line\n${INVENTED_NAMES.slice(0, 2).join('\n')}`}
+        placeholder={`Guest list: paste names, one per line or with commas\n${INVENTED_NAMES.slice(0, 2).join('\n')}`}
         rows={2}
         spellCheck={false}
         aria-label="Guest list"

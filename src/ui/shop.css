@@ -271,3 +271,12 @@
   .shop__line--live .shop__for svg, .shop__line--live .shop__pic { animation: none; }
   .shop__line a:hover .shop__art, .shop__line--live .shop__art { rotate: none; translate: none; }
 }
+
+/* "Copy list": the list as text for a group chat; a chip, never a second orange */
+.shop__copy {
+  display: inline-flex; align-items: center; margin: 10px 0 0; padding: 7px 14px; border: 0; border-radius: 999px;
+  background: var(--chip); color: var(--peach); font: inherit; font-size: 13px; font-weight: 800; cursor: pointer;
+  transition: background var(--dur-quick) var(--ease-glide), transform var(--dur-quick) var(--ease-glide);
+}
+.shop__copy:hover { background: var(--chip-hover); }
+.shop__copy:active { transform: scale(.97); }
