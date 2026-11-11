@@ -2,7 +2,7 @@
 
 ## Summary
 
-A first-time viewer opens the public URL with no prior context. Within one minute, they understand what Partysim is, see a haunted house, and reach "Preview my invite" - the core payoff - without confusion or dead ends.
+A first-time viewer opens the public URL with no prior context. Within one minute, they understand what PartySim is, see a haunted house, and reach "Preview my invite" - the core payoff - without confusion or dead ends.
 
 ## Scope
 

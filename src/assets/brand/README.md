@@ -1,7 +1,7 @@
 # Brand mark
 
 `mark.png` (256 px, lit), `mark-unlit.png` (its unlit twin, same framing, for the intro's lights-on) and
-`favicon.png` (64 px): the Partysim mark, a clay toy haunted house with a hooked purple roof and a party pennant.
+`favicon.png` (64 px): the PartySim mark, a clay toy haunted house with a hooked purple roof and a party pennant.
 Round 1 concept C, generated with built-in image generation on 2026-11-10 (Astra) and chosen by the owner. Masters,
 the other candidates (a party-hat lantern, a ghost pawn), contact sheets and exact prompts:
 `output/imagegen/partysim-mark/`. Style follows the icon set in ../icons.
