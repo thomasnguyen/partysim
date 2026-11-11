@@ -696,7 +696,9 @@ export function createWorld(
       let bestN = Infinity
       let bestD = Infinity
       for (let b = 0; b < barN; b++) {
-        const n = queues[b].length
+        // a line is everyone in it plus everyone already walking to it, or every guest picks the empty table at once
+        let n = queues[b].length
+        for (let k = 0; k < g.count; k++) if (k !== i && purpose[k] === PURPOSE.drinks && barIdx[k] === b && queueSlot[k] < 0) n++
         const d = (g.x[i] - barX[b]) ** 2 + (g.y[i] - barY[b]) ** 2
         if (n < bestN || (n === bestN && d < bestD)) {
           best = b
