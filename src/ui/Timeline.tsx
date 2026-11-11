@@ -88,13 +88,35 @@ export function Timeline() {
       if (!t.closest('[data-popover-root="tally"]')) setTallyOpen(false)
     }
     const key = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape') return
-      setMenu(false)
-      setPanel(null)
-      setTallyOpen(false)
-      useToy.getState().selectEvent(null)
-      const f = document.activeElement as HTMLElement | null
-      if (f && rootRef.current?.contains(f)) f.blur()
+      if (e.key === 'Escape') {
+        setMenu(false)
+        setPanel(null)
+        setTallyOpen(false)
+        useToy.getState().selectEvent(null)
+        const f = document.activeElement as HTMLElement | null
+        if (f && rootRef.current?.contains(f)) f.blur()
+        return
+      }
+      // the night from the keyboard: Space plays or pauses, Left and Right move 10 minutes, Home goes to the start.
+      // Never while typing, never over a focused button (Space would press it as well), never with a modifier held.
+      if (e.metaKey || e.ctrlKey || e.altKey) return
+      const t = e.target
+      if (t instanceof HTMLElement && (t.isContentEditable || t.closest('input, textarea, select, button') !== null)) return
+      const s = useToy.getState()
+      if (s.editing || s.cinematic || s.stage !== 'plan') return
+      if (e.key === ' ') {
+        e.preventDefault()
+        if (s.party.playing) s.pauseParty()
+        else if (s.party.minute >= PARTY_LENGTH_MIN) s.restartParty()
+        else s.playParty()
+      } else if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+        e.preventDefault()
+        const step = e.key === 'ArrowRight' ? 10 : -10
+        s.seekParty(Math.max(0, Math.min(PARTY_LENGTH_MIN, s.party.minute + step)))
+      } else if (e.key === 'Home') {
+        e.preventDefault()
+        s.seekParty(0)
+      }
     }
     window.addEventListener('pointerdown', down, true)
     window.addEventListener('keydown', key)
@@ -168,7 +190,7 @@ export function Timeline() {
   return (
     <div ref={rootRef} className={`tl${party.seeking ? ' seeking' : ''}${scrub !== null ? ' scrubbing' : ''}`} data-testid="timeline" data-measure="timeline">
       <div className="tl__bar" data-measure="timeline-bar">
-        <button className={`tl__play${party.playing ? ' on' : ''}`} onClick={toggle} data-testid="party-toggle" aria-label={party.playing ? 'Pause party' : atEnd ? 'Replay the night' : 'Play party'}>
+        <button className={`tl__play${party.playing ? ' on' : ''}`} onClick={toggle} data-testid="party-toggle" aria-label={party.playing ? 'Pause party' : atEnd ? 'Replay the night' : 'Play party'} title="Play or pause (Space)">
           {party.playing ? <Pause /> : <Play />}
         </button>
         <div className="tl__side">
