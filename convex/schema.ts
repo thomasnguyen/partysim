@@ -40,6 +40,8 @@ export default defineSchema({
       props: v.any(),
       yardProps: v.any(),
       budget: v.number(),
+      // each room's light by room id; optional, so rows saved before rooms had lights still load
+      roomSettings: v.optional(v.record(v.string(), v.object({ light: v.union(v.literal('bright'), v.literal('cozy'), v.literal('dark')) }))),
     }),
     updatedAt: v.number(),
   }).index('by_party', ['partyId']),
