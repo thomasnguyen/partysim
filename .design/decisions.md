@@ -341,3 +341,9 @@ The night's bottom bar held five jobs at one weight (transport, the rail, add, a
 - **Sparse lenses are softened more** (more blur passes, normalised lower) so a conversation circle or a drinks line reads as a pool around the guests rather than a speck hidden under their feet.
 - **Lens changes cross-fade** over `--dur-base` between two texture slots in the same shader (opacity only, one draw call); reduced motion swaps and holds the rings still.
 - Vetoes checked: the five lens glyphs are 1.6-stroke UI glyphs in the `icons.tsx` family (like the timeline's), not toy art, so the 2026-11-07 raster-art veto does not apply. Evidence: `docs/local/evidence/heat-lenses/` (with the insight pill: one shot per lens, a mid-fade shot and the phone; `no-tag/`: the same with the pill hidden, to see the field under it).
+## 2026-11-11 · The food table reads as a buffet with a line behind it (sim-tune, on its lane)
+
+- **The default table turns its serving side away from the camera**, so the line stands behind the table and the table stays in view; it stands out of the house's shade and off hangouts, the drinks line, the patio and the long table. On the three houses this puts it on the back or side lawn.
+- **A buffet, two plates at once**: the table is 1.7 m long (`FOOD_HALF_W` 0.85, the scene scales its dishes from it); two guests fill plates side by side, the line runs single file past one end at the drinks line's spacing and snakes back a row only after ten places.
+- **"Food's out" is the food table opening**, not a second crowd at the picnic bench: its ring and tag stand over the table, its "N eating" is the food table's own count, and the food table's caption steps aside while it is on, so there is one tag over one table.
+- Vetoes checked: no new art or colour; the existing tag and ring. Evidence: `docs/local/evidence/sim-tune/`.
