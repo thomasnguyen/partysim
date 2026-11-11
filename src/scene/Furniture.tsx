@@ -19,6 +19,7 @@ import rugWarmUrl from '../assets/textures/rug-warm.png'
 import rugCoolUrl from '../assets/textures/rug-cool.png'
 import concreteUrl from '../assets/textures/concrete.png'
 import { hash01 } from '../sim/rng'
+import { galleyRun, galleySides, isGalley } from '../sim/grid'
 
 const feltWarm = new THREE.MeshStandardMaterial({ map: fileTexture(rugWarmUrl), roughness: 0.97, metalness: 0 })
 const feltCool = new THREE.MeshStandardMaterial({ map: fileTexture(rugCoolUrl), roughness: 0.97, metalness: 0 })
@@ -818,6 +819,20 @@ function furnish(layout: Layout, room: Room): Item[] {
       break
     }
     case 'kitchen': {
+      if (isGalley(room)) {
+        // a galley: a counter down each long wall, uppers wherever no window is behind them, nothing in the aisle
+        for (const side of galleySides(room)) {
+          const c = p.take(galleyRun(room), [side], 'center', 1.2)
+          if (!c) continue
+          const [ua, ub] = p.clearOfWindows(c.side, c.a, c.b)
+          const sign = c.side === 'n' || c.side === 'e' ? 1 : -1
+          const mid = (c.a + c.b) / 2
+          const u0 = (ua - mid) * sign
+          const u1 = (ub - mid) * sign
+          put(`counter-${side}`, <Counter w={c.width} upper={[Math.min(u0, u1), Math.max(u0, u1)]} />, c)
+        }
+        break
+      }
       const s = p.take(Math.min(2.7, Math.max(room.w, room.d) * 0.55), ['n', 'w', 'e'], 'start', 1.2)
       if (s) {
         // uppers run over whatever part of the counter has no window behind it; local +x flips by side
