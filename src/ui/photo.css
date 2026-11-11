@@ -161,6 +161,7 @@ html[data-photo] .hud { opacity: .16; pointer-events: none; filter: saturate(.6)
   animation: photo-fade var(--dur-arrive) var(--ease-glide) both; animation-delay: 240ms;
 }
 .photo__total b { font-weight: 900; color: #ffd9a8; }
+.photo__sample { margin: 2px 0 0; font-size: 10.5px; font-weight: 600; line-height: 13px; color: var(--peach-faint); opacity: .8; }
 .photo__caption { margin: 0; font-size: 11px; font-weight: 600; line-height: 14px; color: var(--peach-faint); }
 
 @keyframes photo-row-in { from { opacity: 0; transform: translateY(10px); } }

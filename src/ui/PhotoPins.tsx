@@ -3,7 +3,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useToy } from '../state/store'
 import type { Layout } from '../layout/types'
 import { openingPoint, siteOf } from '../layout/derive'
-import { isLookId, isPhotoRoom, usePreviews, type PhotoRoom, type Previews } from '../preview/manifest'
+import { isLookId, isPhotoRoom, previewBaseOf, usePreviews, type PhotoRoom, type Previews } from '../preview/manifest'
 import { openPreview } from '../preview/store'
 import { registerAnchor, type Anchor } from './anchorBridge'
 import { Camera } from './icons'
@@ -68,9 +68,9 @@ function pinsFor(layout: Layout, previews: Previews, now: number, phone: boolean
 }
 
 /**
- * Photo pins on the map: a small glass camera over every room and yard that has a haunted photo of
- * the owner's real house. Click one and the before/after lightbox opens. Local dev only: with no
- * manifest (a build, a stranger's machine) or on the bundled sample house, nothing renders.
+ * Photo pins on the map: a small glass camera over every room and yard that has a haunted photo, of the
+ * owner's real house (dev only) or of a sample house that ships generated ones. Click one and the
+ * before/after lightbox opens. A house with no manifest renders nothing.
  */
 export function PhotoPins() {
   const layout = useToy((s) => s.layout)
@@ -78,7 +78,7 @@ export function PhotoPins() {
   const cinematic = useToy((s) => s.cinematic)
   const active = useToy((s) => s.activeProp)
   const editing = useToy((s) => s.editing)
-  const previews = usePreviews()
+  const previews = usePreviews(previewBaseOf(layout))
   // re-check freshness once a minute so the gold ring retires on its own
   const [now, setNow] = useState(() => Date.now())
   useEffect(() => {
@@ -86,10 +86,9 @@ export function PhotoPins() {
     return () => window.clearInterval(t)
   }, [])
 
-  // the photos are of the owner's real house: they pin onto their imported plan, never the sample
+  // previews are per house (the owner's imported plan, or a sample that ships its own); no manifest, no pins
   const phone = useMedia(PHONE)
-  const mine = layout.source === 'imported'
-  const pins = useMemo(() => (previews && mine ? pinsFor(layout, previews, now, phone) : []), [layout, previews, mine, now, phone])
+  const pins = useMemo(() => (previews ? pinsFor(layout, previews, now, phone) : []), [layout, previews, now, phone])
   const show = phase === 'live' && !cinematic && !active && !editing
   if (!show || !pins.length) return null
   return (

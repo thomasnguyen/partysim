@@ -1,0 +1,123 @@
+{
+  "rooms": {
+    "front": {
+      "before": "front-before.jpg",
+      "after": {
+        "pumpkin-patch": {
+          "url": "front-pumpkin-patch.png",
+          "items": []
+        },
+        "graveyard": {
+          "url": "front-graveyard.png",
+          "items": []
+        },
+        "full-haunt": {
+          "url": "front-full-haunt.png",
+          "items": []
+        }
+      }
+    },
+    "back": {
+      "before": "back-before.jpg",
+      "after": {
+        "pumpkin-patch": {
+          "url": "back-pumpkin-patch.png",
+          "items": []
+        },
+        "graveyard": {
+          "url": "back-graveyard.png",
+          "items": []
+        },
+        "full-haunt": {
+          "url": "back-full-haunt.png",
+          "items": []
+        }
+      }
+    },
+    "living": {
+      "before": "living-before.jpg",
+      "after": {
+        "pumpkin-patch": {
+          "url": "living-pumpkin-patch.png",
+          "items": []
+        },
+        "graveyard": {
+          "url": "living-graveyard.png",
+          "items": []
+        },
+        "full-haunt": {
+          "url": "living-full-haunt.png",
+          "items": []
+        }
+      }
+    },
+    "kitchen": {
+      "before": "kitchen-before.jpg",
+      "after": {
+        "pumpkin-patch": {
+          "url": "kitchen-pumpkin-patch.png",
+          "items": []
+        },
+        "graveyard": {
+          "url": "kitchen-graveyard.png",
+          "items": []
+        },
+        "full-haunt": {
+          "url": "kitchen-full-haunt.png",
+          "items": []
+        }
+      }
+    },
+    "dining": {
+      "before": "dining-before.jpg",
+      "after": {
+        "pumpkin-patch": {
+          "url": "dining-pumpkin-patch.png",
+          "items": []
+        },
+        "graveyard": {
+          "url": "dining-graveyard.png",
+          "items": []
+        },
+        "full-haunt": {
+          "url": "dining-full-haunt.png",
+          "items": []
+        }
+      }
+    },
+    "study": {
+      "before": "study-before.jpg",
+      "after": {
+        "pumpkin-patch": {
+          "url": "study-pumpkin-patch.png",
+          "items": []
+        },
+        "graveyard": {
+          "url": "study-graveyard.png",
+          "items": []
+        },
+        "full-haunt": {
+          "url": "study-full-haunt.png",
+          "items": []
+        }
+      }
+    },
+    "entry": {
+      "before": "entry-before.jpg",
+      "after": {
+        "pumpkin-patch": {
+          "url": "entry-pumpkin-patch.png",
+          "items": []
+        },
+        "graveyard": {
+          "url": "entry-graveyard.png",
+          "items": []
+        },
+        "full-haunt": {
+          "url": "entry-full-haunt.png",
+          "items": []
+        }
+      }
+    }
+  }
+}
