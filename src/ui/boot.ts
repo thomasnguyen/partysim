@@ -1,4 +1,4 @@
-// The loader painted by index.html (the lantern, the name, one line): what it says, and how it leaves.
+// The loader painted by index.html (the little house, the name, one line): what it says, and how it leaves.
 // main.tsx writes the line as boot progresses; the scene's 'hauntplan:scene-ready' takes it down as the house rises.
 // The host's exit: the veil opens from the lantern, and the lantern, "Party" and "sim" fly onto the
 // HUD's wordmark (its mark and its two lines) and land with one squash. A guest has no wordmark and does not wait.
@@ -12,6 +12,8 @@ const FALLBACK_MS = 7000
 const ENTRANCE = '.boot__title *, .boot__line, .boot__pose'
 /** "sim" leaves this long after "Party", and both a little after the lantern */
 const LINE_STAGGER_MS = 40
+/** the house's lights take this long to come on (index.html's boot-on); the brand leaves as they finish */
+const LIGHT_MS = 480
 
 const el = () => (typeof document === 'undefined' ? null : document.getElementById('boot'))
 
@@ -78,17 +80,23 @@ function bootDone() {
 }
 
 /** arm the hand-off: the scene's ready event, or the fallback timer, whichever comes first. A host's loader holds until
- *  its entrance has played; a guest's leaves the moment the house is ready. */
+ *  its entrance has played; a guest's does not. Either way the house's lights come on first: that is the ready signal. */
 export function armBoot() {
   const boot = el()
   if (!boot) return
+  // ready: the lights come on (after the scene's start-up work, so the ramp is never starved of frames), then it leaves
+  const light = () => {
+    if (leaving || boot.classList.contains('lit')) return
+    boot.classList.add('lit')
+    window.setTimeout(bootDone, matchMedia(REDUCED).matches ? 0 : LIGHT_MS - DUR_INSTANT)
+  }
   const done = () => {
-    if (isGuestBoot()) return bootDone()
+    if (isGuestBoot()) return light()
     // the entrance's own animations say when it is over (no clock to drift from the CSS); the loops never finish, so skip them
     const entrance = [...boot.querySelectorAll(ENTRANCE)].flatMap((e) => e.getAnimations()).filter((a) => a.effect?.getTiming().iterations !== Infinity)
-    void Promise.all(entrance.map((a) => a.finished)).catch(() => undefined).then(bootDone)
+    void Promise.all(entrance.map((a) => a.finished)).catch(() => undefined).then(light)
   }
   if (window.__sceneReady) return done()
   window.addEventListener('hauntplan:scene-ready', done, { once: true })
-  window.setTimeout(bootDone, FALLBACK_MS)
+  window.setTimeout(light, FALLBACK_MS)
 }
