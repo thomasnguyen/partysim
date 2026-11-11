@@ -7,6 +7,8 @@ import { closeUpTagHeight, roomVeil } from '../scene/roomVeil'
 import { homeAz } from '../trailer/framing'
 import { Back, Broom, Jump, Lamp, Plus, X as XIcon } from './icons'
 import { PhotoPreview } from './PhotoPreview'
+import { useRoomBare } from './PlaceTags'
+import { usePlaces } from '../state/placeDecor'
 import './tags.css'
 
 /**
@@ -29,6 +31,8 @@ export function RoomTags() {
   const clearRoom = useToy((s) => s.clearRoom)
   const props = useToy((s) => s.props)
   const lit = closeUp ?? selected
+  // while the host decorates, every place has its own tag (PlaceTags); this one only stays to hold a room's controls
+  const placeTags = usePlaces((s) => s.tags)
   const light = useToy((s) => (lit ? roomLight(s, lit) : 'warm'))
   const ref = useRef<HTMLDivElement>(null)
   const veil = useRef<SVGPathElement>(null)
@@ -38,6 +42,7 @@ export function RoomTags() {
   const room = framed ?? (selected ? layout.rooms.find((r) => r.id === selected) : invite)
   const show = phase === 'live' && !cinematic && !active && !!room
   const inside = !!framed
+  const bare = useRoomBare(room?.id)
 
   useLayoutEffect(() => {
     roomAnchor.el = show ? ref.current : null
@@ -74,9 +79,9 @@ export function RoomTags() {
       <path ref={veil} fillRule="evenodd" style={{ display: 'none' }} />
     </svg>
   )
-  if (!show || !room) return <>{veilEl}<PhotoPreview /></>
-  const count = props.filter((p) => p.roomId === room.id).length
+  const count = room ? props.filter((p) => p.roomId === room.id).length : 0
   const open = !!selected || inside
+  if (!show || !room || (placeTags && !open)) return <>{veilEl}<PhotoPreview /></>
 
   return (
     <>
@@ -90,7 +95,10 @@ export function RoomTags() {
               <Back /> Back
             </button>
           )}
-          <span className="tag__name">{room.name}</span>
+          <span className="tag__name">
+            {bare && <span className="tag__bare" title="Nothing here yet" data-testid="room-bare" />}
+            {room.name}
+          </span>
           {!inside && (
             <button className="tag__btn" onClick={() => closeUpRoom(room.id)} data-testid="room-closeup">
               <Jump /> Look in
@@ -112,6 +120,7 @@ export function RoomTags() {
         </div>
       ) : (
         <button className="tag" onClick={() => closeUpRoom(room.id)} data-testid="room-tag" key={room.id}>
+          {bare && <span className="tag__bare" title="Nothing here yet" data-testid="room-bare" />}
           {room.name} <span className="tag__plus"><Plus /></span>
         </button>
       )}

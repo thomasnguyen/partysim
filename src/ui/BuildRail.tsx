@@ -7,6 +7,7 @@ import { EventLibrary } from './EventLibrary'
 import { ShopList } from './ShopList'
 import { LooksTray } from './LooksTray'
 import { addBar, addSpeaker, removeBars, removeSpeakers } from '../state/musicBeat'
+import { usePlaces } from '../state/placeDecor'
 import pumpkinPng from '../assets/icons/pumpkin.png'
 import candlesPng from '../assets/icons/candles.png'
 import ghostPng from '../assets/icons/ghost.png'
@@ -62,6 +63,12 @@ export function BuildRail() {
     const t = setTimeout(() => setDropped(null), 2200)
     return () => clearTimeout(t)
   }, [lastPlacedId, props, layout])
+
+  // decorating (the Decor or Looks tray open): every room and yard shows its tag, bare ones with a hollow ring
+  useEffect(() => {
+    usePlaces.getState().setTags(open === 'decor' || open === 'looks')
+    return () => usePlaces.getState().setTags(false)
+  }, [open])
 
   const toggleGroup = (g: Group) => {
     setOpen((o) => (o === g ? null : g))
