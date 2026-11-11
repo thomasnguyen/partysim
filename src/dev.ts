@@ -13,6 +13,7 @@ import type { usePreview } from './preview/store'
 import type { VibeData } from './ui/Vibe'
 import type { useInspect } from './state/inspect'
 import type { addBar, addSpeaker, moveBar, moveSpeaker, removeBars, removeSpeakers, useMusic } from './state/musicBeat'
+import type { setRoomLight, useRoomLight } from './state/roomLightBeat'
 import type { useTrailer } from './trailer/store'
 import type { inkRun } from './scene/PlanInk'
 import type { crownFx } from './scene/env'
@@ -81,10 +82,12 @@ declare global {
     __walkIns?: () => { queued: number; log: { name: string; look: number; heard: number; shown: number }[]; route: number[] }
     /** queue one walk-in by hand, as if a Going reply had just arrived (src/scene/RsvpWalkIns.tsx) */
     __walkIn?: (name: string, look?: number) => void
+    /** a room's light, set with the same-seed replay beat (src/state/roomLightBeat.ts) */
+    __roomLight?: { useRoomLight: typeof useRoomLight; setRoomLight: typeof setRoomLight }
   }
 }
 
-type DevGlobal = '__toyStore' | '__insight' | '__insightDebug' | '__heat' | '__looks' | '__emotes' | '__arrivalClock' | '__rig' | '__audio' | '__audition' | '__preview' | '__inspect' | '__music' | '__trailer' | '__walkIns' | '__walkIn' | '__ink' | '__crown'
+type DevGlobal = '__toyStore' | '__insight' | '__insightDebug' | '__heat' | '__looks' | '__emotes' | '__arrivalClock' | '__rig' | '__audio' | '__audition' | '__preview' | '__inspect' | '__music' | '__trailer' | '__walkIns' | '__walkIn' | '__ink' | '__crown' | '__roomLight'
 
 /** put a debugging handle on window, in dev builds only */
 export function exposeDev<K extends DevGlobal>(name: K, value: Window[K]): void {

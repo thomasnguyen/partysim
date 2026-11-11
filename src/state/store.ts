@@ -3,7 +3,7 @@
 // reads its leader; in dev it exposes window.__toyStore.
 import { create } from 'zustand'
 import { exposeDev } from '../dev'
-import type { Layout, PlacedProp, PlacedYardProp, PropKind, RoomSettings, YardPropKind } from '../layout/types'
+import type { Layout, PlacedProp, PlacedYardProp, PropKind, RoomLight, RoomSettings, YardPropKind } from '../layout/types'
 import type { HousePlan } from '../layout/plan'
 import type { LookId } from '../shop/looks'
 import { layouts, defaultLayoutId } from '../layout/samples'
@@ -178,7 +178,8 @@ export interface ToyState {
   placeProp: (roomId: string, x: number, y: number) => void
   removeProp: (id: string) => void
   clearRoom: (roomId: string) => void
-  toggleRoomLight: (roomId: string) => void
+  /** a room's light: bright, cozy or dark (state/roomLightBeat.ts replays the night with it) */
+  setRoomLight: (roomId: string, light: RoomLight) => void
   setLayout: (id: string) => void
   setPhase: (p: Phase) => void
   setCinematic: (on: boolean) => void
@@ -216,9 +217,9 @@ const COOL_KINDS = new Set(['study', 'bedroom', 'bath'])
 const defaultRoomSettings = (layout: Layout): Record<string, RoomSettings> => {
   const out: Record<string, RoomSettings> = {}
   const cool = layout.rooms.find((r) => COOL_KINDS.has(r.kind))
-  if (cool) out[cool.id] = { light: 'off' }
+  if (cool) out[cool.id] = { light: 'dark' }
   // the garage is closed up for the party: dark, with only the slab's faint cool fill
-  for (const r of layout.rooms) if (r.kind === 'garage') out[r.id] = { light: 'off' }
+  for (const r of layout.rooms) if (r.kind === 'garage') out[r.id] = { light: 'dark' }
   return out
 }
 
@@ -467,11 +468,8 @@ export const useToy = create<ToyState>((set, get) => ({
   },
   removeProp: (id) => set((s) => ({ props: s.props.filter((p) => p.id !== id), lookId: null })),
   clearRoom: (roomId) => set((s) => ({ props: s.props.filter((p) => p.roomId !== roomId), lookId: null })),
-  toggleRoomLight: (roomId) =>
-    set((s) => {
-      const cur = s.roomSettings[roomId]?.light ?? 'warm'
-      return { roomSettings: { ...s.roomSettings, [roomId]: { light: cur === 'warm' ? 'off' : 'warm' } } }
-    }),
+  setRoomLight: (roomId, light) =>
+    set((s) => (roomLight(s, roomId) === light ? {} : { roomSettings: { ...s.roomSettings, [roomId]: { light } } })),
   setLayout: (id) => {
     const layout = layouts.find((l) => l.id === id)
     if (!layout || layout.id === get().layout.id) return
@@ -567,8 +565,8 @@ export const useToy = create<ToyState>((set, get) => ({
     })),
 }))
 
-/** Room light resolved with its default (warm) */
-export const roomLight = (s: ToyState, roomId: string) => s.roomSettings[roomId]?.light ?? 'warm'
+/** Room light resolved with its default (bright) */
+export const roomLight = (s: ToyState, roomId: string): RoomLight => s.roomSettings[roomId]?.light ?? 'bright'
 
 /** the snapshot partySync.ts saves: the house (the user's own plan, else which sample), the night, the decor */
 export const snapshotOf = (s: ToyState): PartySnapshot => ({
