@@ -348,3 +348,9 @@ The night's bottom bar held five jobs at one weight (transport, the rail, add, a
 - **Yard captions are small labels** (12.5 / 11.5 px) while live; the before-and-after comparison keeps the full size. Two captions over props that stand close together stack, the later one above the earlier and off its pin, so they never sit on each other.
 - **A dark room's floor falls into cool shadow at night** (a navy wash, 0.55 at full night, fading with the room's switch), so dark reads beside lit neighbours from the overview and not only by its unlit windows.
 - Vetoes checked: no icons or UI art were made here; the food is modelled like the drinks table beside it. Evidence: `docs/local/evidence/visual-pass/`.
+## 2026-11-11 · The food table reads as a buffet with a line behind it (sim-tune, on its lane)
+
+- **The default table turns its serving side away from the camera**, so the line stands behind the table and the table stays in view; it stands out of the house's shade and off hangouts, the drinks line, the patio and the long table. On the three houses this puts it on the back or side lawn.
+- **A buffet, two plates at once**: the table is 1.7 m long (`FOOD_HALF_W` 0.85, the scene scales its dishes from it); two guests fill plates side by side, the line runs single file past one end at the drinks line's spacing and snakes back a row only after ten places.
+- **"Food's out" is the food table opening**, not a second crowd at the picnic bench: its ring and tag stand over the table, its "N eating" is the food table's own count, and the food table's caption steps aside while it is on, so there is one tag over one table.
+- Vetoes checked: no new art or colour; the existing tag and ring. Evidence: `docs/local/evidence/sim-tune/`.

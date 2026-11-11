@@ -16,6 +16,7 @@ const decorValidator = v.object({
   props: v.any(),
   yardProps: v.any(),
   budget: v.number(),
+  roomSettings: v.optional(v.record(v.string(), v.object({ light: v.union(v.literal('bright'), v.literal('cozy'), v.literal('dark')) }))),
 })
 
 export const get = query({
