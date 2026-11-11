@@ -223,6 +223,13 @@ const LENS_PATHS: Record<Lens['glyph'], React.ReactNode> = {
       <path d="M5.6 4.8a3.1 3.1 0 0 1 0 4.4M8.2 2.9a5.8 5.8 0 0 1 0 8.2M10.8 1.4a8.2 8.2 0 0 1 0 11.2" />
     </>
   ),
+  food: (
+    <>
+      <circle cx="7" cy="7.4" r="4.6" />
+      <circle cx="7" cy="7.4" r="1.7" />
+      <path d="M1.4 1.8v3M12.6 1.8v3" />
+    </>
+  ),
 }
 export const LensGlyph = ({ id }: { id: Lens['glyph'] }) => (
   <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">

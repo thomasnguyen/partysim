@@ -4,7 +4,7 @@
 // Each lens (lenses.ts) that guests feed gets its own array, filled in the same pass; the insight reads only Flow's.
 import { S, STEP_DT, type SimGrid, type World } from '../sim/types'
 import { SPEAKER_LOUD } from '../sim/tuning'
-import { LENSES } from './lenses'
+import { LENSES, type Lens } from './lenses'
 
 /** the decayed "recent flow" window, sim seconds (= party minutes): what "around 10 pm" means */
 export const RECENT_TAU = 20
@@ -20,9 +20,12 @@ export const LOG_K = 0.6
 export const LOUD_RANGE = SPEAKER_LOUD + 2
 
 /** the lenses guests feed, besides Flow (which is `occ`): their index in LENSES, and what a guest must show */
-const FED = LENSES.flatMap((l, li) => (l.source.by === 'guest' ? [{ li, field: l.source.field, is: l.source.is }] : []))
+const FED = (LENSES as readonly Lens[]).flatMap((l, li) =>
+  l.source.by === 'guest' ? [{ li, field: l.source.field, is: l.source.is, field2: l.source.or?.field ?? l.source.field, is2: l.source.or?.is ?? l.source.is }] : [],
+)
 const FED_N = FED.length
 const FED_IS = new Int16Array(FED.map((f) => f.is))
+const FED_IS2 = new Int16Array(FED.map((f) => f.is2))
 
 export interface HeatField {
   world: World | null
@@ -72,6 +75,7 @@ const EMPTY = new Float32Array(0)
 /** the guest-fed lenses' fields and the guest buffer each reads, parallel to FED (sized on a new grid, rebound per world) */
 const fed: Float32Array[] = FED.map(() => EMPTY)
 const src: Uint8Array[] = FED.map(() => new Uint8Array(0))
+const src2: Uint8Array[] = FED.map(() => new Uint8Array(0))
 
 export const heat: HeatField = {
   world: null,
@@ -143,6 +147,7 @@ function reset(world: World) {
   for (let j = 0; j < FED_N; j++) {
     heat.lens[FED[j].li] = fed[j]
     src[j] = world.guests[FED[j].field]
+    src2[j] = world.guests[FED[j].field2]
   }
   heat.heldFor.fill(0)
   heat.lastTime = world.time
@@ -176,7 +181,7 @@ export function accumulate(world: World | null) {
     const k = r * cols + c
     if (blocked[k]) continue
     occ[k] += dt
-    for (let j = 0; j < FED_N; j++) if (src[j][i] === FED_IS[j]) fed[j][k] += dt
+    for (let j = 0; j < FED_N; j++) if (src[j][i] === FED_IS[j] || src2[j][i] === FED_IS2[j]) fed[j][k] += dt
     const st = g.state[i]
     const id = g.id[i] % ID_BITS
     if (st !== S.arriving && st !== S.walking && st !== S.queuing) {
