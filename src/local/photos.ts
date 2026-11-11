@@ -3,7 +3,7 @@
  * anything a host drops is scaled down and kept in this browser's localStorage (no upload, this device only).
  */
 import { useEffect, useState } from 'react'
-import { usePreviews } from '../preview/manifest'
+import { LOCAL_BASE, usePreviews } from '../preview/manifest'
 
 export const SLOTS = [
   { kind: 'front', label: 'Front yard', short: 'Front' },
@@ -47,7 +47,7 @@ const toDataUrl = (f: File): Promise<string> =>
 
 /** the four room photos: the preview manifest's before shots first, then anything dropped on this device */
 export function usePhotos() {
-  const previews = usePreviews()
+  const previews = usePreviews(LOCAL_BASE)
   const [local, setLocal] = useState(readPhotos)
   const [error, setError] = useState<string | null>(null)
   useEffect(() => {
