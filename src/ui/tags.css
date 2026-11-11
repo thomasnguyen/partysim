@@ -119,3 +119,9 @@ button.tag:hover .tag__plus { color: var(--peach); transform: rotate(90deg); }
   .tag__btn:active, .tag__x:active, button.tag:hover .tag__plus { transform: none; }
   button.tag:active { transform: translate(-50%, calc(-100% - var(--tag-lift))); }
 }
+
+/* on a phone the room's bar has no width for three words: the light switch keeps its glyphs */
+@media (max-width: 720px) {
+  .tag__seglabel { display: none; }
+  .tag__seg button { padding: 0 10px; }
+}

@@ -10,6 +10,7 @@ import { clockLabel } from '../sim/clock'
 import type { PartySummary } from '../sim/types'
 import type { YardPropKind } from '../layout/types'
 import { registerAnchor, type Anchor } from './anchorBridge'
+import { PHONE, useMedia } from './media'
 import './tags.css'
 import './insight.css'
 import './yardtag.css'
@@ -99,6 +100,10 @@ function PropTag({ kind, spot }: { kind: BeatKind; spot: { x: number; y: number 
   const phase = useToy((s) => s.phase)
   const cinematic = useToy((s) => s.cinematic)
   const editing = useToy((s) => s.editing)
+  // a room's close-up is about that room, and a phone has no room for a caption over every table: there, only a
+  // comparison after a change shows
+  const closeUp = useToy((s) => !!s.closeUpRoomId)
+  const phone = useMedia(PHONE)
   const beatNow = useMusic((s) => s.beat)
   // while a DJ set plays at the speaker its own tag counts the floor; the speaker's caption steps aside for it
   const djLive = useToy((s) => {
@@ -115,7 +120,7 @@ function PropTag({ kind, spot }: { kind: BeatKind; spot: { x: number; y: number 
     beatNow && beatNow.kind === kind && beatNow.generation === generation && (!beatNow.done || (!seeking && minute >= beatNow.minute - 1 && minute <= beatNow.minute + BEAT_STANDS))
       ? beatNow
       : null
-  const visible = !!spot && phase === 'live' && !cinematic && !editing && (!!beat || (minute > 0 && !djLive && !loudSaid))
+  const visible = !!spot && phase === 'live' && !cinematic && !editing && !closeUp && (!!beat || (minute > 0 && !djLive && !loudSaid && !phone))
   const x = spot?.x ?? 0
   const y = spot?.y ?? 0
 
