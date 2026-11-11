@@ -94,6 +94,15 @@ const JOBS = [
     ].join(' '),
   },
   {
+    key: 'hauntplan:ferryman',
+    name: 'Ferryman (draft PRs, every 2h)',
+    // after the Reviewer (even hours at :45, done within 45 min): carries each PASS lane across as a draft PR with
+    // before and after pictures. Shell only, no credits, never merges; pushes go through the pre-push leak guard.
+    cron: '40 1-23/2 * * *',
+    command: `node ${root}/scripts/crew-pr.mjs --open`,
+    timeout: 600,
+  },
+  {
     key: 'hauntplan:nightly-scout',
     name: 'Raven (scout): the brief',
     cron: '30 7,12,17 * * *',

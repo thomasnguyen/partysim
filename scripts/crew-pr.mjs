@@ -1,27 +1,36 @@
 #!/usr/bin/env node
-// Turns reviewed lanes into draft pull requests. Costs no credits and never merges.
+// Turns reviewed lanes into draft pull requests with before and after pictures. Costs no credits and never merges.
 //   node scripts/crew-pr.mjs                 list lanes the Reviewer passed that have no PR yet
 //   node scripts/crew-pr.mjs --open          push each one's branch and open a DRAFT PR from its review.md
 //   node scripts/crew-pr.mjs <lane> --open   only that lane
 // A lane is ready when its branch has commits not on main and docs/local/evidence/<lane>/review.md says PASS.
-// The repo is public: --open publishes the branch, so run it yourself; no scheduled job passes --open.
+// Pictures: each docs/local/evidence/<lane>/compare*.png becomes a JPEG on the `pr-shots` branch (pictures only, never
+// merged) and the PR body shows it. Pushes go from the main checkout, so the pre-push leak guard checks them.
+// The repo is public: --open publishes the branch and the pictures. The Ferryman job in crew-nightly.mjs runs it.
 import { execFileSync } from 'node:child_process'
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
-const sh = (cmd, ...a) => execFileSync(cmd, a, { encoding: 'utf8' }).trim()
+// Crew runs this from a LaunchAgent whose PATH may lack Homebrew; git's credential helper needs gh on PATH too
+process.env.PATH = `/opt/homebrew/bin:/usr/local/bin:${process.env.PATH ?? ''}`
+const sh = (cmd, a, env) => execFileSync(cmd, a, { encoding: 'utf8', env: env ? { ...process.env, ...env } : undefined }).trim()
 const args = process.argv.slice(2)
 const open = args.includes('--open')
 const only = args.find((a) => !a.startsWith('--'))
-const root = join(sh('git', 'rev-parse', '--path-format=absolute', '--git-common-dir'), '..')
-const lanes = sh('git', '-C', root, 'branch', '--list', 'lane/*', '--format=%(refname:short)').split('\n').filter(Boolean)
+const root = join(sh('git', ['rev-parse', '--path-format=absolute', '--git-common-dir']), '..')
+const git = (...a) => sh('git', ['-C', root, ...a])
+const repo = sh('gh', ['repo', 'view', '--json', 'nameWithOwner', '--jq', '.nameWithOwner'])
+git('fetch', '-q', 'origin', 'main')
+const lanes = git('branch', '--list', 'lane/*', '--format=%(refname:short)').split('\n').filter(Boolean)
 
 let ready = 0
 for (const branch of lanes) {
   const lane = branch.slice('lane/'.length)
   if (only && only !== lane) continue
-  if (!Number(sh('git', '-C', root, 'rev-list', '--count', `main..${branch}`))) continue
-  const review = join(root, 'docs/local/evidence', lane, 'review.md')
+  if (!Number(git('rev-list', '--count', `main..${branch}`))) continue
+  const evidence = join(root, 'docs/local/evidence', lane)
+  const review = join(evidence, 'review.md')
   if (!existsSync(review)) continue
   const text = readFileSync(review, 'utf8')
   const verdict = /\b(PASS|FAIL)\b/i.exec(text)?.[1]?.toUpperCase()
@@ -29,14 +38,63 @@ for (const branch of lanes) {
     console.log(`${lane}: review says ${verdict ?? 'no verdict'}, skipped`)
     continue
   }
-  if (sh('gh', 'pr', 'list', '--head', branch, '--state', 'all', '--json', 'number', '--jq', 'length') !== '0') continue
+  if (sh('gh', ['pr', 'list', '--head', branch, '--state', 'all', '--json', 'number', '--jq', 'length']) !== '0') continue
+  // a lane cut from local commits GitHub has not seen would drag them all into its PR: wait until main is pushed
+  try {
+    git('merge-base', '--is-ancestor', git('merge-base', 'main', branch), 'origin/main')
+  } catch {
+    console.log(`${lane}: PASS, but it starts from local commits not on GitHub yet; push main first`)
+    continue
+  }
   ready++
-  console.log(`${lane}: PASS, no PR yet`)
+  const shots = existsSync(evidence) ? readdirSync(evidence).filter((f) => /^compare(-[\w-]+)?\.png$/.test(f)).sort() : []
+  console.log(`${lane}: PASS, no PR yet, ${shots.length} compare picture(s)`)
   if (!open) continue
-  execFileSync('git', ['-C', root, 'push', '-u', 'origin', branch], { stdio: 'inherit' })
-  const title = sh('git', '-C', root, 'log', '-1', '--format=%s', branch)
-  const body = `Reviewer verdict (docs/local/evidence/${lane}/review.md):\n\n${text.slice(0, 4000)}\n\nDraft. The owner merges.`
-  console.log(sh('gh', 'pr', 'create', '--draft', '--base', 'main', '--head', branch, '--title', title, '--body', body))
+
+  git('push', '-u', 'origin', branch)
+  const pictures = shots.length ? publishShots(lane, evidence, shots) : []
+  const title = git('log', '-1', '--format=%s', branch)
+  const brief = `.kiro/roadmap/p2/${lane}.md`
+  const body = [
+    pictures.length ? '## Before and after\n\nTop half: `main`. Bottom half (or right): this branch. Same URL, same steps.\n' : '',
+    ...pictures.map(({ name, url }) => `**${name}**\n\n![${name}](${url})\n`),
+    existsSync(join(root, brief)) ? `Brief: [\`${brief}\`](https://github.com/${repo}/blob/main/${brief})\n` : '',
+    '## Review\n',
+    text.slice(0, 4000),
+    '\nDraft. The owner merges.',
+  ].join('\n')
+  console.log(sh('gh', ['pr', 'create', '--draft', '--base', 'main', '--head', branch, '--title', title, '--body', body]))
 }
 if (!ready) console.log('No passed lane is waiting for a PR.')
 else if (!open) console.log('\nOpen draft PRs with: node scripts/crew-pr.mjs --open')
+
+// Add <lane>/<compare>.jpg to the pictures-only `pr-shots` branch without touching any checkout: a private index,
+// write-tree and commit-tree, then one push. Returns each picture's permanent URL (pinned to the commit).
+function publishShots(lane, evidence, shots) {
+  const tmp = mkdtempSync(join(tmpdir(), 'pr-shots-'))
+  const index = { GIT_INDEX_FILE: join(tmp, 'index') }
+  try {
+    let parent = ''
+    try {
+      git('fetch', '-q', 'origin', 'pr-shots')
+      parent = git('rev-parse', 'FETCH_HEAD')
+      sh('git', ['-C', root, 'read-tree', parent], index)
+    } catch {
+      // first picture ever: the branch starts empty
+    }
+    const files = shots.map((png) => {
+      const jpg = join(tmp, png.replace(/\.png$/, '.jpg'))
+      sh('sips', ['-s', 'format', 'jpeg', '-s', 'formatOptions', '72', join(evidence, png), '--out', jpg])
+      const blob = git('hash-object', '-w', jpg)
+      const path = `${lane}/${png.replace(/\.png$/, '.jpg')}`
+      sh('git', ['-C', root, 'update-index', '--add', '--cacheinfo', `100644,${blob},${path}`], index)
+      return { name: png.replace(/\.png$/, ''), path }
+    })
+    const tree = sh('git', ['-C', root, 'write-tree'], index)
+    const commit = git('commit-tree', tree, ...(parent ? ['-p', parent] : []), '-m', `Before and after pictures for lane/${lane}`)
+    git('push', 'origin', `${commit}:refs/heads/pr-shots`)
+    return files.map(({ name, path }) => ({ name, url: `https://raw.githubusercontent.com/${repo}/${commit}/${path}` }))
+  } finally {
+    rmSync(tmp, { recursive: true, force: true })
+  }
+}

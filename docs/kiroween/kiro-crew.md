@@ -108,12 +108,13 @@ the Mac must be awake with the user signed in, and the Kiro CLI must be signed i
 | 1:00 AM | Builder | one roadmap row: grep first, a lane, a spec if missing, then `kirocrew run` on its `tasks.md`; stops at `in review`; 2 h | Builder's model |
 | every hour at :15 | P2 Builder | the first `ready` row of `.kiro/roadmap/p2.md`, following its brief in `.kiro/roadmap/p2/<id>.md`; one lane; before and after shots with `scripts/shots.mjs`; stops at `in review`; 55 min | Builder's model |
 | every 2 h at :45 | Reviewer | up to three finished, unreviewed lanes: `npm run check`, `compare.png` and a phone compare from `scripts/shots.mjs`, `review.md` verdict; never edits | Sonnet 4.5 |
+| odd hours at :40 | Ferryman | each lane the Reviewer passed becomes a draft PR with its before and after pictures (`scripts/crew-pr.mjs --open`, pictures on the `pr-shots` branch); never merges | none |
 | 7:30 AM, 12:30 PM, 5:30 PM | Scout | a brief of what changed since the last one; `No change` when nothing did | Haiku 4.5 |
 
 **From a passed lane to a PR.** `npm run crew:pr` lists lanes whose `review.md` says PASS and that have no PR.
 `npm run crew:pr -- --open` pushes each branch and opens a draft PR with the verdict as its body. It costs no
-credits and never merges. The repo is public, so opening a PR publishes the branch: no scheduled job does it, and
-the owner merges.
+credits and never merges. The repo is public, so opening a PR publishes the branch. From 2026-11-10 the owner chose to have the Ferryman job do it
+every two hours, drafts only; the owner merges.
 
 Agent jobs run with tool approval on (`--approval-mode auto`): a headless wake otherwise denies every tool not on
 the allow list, which is why no weekly run produced work. The guard is the lane, not the allow list: every job
