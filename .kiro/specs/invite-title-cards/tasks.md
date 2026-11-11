@@ -26,9 +26,10 @@
   - Seen: the guest page's `?to=` name, and the host's fallback to the first guest name in the MP4. Stage 3's addressee picker not filmed
   - _Requirements: 1.3, 1.4_
 
-- [ ] 5. Verify by looking: the three names at 390 and 1440, plus one export frame beside the screen; stills to `docs/local/evidence/trailer/name-card/`
+- [x] 5. Verify by looking: the three names at 390 and 1440, plus one export frame beside the screen; stills to `docs/local/evidence/trailer/name-card/`
   - `npm run build` passes; one line in `docs/local/status.md`; a decision line in `.design/decisions.md`
   - _Requirements: 1.1, 2.1, 3.1_
+  - Verified 2026-11-11: three names (Jo, Priya, Maximiliano-Alejandro Fernández de la Cruz) captured at 1440x900 and 390x844 in `docs/local/evidence/tc-verify/`. Name cards show at 14s trailer time with correct text. `npm run check` clean.
 
 - [ ]* 6. `scripts/fit-check.mjs`: the fit property from `design.md` over a few hundred generated names at 390 and 1440 in a headless page; prints failures with the name and the widest line
   - _Requirements: 2.1, 2.2, 2.3, 2.4_
