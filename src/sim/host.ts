@@ -36,6 +36,8 @@ export interface HostInputs {
   leader: string | null
   /** each room's light by room id (a room not named is bright) */
   roomLights: Readonly<Record<string, { light: RoomLight }>>
+  /** where the yard decor's fire pit stands (shop/decorPlan.ts firePitOf), or null */
+  firePit: { x: number; y: number } | null
 }
 
 /**
@@ -51,12 +53,13 @@ export interface WorldHandle extends World {
   appliedYard: readonly PlacedYardProp[]
   appliedLeader: string | null
   appliedRooms: HostInputs['roomLights']
+  appliedPit: HostInputs['firePit']
 }
 
 export function makeHandle(layout: Layout, seed: number, read: () => HostInputs): WorldHandle {
   const build = () => {
     const s = read()
-    const w = createWorld(layout, seed, s.target, resolveEvents(s.events, layout, s.attraction, s.yardProps), s.guestNames, s.yardProps, s.roomLights)
+    const w = createWorld(layout, seed, s.target, resolveEvents(s.events, layout, s.attraction, s.yardProps), s.guestNames, s.yardProps, s.roomLights, s.firePit)
     w.setAttraction(s.attraction.x, s.attraction.y, s.attraction.yaw)
     h.appliedLeader = s.leader
     w.setContestLeader(h.appliedLeader)
@@ -65,6 +68,7 @@ export function makeHandle(layout: Layout, seed: number, read: () => HostInputs)
     h.appliedNames = s.guestNames
     h.appliedYard = s.yardProps
     h.appliedRooms = s.roomLights
+    h.appliedPit = s.firePit
     return w
   }
   let inner: World
@@ -75,6 +79,7 @@ export function makeHandle(layout: Layout, seed: number, read: () => HostInputs)
     appliedYard: [],
     appliedLeader: null,
     appliedRooms: {},
+    appliedPit: null,
     get layout() {
       return inner.layout
     },
@@ -151,6 +156,10 @@ export function makeHandle(layout: Layout, seed: number, read: () => HostInputs)
     setRoomLights: (lights) => {
       h.appliedRooms = lights
       inner.setRoomLights(lights)
+    },
+    setFirePit: (at) => {
+      h.appliedPit = at
+      inner.setFirePit(at)
     },
     rebuild: () => {
       inner = build()

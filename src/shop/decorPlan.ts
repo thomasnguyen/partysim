@@ -1,11 +1,13 @@
 // Where the yard decorations go. Pure plan-space placement from the Site zones and layout features, so any
 // layout (samples or an imported house) decorates itself. A coarse occupancy mask keeps every piece off paths,
 // patios' walk lines, steps, the house, trees, the bar, the food table and its line, tables, the reaper and the guests' hangouts.
-import type { Layout, Site, SiteZone } from '../layout/types'
-import { fenceRect, frontPathOf, gatesOf, isSidePassage, openingPoint, siteOf, streetYOf, tablesOf } from '../layout/derive'
+import type { Layout, PlacedYardProp, Site, SiteZone } from '../layout/types'
+import { fenceRect, frontPathOf, gatesOf, isCoveredPatio, isSidePassage, openingPoint, siteOf, streetYOf, tablesOf } from '../layout/derive'
 import { PLINTH_MARGIN, STEPS_DEPTH, STEPS_HALF_W } from '../sim/elevation'
 import { foodKeepOut } from '../sim/places'
 import { hash01 } from '../sim/rng'
+
+const NO_YARD: readonly PlacedYardProp[] = []
 
 export type P2 = [number, number]
 
@@ -138,16 +140,40 @@ export interface DecorPlan {
  */
 export type DecorLevel = 0 | 1 | 2 | 3
 
-export function planDecor(layout: Layout, level: DecorLevel = 2): DecorPlan {
-  return planWithMask(layout, level).plan
+/** `yardProps`: the props out now; decor keeps clear of the food tables in effect among them (else the house's own) */
+/**
+ * Where the fire pit stands as drawn: the plan's spot, moved out from under a covered patio's pergola behind the house
+ * (the slats at 2.5 m would hang over it in the camera's view). The scene draws it here and the sim walks round it.
+ */
+export function firePitOf(layout: Layout, plan: DecorPlan): P2 | null {
+  const site = plan.site
+  const patio = site.zones.find(isCoveredPatio) ?? null
+  if (!plan.firePit || !patio || patio.y + patio.d > 0.3) return plan.firePit
+  const [fx, fy] = plan.firePit
+  if (fy <= patio.y - 2.6) return plan.firePit
+  const clearOfAll = (x: number, y: number) =>
+    y > site.y + 1.3 &&
+    tablesOf(site).every((t) => Math.hypot(t.x - x, t.y - y) > (t.kind === 'long' ? 2.4 : 1.9)) &&
+    Math.hypot(site.drinks.x - x, site.drinks.y - y) > 2.6 &&
+    Math.hypot(site.attraction.x - x, site.attraction.y - y) > 2 &&
+    layout.features.every((f) => f.kind !== 'tree' || Math.hypot(f.x - x, f.y - y) > 1.8)
+  for (let dy = 0.5; dy <= 3; dy += 0.25) {
+    const y = Math.min(fy, patio.y - 2.6) - dy + 0.5
+    if (clearOfAll(fx, y)) return [fx, y]
+  }
+  return plan.firePit
+}
+
+export function planDecor(layout: Layout, level: DecorLevel = 2, yardProps: readonly PlacedYardProp[] = NO_YARD): DecorPlan {
+  return planWithMask(layout, level, yardProps).plan
 }
 
 /**
  * The nearest yard point to `target` that the decor at `level` leaves clear for a circle of radius r, on lawn or a
  * bed (or paved ground when `paved`). For bought yard things a look drops in (a fog machine by the gate).
  */
-export function yardSpot(layout: Layout, level: DecorLevel, target: P2, r: number, paved = false): P2 | null {
-  const { mask } = planWithMask(layout, level)
+export function yardSpot(layout: Layout, level: DecorLevel, target: P2, r: number, paved = false, yardProps: readonly PlacedYardProp[] = NO_YARD): P2 | null {
+  const { mask } = planWithMask(layout, level, yardProps)
   const kinds: Kind[] = paved ? [K.lawn, K.bed, K.paved] : [K.lawn, K.bed]
   let best: P2 | null = null
   let bd = Infinity
@@ -162,7 +188,7 @@ export function yardSpot(layout: Layout, level: DecorLevel, target: P2, r: numbe
   return best
 }
 
-function planWithMask(layout: Layout, level: DecorLevel): { plan: DecorPlan; mask: SiteMask } {
+function planWithMask(layout: Layout, level: DecorLevel, yardProps: readonly PlacedYardProp[]): { plan: DecorPlan; mask: SiteMask } {
   const site = siteOf(layout)
   const warm = level >= 1
   const spooky = level >= 2
@@ -191,8 +217,8 @@ function planWithMask(layout: Layout, level: DecorLevel): { plan: DecorPlan; mas
     else if (f.kind === 'chimney') m.blockCircle(f.x, f.y, 0.8)
   }
   m.blockCircle(site.drinks.x, site.drinks.y, 1.9)
-  // the house's own food table and its line, when it stands outdoors
-  for (const c of foodKeepOut(layout)) m.blockCircle(c.x, c.y, c.r)
+  // the food tables in effect and their lines, where they stand outdoors
+  for (const c of foodKeepOut(layout, yardProps)) m.blockCircle(c.x, c.y, c.r)
   m.blockCircle(site.attraction.x, site.attraction.y, 1.3)
   m.blockCircle(site.arrival.x, site.arrival.y, 1.2)
   for (const t of tablesOf(site)) m.blockCircle(t.x, t.y, t.kind === 'long' ? 1.6 : 1.0)
