@@ -1,7 +1,7 @@
 // Named places -> plan points, so an event can say "on the patio", and the one rule for where an event gathers.
 import { WALL_DEFAULTS, type Layout, type PlacedYardProp, type Room, type Site } from '../layout/types'
-import { alongWall, pointInRoom, siteOf, tablesOf, roomCenter } from '../layout/derive'
-import { PLINTH_MARGIN } from './elevation'
+import { alongWall, courtStepsOf, pointInRoom, siteOf, tablesOf, roomCenter } from '../layout/derive'
+import { PLINTH_MARGIN, STEPS_DEPTH } from './elevation'
 import { siteNav, type SiteNav } from './siteNav'
 import { BAR_BOX_R, BOOTH_HALF_D, BOOTH_HALF_W, BOOTH_R, DJ_FLOOR_R0, FOG_BOX_R, FOOD_CLEAR_PLACES, FOOD_DOOR_CLEAR, FOOD_FRONT_OPEN, FOOD_HALF_D, FOOD_LANE_CLEAR, FOOD_ROOM_FREE, FOOD_HALF_W, FOOD_LOBE_OFF, FOOD_LOBE_R, FOOD_ROW, FOOD_RUN, FOOD_SERVE_OFF, FOOD_SERVERS, MAX_FOODS, QUEUE_DRAWN, QUEUE_SPACING, QUEUE_START, SPEAKER_BOX_R, TRIGGER_OFFSET, TRIGGER_RADIUS, VIEW_AZ, VIEW_POL } from './tuning'
 import { LONG_HALF_ALONG, ROUND_R, type PartyEvent, type PlaceId, type SimGrid, type TableSpot } from './types'
@@ -93,9 +93,9 @@ function djSpot(layout: Layout, props: readonly PlacedYardProp[]): Spot {
   return { x: +bx.toFixed(2), y: +by.toFixed(2) }
 }
 
-/** the patio's centre, or null when the yard has none */
+/** the patio's centre (else a court's: a courtyard house gathers in its courtyard), or null when the yard has neither */
 const patioSpot = (site: Site): Spot | null => {
-  const z = site.zones.find((z) => z.kind === 'patio')
+  const z = site.zones.find((z) => z.kind === 'patio') ?? site.zones.find((z) => z.kind === 'court')
   return z ? { x: z.x + z.w / 2, y: z.y + z.d / 2 } : null
 }
 
@@ -387,6 +387,16 @@ const doorsOf = (layout: Layout) => {
   return out
 }
 
+/** within `r` of the broad steps down from a court's open side (a doorway as wide as the court) */
+const nearCourtSteps = (layout: Layout, x: number, y: number, r: number) => {
+  for (const s of courtStepsOf(layout)) {
+    const dx = Math.max(s.x0 - x, 0, x - s.x1)
+    const dy = s.side === 'back' ? Math.max(-STEPS_DEPTH - y, 0, y) : Math.max(layout.depth - y, 0, y - layout.depth - STEPS_DEPTH)
+    if (Math.hypot(dx, dy) < r) return true
+  }
+  return false
+}
+
 /** the default camera's direction in plan (from the scene toward it): a table's serving side facing it hides the table */
 const VIEW_X = Math.sin(VIEW_AZ)
 const VIEW_Y = Math.cos(VIEW_AZ)
@@ -431,6 +441,7 @@ function laneTest(layout: Layout, nav: SiteNav) {
   const c = FOOD_LANE_CLEAR
   return (x: number, y: number) =>
     !doors.some(([dx, dy]) => Math.hypot(x - dx, y - dy) < FOOD_DOOR_CLEAR) &&
+    !nearCourtSteps(layout, x, y, FOOD_DOOR_CLEAR) &&
     !nav.hangouts.some((h) => Math.hypot(x - h.x, y - h.y) < h.r + c) &&
     segDist(x, y, d0x, d0y, d1x, d1y) >= c &&
     Math.hypot(x - tx, y - ty) >= TRIGGER_RADIUS + c &&
@@ -478,6 +489,7 @@ function bestIn(layout: Layout, nav: SiteNav, z: { x: number; y: number; w: numb
   for (let x = z.x + m; x <= z.x + z.w - m; x += 0.25) {
     for (let y = z.y + m; y <= z.y + z.d - m; y += 0.25) {
       if (doors.some(([dx, dy]) => Math.hypot(x - dx, y - dy) < FOOD_DOOR_CLEAR + FOOD_HALF_W)) continue
+      if (nearCourtSteps(layout, x, y, FOOD_DOOR_CLEAR + FOOD_HALF_W)) continue
       if (Math.hypot(x - site.drinks.x, y - site.drinks.y) < 3) continue
       // clear of the reaper's default spot and its trigger, or every hungry guest gets a fright on the way
       if (Math.hypot(x - site.attraction.x, y - site.attraction.y) < 4) continue
@@ -632,10 +644,10 @@ export function foodKeepOut(layout: Layout, yardProps: readonly PlacedYardProp[]
   return out
 }
 
-/** can a food table stand here (turned whichever way fits): inside a room, or on a lawn or the patio */
+/** can a food table stand here (turned whichever way fits): inside a room, or on a lawn, the patio or a court */
 export function foodPlaceable(layout: Layout, x: number, y: number): boolean {
   const nav = foodNavOf(layout)
   if (foodYawAt(layout, nav, x, y) === null) return false
   if (layout.rooms.some((q) => pointInRoom(q, x, y))) return true
-  return siteOf(layout).zones.some((z) => (z.kind === 'lawn' || z.kind === 'patio') && x >= z.x && x <= z.x + z.w && y >= z.y && y <= z.y + z.d)
+  return siteOf(layout).zones.some((z) => (z.kind === 'lawn' || z.kind === 'patio' || z.kind === 'court') && x >= z.x && x <= z.x + z.w && y >= z.y && y <= z.y + z.d)
 }

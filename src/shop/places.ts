@@ -1,24 +1,31 @@
-// Decor place by place: the rooms and the two yards as places, which place each placed thing stands in, and the
-// shopping list split by place so every place's subtotal adds up, to the dollar, to the list's own total.
-import type { Layout, PropKind, Room } from '../layout/types'
-import { openingPoint, roomAt, roomCenter, siteOf, streetYOf } from '../layout/derive'
+// Decor place by place: the rooms, any open-air court and the two yards as places, which place each placed thing stands
+// in, and the shopping list split by place so every place's subtotal adds up, to the dollar, to the list's own total.
+import type { Layout, PropKind, Room, SiteZone } from '../layout/types'
+import { courtAt, courtsOf, openingPoint, roomAt, roomCenter, siteOf, streetYOf, zoneName } from '../layout/derive'
 import { CATALOG, LOOK_DECOR, decorFor, linesFor, stakes, type Line, type MapsTo, type Product, type ShopState } from './catalog'
 import type { YardSide } from './looks'
 
 type P2 = [number, number]
 
 export interface Place {
-  /** `room:<roomId>`, `yard:front` or `yard:back` */
+  /** `room:<roomId>`, `court:<zoneId>`, `yard:front` or `yard:back` */
   id: string
   name: string
-  /** a room, or a yard */
+  /** a room, a court (open-air ground inside the footprint), or a yard */
   room: Room | null
+  court: SiteZone | null
   side: YardSide | null
   /** where its tag stands, plan metres */
   point: P2
 }
 
 export const roomPlaceId = (roomId: string) => `room:${roomId}`
+const courtPlaceId = (zoneId: string) => `court:${zoneId}`
+/** "Courtyard": a zone's name with a capital, as a place reads */
+const placeName = (z: SiteZone) => {
+  const n = zoneName(z)
+  return n.charAt(0).toUpperCase() + n.slice(1)
+}
 const yardPlaceId = (side: YardSide) => `yard:${side}`
 const YARD_NAME: Record<YardSide, string> = { front: 'Front yard', back: 'Back yard' }
 
@@ -34,18 +41,22 @@ function yardPoint(layout: Layout, side: YardSide, avoid: P2 | null): P2 {
   return [x, y]
 }
 
-/** every place on the storey on screen: its rooms in plan order, then the front yard and the back yard */
+/** every place on the storey on screen: its rooms in plan order, its courts, then the front yard and the back yard */
 export function placesOf(layout: Layout, reaper: P2 | null = null): Place[] {
-  const rooms: Place[] = layout.rooms.map((r) => ({ id: roomPlaceId(r.id), name: r.name, room: r, side: null, point: roomCenter(r) }))
-  const yards = (['front', 'back'] as const).map((side) => ({ id: yardPlaceId(side), name: YARD_NAME[side], room: null, side, point: yardPoint(layout, side, reaper) }))
-  return [...rooms, ...yards]
+  const rooms: Place[] = layout.rooms.map((r) => ({ id: roomPlaceId(r.id), name: r.name, room: r, court: null, side: null, point: roomCenter(r) }))
+  const courts: Place[] = courtsOf(siteOf(layout)).map((z) => ({ id: courtPlaceId(z.id), name: placeName(z), room: null, court: z, side: null, point: [z.x + z.w / 2, z.y + z.d / 2] }))
+  const yards = (['front', 'back'] as const).map((side) => ({ id: yardPlaceId(side), name: YARD_NAME[side], room: null, court: null, side, point: yardPoint(layout, side, reaper) }))
+  return [...rooms, ...courts, ...yards]
 }
 
-/** the place a plan point is in: the room under it; the house's own footprint goes to its nearest room; outside, the yard on that side */
+/** the place a plan point is in: the room under it, else the court; the rest of the house's own footprint goes to its
+ *  nearest room; outside, the yard on that side */
 export function placeAt(layout: Layout, x: number, y: number): string {
   const W = layout.width
   const D = layout.depth
   if (x >= 0 && x <= W && y >= 0 && y <= D) {
+    const court = roomAt(layout, x, y) ? null : courtAt(layout, x, y)
+    if (court) return courtPlaceId(court.id)
     const r = roomAt(layout, x, y)
     if (r) return roomPlaceId(r.id)
     const dist = (q: Room) => Math.hypot(Math.max(q.x - x, 0, x - q.x - q.w), Math.max(q.y - y, 0, y - q.y - q.d))

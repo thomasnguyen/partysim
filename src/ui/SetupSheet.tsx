@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom'
 import { useEffect, useMemo } from 'react'
 import { useToy } from '../state/store'
 import { INK_DASH, INK_PAD, INK_STROKE, inkLines } from '../layout/ink'
-import { siteOf } from '../layout/derive'
+import { siteOf, zoneName } from '../layout/derive'
 import { dateLabel, formatClock } from '../sim/clock'
 import { detailOf, lightsSays } from '../sim/runOfShow'
 import { PRICES_CHECKED, about, lineDetail } from '../shop/catalog'
@@ -71,14 +71,14 @@ function PlanMap({ markers }: { markers: Marker[] }) {
         <rect key={z.id} className={`sheet__zone sheet__zone--${z.kind}`} x={z.x} y={z.y} width={z.w} height={z.d} />
       ))}
       {site.zones.map((z) => {
-        // name the big open zones in a corner, so the host knows which way the sheet faces
-        if (z.kind !== 'street' && !z.placeable) return null
+        // name the big open zones (and a courtyard) in a corner, so the host knows which way the sheet faces
+        if (z.kind !== 'street' && z.kind !== 'court' && !z.placeable) return null
         const zx = Math.max(z.x, x0)
         const zy = Math.max(z.y, y0)
         if (zx > x0 + w || zy > y0 + h) return null
         return (
           <text key={`name-${z.id}`} className="sheet__zonename" x={zx + px * 7} y={zy + px * 13} fontSize={px * 7.5} letterSpacing={px * 0.9}>
-            {z.id.replace(/-/g, ' ').toUpperCase()}
+            {zoneName(z).toUpperCase()}
           </text>
         )
       })}

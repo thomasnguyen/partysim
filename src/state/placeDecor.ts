@@ -82,7 +82,7 @@ export function previewDress(id: string, look: LookId) {
   const s = useToy.getState()
   const place = placeById(id)
   if (!place) return null
-  return dressPlace(s.layout, siteOf(s.layout), look, place.room ?? place.side ?? 'back', s.decorLevel, takenOutside(id), s.yardProps)
+  return dressPlace(s.layout, siteOf(s.layout), look, place.room ?? place.court ?? place.side ?? 'back', s.decorLevel, takenOutside(id), s.yardProps)
 }
 
 /** dress one place from a look: its toys (and, in a yard, its path lights and fog machine) are swapped for the look's */
@@ -134,7 +134,7 @@ export function addOne(id: string, kind: PropKind): boolean {
   if (!place) return false
   const at = inPlace(id)
   const here = s.props.filter(at.prop).map((p): [number, number] => [p.x, p.y])
-  const where = place.room ?? place.side ?? 'back'
+  const where = place.room ?? place.court ?? place.side ?? 'back'
   const spot = freeSpot(s.layout, siteOf(s.layout), kind, where, s.decorLevel, place.room ? here : [...here, ...takenOutside(id)], s.yardProps)
   if (!spot) return false
   const prop: PlacedProp = { id: `${id}-${kind}-${Date.now().toString(36)}`, kind, roomId: spot.roomId, x: +spot.at[0].toFixed(2), y: +spot.at[1].toFixed(2), seed: Math.random() }

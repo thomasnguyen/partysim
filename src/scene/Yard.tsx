@@ -6,7 +6,7 @@ import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { painted } from './materials'
 import type { Feature, Layout, Site, SiteZone } from '../layout/types'
-import { fenceRect, gatesOf, isSidePassage, siteOf, toWorld } from '../layout/derive'
+import { courtAt, fenceRect, gatesOf, isSidePassage, siteOf, toWorld } from '../layout/derive'
 import { GROUND, useArrival, WAVE, waveAt } from './arrival'
 import { env, smoothstep } from './env'
 import { bevelPrism, merge, rect, roundedRect } from './geometry'
@@ -16,7 +16,7 @@ import { fileTexture } from './textures'
 import lawnGrainUrl from '../assets/textures/lawn-grain.png'
 import paversUrl from '../assets/textures/pavers.png'
 import deckUrl from '../assets/textures/deck-planks.png'
-import { YARD_Y, GROUND_Y, STREET_Y, EXTERIOR_GROW } from '../layout/heights'
+import { YARD_Y, GROUND_Y, STREET_Y, EXTERIOR_GROW, FLOOR_Y } from '../layout/heights'
 import { hash01 } from '../sim/rng'
 
 const TURF_Y = YARD_Y - 0.006
@@ -83,9 +83,11 @@ function paverGeometry(layout: Layout, zones: SiteZone[], deck: boolean) {
   zones.forEach((z, i) => {
     if (isSidePassage(layout, z) !== deck) return
     const [x0, z0] = toWorld(layout, z.x, z.y)
+    // a court is paved level with the floors, over the plinth; everything else sits on the yard
+    const court = z.kind === 'court'
     const g = bevelPrism(rect(x0 + z.w / 2, z0 + z.d / 2, z.w - 0.04, z.d - 0.04), {
-      y0: YARD_Y - 0.02,
-      top: PAVER_TOP + i * 0.0015,
+      y0: court ? FLOOR_Y - 0.03 : YARD_Y - 0.02,
+      top: (court ? FLOOR_Y + 0.004 : PAVER_TOP) + i * 0.0015,
       bevel: deck ? 0.02 : 0.03,
     })
     parts.push(planarUV(g, deck ? 1.6 : 2.3, deck && z.d > z.w))
@@ -528,7 +530,7 @@ function Tree({ t, layout }: { t: TreeSpot; layout: Layout }) {
     [trunk, canopy],
   )
   return (
-    <group ref={ref} position={[X, YARD_Y, Z]} rotation={[0, hash01(f.x * 3 + f.y) * 6.28, 0]}>
+    <group ref={ref} position={[X, courtAt(layout, f.x, f.y) ? FLOOR_Y : YARD_Y, Z]} rotation={[0, hash01(f.x * 3 + f.y) * 6.28, 0]}>
       <mesh geometry={trunk} material={barkMat} castShadow />
       <mesh geometry={canopy} material={autumn ? canopyAutumn : canopyGreen} castShadow receiveShadow />
     </group>
@@ -598,7 +600,7 @@ export function Yard({ layout }: { layout: Layout }) {
   )
   const built = useMemo(() => {
     const lawns = site.zones.filter((z) => z.kind === 'lawn')
-    const paved = site.zones.filter((z) => z.kind === 'path' || z.kind === 'patio')
+    const paved = site.zones.filter((z) => z.kind === 'path' || z.kind === 'patio' || z.kind === 'court')
     const beds = site.zones.filter((z) => z.kind === 'bed')
     const [cx, cz] = toWorld(layout, site.x + site.w / 2, site.y + site.d / 2)
     const base = bevelPrism(roundedRect(cx, cz, site.w + 0.72, site.d + 0.72, 0.42), {

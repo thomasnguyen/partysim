@@ -1,6 +1,6 @@
 // Ground height in world units for a plan point, so walkers stand on floors, steps and lawn.
 import type { Layout } from '../layout/types'
-import { openingPoint, siteOf, streetYOf } from '../layout/derive'
+import { courtStepsOf, openingPoint, siteOf, streetYOf } from '../layout/derive'
 import { EXTERIOR_GROW, FLOOR_Y, STREET_Y, YARD_Y } from '../layout/heights'
 
 /** the plinth extends this far beyond the house footprint */
@@ -24,6 +24,12 @@ export function groundY(layout: Layout, x: number, y: number): number {
   if (b && Math.abs(x - b[0]) <= STEPS_HALF_W && y < 0 && y >= -STEPS_DEPTH) {
     const t = -y / STEPS_DEPTH
     return FLOOR_Y + (YARD_Y - FLOOR_Y) * t
+  }
+  // a court open to the yard steps down to it across its open side
+  for (const s of courtStepsOf(layout)) {
+    if (x < s.x0 || x > s.x1) continue
+    const out = s.side === 'back' ? -y : y - D
+    if (out > 0 && out <= STEPS_DEPTH) return FLOOR_Y + (YARD_Y - FLOOR_Y) * (out / STEPS_DEPTH)
   }
   // the plinth ring itself is not walkable; anything that ends up on it stands on the plinth
   if (x >= -PLINTH_MARGIN && x <= W + PLINTH_MARGIN && y >= -PLINTH_MARGIN && y <= D + PLINTH_MARGIN) return FLOOR_Y

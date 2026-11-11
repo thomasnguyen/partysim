@@ -16,6 +16,7 @@ const ZONE_HATCH: Record<ZoneKind, { pitch: number; ink: number } | null> = {
   path: { pitch: 9, ink: 0.06 },
   patio: { pitch: 9, ink: 0.06 },
   street: null,
+  court: { pitch: 9, ink: 0.06 },
 }
 const HATCHED = (Object.keys(ZONE_HATCH) as ZoneKind[]).filter((k) => ZONE_HATCH[k])
 const PAD = 1.5

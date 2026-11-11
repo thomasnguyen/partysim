@@ -91,11 +91,19 @@ export interface Feature {
 
 /* ---------- site (yards) ---------- */
 
-export type ZoneKind = 'lawn' | 'path' | 'patio' | 'street' | 'bed'
+/**
+ * `court`: an open-air paved court inside the house's footprint, level with the floors, that rooms open onto through
+ * glass doors (a courtyard house). Guests walk it like the house but it has no roof, no room light and no furniture;
+ * where it meets the footprint's edge it is open to the yard and steps down to it across its whole width
+ * (derive.ts courtStepsOf). Every other zone lies outside the footprint.
+ */
+export type ZoneKind = 'lawn' | 'path' | 'patio' | 'street' | 'bed' | 'court'
 
 export interface SiteZone {
   id: string
   kind: ZoneKind
+  /** what a host reads for it ("Courtyard"); the id, de-hyphenated, when omitted */
+  name?: string
   /** plan-space rectangle; the house occupies 0..width, 0..depth, the site extends around it */
   x: number
   y: number
@@ -139,6 +147,8 @@ export interface Site {
   hangouts: Hangout[]
   /** party tables in the yard; defaultSite() puts two on the back lawn. Scene renders, sim blocks + gathers. */
   tables?: Table[]
+  /** where the house's own fire pit stands (a court's, say); omitted, the yard decor finds it a spot on the back lawn */
+  firePit?: { x: number; y: number }
 }
 
 export interface Layout {

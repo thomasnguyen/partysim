@@ -273,5 +273,49 @@ export const garageDoorOf = (layout: Layout, site: Site = siteOf(layout)): Featu
   return null
 }
 
+/* ---------- courts: open-air ground inside the footprint (types.ts ZoneKind) ---------- */
+
+/** what a host reads for a zone: its name, else its id de-hyphenated ("back lawn") */
+export const zoneName = (z: SiteZone) => z.name ?? z.id.replace(/-/g, ' ')
+
+/** the courts a site lists (only a hand-authored site has any; the default site never makes one) */
+export const courtsOf = (site: Site): SiteZone[] => site.zones.filter((z) => z.kind === 'court')
+
+/** the court a plan point stands in, or null. Reads the authored site only, so it allocates nothing (hot paths call it). */
+export const courtAt = (layout: Layout, x: number, y: number): SiteZone | null => {
+  const zones = layout.site?.zones
+  if (!zones) return null
+  for (const z of zones) if (z.kind === 'court' && x >= z.x && x <= z.x + z.w && y >= z.y && y <= z.y + z.d) return z
+  return null
+}
+
+/** inside the house proper: on the footprint and not out in a court */
+export const inHouse = (layout: Layout, x: number, y: number) => x >= 0 && x <= layout.width && y >= 0 && y <= layout.depth && !courtAt(layout, x, y)
+
+/** a court's open side, where it steps down to the yard: the span along the footprint's back or front edge */
+export interface CourtSteps {
+  x0: number
+  x1: number
+  side: 'back' | 'front'
+}
+const NO_STEPS: CourtSteps[] = []
+const stepsMemo = new WeakMap<Layout, CourtSteps[]>()
+/** every court's open side (a court reaching the footprint's back or front edge), cached per layout */
+export const courtStepsOf = (layout: Layout): CourtSteps[] => {
+  if (!layout.site) return NO_STEPS
+  let out = stepsMemo.get(layout)
+  if (!out) {
+    out = []
+    for (const z of courtsOf(layout.site)) {
+      const x0 = z.x + 0.05
+      const x1 = z.x + z.w - 0.05
+      if (z.y <= 0.3) out.push({ x0, x1, side: 'back' })
+      if (z.y + z.d >= layout.depth - 0.3) out.push({ x0, x1, side: 'front' })
+    }
+    stepsMemo.set(layout, out)
+  }
+  return out
+}
+
 /** a patio big enough to be the owner's covered one; the defaults' 5 m patio stays open to the sky */
 export const isCoveredPatio = (z: SiteZone) => z.kind === 'patio' && z.w >= 6 && z.d >= 2.4

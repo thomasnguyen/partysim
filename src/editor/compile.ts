@@ -12,7 +12,7 @@
 import type { CompiledPlan, HousePlan, PlanOpening, PlanProblem, PlanRoom, Side } from '../layout/plan'
 import { HOUSE_PLAN_VERSION, SITE_DEFAULTS, opposite } from '../layout/plan'
 import type { Feature, Layout, Opening, Room, Site, Table, Wall } from '../layout/types'
-import { defaultSite, garageDoorOf, levelOf, ZONE_ID } from '../layout/derive'
+import { courtsOf, defaultSite, garageDoorOf, levelOf, ZONE_ID } from '../layout/derive'
 import { validateLayout, type LayoutProblemCode } from '../layout/validate'
 import { EPS, HALF, MIN_ROOM, levelRooms, near, openingAbs, planOffset, planSegments, rectsOverlap, round, sideLine, type PlanSeg } from './geom'
 
@@ -279,8 +279,10 @@ function placeFeatures(plan: HousePlan, X: (x: number) => number, Y: (y: number)
     backSteps.x = round(back[0])
     backSteps.y = -0.35
   }
-  // trees and shrubs the footprint grew over would stand inside the house
-  return fs.filter((f) => !((f.kind === 'tree' || f.kind === 'shrub') && f.x > -0.4 && f.x < W + 0.4 && f.y > -0.4 && f.y < D + 0.4))
+  // trees and shrubs the footprint grew over would stand inside the house (a tree in an open-air court stays)
+  const courts = (plan.site.courts ?? []).map((c) => ({ x: X(c.x), y: Y(c.y), w: c.w, d: c.d }))
+  const inCourt = (f: Feature) => courts.some((c) => f.x >= c.x && f.x <= c.x + c.w && f.y >= c.y && f.y <= c.y + c.d)
+  return fs.filter((f) => !((f.kind === 'tree' || f.kind === 'shrub') && f.x > -0.4 && f.x < W + 0.4 && f.y > -0.4 && f.y < D + 0.4 && !(f.kind === 'tree' && inCourt(f))))
 }
 
 /** the smallest yards the default patio, drinks, reaper spot and path fit in */
@@ -326,6 +328,8 @@ function buildSite(plan: HousePlan, layout: Layout, X: (x: number) => number, Y:
     const margin = ps.closedSide === 'e' ? m.east : m.west
     site.zones.push({ id: 'closed-side', kind: 'bed', x: ps.closedSide === 'e' ? W : -margin, y: 0.2, w: margin, d: D - 0.4 })
   }
+  for (const c of ps.courts ?? []) site.zones.push({ id: c.id, ...(c.name ? { name: c.name } : {}), kind: 'court', x: X(c.x), y: Y(c.y), w: c.w, d: c.d })
+  if (ps.firePit) site.firePit = { x: X(ps.firePit.x), y: Y(ps.firePit.y) }
   if (ps.arrival) site.arrival = { x: X(ps.arrival.x), y: Y(ps.arrival.y) }
   if (ps.drinks) site.drinks = { ...ps.drinks, x: X(ps.drinks.x), y: Y(ps.drinks.y) }
   if (ps.attraction) site.attraction = { ...ps.attraction, x: X(ps.attraction.x), y: Y(ps.attraction.y) }
@@ -445,6 +449,9 @@ export function planFromLayout(layout: Layout): HousePlan {
   // overrides, so the path, arrival, patio and drinks keep following the doors as the owner edits
   const s = layout.site
   const street = s?.zones.find((z) => z.kind === 'street')
+  // a courtyard house keeps its courts, its fire pit and its driveway through an edit
+  const courts = s ? courtsOf(s).map((z) => ({ id: z.id, ...(z.name ? { name: z.name } : {}), x: z.x, y: z.y, w: z.w, d: z.d })) : []
+  const drive = courts.length && s ? s.zones.find((z) => z.id === ZONE_ID.driveway) : undefined
   return {
     version: HOUSE_PLAN_VERSION,
     id: layout.id,
@@ -461,6 +468,9 @@ export function planFromLayout(layout: Layout): HousePlan {
           front: round((street ? street.y : s.y + s.d - SITE_DEFAULTS.street) - layout.depth),
           attraction: { ...s.attraction },
           hangouts: s.hangouts.map((h) => ({ ...h })),
+          ...(courts.length ? { courts } : {}),
+          ...(courts.length && s.firePit ? { firePit: { ...s.firePit } } : {}),
+          ...(drive ? { driveway: { x: drive.x, w: drive.w } } : {}),
           confidence: 'confirmed',
         }
       : { west: SITE_DEFAULTS.west, east: SITE_DEFAULTS.east, back: SITE_DEFAULTS.back, front: SITE_DEFAULTS.front, confidence: 'confirmed' },

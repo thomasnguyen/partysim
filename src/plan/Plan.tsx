@@ -10,6 +10,7 @@ const ZONE_FILL: Record<ZoneKind, string> = {
   patio: 'rgba(255,230,210,0.09)',
   street: 'rgba(180,180,190,0.06)',
   bed: 'rgba(120,170,120,0.08)',
+  court: 'rgba(255,230,210,0.14)',
 }
 
 export function Plan({

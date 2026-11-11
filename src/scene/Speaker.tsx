@@ -7,6 +7,8 @@ import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import type { Layout, PlacedYardProp } from '../layout/types'
+import { courtAt } from '../layout/derive'
+import { FLOOR_Y, YARD_Y } from '../layout/heights'
 import { SPEAKER_BOX_R, SPEAKER_REACH } from '../sim/tuning'
 import { useToy } from '../state/store'
 import { moveSpeaker } from '../state/musicBeat'
@@ -71,9 +73,11 @@ export function Speaker({ p, layout }: { p: PlacedYardProp; layout: Layout }) {
     const y = d.on ? d.y : p.y
     const X = x - layout.width / 2
     const Z = y - layout.depth / 2
-    r.position.set(X, 0, Z)
+    // out in a court the speaker stands on its paving, level with the floors (the group sits at the yard's height)
+    const lift = courtAt(layout, x, y) ? FLOOR_Y - YARD_Y : 0
+    r.position.set(X, lift, Z)
     r.rotation.y = p.yaw
-    z.position.set(X, 0.03, Z)
+    z.position.set(X, lift + 0.03, Z)
 
     const reduced = useToy.getState().reducedMotion
     const night = smoothstep(0.15, 0.8, env.haunt)

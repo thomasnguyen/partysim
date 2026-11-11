@@ -70,6 +70,10 @@ export interface PlanSite {
   sidePath?: { side: 'e' | 'w'; w: number }
   /** the other side is closed off (a planting bed fills it) so guests cannot squeeze past */
   closedSide?: 'e' | 'w'
+  /** open-air courts inside the footprint (a courtyard house; types.ts ZoneKind 'court'), plan space */
+  courts?: { id: string; name?: string; x: number; y: number; w: number; d: number }[]
+  /** the house's own fire pit (a court's), plan space */
+  firePit?: { x: number; y: number }
   arrival?: { x: number; y: number }
   drinks?: { x: number; y: number; yaw: number }
   attraction?: { x: number; y: number; yaw: number }

@@ -5,7 +5,7 @@ import { RoundedBox } from '@react-three/drei'
 import * as THREE from 'three'
 import type { Feature, Layout } from '../layout/types'
 import { WALL_DEFAULTS } from '../layout/types'
-import { frontDoor, openingPoint, toWorld } from '../layout/derive'
+import { courtStepsOf, frontDoor, openingPoint, toWorld } from '../layout/derive'
 import { STEPS_DEPTH, STEPS_HALF_W } from '../sim/elevation'
 import { arrivalK, GROUND, useArrival, WALLS, WAVE, waveAt } from './arrival'
 import { wallSpan } from './buildHouse'
@@ -193,7 +193,7 @@ export function FrontDoor({ layout }: { layout: Layout }) {
  * Steps run from the house edge out across the sim's ramp (STEPS_DEPTH deep, STEPS_HALF_W each side), so a
  * guest's feet stay on the treads. `tiers` is how many treads the same depth is divided into.
  */
-function Steps({ x, side, layout, tiers }: { x: number; side: 'front' | 'back'; layout: Layout; tiers: number }) {
+function Steps({ x, side, layout, tiers, half = STEPS_HALF_W }: { x: number; side: 'front' | 'back'; layout: Layout; tiers: number; half?: number }) {
   const [X] = toWorld(layout, x, 0)
   const Z = side === 'front' ? layout.depth / 2 : -layout.depth / 2
   const ref = useRef<THREE.Group>(null)
@@ -203,12 +203,12 @@ function Steps({ x, side, layout, tiers }: { x: number; side: 'front' | 'back'; 
     for (let i = 0; i < tiers; i++) {
       const u = (i + 1) / tiers
       const depth = STEPS_DEPTH * u + 0.14
-      const w = STEPS_HALF_W * 2 + 0.1 + (i * 0.6) / Math.max(1, tiers - 1)
+      const w = half * 2 + 0.1 + (i * 0.6) / Math.max(1, tiers - 1)
       const top = stepTopY(i, tiers)
       out.push(bevelPrism(roundedRect(0, depth / 2 - 0.14, w, depth, i === tiers - 1 ? 0.22 : 0.1, 2), { y0: STAGE_Y, top, bevel: 0.035 }))
     }
     return out
-  }, [tiers])
+  }, [tiers, half])
   return (
     <group ref={ref} position={[X, 0, Z]} rotation={[0, side === 'front' ? 0 : Math.PI, 0]}>
       {geos.map((g, i) => (
@@ -459,6 +459,10 @@ export function Features({ layout }: { layout: Layout }) {
         return null
       })}
       {backSteps !== null && <Steps x={backSteps} side="back" layout={layout} tiers={BACK_TIERS} />}
+      {/* a court open to the yard: broad steps across its whole open side (the sim's ramp, sim/elevation.ts) */}
+      {courtStepsOf(layout).map((s) => (
+        <Steps key={`court-${s.side}-${s.x0}`} x={(s.x0 + s.x1) / 2} side={s.side} layout={layout} tiers={FRONT_TIERS} half={(s.x1 - s.x0) / 2 - 0.05} />
+      ))}
     </>
   )
 }

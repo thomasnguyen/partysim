@@ -2,7 +2,7 @@
 // three.js. src/sim/types.ts is the contract it implements; the numbers are in ./tuning, the walkable site in
 // ./siteNav, where an event's crowd stands in ./gathering.
 import type { Hangout, Layout, PlacedYardProp, RoomLight } from '../layout/types'
-import { alongWall, gatesOf, pointInRoom, roomCenter } from '../layout/derive'
+import { alongWall, courtsOf, gatesOf, pointInRoom, roomCenter, zoneName } from '../layout/derive'
 import { makePathFinder } from './astar'
 import { planGathering, type Gathering } from './gathering'
 import { twistOf } from './games'
@@ -916,8 +916,15 @@ export function createWorld(
   const LABEL_BACK = labelOf('in the backyard')
   const LABEL_FRONT = labelOf('in the front yard')
   const LABEL_SIDE = labelOf('by the side of the house')
+  // an open-air court inside the footprint (a courtyard house) is a place of its own, not the side of the house
+  const courts = layout.site ? courtsOf(layout.site) : []
+  const courtLabel = courts.map((z) => labelOf(`in the ${zoneName(z).toLowerCase()}`))
   const whereLabel = (x: number, y: number) => {
     for (let k = 0; k < layout.rooms.length; k++) if (pointInRoom(layout.rooms[k], x, y)) return roomLabel[k]
+    for (let k = 0; k < courts.length; k++) {
+      const z = courts[k]
+      if (x >= z.x && x <= z.x + z.w && y >= z.y && y <= z.y + z.d) return courtLabel[k]
+    }
     for (let b = 0; b < barN; b++) if ((x - barX[b]) ** 2 + (y - barY[b]) ** 2 < 9) return LABEL_BAR
     return y < 0 ? LABEL_BACK : y > layout.depth ? LABEL_FRONT : LABEL_SIDE
   }
