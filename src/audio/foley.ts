@@ -1,10 +1,20 @@
 // The chrome's foley and the night's bigger moments, in the same stop-motion voice as cues.ts: small wooden
 // toys set down on a table, a drawer of a toy chest, a music box, a fuse box in the dark. Every sound is a few
-// decaying modes and a breath of noise; nothing is sampled. UI sounds go to the `ui` bus, moments to `sfx`.
+// decaying modes and a breath of noise. UI sounds go to the `ui` bus, moments to `sfx`. The host picked recordings for
+// a few moments (the winner, the blackout, the flicker, the brew: samples.ts); those play them once decoded.
 
 import type { AnyEngine as Engine } from './engine'
 import { cents, cleanupOnEnd, filter, noiseSource, osc, playNoise, pluck, swell } from './engine'
-import { cheer, claps } from './cues'
+import { cheer, claps, REC as CUE_REC } from './cues'
+import { playSample } from './samples'
+
+/** the recordings' levels, dB against their files, measured against the synthesized moments they replace */
+const REC = {
+  fanfare: -2.5,
+  powercut: -6,
+  flicker: 1.5,
+  brew: -8.5,
+} as const
 
 const jitter = (n: number) => (Math.random() * 2 - 1) * n
 
@@ -429,6 +439,10 @@ export const fixLands = (e: Engine) => {
 /** the costume contest crowns its winner: a music-box run to the top, a held triad, the room cheers */
 export const winner = (e: Engine) => {
   const t = at(e)
+  if (playSample(e, 'fanfare', { t, db: REC.fanfare })) {
+    playSample(e, 'cheer', { t: t + 0.9, db: CUE_REC.cheer - 2, fadeOut: 1.4 })
+    return
+  }
   const run = [523.25, 587.33, 659.25, 783.99, 880, 1046.5] // C D E G A C, a pentatonic climb
   run.forEach((f, i) => tine(e, t + i * 0.05, f, 0.075, 0.4, e.sfx, 2))
   const land = t + run.length * 0.05 + 0.03
@@ -444,6 +458,19 @@ export const winner = (e: Engine) => {
  */
 export const powerCut = (e: Engine, spotlight: boolean) => {
   const t = at(e)
+  // the recorded power-down takes the relay and the hum; the room's "ooh" and the spotlight's switch stay
+  const rec = playSample(e, 'powercut', { t, db: REC.powercut, fadeOut: 0.4 })
+  if (!rec) powerDown(e, t)
+  room(e, t + 0.35)
+  if (spotlight) {
+    const ts = t + 0.85
+    thump(e, ts, 90, 0.34, 0.18, e.sfx)
+    strike(e, ts + 0.002, { f: 2200, level: 0.06, modes: [[1, 1, 0.025], [1.47, 0.5, 0.02]], click: 0.6, out: e.sfx })
+  }
+}
+
+/** the synthesized power-down: the relay clunks and the mains hum winds down to nothing */
+const powerDown = (e: Engine, t: number) => {
   const { ctx } = e
   thump(e, t, 70, 0.4, 0.22, e.sfx)
   strike(e, t + 0.003, { f: 2900, level: 0.08, modes: [[1, 1, 0.02], [1.47, 0.6, 0.015]], click: 0.6, clickHz: 4200, out: e.sfx })
@@ -463,8 +490,11 @@ export const powerCut = (e: Engine, spotlight: boolean) => {
     hum.stop(t + 1.05)
     cleanupOnEnd(hum, lp, g)
   }
-  // the room: an "oooh" through two round vowel bands
-  const to = t + 0.35
+}
+
+/** the room in the dark: an "oooh" through two round vowel bands */
+const room = (e: Engine, to: number) => {
+  const { ctx } = e
   if (e.acquire(to, to + 1.4)) {
     const n = noiseSource(e, 0.9)
     const f1 = filter(ctx, 'bandpass', 330, 5)
@@ -481,16 +511,12 @@ export const powerCut = (e: Engine, spotlight: boolean) => {
     playNoise(n, to, to + 1.4)
     cleanupOnEnd(n, f1, f2, g2, g)
   }
-  if (spotlight) {
-    const ts = t + 0.85
-    thump(e, ts, 90, 0.34, 0.18, e.sfx)
-    strike(e, ts + 0.002, { f: 2200, level: 0.06, modes: [[1, 1, 0.025], [1.47, 0.5, 0.02]], click: 0.6, out: e.sfx })
-  }
 }
 
 /** the flicker twist: a fluorescent tube that will not catch, buzzing in stutters */
 export const flicker = (e: Engine) => {
   const t = at(e)
+  if (playSample(e, 'flicker', { t, db: REC.flicker, fadeOut: 0.5 })) return
   const len = 1.5
   if (!e.acquire(t, t + len + 0.05)) return
   const { ctx } = e
@@ -553,6 +579,7 @@ export const flash = (e: Engine) => {
 /** the brew twist: a cauldron burping a few bubbles */
 export const brew = (e: Engine) => {
   const t = at(e)
+  if (playSample(e, 'brew', { t, db: REC.brew, fadeIn: 0.2, fadeOut: 1 })) return
   const n = 6
   const end = t + n * 0.16 + 0.15
   if (!e.acquire(t, end)) return

@@ -18,7 +18,7 @@ import { useInsight } from '../insight/store'
 import { lastDebug } from '../insight/analyze'
 import { useToy } from '../state/store'
 import { YARD_Y, FLOOR_Y } from '../layout/heights'
-import { MUSIC_BPM, env } from './env'
+import { MUSIC_BPM, beatClock } from './env'
 
 /** --dur-base */
 const FADE_S = 0.22
@@ -280,7 +280,7 @@ export function Heatmap() {
     }
     s.mix = s.front > s.mix ? Math.min(1, s.mix + step) : Math.max(0, s.mix - step)
     u.uMix.value = s.mix
-    if (!toy.reducedMotion) u.uBeat.value = (env.time * MUSIC_BPM) / 60
+    if (!toy.reducedMotion) u.uBeat.value = (beatClock() * MUSIC_BPM) / 60
 
     if (m.visible) {
       s.paintAt -= dt

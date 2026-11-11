@@ -11,7 +11,7 @@ import { FLOOR_Y, YARD_Y } from '../layout/heights'
 import { SPEAKER_BOX_R, SPEAKER_REACH } from '../sim/tuning'
 import { useToy } from '../state/store'
 import { moveSpeaker } from '../state/musicBeat'
-import { beatPulse, damp, env, MUSIC_BPM, smoothstep } from './env'
+import { beatClock, beatPulse, damp, env, MUSIC_BPM, smoothstep } from './env'
 import { useYardDrag } from './yardDrag'
 
 const CAB_W = 0.5
@@ -92,7 +92,7 @@ export function Speaker({ p, layout }: { p: PlacedYardProp; layout: Layout }) {
     mats.ring.opacity = (0.32 + 0.3 * night) * (0.85 + 0.15 * pulse) + 0.35 * f.hover
     mats.disc.opacity = 0.05 + 0.04 * night + 0.06 * f.hover
     // two ripples travel out from the cabinet, one per two beats, fading as they reach the edge of the floor
-    const beats = (env.time * MUSIC_BPM) / 60
+    const beats = (beatClock() * MUSIC_BPM) / 60
     for (let k = 0; k < WAVES; k++) {
       const m = waves.current[k]
       if (!m) continue

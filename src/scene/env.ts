@@ -7,6 +7,12 @@ export const env = {
   haunt: 0.35,
   /** seconds since mount */
   time: 0,
+  /** the audio's beat clock minus `time` (audio/party.ts sets it while the DJ plays), so the scene bobs on the music */
+  beatShift: 0,
+  /** 0..1: the camera in close on the speaker (scene/Speaker.tsx writes it); the DJ opens up by it */
+  djNear: 0,
+  /** the zoom that fits the whole site on screen (scene/CameraRig.tsx): "in close" is measured against it */
+  fitZoom: 1,
 }
 
 export const clamp01 = (x: number) => Math.min(1, Math.max(0, x))
@@ -30,13 +36,15 @@ export const easeInOutSine = (t: number) => 0.5 - 0.5 * Math.cos(Math.PI * t)
  */
 export const lampFlicker = (t: number, ph: number, depth = 0.06) =>
   1 + depth * (0.6 * Math.sin(t * 1.3 + ph * 11) * Math.sin(t * 0.47 + ph * 5) + 0.4 * Math.sin(t * 7.9 + ph * 23) * Math.sin(t * 3.1 + ph * 3))
-/** the speakers' song tempo: the dancers, the cones and the reach rings all keep it */
-export const MUSIC_BPM = 116
+/** the speakers' tempo: half the DJ loop's 160 BPM (audio/dj.ts), so the dancers, cones and rings bob every other beat */
+export const MUSIC_BPM = 80
+/** seconds on the beat's clock: the DJ's audio when it plays, the frame clock otherwise */
+export const beatClock = () => env.time + env.beatShift
 /** the beat's phase in radians: |sin| makes one hump per beat (readers freeze it under reduced motion) */
-export const beatPhase = () => (env.time * MUSIC_BPM * Math.PI) / 60
+export const beatPhase = () => (beatClock() * MUSIC_BPM * Math.PI) / 60
 /** 0..1, peaking on each beat: a quick attack, a slower release */
 export const beatPulse = () => {
-  const u = ((env.time * MUSIC_BPM) / 60) % 1
+  const u = ((beatClock() * MUSIC_BPM) / 60) % 1
   return u < 0.12 ? u / 0.12 : Math.exp(-(u - 0.12) * 5)
 }
 /** the dusk beat: a rose cast that crests at about half haunt and is gone by night (sky and grade share it) */
