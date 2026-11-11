@@ -949,8 +949,9 @@ export function Furniture({ layout }: { layout: Layout }) {
   useFrame((_, dt) => {
     const s = useToy.getState()
     const o = on.current
-    o.lamp = damp(o.lamp, !lit.dining || roomLight(s, lit.dining) === 'warm' ? 1 : 0, 6, dt)
-    o.hearth = damp(o.hearth, !lit.hearth || roomLight(s, lit.hearth) === 'warm' ? 1 : 0, 6, dt)
+    // a cozy dining room keeps its pendant low; the hearth burns on in a cozy room (it is half of what cozy is)
+    o.lamp = damp(o.lamp, !lit.dining ? 1 : roomLight(s, lit.dining) === 'bright' ? 1 : roomLight(s, lit.dining) === 'cozy' ? 0.45 : 0, 6, dt)
+    o.hearth = damp(o.hearth, !lit.hearth || roomLight(s, lit.hearth) !== 'dark' ? 1 : 0, 6, dt)
     const k = smoothstep(0.15, 0.85, env.haunt)
     slabMat.emissiveIntensity = smoothstep(0.2, 1, env.haunt) * 0.26
     lampMat.emissiveIntensity = 0.12 + k * 2.4 * o.lamp

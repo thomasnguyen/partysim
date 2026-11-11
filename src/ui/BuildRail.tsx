@@ -6,6 +6,7 @@ import type { PropKind } from '../layout/types'
 import { EventLibrary } from './EventLibrary'
 import { ShopList } from './ShopList'
 import { LooksTray } from './LooksTray'
+import { LensPill } from './LensPill'
 import { addBar, addFood, addSpeaker, removeBars, removeFoods, removeSpeakers } from '../state/musicBeat'
 import { usePlaces } from '../state/placeDecor'
 import pumpkinPng from '../assets/icons/pumpkin.png'
@@ -213,6 +214,8 @@ export function BuildRail() {
           </p>
         </div>
       )}
+
+      {showFlow && <LensPill tucked={open !== null} />}
 
       {open === 'events' && (
         <div className="tray tray--lib" data-testid="tray-events">

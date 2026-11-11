@@ -176,7 +176,17 @@ function catchOn(sw: { lit: number; at: number }, k: number, reduced: boolean) {
   return reduced ? 1 : switchOn(env.time - sw.at)
 }
 
-/** Warm room light: a point light near the ceiling and a soft pool on the floor. */
+/** a cozy room's lamp: this much of a bright one, warmer, with a candle's deeper flicker and a pool that carries more of it */
+const COZY_LAMP = 0.36
+const COZY_POOL = 0.72
+const COZY_FLICKER = 0.16
+const brightLight = new THREE.Color('#ff9a4a')
+const cozyLight = new THREE.Color('#ff7a26')
+const brightPool = new THREE.Color('#ff8f3e')
+const cozyPool = new THREE.Color('#ff5a1a')
+
+/** Warm room light: a point light near the ceiling and a soft pool on the floor. Bright, cozy (low, ember-warm, a candle's
+ *  flicker) or dark (off: the moon through the windows is all). */
 function RoomGlow({ room, cx, cz }: { room: Room; cx: number; cz: number }) {
   const light = useRef<THREE.PointLight>(null)
   const pool = useMemo(
@@ -193,22 +203,33 @@ function RoomGlow({ room, cx, cz }: { room: Room; cx: number; cz: number }) {
     [],
   )
   const on = useRef(1)
+  const level = useRef(1)
+  const warm = useRef(0)
   const sw = useRef({ lit: -1, at: -10 })
   const area = Math.sqrt(room.w * room.d)
   const ph = hash01(room.id)
   const th = lampThreshold(ph)
   useFrame((_, dt) => {
     const s = useToy.getState()
-    on.current = damp(on.current, roomLight(s, room.id) === 'warm' ? 1 : 0, 6, dt)
+    const mode = roomLight(s, room.id)
+    on.current = damp(on.current, mode === 'dark' ? 0 : 1, 6, dt)
+    level.current = damp(level.current, mode === 'cozy' ? COZY_LAMP : 1, 4, dt)
+    warm.current = damp(warm.current, mode === 'cozy' ? 1 : 0, 4, dt)
     // the switch: this room's lamp comes on at its own moment in the flip, then deepens with the night
     // a lights-out twist throws each room's switch off in turn, a blackout turns every room down; coming back, the
     // switch catches like the flip's
     const k = smoothstep(th - 0.05, th + 0.03, env.haunt) * (0.7 + 0.3 * smoothstep(0.55, 0.95, env.haunt)) * on.current * roomOut(ph) * twistFx.rooms * trailerLamp(room.id)
     const catching = catchOn(sw.current, k, s.reducedMotion)
-    // the same lamp breath as this room's windows, a little gentler on the walls it lights; a flicker twist stutters it
-    const f = (s.reducedMotion ? 1 : lampFlicker(env.time, ph, 0.045)) * catching * roomFlicker(ph)
-    if (light.current) light.current.intensity = k * area * 2.1 * f
-    pool.opacity = k * 0.34 * f
+    // the same lamp breath as this room's windows, a little gentler on the walls it lights; a flicker twist stutters it;
+    // a cozy room's flame breathes deeper
+    const w = warm.current
+    const f = (s.reducedMotion ? 1 : lampFlicker(env.time * (1 + w), ph, 0.045 + (COZY_FLICKER - 0.045) * w)) * catching * roomFlicker(ph)
+    if (light.current) {
+      light.current.intensity = k * level.current * area * 2.1 * f
+      light.current.color.copy(brightLight).lerp(cozyLight, w)
+    }
+    pool.color.copy(brightPool).lerp(cozyPool, w)
+    pool.opacity = k * 0.34 * (1 + (COZY_POOL - 1) * w) * f
   })
   return (
     <>
@@ -236,7 +257,10 @@ const dayPane = new THREE.Color('#ab9dbf')
 /** amber with a gold heart: the bloom carries the warmth out onto the sill */
 const warmPane = new THREE.Color('#ffa036').multiplyScalar(2.2)
 const coolPane = new THREE.Color('#a48cf0')
+/** a cozy room's window: ember, lower */
+const cozyPane = new THREE.Color('#ff6a1e').multiplyScalar(1.3)
 const tmp = new THREE.Color()
+const tmpLit = new THREE.Color()
 
 /** A pane sits in every real window hole; day = pale sky, night = amber (or lavender if the room is off). */
 function WindowPane({ spec }: { spec: WindowSpec }) {
@@ -259,13 +283,15 @@ function WindowPane({ spec }: { spec: WindowSpec }) {
     [],
   )
   const on = useRef(1)
+  const warm = useRef(0)
   const sw = useRef({ lit: -1, at: -10 })
   const ph = hash01(spec.roomId ?? spec.id)
   const th = lampThreshold(ph)
   useFrame((_, dt) => {
     const s = useToy.getState()
-    const lit = spec.roomId ? roomLight(s, spec.roomId) === 'warm' : true
-    on.current = damp(on.current, lit ? 1 : 0, 6, dt)
+    const mode = spec.roomId ? roomLight(s, spec.roomId) : 'bright'
+    on.current = damp(on.current, mode === 'dark' ? 0 : 1, 6, dt)
+    warm.current = damp(warm.current, mode === 'cozy' ? 1 : 0, 4, dt)
     // the twists: lights-out throws the switch, a blackout turns the lamp down (the pane cools with it)
     // the trailer's lights-out: the room's guests have gone home, so its window goes dark, glass and halo
     const out = trailerLamp(spec.roomId)
@@ -275,10 +301,11 @@ function WindowPane({ spec }: { spec: WindowSpec }) {
     const catching = catchOn(sw.current, k * lamp, s.reducedMotion)
     // a lit window breathes with its room's lamp; a dark one holds still
     const f = (s.reducedMotion ? 1 : 1 + (lampFlicker(env.time, ph, 0.07) - 1) * lamp * k) * (1 - (1 - catching) * lamp) * (1 - (1 - roomFlicker(ph)) * lamp)
-    tmp.copy(coolPane).lerp(warmPane, lamp)
+    tmpLit.copy(warmPane).lerp(cozyPane, warm.current)
+    tmp.copy(coolPane).lerp(tmpLit, lamp)
     paneMat.color.copy(dayPane).lerp(tmp, k).multiplyScalar(f * (0.22 + 0.78 * out))
     haloMat.color.copy(tmp).multiplyScalar(0.45 * f)
-    haloMat.opacity = k * 0.46 * (0.75 + 0.25 * smoothstep(0.55, 0.95, env.haunt)) * out
+    haloMat.opacity = k * 0.46 * (0.75 + 0.25 * smoothstep(0.55, 0.95, env.haunt)) * out * (1 - 0.35 * warm.current * lamp)
   })
   return (
     <group position={spec.position} rotation={[0, spec.yaw, 0]}>
