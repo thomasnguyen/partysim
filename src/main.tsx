@@ -10,6 +10,7 @@ import { loadSavedPlan } from './local/houseStorage'
 import { restorePartyNight, startPartySync } from './state/partySync'
 import { armBoot, bootLine } from './ui/boot'
 import { isGuestBoot } from './ui/inviteLink'
+import { isSheetBoot } from './ui/sheetOpen'
 
 /** how long the house waits for a saved night before it rises anyway; a late answer still lands when it comes */
 const RESTORE_WAIT_MS = 2500
@@ -20,7 +21,11 @@ const HOUSE_WAIT_MS = 6000
 const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms))
 // asked for now, beside the house: on a slow network the download of the app is most of the wait
 // and the page on top: a guest's phone gets the invite page, a host the HUD, never both
-const page = isGuestBoot() ? import('./ui/Invite').then((m) => m.GuestPage) : import('./ui/Hud').then((m) => m.Hud)
+const page = isGuestBoot()
+  ? import('./ui/Invite').then((m) => m.GuestPage)
+  : isSheetBoot()
+    ? import('./ui/SetupSheet').then((m) => m.SheetPage)
+    : import('./ui/Hud').then((m) => m.Hud)
 const app = Promise.all([import('react-dom/client'), import('./App.tsx'), page])
 // the owner's local draft (dev server only), then the saved party (if any), load before the first frame so
 // the arrival plays once; a saved party's house/night override the dev draft (restorePartyNight is a no-op otherwise).

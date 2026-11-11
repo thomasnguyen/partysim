@@ -2,7 +2,7 @@
 // three.js. src/sim/types.ts is the contract it implements; the numbers are in ./tuning, the walkable site in
 // ./siteNav, where an event's crowd stands in ./gathering.
 import type { Hangout, Layout, PlacedYardProp } from '../layout/types'
-import { alongWall, gatesOf, roomCenter } from '../layout/derive'
+import { alongWall, gatesOf, pointInRoom, roomCenter } from '../layout/derive'
 import { makePathFinder } from './astar'
 import { planGathering, type Gathering } from './gathering'
 import { twistOf } from './games'
@@ -18,6 +18,31 @@ import {
   BAND_SLACK,
   BOOTH_R,
   BORED_AFTER,
+  CIRCLE_GAP,
+  CIRCLE_JOIN_R,
+  CIRCLE_LIFE_MAX,
+  CIRCLE_LIFE_MIN,
+  CIRCLE_MAX,
+  CIRCLE_R,
+  CIRCLE_STAY_MAX,
+  CIRCLE_STAY_MIN,
+  FRIEND_PULL,
+  GROUP_GAP_MAX,
+  GROUP_GAP_MIN,
+  GROUP_SHARE,
+  LEAVE_TOGETHER,
+  LONER_JOIN,
+  LONER_REACH,
+  LOUD_DRAIN,
+  LOUD_HOLD,
+  LOUD_PATIENCE_MAX,
+  LOUD_PATIENCE_MIN,
+  MAX_CIRCLES,
+  MET_BOOST,
+  SPEAKER_LOUD,
+  TALK_CAP,
+  TALK_EVERY_MAX,
+  TALK_EVERY_MIN,
   BORED_DRAIN,
   CHEER_CAP,
   COOLDOWN_TIME,
@@ -111,6 +136,7 @@ import {
 import {
   makeGuestBuffers,
   MAX_GUESTS,
+  MET_IDS,
   MINUTES_PER_SECOND,
   PARTY_LENGTH_MIN,
   STEP_DT,
@@ -222,6 +248,16 @@ const FIELDS = {
   toldBand: { ctor: Uint8Array, spawn: 0 },
   toldGripe: { ctor: Uint8Array, spawn: GRIPE.none },
   toldGather: { ctor: Int32Array, spawn: -1 },
+  /** the group they arrived with (the stable id of its first guest) and its size; 1 = came alone */
+  group: { ctor: Int32Array, spawn: null },
+  groupN: { ctor: Uint8Array, spawn: null },
+  /** the conversation circle they belong to (-1 none) and where in its ring they stand (radians round its centre) */
+  circle: { ctor: Int8Array, spawn: -1 },
+  circleAng: { ctor: Float32Array, spawn: 0 },
+  /** seconds left of being drowned out by a speaker (the `loud` gripe); met someone new / drowned out at all tonight */
+  loudFor: { ctor: Float32Array, spawn: 0 },
+  hasMet: { ctor: Uint8Array, spawn: 0 },
+  hasLoud: { ctor: Uint8Array, spawn: 0 },
   /** when they next get hungry (an rng draw on arrival, again after each plate), and when the plate in hand is finished */
   hungerAt: { ctor: Float32Array, spawn: null },
   plateUntil: { ctor: Float32Array, spawn: 0 },
@@ -247,6 +283,7 @@ const GUEST_SPAWN: Record<Exclude<keyof GuestBuffers, 'count'>, number | null> =
   emote: EMOTE.none,
   emoteFor: 0,
   dance: 0,
+  talk: 0,
   plate: 0,
 }
 
@@ -284,6 +321,8 @@ export function createWorld(
   // mood draws come from their own seeded stream, so the night's choreography (arrivals, goals, the winner)
   // replays the same as before moods existed until a guest actually gives up and leaves
   const moodRng = mulberry32((seed ^ 0x5bd1e995) >>> 0)
+  // friends, circles and the drowned-out draw from a third stream, so who talks to whom never shifts a mood draw
+  const socialRng = mulberry32((seed ^ 0x2c1b3c6d) >>> 0)
   // hunger draws from a third seeded stream, so adding food left the rest of the night's draws where they were
   const foodRng = mulberry32((seed ^ 0x27d4eb2f) >>> 0)
   const g = makeGuestBuffers()
@@ -310,7 +349,8 @@ export function createWorld(
     goalX, goalY, pathIdx, walkSpeed, dwell, purpose, hangoutIdx, avoidTimer, queueSlot, nextDrinkAt, sociability,
     curious, timid, stuckFor, evRole, evSlot, despawn, arrivedAt, lastDrinkAt, pushers, crowdedFor, thrillLeft,
     sulkFor, grumpy, nextGripeAt, lastGripe, gripeFor, nextDelightAt, emotePend, emoteWait, emotePendFor, noneRole, huntLegs,
-    early, inFog, speakerIdx, hasDanced, barIdx, queuedAt, band, toldBand, toldGripe, toldGather, hungerAt, plateUntil,
+    early, inFog, speakerIdx, hasDanced, barIdx, queuedAt, band, toldBand, toldGripe, toldGather,
+    group, groupN, circle, circleAng, loudFor, hasMet, hasLoud, hungerAt, plateUntil,
   } = fields
   /** each guest's waypoints; not a typed array, so moved and cleared by hand beside the table */
   const path: ([number, number][] | null)[] = new Array<[number, number][] | null>(MAX_GUESTS).fill(null)
@@ -716,11 +756,358 @@ export function createWorld(
     g.mood[i] = Math.min(1, Math.max(0, g.mood[i] + by))
   }
 
+  /* ---------- friends and conversation circles ---------- */
+  // a pool of circles: centre, members assigned (recounted every step), members standing there, when it breaks up
+  // (Infinity until two are in it) and when its next speech mark pops
+  const cX = new Float32Array(MAX_CIRCLES)
+  const cY = new Float32Array(MAX_CIRCLES)
+  const cLive = new Uint8Array(MAX_CIRCLES)
+  const cN = new Uint8Array(MAX_CIRCLES)
+  const cHere = new Uint8Array(MAX_CIRCLES)
+  const cUntil = new Float32Array(MAX_CIRCLES)
+  const cNextTalk = new Float32Array(MAX_CIRCLES)
+  const angScratch = new Float32Array(CIRCLE_MAX + 1)
+  let standAng = 0
+  let talkingNow = 0
+  let circlesNow = 0
+  let metTotal = 0
+  let drownedTotal = 0
+  // every stable id's group (the guest card's "came with"), and who has met whom (a bit per pair of ids)
+  const GROUP_IDS = 1024
+  const groupOfId = new Int32Array(GROUP_IDS).fill(-1)
+  const metBits = new Uint8Array((MET_IDS * MET_IDS) >> 3)
+  // the group stepping out of the car now: its id, its size, and how many of it are still to come
+  let groupId = -1
+  let groupSize = 1
+  let groupLeft = 0
+  // where a meeting happened, as story labels: each room, then the yard's parts (made once, so telling allocates nothing)
+  const roomLabel = layout.rooms.map((r) => labelOf(`in the ${r.name.toLowerCase()}`))
+  const LABEL_BAR = labelOf('by the drinks table')
+  const LABEL_BACK = labelOf('in the backyard')
+  const LABEL_FRONT = labelOf('in the front yard')
+  const LABEL_SIDE = labelOf('by the side of the house')
+  const whereLabel = (x: number, y: number) => {
+    for (let k = 0; k < layout.rooms.length; k++) if (pointInRoom(layout.rooms[k], x, y)) return roomLabel[k]
+    for (let b = 0; b < barN; b++) if ((x - barX[b]) ** 2 + (y - barY[b]) ** 2 < 9) return LABEL_BAR
+    return y < 0 ? LABEL_BACK : y > layout.depth ? LABEL_FRONT : LABEL_SIDE
+  }
+
+  /** 0 quiet, 1 too loud to talk (past a speaker's dance floor, inside SPEAKER_LOUD), 2 on a dance floor */
+  const noiseAt = (x: number, y: number) => {
+    let n = 0
+    for (let k = 0; k < spkN; k++) {
+      const d2 = (x - spkX[k]) ** 2 + (y - spkY[k]) ** 2
+      if (d2 <= SPEAKER_REACH * SPEAKER_REACH) return 2
+      if (d2 <= SPEAKER_LOUD * SPEAKER_LOUD) n = 1
+    }
+    return n
+  }
+  /** how good a spot is for a conversation circle: 0 = none forms here, higher is better. The one place a spot is
+   *  judged, so anything else that makes a corner nicer to talk in (its light, its quiet) biases it here. */
+  const circleSpotScore = (x: number, y: number) => (noiseAt(x, y) ? 0 : 1)
+  const spotOk = (x: number, y: number) => !grid.isBlocked(x, y) && reachableAt(x, y)
+
+  /** standing in a circle they belong to (a chat at a hangout or in the living room) */
+  const inCircle = (i: number) => circle[i] >= 0 && (purpose[i] === PURPOSE.hangout || purpose[i] === PURPOSE.living)
+  const circleOpen = (c: number) =>
+    cLive[c] === 1 && cN[c] < CIRCLE_MAX && cUntil[c] - world.time > 4 / MINUTES_PER_SECOND && circleSpotScore(cX[c], cY[c]) > 0
+
+  /** the spot at `ang` round circle c's centre (turning a little until it is walkable), into ptX / ptY and standAng */
+  const standPoint = (c: number, ang: number) => {
+    for (let k = 0; k < 7; k++) {
+      const a = ang + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 0.45
+      const x = cX[c] + Math.sin(a) * CIRCLE_R
+      const y = cY[c] + Math.cos(a) * CIRCLE_R
+      if (spotOk(x, y)) {
+        ptX = x
+        ptY = y
+        standAng = a
+        return
+      }
+    }
+    const [x, y] = grid.nearestFree(cX[c], cY[c])
+    ptX = x
+    ptY = y
+    standAng = Math.atan2(x - cX[c], y - cY[c])
+  }
+
+  /** the middle of the widest gap between circle c's members, so a newcomer stands where there is room */
+  const gapAngle = (c: number, self: number) => {
+    let n = 0
+    for (let j = 0; j < g.count && n < CIRCLE_MAX; j++) {
+      if (j === self || circle[j] !== c || !inCircle(j)) continue
+      // insertion sort as they come: never more than CIRCLE_MAX
+      let k = n++
+      const a = ((circleAng[j] % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2)
+      while (k > 0 && angScratch[k - 1] > a) {
+        angScratch[k] = angScratch[k - 1]
+        k--
+      }
+      angScratch[k] = a
+    }
+    if (n === 0) return socialRng() * Math.PI * 2
+    let best = angScratch[0] + Math.PI * 2 - angScratch[n - 1]
+    let at = angScratch[n - 1] + best / 2
+    for (let k = 1; k < n; k++) {
+      const gap = angScratch[k] - angScratch[k - 1]
+      if (gap > best) {
+        best = gap
+        at = angScratch[k - 1] + gap / 2
+      }
+    }
+    return at
+  }
+
+  const joinCircle = (i: number, c: number) => {
+    circle[i] = c
+    cN[c]++
+    standPoint(c, gapAngle(c, i))
+    circleAng[i] = standAng
+    goalX[i] = ptX
+    goalY[i] = ptY
+  }
+
+  /** a new circle round (ax, ay), or a little way off when that is taken, loud or walled in; false when none fits */
+  const newCircle = (i: number, ax: number, ay: number): boolean => {
+    let c = -1
+    for (let k = 0; k < MAX_CIRCLES; k++) {
+      if (!cLive[k]) {
+        c = k
+        break
+      }
+    }
+    if (c < 0) return false
+    for (let t = 0; t < 7; t++) {
+      let x = ax
+      let y = ay
+      if (t > 0) {
+        const a = socialRng() * Math.PI * 2
+        const r = CIRCLE_GAP * (1 + socialRng())
+        x = ax + Math.sin(a) * r
+        y = ay + Math.cos(a) * r
+      }
+      if (!spotOk(x, y) || circleSpotScore(x, y) <= 0) continue
+      let near = false
+      for (let k = 0; k < MAX_CIRCLES && !near; k++) near = cLive[k] === 1 && (cX[k] - x) ** 2 + (cY[k] - y) ** 2 < CIRCLE_GAP * CIRCLE_GAP
+      if (near) continue
+      cLive[c] = 1
+      cN[c] = 0
+      cX[c] = x
+      cY[c] = y
+      cUntil[c] = Infinity
+      joinCircle(i, c)
+      return true
+    }
+    return false
+  }
+
+  /** the open circle nearest (x, y) within `reach`, or -1 */
+  const openCircleNear = (x: number, y: number, reach: number) => {
+    let best = -1
+    let bestD = reach * reach
+    for (let c = 0; c < MAX_CIRCLES; c++) {
+      if (!circleOpen(c)) continue
+      const d = (cX[c] - x) ** 2 + (cY[c] - y) ** 2
+      if (d <= bestD) {
+        bestD = d
+        best = c
+      }
+    }
+    return best
+  }
+
+  /** somewhere to talk near (ax, ay): an open circle there, else a new one; else just that spot. Sets the goal. */
+  const seekCircle = (i: number, ax: number, ay: number) => {
+    circle[i] = -1
+    const c = openCircleNear(ax, ay, CIRCLE_JOIN_R)
+    if (c >= 0) joinCircle(i, c)
+    else if (!newCircle(i, ax, ay)) {
+      goalX[i] = ax
+      goalY[i] = ay
+    }
+  }
+
+  /** a friend from their group is in a circle: join it, or start one beside it when it is full. False when no friend is. */
+  const joinFriends = (i: number): boolean => {
+    for (let j = 0; j < g.count; j++) {
+      if (j === i || group[j] !== group[i] || !inCircle(j)) continue
+      const c = circle[j]
+      if (circleOpen(c)) {
+        circle[i] = -1
+        joinCircle(i, c)
+        return true
+      }
+      if (newCircle(i, cX[c], cY[c])) return true
+    }
+    return false
+  }
+
+  /** a guest with nothing else in mind: back to their friends, or (on their own) over to an open circle. Sets the goal. */
+  const socialCall = (i: number): boolean => {
+    let ok = false
+    if (groupN[i] > 1) ok = socialRng() < FRIEND_PULL && joinFriends(i)
+    else if (socialRng() < LONER_JOIN) {
+      const c = openCircleNear(g.x[i], g.y[i], LONER_REACH)
+      if (c >= 0) {
+        joinCircle(i, c)
+        ok = true
+      }
+    }
+    if (!ok) return false
+    purpose[i] = PURPOSE.hangout
+    hangoutIdx[i] = -1
+    g.state[i] = S.walking
+    requestPath(i, goalX[i], goalY[i])
+    return true
+  }
+
+  /** a mostly-backyard hangout spot into ptX / ptY; with a speaker out, a second pick when the first is too loud to talk */
+  const hangoutSpot = (i: number) => {
+    let h = pickHangoutIdx()
+    ringPoint(hangouts[h])
+    if (spkN > 0 && circleSpotScore(ptX, ptY) <= 0) {
+      h = pickHangoutIdx()
+      ringPoint(hangouts[h])
+    }
+    hangoutIdx[i] = h
+  }
+
+  /** two guests talking in one circle, from different groups, for the first time: both are told, both a little happier */
+  const meet = (i: number, j: number, where: number) => {
+    const a = g.id[i]
+    const b = g.id[j]
+    if (a >= MET_IDS || b >= MET_IDS || a < 0 || b < 0) return
+    const k = a * MET_IDS + b
+    if (metBits[k >> 3] & (1 << (k & 7))) return
+    metBits[k >> 3] |= 1 << (k & 7)
+    const k2 = b * MET_IDS + a
+    metBits[k2 >> 3] |= 1 << (k2 & 7)
+    const arg = where < 127 ? where * MET_IDS : 0
+    tell(i, STORY.met, b + arg)
+    tell(j, STORY.met, a + arg)
+    lift(i, MET_BOOST)
+    lift(j, MET_BOOST)
+    if (!hasMet[i]) {
+      hasMet[i] = 1
+      metTotal++
+    }
+    if (!hasMet[j]) {
+      hasMet[j] = 1
+      metTotal++
+    }
+  }
+
+  /** guest i has just taken their place in their circle: face in, settle in, meet whoever there is new to them */
+  const settleInCircle = (i: number) => {
+    const c = circle[i]
+    faceTowards(i, cX[c], cY[c])
+    dwell[i] = range(socialRng, CIRCLE_STAY_MIN, CIRCLE_STAY_MAX) / MINUTES_PER_SECOND
+    let where = -1
+    for (let j = 0; j < g.count; j++) {
+      if (j === i || circle[j] !== c || g.state[j] !== S.socializing || !inCircle(j) || group[j] === group[i]) continue
+      if (where < 0) where = whereLabel(cX[c], cY[c])
+      meet(i, j, where)
+    }
+  }
+
+  const breakCircle = (c: number) => {
+    cLive[c] = 0
+    for (let i = 0; i < g.count; i++) {
+      if (circle[i] !== c) continue
+      circle[i] = -1
+      // they drift off over a few minutes rather than all at once
+      if (g.state[i] === S.socializing) dwell[i] = Math.min(dwell[i], range(socialRng, 0.5, 3) / MINUTES_PER_SECOND)
+    }
+  }
+
+  /** a guest who wants to talk where the music is too loud: the gripe, a bubble, out of their circle, and off soon */
+  const drown = (i: number) => {
+    if (loudFor[i] <= 0) {
+      if (showing < EMOTE_CAP && g.emoteFor[i] <= 0) {
+        emote(i, EMOTE.loud, EMOTE_GRIPE)
+        showing++
+      }
+      if (!hasLoud[i]) {
+        hasLoud[i] = 1
+        drownedTotal++
+      }
+      dwell[i] = Math.min(dwell[i], range(socialRng, LOUD_PATIENCE_MIN, LOUD_PATIENCE_MAX) / MINUTES_PER_SECOND)
+    }
+    loudFor[i] = LOUD_HOLD / MINUTES_PER_SECOND
+    circle[i] = -1
+  }
+
+  /**
+   * The circles: who is in which, which break up, who is talking (guests.talk), a speech mark now and then, and who is
+   * drowned out by a speaker. Runs after the dance pass (a dancer is never talking). No allocation.
+   */
+  const stepTalk = () => {
+    const now = world.time
+    cN.fill(0)
+    cHere.fill(0)
+    for (let i = 0; i < g.count; i++) {
+      g.talk[i] = 0
+      const c = circle[i]
+      if (c < 0) continue
+      if (!inCircle(i) || !cLive[c]) {
+        circle[i] = -1
+        continue
+      }
+      cN[c]++
+      if (g.state[i] === S.socializing) cHere[c]++
+    }
+    circlesNow = 0
+    for (let c = 0; c < MAX_CIRCLES; c++) {
+      if (!cLive[c]) continue
+      if (cN[c] === 0) {
+        cLive[c] = 0
+        continue
+      }
+      if (cHere[c] >= 2) {
+        circlesNow++
+        if (cUntil[c] === Infinity) {
+          cUntil[c] = now + range(socialRng, CIRCLE_LIFE_MIN, CIRCLE_LIFE_MAX) / MINUTES_PER_SECOND
+          cNextTalk[c] = now + range(socialRng, 0.5, TALK_EVERY_MIN) / MINUTES_PER_SECOND
+        }
+      }
+      if (now >= cUntil[c]) breakCircle(c)
+    }
+    talkingNow = 0
+    for (let i = 0; i < g.count; i++) {
+      if (loudFor[i] > 0) loudFor[i] = Math.max(0, loudFor[i] - STEP_DT)
+      if (g.state[i] !== S.socializing || g.dance[i] || (purpose[i] !== PURPOSE.hangout && purpose[i] !== PURPOSE.living)) continue
+      if (spkN > 0 && noiseAt(g.x[i], g.y[i]) === 1) {
+        drown(i)
+        continue
+      }
+      const c = circle[i]
+      if (c >= 0 && cHere[c] >= 2) {
+        g.talk[i] = 1
+        talkingNow++
+      }
+    }
+    // a speech mark over one talker per circle, now and then
+    for (let c = 0; c < MAX_CIRCLES; c++) {
+      if (!cLive[c] || cHere[c] < 2 || now < cNextTalk[c]) continue
+      cNextTalk[c] = now + range(socialRng, TALK_EVERY_MIN, TALK_EVERY_MAX) / MINUTES_PER_SECOND
+      let k = Math.floor(socialRng() * cHere[c])
+      for (let i = 0; i < g.count; i++) {
+        if (circle[i] !== c || !g.talk[i] || k-- > 0) continue
+        if (showing < TALK_CAP && g.emoteFor[i] <= 0) {
+          emote(i, EMOTE.talk, EMOTE_SHORT)
+          showing++
+        }
+        break
+      }
+    }
+  }
+
   const startSocial = (i: number) => {
     g.state[i] = S.socializing
     dwell[i] = range(rng, 8, 25)
     g.speed[i] = 0
-    if (purpose[i] === PURPOSE.living && livingCenter) faceTowards(i, livingCenter[0], livingCenter[1])
+    if (inCircle(i)) settleInCircle(i)
+    else if (purpose[i] === PURPOSE.living && livingCenter) faceTowards(i, livingCenter[0], livingCenter[1])
     else if (purpose[i] === PURPOSE.dance && speakerIdx[i] >= 0) {
       faceTowards(i, spkX[speakerIdx[i]], spkY[speakerIdx[i]])
       dwell[i] = range(rng, DANCE_MIN, DANCE_MAX) / MINUTES_PER_SECOND
@@ -780,7 +1167,9 @@ export function createWorld(
     let any = false
     for (let f = 0; f < foodN; f++) if (tableReach[MAX_BARS + f]) any = true
     if (!any) return false
+    // out of their circle (stepTalk would drop them anyway once the purpose changes); socialCall finds it after the plate
     hangoutIdx[i] = -1
+    circle[i] = -1
     headForBar(i, MAX_BARS, foodN, PURPOSE.food)
     // the back of the line as it stands now, not the table: a crowd all walking at one point never arrives
     queuePoint(barIdx[i], queues[barIdx[i]].length)
@@ -926,6 +1315,7 @@ export function createWorld(
     }
     if (world.time >= hungerAt[i] && !g.plate[i] && headForFood(i)) return
     if (spkN > 0 && danceCall(i)) return
+    if (socialCall(i)) return
     const r = rng()
     if (curious[i] > 0.6 && r < 0.2 && avoidTimer[i] === 0) {
       const fx = Math.sin(attraction.yaw)
@@ -941,15 +1331,11 @@ export function createWorld(
       goalY[i] = attraction.y + diry * d
     } else if (livingCenter && r < 0.1) {
       purpose[i] = PURPOSE.living
-      goalX[i] = livingCenter[0]
-      goalY[i] = livingCenter[1]
+      seekCircle(i, livingCenter[0], livingCenter[1])
     } else if (sociability[i] > 0.3 && r < 0.78) {
       purpose[i] = PURPOSE.hangout
-      const h = pickHangoutIdx()
-      hangoutIdx[i] = h
-      ringPoint(hangouts[h])
-      goalX[i] = ptX
-      goalY[i] = ptY
+      hangoutSpot(i)
+      seekCircle(i, ptX, ptY)
     } else {
       purpose[i] = PURPOSE.wander
       randomYardPoint()
@@ -1123,7 +1509,8 @@ export function createWorld(
           const hj = Math.hypot(hjx, hjy)
           if (hi > 1e-5 && hj > 1e-5 && (hix * hjx + hiy * hjy) / (hi * hj) > 0.5) {
             const back = (dx * hix + dy * hiy) / hi > 0 ? i : j
-            pushers[back]++
+            // friends walking up together keep their spacing without feeling shoved
+            if (group[i] !== group[j]) pushers[back]++
             nx[back] = g.x[back] + (nx[back] - g.x[back]) * 0.15
             ny[back] = g.y[back] + (ny[back] - g.y[back]) * 0.15
             continue
@@ -1137,8 +1524,10 @@ export function createWorld(
             ny[j] += (hjx / hj) * PASS_STEP
           }
           const push = Math.min(0.05, (SEP_DIST - d) / 2)
-          pushers[i]++
-          pushers[j]++
+          if (group[i] !== group[j]) {
+            pushers[i]++
+            pushers[j]++
+          }
           const ux = dx / d
           const uy = dy / d
           nx[i] -= ux * push
@@ -1147,6 +1536,34 @@ export function createWorld(
           ny[j] += uy * push
         }
       }
+    }
+  }
+
+  /** a friend just out of the car goes where the first of their group is going, at their pace */
+  const followLeader = (i: number) => {
+    let L = -1
+    for (let j = 0; j < g.count; j++) {
+      if (g.id[j] === group[i]) {
+        L = j
+        break
+      }
+    }
+    if (L < 0 || L === i || purpose[L] === PURPOSE.leave) return
+    walkSpeed[i] = walkSpeed[L]
+    // side by side on the path: the friend steps out beside the first, not on top of them
+    const sx = g.x[L] + (socialRng() < 0.5 ? -0.5 : 0.5)
+    if (!grid.isBlocked(sx, g.y[i])) g.x[i] = g.px[i] = sx
+    circle[i] = -1
+    hangoutIdx[i] = hangoutIdx[L]
+    if (purpose[L] === PURPOSE.drinks) headForBar(i)
+    else if ((purpose[L] === PURPOSE.hangout || purpose[L] === PURPOSE.living) && circle[L] >= 0) {
+      purpose[i] = purpose[L]
+      if (circleOpen(circle[L])) joinCircle(i, circle[L])
+      else seekCircle(i, cX[circle[L]], cY[circle[L]])
+    } else {
+      purpose[i] = purpose[L]
+      goalX[i] = goalX[L] + (socialRng() - 0.5) * 0.8
+      goalY[i] = goalY[L] + (socialRng() - 0.5) * 0.8
     }
   }
 
@@ -1177,38 +1594,51 @@ export function createWorld(
     const r = rng()
     // with a side gate most guests walk round the house to the backyard (A* finds it); this share goes in
     // through the front door first and crosses the house instead
+    // the group they step out of the car with: the first of a group draws its size, the rest follow it up the path
+    const follower = groupLeft > 0
+    if (follower) groupLeft--
+    else {
+      groupId = g.id[i]
+      let pick = socialRng()
+      groupSize = GROUP_SHARE.length
+      for (let k = 0; k < GROUP_SHARE.length; k++) {
+        pick -= GROUP_SHARE[k]
+        if (pick < 0) {
+          groupSize = k + 1
+          break
+        }
+      }
+      groupLeft = groupSize - 1
+    }
+    group[i] = groupId
+    groupN[i] = groupSize
+    if (g.id[i] < GROUP_IDS) groupOfId[g.id[i]] = groupId
+
     if (livingCenter && sideGate && r < (lightsOn ? THROUGH_HOUSE_SHARE_LIT : THROUGH_HOUSE_SHARE)) {
       purpose[i] = PURPOSE.living
-      goalX[i] = livingCenter[0]
-      goalY[i] = livingCenter[1]
+      seekCircle(i, livingCenter[0], livingCenter[1])
     } else if (livingCenter && sideGate && lightsOn && r < THROUGH_HOUSE_SHARE) {
       // won over by the lit way round: they head for the backyard crowd instead of the house (not the bar,
       // which would only lengthen its line)
       purpose[i] = PURPOSE.hangout
-      const h = pickHangoutIdx()
-      hangoutIdx[i] = h
-      ringPoint(hangouts[h])
-      goalX[i] = ptX
-      goalY[i] = ptY
+      hangoutSpot(i)
+      seekCircle(i, ptX, ptY)
     } else if (r < 0.7) {
       headForBar(i)
     } else if (livingCenter && rng() < 0.08) {
       purpose[i] = PURPOSE.living
-      goalX[i] = livingCenter[0]
-      goalY[i] = livingCenter[1]
+      seekCircle(i, livingCenter[0], livingCenter[1])
     } else if (rng() < 0.5) {
       purpose[i] = PURPOSE.hangout
-      const h = pickHangoutIdx()
-      hangoutIdx[i] = h
-      ringPoint(hangouts[h])
-      goalX[i] = ptX
-      goalY[i] = ptY
+      hangoutSpot(i)
+      seekCircle(i, ptX, ptY)
     } else {
       purpose[i] = PURPOSE.wander
       randomYardPoint()
       goalX[i] = ptX
       goalY[i] = ptY
     }
+    if (follower) followLeader(i)
     requestPath(i, goalX[i], goalY[i])
     // arriving mid-event: a share of latecomers join once they have done their first thing
     if (gathering && rng() < gathering.share) {
@@ -1424,6 +1854,12 @@ export function createWorld(
       if (k-- === 0) {
         startLeaving(i)
         tell(i, STORY.home, 0)
+        // their friends tend to go with them
+        for (let j = 0; j < g.count; j++) {
+          if (j === i || group[j] !== group[i] || !canLeave(j) || socialRng() >= LEAVE_TOGETHER) continue
+          startLeaving(j)
+          tell(j, STORY.home, 0)
+        }
         return
       }
     }
@@ -1449,7 +1885,7 @@ export function createWorld(
   }
 
   /** the bubble each gripe shows */
-  const GRIPE_EMOTE = [EMOTE.none, EMOTE.thirsty, EMOTE.squeezed, EMOTE.bored, EMOTE.hungry]
+  const GRIPE_EMOTE = [EMOTE.none, EMOTE.thirsty, EMOTE.squeezed, EMOTE.bored, EMOTE.loud, EMOTE.hungry]
 
   /** they have had enough: home before last call, counted, and the camera sees why on the way out */
   const giveUp = (i: number) => {
@@ -1500,6 +1936,7 @@ export function createWorld(
       let bored = 0
       let hunger = 0
       let up = 0
+      const loud = loudFor[i] > 0 ? LOUD_DRAIN : 0
       const onLit = lightsOn && litAt(g.x[i], g.y[i])
       if (st === S.queuing && queueSlot[i] >= 0) {
         const wait = QUEUE_DRAIN * (1 + Math.min(queueSlot[i], QUEUE_LONG) / QUEUE_LONG) * (onLit && queueSlot[i] >= QUEUE_DRAWN ? LIT_QUEUE : 1)
@@ -1526,13 +1963,13 @@ export function createWorld(
       // event's own lift is the music's)
       const dancing = g.dance[i] === 1
       if (dancing) up += attending ? 0 : DANCE_BOOST
-      else if (st === S.socializing && !attending && ((purpose[i] === PURPOSE.hangout && hangoutIdx[i] >= 0) || purpose[i] === PURPOSE.living)) up += SOCIAL_BOOST * (onLit ? LIT_SOCIAL : 1)
+      else if (st === S.socializing && !attending && ((purpose[i] === PURPOSE.hangout && (hangoutIdx[i] >= 0 || circle[i] >= 0)) || purpose[i] === PURPOSE.living)) up += SOCIAL_BOOST * (onLit ? LIT_SOCIAL : 1)
       if ((st === S.socializing || st === S.wandering) && !attending && !hunting && !dancing && !eventOn && (now - Math.max(arrivedAt[i], lastEventAt)) * MINUTES_PER_SECOND > BORED_AFTER) bored = BORED_DRAIN
       if (thrillLeft[i] > 0) {
         up += THRILL / THRILL_TIME
         thrillLeft[i] = Math.max(0, thrillLeft[i] - dt)
       }
-      const m = Math.min(1, Math.max(0, g.mood[i] + (up - thirst - crowd - bored - hunger) * dt))
+      const m = Math.min(1, Math.max(0, g.mood[i] + (up - thirst - crowd - bored - loud - hunger) * dt))
       g.mood[i] = m
 
       let gripe: number = GRIPE.none
@@ -1548,6 +1985,10 @@ export function createWorld(
       if (bored > worst) {
         worst = bored
         gripe = GRIPE.bored
+      }
+      if (loud > worst) {
+        worst = loud
+        gripe = GRIPE.loud
       }
       if (hunger > worst) gripe = GRIPE.hungry
       if (gripe && gripe === g.gripe[i]) gripeFor[i] += dt
@@ -1839,7 +2280,8 @@ export function createWorld(
         spawnTimer -= STEP_DT
         if (spawnTimer <= 0) {
           spawnOne()
-          spawnTimer = range(rng, SPAWN_MIN, SPAWN_MAX)
+          // friends step out of one car moments apart; the next car comes after a gap the size of this group
+          spawnTimer = groupLeft > 0 ? range(socialRng, GROUP_GAP_MIN, GROUP_GAP_MAX) : range(rng, SPAWN_MIN, SPAWN_MAX) * groupSize
         }
       }
       evalEvents(prevMinute, minute)
@@ -1893,6 +2335,7 @@ export function createWorld(
       }
       // with no speaker and no DJ set nobody can be dancing, so the pass is skipped (once the last dancer is cleared)
       if (spkN > 0 || dancingNow > 0 || gathering?.style === 'dj') stepDance()
+      stepTalk()
       stepMood(winding)
       // home time: whoever reached the street this step goes; highest index first so swaps stay valid
       for (let i = g.count - 1; i >= 0; i--) {
@@ -2059,6 +2502,10 @@ export function createWorld(
         barLine: Math.max(0, queues[0].length - 1, barN > 1 ? queues[1].length - 1 : 0),
         served,
         waited,
+        talking: talkingNow,
+        circles: circlesNow,
+        metNew: metTotal,
+        drowned: drownedTotal,
         eating: eatingNow,
         foodLine: Math.max(0, queues[MAX_BARS].length - 1, foodN > 1 ? queues[MAX_BARS + 1].length - 1 : 0),
         fed,
@@ -2107,7 +2554,22 @@ export function createWorld(
       else if (st === S.socializing) out.doing = DOING.chatting
       else out.doing = DOING.wandering
     },
+    nameOfId(id: number) {
+      return id >= 0 ? nameOf(id) : ''
+    },
+    cameWith(i: number) {
+      const out: number[] = []
+      if (i < 0 || i >= g.count) return out
+      for (let k = 0; k < Math.min(spawned, GROUP_IDS); k++) if (k !== g.id[i] && groupOfId[k] === group[i]) out.push(k)
+      return out
+    },
     __debug: {
+      circles: () => {
+        const out: { x: number; y: number; n: number; here: number; until: number }[] = []
+        for (let c = 0; c < MAX_CIRCLES; c++) if (cLive[c]) out.push({ x: cX[c], y: cY[c], n: cN[c], here: cHere[c], until: cUntil[c] })
+        return out
+      },
+      groups: () => Array.from(group.subarray(0, g.count)),
       astarFailures: () => astarFailures,
       failures: () => failLog,
       gathered: () => {

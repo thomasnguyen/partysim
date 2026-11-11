@@ -91,6 +91,7 @@ so do not tree-shake, lazy-load or re-order them without reading that line.
 - `src/party/db.ts`: listens for the browser `storage` event (other tabs' writes).
 - `src/trailer/store.ts`: subscribes to the main store; the `cinematic` flag begins and ends the trailer session.
 - `src/state/lookActions.ts`: forgets the look's undo snapshot when the house changes; `window.__looks` in dev.
+- `src/state/placeDecor.ts`: forgets every place's dress undo when the house changes or a whole look is applied.
 - Any module calling `exposeDev`: a dev-only window handle, nothing in production.
 
 ## Naming

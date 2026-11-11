@@ -140,6 +140,44 @@ export const HUNT_SCRAMBLE = 2.8
 /** party minutes from a lights-out hunt's start in which a hunter setting off still dashes in */
 export const HUNT_DASH_WINDOW = 3
 
+/* ---------- friends and conversation circles ---------- */
+/** a group's size, 1 to 4, by share: about a quarter come alone */
+export const GROUP_SHARE = [0.25, 0.37, 0.24, 0.14]
+/** seconds between two friends of one group stepping out of the car (they walk up the path together) */
+export const GROUP_GAP_MIN = 0.12
+export const GROUP_GAP_MAX = 0.3
+/** a guest choosing where to stand next joins a friend's circle this often (a friend just arrived with them: always) */
+export const FRIEND_PULL = 0.65
+/** a guest who came alone drifts to an open circle anywhere within this (metres), this often */
+export const LONER_REACH = 9
+export const LONER_JOIN = 0.75
+/** when one of a group heads home, each friend still at the party goes too this often */
+export const LEAVE_TOGETHER = 0.8
+/** a circle: members stand CIRCLE_R from its centre facing in; 2..CIRCLE_MAX guests; circles stand CIRCLE_GAP apart */
+export const MAX_CIRCLES = 20
+export const CIRCLE_MAX = 5
+export const CIRCLE_R = 0.55
+export const CIRCLE_GAP = 1.7
+/** a newcomer joins an open circle whose centre is within this of where they meant to stand */
+export const CIRCLE_JOIN_R = 2.6
+/** party minutes a circle keeps talking once two are in it, then it breaks up; a member's own stay */
+export const CIRCLE_LIFE_MIN = 18
+export const CIRCLE_LIFE_MAX = 40
+export const CIRCLE_STAY_MIN = 14
+export const CIRCLE_STAY_MAX = 32
+/** a speech mark pops over one talker in each circle every TALK_EVERY_MIN..MAX party minutes, while fewer than TALK_CAP bubbles are up */
+export const TALK_EVERY_MIN = 3
+export const TALK_EVERY_MAX = 8
+export const TALK_CAP = 6
+/** meeting someone from outside the group they came with: a small lift, told once per pair */
+export const MET_BOOST = 0.05
+/** loudness, as a picture: inside SPEAKER_REACH guests dance; out to SPEAKER_LOUD nobody can talk (no circle forms there,
+ *  a talker there is drowned out: the `loud` gripe for LOUD_HOLD, then a quieter spot after LOUD_PATIENCE). No figure. */
+export const SPEAKER_LOUD = 5
+export const LOUD_HOLD = 8
+export const LOUD_DRAIN = 0.005
+export const LOUD_PATIENCE_MIN = 1
+export const LOUD_PATIENCE_MAX = 3
 /* ---------- the food table: guests get hungry, queue, fill a plate, eat it walking about ---------- */
 /** one food table every house boots with, and a second the host may put out; its top blocks walking */
 export const MAX_FOODS = 2

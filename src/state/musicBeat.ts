@@ -1,7 +1,8 @@
 // The music, drinks and food yard props: put out a speaker or a second drinks table, take them away, move them; move
 // the food table, set out a second one. Moving the speaker, or putting out or moving a table, replays the same seed to
 // the same minute and reads the night's number again (before -> after, both from the simulation): guests who danced,
-// the average wait for a drink, or the plates served.
+// the average wait for a drink, or the plates served. A speaker move also reads the guests talking at that minute,
+// before and after: where it stands decides where people can talk.
 import { create } from 'zustand'
 import { siteOf } from '../layout/derive'
 import type { YardPropKind } from '../layout/types'
@@ -22,6 +23,9 @@ export interface PropBeat {
   minute: number
   before: number
   after: number
+  /** guests talking in a circle at the minute, before and after (the speaker's trade-off beside its dance floor) */
+  talkBefore: number
+  talkAfter: number
   done: boolean
   /** the party generation the replay runs in: a later restart ends the beat */
   generation: number
@@ -61,7 +65,8 @@ function compare(kind: BeatKind, change: () => void) {
     change()
     return
   }
-  const before = read(kind, world.summary())
+  const was = world.summary()
+  const before = read(kind, was)
   const stale = world
   const resume = toy.party.playing
   change()
@@ -69,7 +74,7 @@ function compare(kind: BeatKind, change: () => void) {
   toy.restartParty()
   toy.pauseParty()
   const generation = useToy.getState().party.generation
-  useMusic.setState({ beat: { kind, minute, before, after: 0, done: false, generation } })
+  useMusic.setState({ beat: { kind, minute, before, after: 0, talkBefore: was.talking, talkAfter: 0, done: false, generation } })
   useToy.getState().seekParty(minute)
   cancelAnimationFrame(raf)
   const tick = () => {
@@ -78,9 +83,11 @@ function compare(kind: BeatKind, change: () => void) {
     if (!b || b.done || t.party.generation !== b.generation) return
     // the old night stays on simFrame until the driver builds the new one
     const w = simFrame.world !== stale ? simFrame.world : null
-    const after = w ? read(kind, w.summary()) : 0
+    const sum = w ? w.summary() : null
+    const after = sum ? read(kind, sum) : 0
+    const talkAfter = sum ? sum.talking : 0
     const arrived = !t.party.seeking && !!w && w.minute >= minute - 1e-6
-    if (after !== b.after || arrived) useMusic.setState({ beat: { ...b, after, done: arrived } })
+    if (after !== b.after || talkAfter !== b.talkAfter || arrived) useMusic.setState({ beat: { ...b, after, talkAfter, done: arrived } })
     if (arrived) {
       if (resume) t.playParty()
       return
