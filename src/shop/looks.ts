@@ -139,11 +139,12 @@ class Spans {
 
 const around = (x: number, y: number, hx: number, hy: number): Box => ({ x0: x - hx, x1: x + hx, y0: y - hy, y1: y + hy })
 
-/** keep-out boxes for a room: every furniture piece, the walk line through each door, and the food table and its line */
-export function furnitureBoxes(layout: Layout, room: Room): Box[] {
+/** keep-out boxes for a room: every furniture piece, the walk line through each door, and the food tables in effect
+ *  (among `yardProps`, else the house's own) and their lines */
+export function furnitureBoxes(layout: Layout, room: Room, yardProps: readonly PlacedYardProp[] = []): Box[] {
   const p = new Spans(layout, room)
   const out: Box[] = [...p.doors]
-  for (const c of foodKeepOut(layout)) if (c.x >= room.x && c.x <= room.x + room.w && c.y >= room.y && c.y <= room.y + room.d) out.push(around(c.x, c.y, c.r, c.r))
+  for (const c of foodKeepOut(layout, yardProps)) if (c.x >= room.x && c.x <= room.x + room.w && c.y >= room.y && c.y <= room.y + room.d) out.push(around(c.x, c.y, c.r, c.r))
   // a chimney breast stands in the room's wall
   for (const f of layout.features) if (f.kind === 'chimney') out.push(around(f.x, f.y, 0.75, 0.62))
   const minDim = Math.min(room.w, room.d)
@@ -250,12 +251,14 @@ class Floor {
   private boxes = new Map<string, Box[]>()
   private used: { x: number; y: number }[] = []
   private layout: Layout
-  constructor(layout: Layout) {
+  private yardProps: readonly PlacedYardProp[]
+  constructor(layout: Layout, yardProps: readonly PlacedYardProp[] = []) {
     this.layout = layout
+    this.yardProps = yardProps
   }
   private boxesOf(room: Room) {
     let b = this.boxes.get(room.id)
-    if (!b) this.boxes.set(room.id, (b = furnitureBoxes(this.layout, room)))
+    if (!b) this.boxes.set(room.id, (b = furnitureBoxes(this.layout, room, this.yardProps)))
     return b
   }
   /** the free spot nearest `target` (plan point), or null when the room is full */
@@ -334,11 +337,14 @@ class Builder {
   private look: LookId
   /** keeps seeds apart when one look dresses several places separately */
   private tag: string
-  constructor(layout: Layout, look: LookId, tag = '') {
+  /** the yard props out now: toys keep clear of the food tables among them */
+  yardProps: readonly PlacedYardProp[]
+  constructor(layout: Layout, look: LookId, tag = '', yardProps: readonly PlacedYardProp[] = []) {
     this.layout = layout
     this.look = look
     this.tag = tag
-    this.floor = new Floor(layout)
+    this.yardProps = yardProps
+    this.floor = new Floor(layout, yardProps)
   }
   private seed = (n: number) => hash(`${this.layout.id}:${this.look}${this.tag}:${n}`)
   put(kind: PropKind, room: Room | undefined, at: P2 | null) {
@@ -384,7 +390,7 @@ class Builder {
     if (!g) return
     // on the lawn just inside the gate, on the side away from the mailbox
     const target: P2 = [g.x + g.w + 0.9, g.y + g.d - 0.9]
-    const p = yardSpot(this.layout, level, target, 0.4)
+    const p = yardSpot(this.layout, level, target, 0.4, false, this.yardProps)
     if (!p) return
     const n = this.yard.length
     this.yard.push({ id: `${this.look}-y${n}`, kind: 'fogmachine', x: p[0], y: p[1], yaw: -Math.PI / 4, seed: this.seed(100 + n), cue })
@@ -481,12 +487,12 @@ const yardTargets = (layout: Layout, site: Site, side: YardSide): P2[] => {
 }
 
 /** a free lawn spot near one of `targets` that the yard decor at `level` leaves clear and no other toy stands on */
-function lawnSpot(layout: Layout, kind: PropKind, targets: P2[], level: DecorLevel, taken: P2[]): P2 | null {
+function lawnSpot(layout: Layout, kind: PropKind, targets: P2[], level: DecorLevel, taken: P2[], yardProps: readonly PlacedYardProp[] = []): P2 | null {
   for (const t of targets) {
     for (let ring = 0; ring < 4; ring++) {
       const a = ring * 2.1
       const target: P2 = [t[0] + Math.cos(a) * ring * 0.8, t[1] + Math.sin(a) * ring * 0.8]
-      const p = yardSpot(layout, level, target, CLEAR[kind] + 0.12)
+      const p = yardSpot(layout, level, target, CLEAR[kind] + 0.12, false, yardProps)
       if (p && !taken.some((q) => Math.hypot(q[0] - p[0], q[1] - p[1]) < YARD_GAP)) return [+p[0].toFixed(2), +p[1].toFixed(2)]
     }
   }
@@ -528,10 +534,11 @@ export interface PlaceDressing {
  * One look for one place: a room gets the look's toys on free floor (the same clearances and door walk lines as the
  * whole look); the front yard gets exactly the look's porch, path lights and fog machine; the back lawn gets the look's
  * toys either side of the back steps and round the patio, on lawn the yard decor at `level` leaves clear.
- * `taken` is every other toy standing in the yard, so nothing stacks.
+ * `taken` is every other toy standing in the yard, so nothing stacks; `yardProps` are the props out now (toys keep clear
+ * of the food tables in effect, moved or a second one).
  */
-export function dressPlace(layout: Layout, site: Site, look: LookId, where: Room | YardSide, level: DecorLevel, taken: P2[] = []): PlaceDressing {
-  const b = new Builder(layout, look, `:${typeof where === 'string' ? where : where.id}`)
+export function dressPlace(layout: Layout, site: Site, look: LookId, where: Room | YardSide, level: DecorLevel, taken: P2[] = [], yardProps: readonly PlacedYardProp[] = []): PlaceDressing {
+  const b = new Builder(layout, look, `:${typeof where === 'string' ? where : where.id}`, yardProps)
   if (typeof where !== 'string') {
     ROOM_SET[look](b, where)
     return { props: b.result(level).props, yardProps: [] }
@@ -547,7 +554,7 @@ export function dressPlace(layout: Layout, site: Site, look: LookId, where: Room
   const used = [...taken]
   BACK_SET[look].forEach((kind, i) => {
     // each toy starts from its own target, so they spread round the steps and the patio instead of queueing at one
-    const p = lawnSpot(layout, kind, [...targets.slice(i % targets.length), ...targets.slice(0, i % targets.length)], level, used)
+    const p = lawnSpot(layout, kind, [...targets.slice(i % targets.length), ...targets.slice(0, i % targets.length)], level, used, yardProps)
     if (p) used.push(p)
     b.put(kind, room, p)
   })
@@ -555,9 +562,9 @@ export function dressPlace(layout: Layout, site: Site, look: LookId, where: Room
 }
 
 /** a free spot for one more toy: in a room, clear of its furniture and the toys already there; in a yard, on clear lawn */
-export function freeSpot(layout: Layout, site: Site, kind: PropKind, where: Room | YardSide, level: DecorLevel, taken: P2[]): { at: P2; roomId: string } | null {
+export function freeSpot(layout: Layout, site: Site, kind: PropKind, where: Room | YardSide, level: DecorLevel, taken: P2[], yardProps: readonly PlacedYardProp[] = []): { at: P2; roomId: string } | null {
   if (typeof where !== 'string') {
-    const floor = new Floor(layout)
+    const floor = new Floor(layout, yardProps)
     for (const [x, y] of taken) floor.claim(x, y)
     const r = where
     // the corner the camera sees best, else whatever floor is left
@@ -565,7 +572,7 @@ export function freeSpot(layout: Layout, site: Site, kind: PropKind, where: Room
     return at ? { at, roomId: r.id } : null
   }
   const room = yardRoomOf(layout, where)
-  const at = lawnSpot(layout, kind, yardTargets(layout, site, where), level, taken)
+  const at = lawnSpot(layout, kind, yardTargets(layout, site, where), level, taken, yardProps)
   return at && room ? { at, roomId: room.id } : null
 }
 
