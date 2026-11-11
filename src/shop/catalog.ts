@@ -202,14 +202,14 @@ type DecorFamily = 'tombstones' | 'stringlights' | 'cobwebs' | 'hay' | 'lanterns
  * scenery and stays off the list; a look is a plan to buy, so its decor counts. When `planDecor` learns to thin
  * the decor by look, pass the look to it in `decorFor` and these lists can open up to everything.
  */
-const LOOK_DECOR: Record<LookId, DecorFamily[]> = {
+export const LOOK_DECOR: Record<LookId, DecorFamily[]> = {
   'pumpkin-patch': ['gatepumpkins', 'hay', 'stringlights'],
   graveyard: ['tombstones', 'cobwebs'],
   'full-haunt': ['tombstones', 'stringlights', 'cobwebs', 'hay', 'lanterns', 'firepit', 'gatepumpkins'],
 }
 
 let decorMemo: { layout: Layout; plan: DecorPlan } | null = null
-const decorFor = (layout: Layout): DecorPlan => {
+export const decorFor = (layout: Layout): DecorPlan => {
   if (decorMemo?.layout !== layout) decorMemo = { layout, plan: planDecor(layout) }
   return decorMemo.plan
 }
@@ -221,7 +221,7 @@ const swagFeet = (d: DecorPlan) => {
 }
 
 /** stakes along a path-light run: about one every 1.5 m, both ends lit */
-const stakes = (p: PlacedYardProp) => Math.max(4, Math.ceil((p.length ?? 6) / 1.5) + 1)
+export const stakes = (p: PlacedYardProp) => Math.max(4, Math.ceil((p.length ?? 6) / 1.5) + 1)
 
 export interface ShopState {
   props: PlacedProp[]
