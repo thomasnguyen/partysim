@@ -285,3 +285,9 @@ The night's bottom bar held five jobs at one weight (transport, the rail, add, a
 - **The name is set in Fredoka 600,** one clean rounded face. Bagel Fat One was too much; asked whether to go fancier (clay lettering, storybook fonts), the owner said simpler is better. `--font-brand` is still for the wordmark alone.
 - **The bat is gone too.** The loader is the house, the name, one line: the house drops in dark, its door and window light, the letters hop in, the brand flies to the HUD corner.
 - Unused, kept for reference only: Astra's clay lettering in `output/imagegen/partysim-mark/wordmark/`. Evidence: `docs/local/evidence/partysim-intro/` (`loop-desktop.png`, `strip-desktop.jpg`, `hud-corner-2x.png`).
+
+## 2026-11-10 · The house's lights come on when the scene is ready (partysim-intro)
+
+- **The owner saw the light-up as choppy.** Two causes: the lit image snapped on in 220 ms while the mark puffed and the letters were still hopping, then a flicker loop kept dimming the whole house; and a measured gap of about 325 ms with no frames sat inside the light-up window while the 3D scene started.
+- **Now it is one 480 ms opacity ramp, alone,** and `boot.ts` starts it on scene-ready (class `.lit`), so it plays after the start-up work, not during it. The house waits dark while loading; the lights are the ready signal, and the brand leaves as they finish. The puff, the flicker loop and the breathing pool are gone.
+- Measured over three boots in headed Chrome: no frame gap over 17 ms during the ramp. Evidence: `docs/local/evidence/partysim-intro/strip-desktop.jpg`.
