@@ -3,6 +3,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useToy } from '../state/store'
 import { PRICES_CHECKED, about, dollars, lineDetail, type Group, type Line } from '../shop/catalog'
 import { useShopLines } from './shopLines'
+import { shopListText } from '../shop/listText'
 import { OutArrow, X } from './icons'
 import { ShopPicture } from './shopArt'
 import { EventGlyph } from './EventChip'
@@ -246,6 +247,22 @@ export function ShopList() {
     }
   }, [focusProductId, open, setFocusProduct])
 
+  // "Copy list": the label says what happened for a moment, then goes back
+  const [copied, setCopied] = useState<'done' | 'fail' | null>(null)
+  useEffect(() => {
+    if (!copied) return
+    const t = setTimeout(() => setCopied(null), 2600)
+    return () => clearTimeout(t)
+  }, [copied])
+  const copyList = async () => {
+    try {
+      await navigator.clipboard.writeText(shopListText(lines, budget))
+      setCopied('done')
+    } catch {
+      setCopied('fail')
+    }
+  }
+
   if (!shown) return null
   const shownTotal = held ?? total
   const over = shownTotal > budget
@@ -330,6 +347,9 @@ export function ShopList() {
           </div>
         )}
         <p className="shop__fine">Prices checked {PRICES_CHECKED} · they change</p>
+        <button className="shop__copy" onClick={() => void copyList()} data-testid="shop-copy" data-sfx="copy">
+          {copied === 'done' ? 'Copied' : copied === 'fail' ? 'Could not copy' : 'Copy list'}
+        </button>
       </div>
     </aside>
   )
