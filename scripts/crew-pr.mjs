@@ -71,7 +71,7 @@ for (const branch of lanes) {
 
   if (!dry) git('push', '-u', 'origin', branch)
   const pictures = shots.length ? publishShots(lane, evidence, shots) : []
-  const title = git('log', '-1', '--format=%s', branch)
+  const title = git('log', '-1', '--no-merges', '--format=%s', branch) // a "Merge branch 'main'" subject says nothing
   const brief = `.kiro/roadmap/p2/${lane}.md`
   const body = [
     pictures.length ? '## Before and after\n\nTop half: `main`. Bottom half (or right): this branch. Same URL, same steps.\n' : '',
