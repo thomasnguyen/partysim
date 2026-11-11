@@ -1,0 +1,84 @@
+// The Flow heatmap's lens switch: a glass segmented pill beside the Flow tile, and one caption line under it.
+import { useEffect } from 'react'
+import { LENSES } from '../insight/lenses'
+import { useInsight } from '../insight/store'
+import { useToy } from '../state/store'
+import { LensGlyph } from './icons'
+import { cssVars } from './cssVars'
+import './lens.css'
+
+/** each lens's legend swatch: its ramp from clear to the top colour (the Loud lens: floor, then band) */
+const swatch = (l: (typeof LENSES)[number]) =>
+  l.source.by === 'speakers'
+    ? `linear-gradient(90deg, ${l.ramp[0]} 0 38%, ${l.ramp[1]}66 38% 100%)`
+    : `linear-gradient(90deg, ${l.ramp[0]}00, ${l.ramp[0]}aa 30%, ${l.ramp[1]} 70%, ${l.ramp[2]})`
+
+/**
+ * While Flow is on: Flow, Talk, Dance, Lines, Loud. Keys 1 to 5 pick one (the timeline keeps Space, the arrows and
+ * Home). `tucked` hides the pill while a rail tray is open; the keys still work.
+ */
+export function LensPill({ tucked }: { tucked: boolean }) {
+  const lens = useInsight((s) => s.lens)
+  const setLens = useInsight((s) => s.setLens)
+  const summary = useToy((s) => s.party.summary)
+  const hasSpeaker = useToy((s) => s.yardProps.some((p) => p.kind === 'speaker'))
+
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey || e.altKey || e.repeat) return
+      const n = Number(e.key)
+      if (!Number.isInteger(n) || n < 1 || n > LENSES.length) return
+      const t = e.target
+      if (t instanceof HTMLElement && (t.isContentEditable || t.closest('input, textarea, select') !== null)) return
+      const s = useToy.getState()
+      if (s.editing || s.cinematic || s.stage !== 'plan') return
+      useInsight.getState().setLens(LENSES[n - 1].id)
+    }
+    window.addEventListener('keydown', key)
+    return () => window.removeEventListener('keydown', key)
+  }, [])
+
+  const on = LENSES.findIndex((l) => l.id === lens)
+  const l = LENSES[on]
+  const count = summary ? l.count(summary) : null
+  const quiet = l.source.by === 'speakers' && !hasSpeaker
+
+  if (tucked) return null
+  return (
+    <div className="lens" data-testid="lens-pill" style={cssVars({ '--on': on, '--n': LENSES.length })}>
+      <div className="lens__seg" role="radiogroup" aria-label="What the heatmap shows">
+        {LENSES.map((x, k) => (
+          <button
+            key={x.id}
+            role="radio"
+            aria-checked={x.id === lens}
+            className={`lens__opt${x.id === lens ? ' on' : ''}`}
+            onClick={() => setLens(x.id)}
+            data-testid={`lens-${x.id}`}
+            title={`${x.shows} (${k + 1})`}
+          >
+            <LensGlyph id={x.glyph} />
+            <span>{x.label}</span>
+          </button>
+        ))}
+      </div>
+      <p className="lens__cap" key={l.id} aria-live="polite" data-testid="lens-caption">
+        <i className="lens__key" style={{ background: swatch(l) }} aria-hidden="true" />
+        {quiet ? (
+          <span>No speaker out yet; put one in the yard</span>
+        ) : (
+          <span>
+            {l.shows}
+            {count !== null && (
+              <>
+                {' · '}
+                <b>{count}</b> {l.counted}
+              </>
+            )}
+            {' · illustrative'}
+          </span>
+        )}
+      </p>
+    </div>
+  )
+}
