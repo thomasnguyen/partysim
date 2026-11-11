@@ -435,7 +435,7 @@ function GuestsPanel({ onDone, seed, onReseed }: { onDone: () => void; seed: num
       <textarea
         value={text}
         onChange={(e) => setText(e.target.value)}
-        placeholder={`One name per line\n${INVENTED_NAMES.slice(0, 3).join('\n')}`}
+        placeholder={`Paste names, one per line or with commas\n${INVENTED_NAMES.slice(0, 3).join('\n')}`}
         rows={6}
         spellCheck={false}
         data-testid="timeline-guests-text"
