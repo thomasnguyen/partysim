@@ -9,7 +9,7 @@ Agents may move an item forward as far as `in review`; only the owner marks `don
 
 | Item | Status | Spec | Acceptance |
 |---|---|---|---|
-| Countdown on the invite: how many nights until the party | `ready` | `invite-countdown` | "3 nights to go." under the date on the guest page at 390x844; "Tonight." when the party is today |
+| Countdown on the invite: how many nights until the party | `in review` | `invite-countdown` | "3 nights to go." under the date on the guest page at 390x844; "Tonight." when the party is today |
 
 ## Phase 1 · The guest loop is real
 
