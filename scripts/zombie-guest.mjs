@@ -64,6 +64,8 @@ async function step(label, fn) {
   const shot = `${String(steps.length + 1).padStart(2, '0')}-${label}.png`
   await page.screenshot({ path: join(out, shot) }).catch(() => undefined)
   steps.push({ step: label, ok: result.ok, ms: Date.now() - t0, note: result.note ?? '', shot })
+  // kept current after every step, so a run that dies or is closed half way still leaves its record
+  writeFileSync(join(out, 'steps.json'), JSON.stringify({ url, name, party, steps, problems }, null, 2) + '\n')
   console.log(`${result.ok ? 'ok  ' : 'FAIL'} ${label} (${Date.now() - t0} ms)${result.note ? `: ${result.note}` : ''}`)
 }
 // tap a jump-strip chip if it is there, so each section is reached the way a thumb would reach it
@@ -74,10 +76,12 @@ const jump = async (to) => {
 const url = `${base}/?invite=1&to=${encodeURIComponent(name)}&p=${encodeURIComponent(party)}`
 await step('open-invite', async () => {
   await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 30_000 })
-  const ok = await shown('guest-page', 20_000)
-  return { ok, note: ok ? '' : 'the guest page never appeared in 20 s' }
+  if (!(await shown('guest-page', 20_000))) return { ok: false, note: 'the guest page never appeared in 20 s' }
+  // the page mounts under index.html's loader (#boot, src/ui/boot.ts); a guest sees nothing until it leaves
+  const clear = await page.locator('#boot').waitFor({ state: 'detached', timeout: 15_000 }).then(() => true, () => false)
+  return { ok: clear, note: clear ? '' : 'the loader ("Warming the lamps") still covered the page after 15 s' }
 })
-if (steps[0].ok) steps[0].note = `guest page visible ${steps[0].ms} ms after navigation started`
+if (steps[0].ok) steps[0].note = `guest page clear of the loader ${steps[0].ms} ms after navigation started`
 
 if (steps[0].ok) {
   await step('rsvp-going', async () => {
