@@ -36,7 +36,7 @@ if (provider === 'cloudflare' && !reuse && !(PROXY_URL && PROXY_TOKEN)) {
       'The cloudflare provider reads the proxy from the environment, and it is not set.',
       `Missing: ${[!PROXY_URL && 'AI_PROXY_URL', !PROXY_TOKEN && 'AI_PROXY_TOKEN'].filter(Boolean).join(', ')}`,
       'Run it as:',
-      '  AI_PROXY_URL=https://ai-proxy.corgi-quest.workers.dev/v1 AI_PROXY_TOKEN=<the Hauntplan token> node scripts/plan-reader-eval.mjs --provider cloudflare',
+      '  AI_PROXY_URL=https://ai-proxy.corgi-quest.workers.dev/v1 AI_PROXY_TOKEN=<the Partysim token> node scripts/plan-reader-eval.mjs --provider cloudflare',
     ].join('\n'),
   )
   process.exit(1)

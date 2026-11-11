@@ -1,4 +1,4 @@
-# Hauntplan
+# Partysim
 
 Your party invite is a horror movie trailer set in your own house.
 

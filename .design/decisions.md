@@ -262,3 +262,32 @@ The night's bottom bar held five jobs at one weight (transport, the rail, add, a
 ## 2026-11-10 · The fine print says where replies go (honest-live-copy)
 
 - **The guest card's foot and stage 3's Pulse follow the backend.** With the hosted party record they read "No account. The host sees your replies as you tap." and "Live. Replies land here as guests tap."; with `p=local` or no backend they keep "No account. Your replies stay on this device for now." and "Live from this browser. Replies from other phones arrive once there is a backend." Copy only: no new colour, size or motion; vetoes checked. Evidence: `docs/local/evidence/honest-live-copy/`.
+## 2026-11-10 · The intro is a toy horror film's ident (partysim-intro, variant C)
+
+- **A full moon with the house's floor plan in its craters rises behind the lantern.** It is cream from its first frame and grows from a small disc, so it never fades through grey.
+- **The lantern drops in unlit, in a warm plum shade for under 250 ms, then catches.** Its light blooms over the moon and the ground and then breathes. The i's dot in "sim" is a candle that catches at the same moment.
+- **The letters hop in like the guests,** with a squash on landing, in uneven groups through `--i`. They are weight 900 throughout. Two clay party-hat bats peel off the moon, and one crosses it now and then.
+- **Exit:** the veil opens from the lantern, the moon irises shut, and the lantern, "Party" and "sim" fly onto the HUD wordmark's mark and two lines. The lantern lands with a squash, the one snap beat. The HUD title waits for the landing. The guest page does not wait and has no flight.
+- **The HUD wordmark is "Party" cream over "sim" lavender (`--moon`).** At 21 px it keeps a plain i.
+- Vetoes checked: the bats and the mark are generated art. The moon and candle glows are the light the idea is made of. Evidence: `docs/local/evidence/partysim-intro/`. Variants: `.design/variants/intro/C/`.
+
+## 2026-11-10 · The intro is just the lantern and the name (partysim-intro, owner's revision)
+
+- **The moon and the floor plan in it are gone.** The owner did not like the yellow disc or the plan behind the lantern and asked for simpler. The loader is now the lantern, the name, one line, on the plain plum ground.
+- **Kept:** the lantern drops in unlit and catches, with a low pool of candlelight under it; the letters hop in like guests; one clay bat crosses above now and then; the veil opens from the lantern and the brand flies onto the HUD wordmark.
+- **Dropped with them:** the halo, the under-rule, the three bats that peeled off the moon, the candle-flame dot on the i, and the tracked caps on the status line.
+- **The wordmark is set in Bagel Fat One** (`--font-brand`), chosen by eye from a sheet of nine beside the mark; the owner asked for a better font for the name. Nunito stays the UI's only face.
+- `.design/variants/intro/C/` shows the earlier moon version, not what ships. Evidence: `docs/local/evidence/partysim-intro/` (`loop-desktop.png`, `loop-phone.png`, `strip-desktop.jpg`, `hud-corner-2x.png`).
+
+## 2026-11-10 · The mark is the little house, the name is plain Fredoka (partysim-intro, owner's second revision)
+
+- **The owner picked the toy haunted house** (round 1 concept C) over the winking lantern. It is the mark, its unlit twin and the favicon.
+- **The name is set in Fredoka 600,** one clean rounded face. Bagel Fat One was too much; asked whether to go fancier (clay lettering, storybook fonts), the owner said simpler is better. `--font-brand` is still for the wordmark alone.
+- **The bat is gone too.** The loader is the house, the name, one line: the house drops in dark, its door and window light, the letters hop in, the brand flies to the HUD corner.
+- Unused, kept for reference only: Astra's clay lettering in `output/imagegen/partysim-mark/wordmark/`. Evidence: `docs/local/evidence/partysim-intro/` (`loop-desktop.png`, `strip-desktop.jpg`, `hud-corner-2x.png`).
+
+## 2026-11-10 · The house's lights come on when the scene is ready (partysim-intro)
+
+- **The owner saw the light-up as choppy.** Two causes: the lit image snapped on in 220 ms while the mark puffed and the letters were still hopping, then a flicker loop kept dimming the whole house; and a measured gap of about 325 ms with no frames sat inside the light-up window while the 3D scene started.
+- **Now it is one 480 ms opacity ramp, alone,** and `boot.ts` starts it on scene-ready (class `.lit`), so it plays after the start-up work, not during it. The house waits dark while loading; the lights are the ready signal, and the brand leaves as they finish. The puff, the flicker loop and the breathing pool are gone.
+- Measured over three boots in headed Chrome: no frame gap over 17 ms during the ramp. Evidence: `docs/local/evidence/partysim-intro/strip-desktop.jpg`.

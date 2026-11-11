@@ -35,7 +35,7 @@ export function icsFor({ date, startMin, lengthMin, title, description, uid }: {
   const lines = [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
-    'PRODID:-//Hauntplan//EN',
+    'PRODID:-//Partysim//EN',
     'BEGIN:VEVENT',
     `UID:${uid}`,
     `DTSTAMP:${stamp}`,
