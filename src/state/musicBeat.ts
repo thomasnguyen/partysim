@@ -123,7 +123,8 @@ export function addBar(): string | null {
   const [x, y] = backLawnSpot(right ? 0.82 : 0.18, 0.4)
   let id: string | null = null
   compare('bar', () => {
-    id = useToy.getState().addYardProp('bar', x, y, 0)
+    // turned to face the house, so its line runs back onto the open lawn, not into the house
+    id = useToy.getState().addYardProp('bar', x, y, Math.PI)
   })
   return id
 }
