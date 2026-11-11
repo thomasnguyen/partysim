@@ -20,10 +20,10 @@ export const INVENTED_NAMES: readonly string[] = FIRST.map((f, i) => `${f} ${LAS
 /** a name always wears the same costume */
 export const variantForName = (name: string): number => fnv1a(name.trim().toLowerCase()) % VARIANTS
 
-/** textarea text -> up to MAX_GUESTS clean names */
+/** typed or pasted text -> up to MAX_GUESTS clean names: one per line, or split on commas and semicolons; a leading bullet or "1." goes */
 export const parseGuestList = (text: string, max = MAX_GUESTS): string[] =>
   text
-    .split(/\r?\n/)
-    .map((l) => l.trim().replace(/\s+/g, ' ').slice(0, 32))
+    .split(/\r?\n|[,;]/)
+    .map((l) => l.replace(/^\s*(?:[-*•]|\d+[.)])\s+/, '').trim().replace(/\s+/g, ' ').slice(0, 32))
     .filter(Boolean)
     .slice(0, max)
