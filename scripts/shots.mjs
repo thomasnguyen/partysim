@@ -9,6 +9,7 @@
 //   node scripts/shots.mjs --compare --tag phone  shoot nothing, rebuild compare-phone.png from saved shots
 //   node scripts/shots.mjs --pending             every lane with shots.json and no compare newer than its last commit
 // Steps, run in the order given after the page loads: --click <testid> · --hover <testid> · --press <key> · --eval <js>.
+// --checkout <dir>: shoot that checkout as "after" with this copy of the script (for lanes older than it).
 // Options: --wait <ms> after load (default 8000), --size WxH (default 1440x900), --phone (390x844, touch, 2x),
 // --name <id> (default: the lane's name from its branch lane/<name>), --tag <tag> (a second shot, files get -<tag>).
 // Writes docs/local/evidence/<name>/before[-tag].png, after[-tag].png, compare[-tag].png and shots.json.
@@ -18,13 +19,14 @@ import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
-const here = resolve(import.meta.dirname, '..')
-const git = (cwd, ...a) => execFileSync('git', ['-C', cwd, ...a], { encoding: 'utf8' }).trim()
-const main = resolve(git(here, 'rev-parse', '--path-format=absolute', '--git-common-dir'), '..')
-
 const args = process.argv.slice(2)
 const all = (name) => args.flatMap((a, i) => (a === name && args[i + 1] ? [args[i + 1]] : []))
 const one = (name) => all(name)[0]
+
+// the checkout to shoot as "after": this script's own, or --checkout <dir> (a lane made before this script existed)
+const here = resolve(one('--checkout') ?? resolve(import.meta.dirname, '..'))
+const git = (cwd, ...a) => execFileSync('git', ['-C', cwd, ...a], { encoding: 'utf8' }).trim()
+const main = resolve(git(here, 'rev-parse', '--path-format=absolute', '--git-common-dir'), '..')
 const STEP = ['--click', '--hover', '--press', '--eval']
 const stepArgs = args.flatMap((a, i) => (STEP.includes(a) && args[i + 1] ? [{ [a.slice(2)]: args[i + 1] }] : []))
 
