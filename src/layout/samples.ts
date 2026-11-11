@@ -242,10 +242,7 @@ const lanterncourt: Layout = {
       from: [0, 0.14],
       to: [6.64, 0.14],
       exterior: true,
-      openings: [
-        { kind: 'window', at: 2.0, width: 1.4 },
-        { kind: 'window', at: 4.6, width: 1.2 },
-      ],
+      openings: [{ kind: 'window', at: 3.2, width: 2 }],
     },
     { id: 'n-east', from: [17.36, 0.14], to: [21, 0.14], exterior: true, openings: [{ kind: 'door', at: 1.84, width: 0.9, back: true }] },
     {
@@ -256,7 +253,6 @@ const lanterncourt: Layout = {
       low: true,
       openings: [
         { kind: 'window', at: 2.4, width: 1.4 },
-        { kind: 'window', at: 6.4, width: 0.7 },
         { kind: 'window', at: 12.9, width: 1.2 },
       ],
     },
@@ -266,8 +262,7 @@ const lanterncourt: Layout = {
       to: [20.86, 15.5],
       exterior: true,
       openings: [
-        { kind: 'window', at: 2.0, width: 1.0 },
-        { kind: 'window', at: 5.6, width: 1.0 },
+        { kind: 'window', at: 3.8, width: 1.2 },
         { kind: 'window', at: 10.15, width: 1.4 },
         { kind: 'window', at: 13.8, width: 1.2 },
       ],
@@ -280,20 +275,18 @@ const lanterncourt: Layout = {
       low: true,
       openings: [
         { kind: 'door', at: 8, width: 1, front: true },
-        { kind: 'window', at: 11.3, width: 1.6 },
-        { kind: 'window', at: 13.8, width: 1.4 },
+        { kind: 'window', at: 12.5, width: 2.2 },
         { kind: 'window', at: 18.2, width: 1.4 },
       ],
     },
-    // the court's west side: the den's slider and the hall's glass door, then the hall-entry arch and the garage
+    // the court's west side: the den's slider and the hall's, then the hall-gallery arch and the garage
     {
       id: 'court-w',
       from: [6.5, 0],
       to: [6.5, 15.5],
       openings: [
-        { kind: 'window', at: 0.95, width: 0.9 },
         { kind: 'arch', at: 2.4, width: 1.8 },
-        { kind: 'door', at: 6.4, width: 1 },
+        { kind: 'arch', at: 6.4, width: 1.2 },
         { kind: 'arch', at: 9.25, width: 1.2 },
       ],
     },
@@ -302,23 +295,20 @@ const lanterncourt: Layout = {
       id: 'court-e',
       from: [17.5, 0],
       to: [17.5, 8],
-      openings: [
-        { kind: 'window', at: 2.2, width: 1.2 },
-        { kind: 'window', at: 5.4, width: 1.2 },
-      ],
+      openings: [{ kind: 'window', at: 3.8, width: 1.8 }],
     },
-    // the court's south side: the entry's glass door, the great room's wall of sliders, the dining room's door; then the
+    // the court's south side: the gallery's slider, the great room's wall of sliders, the dining room's slider; then the
     // galley's south end into the dining room
     {
       id: 'court-s',
       from: [6.5, 8],
       to: [21, 8],
       openings: [
-        { kind: 'door', at: 1.5, width: 1 },
+        { kind: 'arch', at: 1.5, width: 1.2 },
         { kind: 'arch', at: 4.5, width: 1.8 },
         { kind: 'window', at: 6.0, width: 0.9, sill: 0.25, height: 1.85 },
         { kind: 'arch', at: 7.5, width: 1.8 },
-        { kind: 'door', at: 10, width: 1 },
+        { kind: 'arch', at: 10, width: 1.2 },
         { kind: 'door', at: 12.7, width: 0.9 },
       ],
     },
