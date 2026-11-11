@@ -1,7 +1,7 @@
 // The seeded, grid-navigating party world: guest behaviour, moods and the timeline. Pure TypeScript: no React, no
 // three.js. src/sim/types.ts is the contract it implements; the numbers are in ./tuning, the walkable site in
 // ./siteNav, where an event's crowd stands in ./gathering.
-import type { Hangout, Layout, PlacedYardProp } from '../layout/types'
+import type { Hangout, Layout, PlacedYardProp, RoomLight } from '../layout/types'
 import { alongWall, gatesOf, pointInRoom, roomCenter } from '../layout/derive'
 import { makePathFinder } from './astar'
 import { planGathering, type Gathering } from './gathering'
@@ -118,6 +118,13 @@ import {
   TRIGGER_OFFSET,
   TRIGGER_RADIUS,
   WINNER_BOOST,
+  COZY_LIFE,
+  COZY_PULL,
+  COZY_TALK,
+  DARK_LINGER_MAX,
+  DARK_LINGER_MIN,
+  DARK_REAPER_R,
+  DARK_THRILL,
 } from './tuning'
 import {
   makeGuestBuffers,
@@ -153,6 +160,8 @@ import {
 const VOICED_GRIPES = GRIPES.filter((k): k is Exclude<GripeName, 'none'> => k !== 'none')
 
 const PURPOSE = { drinks: 0, hangout: 1, wander: 2, living: 3, event: 4, leave: 5, dance: 6 } as const
+/** a cell's light: outdoors, or its room's light (RoomLight) */
+const MOOD = { out: 0, bright: 1, cozy: 2, dark: 3 } as const
 
 /* ---------- per-guest state ----------
  * To add a per-guest field, add one row to FIELDS (and name it in the destructuring in createWorld). The row makes
@@ -293,6 +302,7 @@ export function createWorld(
   initialEvents: readonly PartyEvent[] = [],
   initialNames: readonly string[] = [],
   initialYardProps: readonly PlacedYardProp[] = [],
+  initialRoomLights: Readonly<Record<string, { light: RoomLight }>> = {},
 ): World {
   const nav = siteNav(layout)
   const { site, grid, hangouts, reachable } = nav
@@ -443,6 +453,44 @@ export function createWorld(
   }
   applyYardProps(initialYardProps)
   if (placeBooths(initialEvents)) applyFootprints()
+
+  // the rooms' lights: which room each walk-grid cell is in (fixed for the layout), each room's light as a byte, and
+  // the cozy rooms a guest may head for to talk
+  const cellRoom = new Int16Array(grid.cols * grid.rows).fill(-1)
+  for (let k = 0; k < layout.rooms.length; k++) {
+    const r = layout.rooms[k]
+    for (let row = Math.max(0, grid.rowOf(r.y)); row <= Math.min(grid.rows - 1, grid.rowOf(r.y + r.d)); row++) {
+      for (let col = Math.max(0, grid.colOf(r.x)); col <= Math.min(grid.cols - 1, grid.colOf(r.x + r.w)); col++) {
+        const [cx, cy] = grid.worldOf(col, row)
+        if (pointInRoom(r, cx, cy)) cellRoom[grid.cellIndex(col, row)] = k
+      }
+    }
+  }
+  const roomMood = new Uint8Array(layout.rooms.length).fill(MOOD.bright)
+  const cozyRooms = new Int16Array(layout.rooms.length)
+  let cozyN = 0
+  let roomLights: Readonly<Record<string, { light: RoomLight }>> = {}
+  const applyRoomLights = (lights: Readonly<Record<string, { light: RoomLight }>>) => {
+    roomLights = lights
+    cozyN = 0
+    for (let k = 0; k < layout.rooms.length; k++) {
+      const l = lights[layout.rooms[k].id]?.light ?? 'bright'
+      roomMood[k] = MOOD[l]
+      if (l === 'cozy') cozyRooms[cozyN++] = k
+    }
+  }
+  applyRoomLights(initialRoomLights)
+  /** the index of the room (x, y) is in, or -1 outdoors */
+  const roomIdxAt = (x: number, y: number) => {
+    const col = grid.colOf(x)
+    const row = grid.rowOf(y)
+    return grid.inBounds(col, row) ? cellRoom[grid.cellIndex(col, row)] : -1
+  }
+  /** the light of the room (x, y) is in: MOOD.out outdoors */
+  const moodAt = (x: number, y: number) => {
+    const k = roomIdxAt(x, y)
+    return k < 0 ? MOOD.out : roomMood[k]
+  }
 
   let want = Math.min(MAX_GUESTS, Math.max(0, Math.round(target)))
   let spawnTimer = 0
@@ -722,6 +770,8 @@ export function createWorld(
   const GROUP_IDS = 1024
   const groupOfId = new Int32Array(GROUP_IDS).fill(-1)
   const metBits = new Uint8Array((MET_IDS * MET_IDS) >> 3)
+  /** by stable id, a bit for each of the first 32 rooms they have talked in tonight */
+  const talkedIn = new Uint32Array(GROUP_IDS)
   // the group stepping out of the car now: its id, its size, and how many of it are still to come
   let groupId = -1
   let groupSize = 1
@@ -750,7 +800,13 @@ export function createWorld(
   }
   /** how good a spot is for a conversation circle: 0 = none forms here, higher is better. The one place a spot is
    *  judged, so anything else that makes a corner nicer to talk in (its light, its quiet) biases it here. */
-  const circleSpotScore = (x: number, y: number) => (noiseAt(x, y) ? 0 : 1)
+  const circleSpotScore = (x: number, y: number) => {
+    if (noiseAt(x, y)) return 0
+    const m = moodAt(x, y)
+    return m === MOOD.cozy ? COZY_TALK : m === MOOD.dark ? 0 : 1
+  }
+  /** a circle at (x, y) lasts COZY_LIFE longer in a cozy room */
+  const circleLife = (x: number, y: number) => (moodAt(x, y) === MOOD.cozy ? COZY_LIFE : 1)
   const spotOk = (x: number, y: number) => !grid.isBlocked(x, y) && reachableAt(x, y)
 
   /** standing in a circle they belong to (a chat at a hangout or in the living room) */
@@ -853,7 +909,10 @@ export function createWorld(
     let bestD = reach * reach
     for (let c = 0; c < MAX_CIRCLES; c++) {
       if (!circleOpen(c)) continue
-      const d = (cX[c] - x) ** 2 + (cY[c] - y) ** 2
+      const d2 = (cX[c] - x) ** 2 + (cY[c] - y) ** 2
+      if (d2 > reach * reach) continue
+      // a better spot (a cozy room) reads as nearer
+      const d = d2 / circleSpotScore(cX[c], cY[c])
       if (d <= bestD) {
         bestD = d
         best = c
@@ -918,6 +977,24 @@ export function createWorld(
     hangoutIdx[i] = h
   }
 
+  /** with a room lit cozy, a guest now and then heads there to talk: a reachable spot in one, then a circle. Sets the goal. */
+  const cozyCall = (i: number): boolean => {
+    if (!cozyN || socialRng() >= COZY_PULL) return false
+    const r = layout.rooms[cozyRooms[Math.floor(socialRng() * cozyN)]]
+    for (let tries = 0; tries < 8; tries++) {
+      const x = r.x + HUNT_INSET + socialRng() * Math.max(0, r.w - 2 * HUNT_INSET)
+      const y = r.y + HUNT_INSET + socialRng() * Math.max(0, r.d - 2 * HUNT_INSET)
+      if (!spotOk(x, y)) continue
+      purpose[i] = PURPOSE.hangout
+      hangoutIdx[i] = -1
+      seekCircle(i, x, y)
+      g.state[i] = S.walking
+      requestPath(i, goalX[i], goalY[i])
+      return true
+    }
+    return false
+  }
+
   /** two guests talking in one circle, from different groups, for the first time: both are told, both a little happier */
   const meet = (i: number, j: number, where: number) => {
     const a = g.id[i]
@@ -947,7 +1024,7 @@ export function createWorld(
   const settleInCircle = (i: number) => {
     const c = circle[i]
     faceTowards(i, cX[c], cY[c])
-    dwell[i] = range(socialRng, CIRCLE_STAY_MIN, CIRCLE_STAY_MAX) / MINUTES_PER_SECOND
+    dwell[i] = (range(socialRng, CIRCLE_STAY_MIN, CIRCLE_STAY_MAX) * circleLife(cX[c], cY[c])) / MINUTES_PER_SECOND
     let where = -1
     for (let j = 0; j < g.count; j++) {
       if (j === i || circle[j] !== c || g.state[j] !== S.socializing || !inCircle(j) || group[j] === group[i]) continue
@@ -1012,7 +1089,7 @@ export function createWorld(
       if (cHere[c] >= 2) {
         circlesNow++
         if (cUntil[c] === Infinity) {
-          cUntil[c] = now + range(socialRng, CIRCLE_LIFE_MIN, CIRCLE_LIFE_MAX) / MINUTES_PER_SECOND
+          cUntil[c] = now + (range(socialRng, CIRCLE_LIFE_MIN, CIRCLE_LIFE_MAX) * circleLife(cX[c], cY[c])) / MINUTES_PER_SECOND
           cNextTalk[c] = now + range(socialRng, 0.5, TALK_EVERY_MIN) / MINUTES_PER_SECOND
         }
       }
@@ -1030,6 +1107,8 @@ export function createWorld(
       if (c >= 0 && cHere[c] >= 2) {
         g.talk[i] = 1
         talkingNow++
+        const k = roomIdxAt(g.x[i], g.y[i])
+        if (k >= 0 && k < 32 && g.id[i] >= 0 && g.id[i] < GROUP_IDS) talkedIn[g.id[i]] |= 1 << k
       }
     }
     // a speech mark over one talker per circle, now and then
@@ -1058,7 +1137,13 @@ export function createWorld(
       faceTowards(i, spkX[speakerIdx[i]], spkY[speakerIdx[i]])
       dwell[i] = range(rng, DANCE_MIN, DANCE_MAX) / MINUTES_PER_SECOND
     } else if (hangoutIdx[i] >= 0) faceTowards(i, hangouts[hangoutIdx[i]].x, hangouts[hangoutIdx[i]].y)
+    // a dark room is somewhere to pass through: a look round and on, unless the whole house is dark for a hunt or the
+    // reaper is close by, where the dark is half the fun
+    if (moodAt(g.x[i], g.y[i]) === MOOD.dark && !noneDark && !nearReaper(i)) {
+      dwell[i] = Math.min(dwell[i], range(socialRng, DARK_LINGER_MIN, DARK_LINGER_MAX) / MINUTES_PER_SECOND)
+    }
   }
+  const nearReaper = (i: number) => (g.x[i] - attraction.x) ** 2 + (g.y[i] - attraction.y) ** 2 < DARK_REAPER_R * DARK_REAPER_R
 
   const startWander = (i: number) => {
     g.state[i] = S.wandering
@@ -1196,6 +1281,7 @@ export function createWorld(
     }
     if (spkN > 0 && danceCall(i)) return
     if (socialCall(i)) return
+    if (cozyCall(i)) return
     const r = rng()
     if (curious[i] > 0.6 && r < 0.2 && avoidTimer[i] === 0) {
       const fx = Math.sin(attraction.yaw)
@@ -2104,6 +2190,8 @@ export function createWorld(
       const before = g.mood[i]
       lift(i, -STARTLE_DROP)
       if (before >= MISERABLE) thrillLeft[i] = Math.min(THRILL_TIME * 2, thrillLeft[i] + THRILL_TIME)
+      // a fright in a dark room: a little more of a thrill
+      if (before >= MISERABLE && moodAt(g.x[i], g.y[i]) === MOOD.dark) lift(i, DARK_THRILL)
       tell(i, STORY.startled, before >= MISERABLE ? 1 : 0)
     }
   }
@@ -2391,6 +2479,19 @@ export function createWorld(
     },
     nameOfId(id: number) {
       return id >= 0 ? nameOf(id) : ''
+    },
+    get roomLights() {
+      return roomLights
+    },
+    setRoomLights(lights: Readonly<Record<string, { light: RoomLight }>>) {
+      applyRoomLights(lights)
+    },
+    talkedIn(roomId: string) {
+      const k = layout.rooms.findIndex((r) => r.id === roomId)
+      if (k < 0 || k >= 32) return 0
+      let n = 0
+      for (let id = 0; id < Math.min(spawned, GROUP_IDS); id++) if (talkedIn[id] & (1 << k)) n++
+      return n
     },
     cameWith(i: number) {
       const out: number[] = []
