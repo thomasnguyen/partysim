@@ -12,8 +12,9 @@ export const RECENT_TAU = 20
 const STUCK_SPEED = 0.3
 /** held up this long in one go (sim seconds = party minutes) and a guest counts as stuck where it happens */
 const STUCK_MIN = 1
-/** guest ids fit two 32-bit words per cell (ids run 0..MAX_GUESTS-1; a later id shares a bit) */
-const ID_BITS = 64
+/** guest ids fit three 32-bit words per cell, room for 80 guests and late arrivals (a later id shares a bit) */
+const ID_WORDS = 3
+const ID_BITS = ID_WORDS * 32
 /** log scale knee for the picture, guest-seconds per cell */
 export const LOG_K = 0.6
 /** the Loud lens encodes the distance to the nearest speaker as 0..1 over this many metres (past it: quiet) */
@@ -44,7 +45,7 @@ export interface HeatField {
   flow: Float32Array
   /** guest-seconds spent held up while trying to walk */
   jam: Float32Array
-  /** which guests (by stable id, two words per cell) got stuck in the cell: held up for STUCK_MIN or more */
+  /** which guests (by stable id, ID_WORDS words per cell) got stuck in the cell: held up for STUCK_MIN or more */
   stuck: Uint32Array
   /** how long each guest id has been held up in one go */
   heldFor: Float32Array
@@ -113,7 +114,7 @@ function reset(world: World) {
     heat.occ = new Float32Array(n)
     heat.flow = new Float32Array(n)
     heat.jam = new Float32Array(n)
-    heat.stuck = new Uint32Array(n * 2)
+    heat.stuck = new Uint32Array(n * ID_WORDS)
     heat.recent = new Float32Array(n)
     heat.recentT = new Float32Array(n)
     heat.peak = new Float32Array(n)
@@ -195,7 +196,7 @@ export function accumulate(world: World | null) {
     if (held) {
       jam[k] += dt
       heldFor[id] += dt
-      if (heldFor[id] >= STUCK_MIN) stuck[k * 2 + (id >> 5)] |= 1 << (id & 31)
+      if (heldFor[id] >= STUCK_MIN) stuck[k * ID_WORDS + (id >> 5)] |= 1 << (id & 31)
     } else heldFor[id] = 0
     const rv = recent[k] * Math.exp(-(t - recentT[k]) / RECENT_TAU) + w
     recent[k] = rv
@@ -358,11 +359,13 @@ const popcount = (v: number) => {
  * How many different guests got stuck (held up for a party minute or more in one go) within `r` metres of (x, y),
  * from the start of the night to now. The decision beat's count: the same spot, read before and after a fix.
  */
+/** stuckNear's scratch: the union of the cells' words, reused so the read allocates nothing */
+const nearWords = new Uint32Array(ID_WORDS)
+
 export function stuckNear(x: number, y: number, r: number): number {
   const { cols, rows, cell, x0, y0, stuck, n } = heat
   if (n === 0) return 0
-  let a = 0
-  let b = 0
+  nearWords.fill(0)
   const c0 = Math.max(0, Math.floor((x - r - x0) / cell))
   const c1 = Math.min(cols - 1, Math.floor((x + r - x0) / cell))
   const r0 = Math.max(0, Math.floor((y - r - y0) / cell))
@@ -371,9 +374,10 @@ export function stuckNear(x: number, y: number, r: number): number {
     for (let c = c0; c <= c1; c++) {
       if (Math.hypot(x0 + (c + 0.5) * cell - x, y0 + (rr + 0.5) * cell - y) > r) continue
       const k = rr * cols + c
-      a |= stuck[k * 2]
-      b |= stuck[k * 2 + 1]
+      for (let w = 0; w < ID_WORDS; w++) nearWords[w] |= stuck[k * ID_WORDS + w]
     }
   }
-  return popcount(a >>> 0) + popcount(b >>> 0)
+  let count = 0
+  for (let w = 0; w < ID_WORDS; w++) count += popcount(nearWords[w])
+  return count
 }
