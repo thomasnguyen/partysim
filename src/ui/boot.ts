@@ -1,13 +1,17 @@
-// The loader painted by index.html (the doorway, the wordmark, one line): what it says, and how it leaves.
-// main.tsx writes the line as boot progresses; the scene's 'hauntplan:scene-ready' takes it down as the house rises:
-// the veil and the line fade, and the brand flies into the HUD's wordmark corner and lands on it.
+// The loader painted by index.html (the moon, the lantern, the name, one line): what it says, and how it leaves.
+// main.tsx writes the line as boot progresses; the scene's 'hauntplan:scene-ready' takes it down as the house rises.
+// The host's exit: the veil opens from the lantern, the moon irises shut, and the lantern, "Party" and "sim" fly onto the
+// HUD's wordmark (its mark and its two lines) and land with one squash. A guest has no wordmark and does not wait.
 import { REDUCED } from './media'
-import { DUR_INSTANT, DUR_STAGE, EASE_GLIDE } from './motion'
+import { isGuestBoot } from './inviteLink'
+import { DUR_BASE, DUR_INSTANT, DUR_STAGE, EASE_GLIDE, EASE_SNAP } from './motion'
 
 /** the loader can never stick: if the scene never reports ready, it leaves on its own */
 const FALLBACK_MS = 7000
-/** the brand and the line come up only after this long (index.html's .boot__stack delay); a faster load never saw them */
-const SHOW_AFTER_MS = 400
+/** the entrance's closing beats (index.html): the host's loader hands off only once these have played, by ~1.25 s */
+const ENTRANCE = '.boot__title *, .boot__rule, .boot__line, .boot__pose'
+/** "sim" leaves this long after "Party", and both a little after the lantern */
+const LINE_STAGGER_MS = 40
 
 const el = () => (typeof document === 'undefined' ? null : document.getElementById('boot'))
 
@@ -18,39 +22,74 @@ export function bootLine(text: string) {
   line.replaceChildren(Object.assign(document.createElement('span'), { textContent: text }))
 }
 
+/** fly `from` onto `to` (top-left anchored, centres matched vertically) at scale k */
+function fly(from: HTMLElement, to: HTMLElement, k: number, delay: number) {
+  const a = from.getBoundingClientRect()
+  const b = to.getBoundingClientRect()
+  const dy = b.top + b.height / 2 - (a.top + (a.height * k) / 2)
+  from.style.transformOrigin = '0 0'
+  const frames = [{ transform: 'none' }, { transform: `translate(${b.left - a.left}px, ${dy}px) scale(${k})` }]
+  return from.animate(frames, { duration: DUR_STAGE, delay, easing: EASE_GLIDE, fill: 'forwards' }).finished
+}
+
 let leaving = false
-/** take the loader down over the rising ground and remove it */
+/** take the loader down over the rising house and remove it */
 function bootDone() {
   const boot = el()
   if (!boot || leaving) return
   leaving = true
-  // a fast load: the words never came up, so there is nothing to fly; the veil goes and the house is simply there
-  if (performance.now() < SHOW_AFTER_MS) return boot.remove()
-  const brand = boot.querySelector<HTMLElement>('.boot__brand')
-  const door = boot.querySelector<HTMLElement>('.boot__door')
-  // the HUD's wordmark (the guest page has none): the brand's landing spot
-  const target = document.querySelector<HTMLElement>('.wordmark__mark')
-  const reduced = matchMedia(REDUCED).matches
-  boot.classList.add('out')
-  if (brand && door && target && !reduced) {
-    // a real trajectory: the brand scales from the loader's door onto the HUD's mark (the door is the brand's
-    // top-left corner, so one transform carries the words along), then fades out over the settled wordmark
-    const from = door.getBoundingClientRect()
-    const to = target.getBoundingClientRect()
-    const k = to.width / from.width
-    brand.style.transformOrigin = '0 0'
-    brand.animate([{ transform: 'none' }, { transform: `translate(${to.left - from.left}px, ${to.top - from.top}px) scale(${k})` }], { duration: DUR_STAGE, easing: EASE_GLIDE, fill: 'forwards' })
-    brand.animate([{ opacity: 1 }, { opacity: 0 }], { duration: DUR_INSTANT, delay: DUR_STAGE - 40, easing: EASE_GLIDE, fill: 'forwards' })
-  } else if (brand) {
-    brand.style.opacity = '0'
+  const stack = boot.querySelector<HTMLElement>('.boot__stack')
+  const lantern = boot.querySelector<HTMLElement>('.boot__mark')
+  // the veil's hole opens from the lantern (index.html reads --lx/--ly)
+  if (lantern) {
+    const r = lantern.getBoundingClientRect()
+    boot.style.setProperty('--lx', `${r.left + r.width / 2}px`)
+    boot.style.setProperty('--ly', `${r.top + r.height / 2}px`)
   }
-  window.setTimeout(() => boot.remove(), reduced ? 0 : DUR_STAGE + DUR_INSTANT + 40)
+  boot.classList.add('out')
+  if (matchMedia(REDUCED).matches || !stack) return void window.setTimeout(() => boot.remove(), DUR_BASE + 40)
+  // the HUD's wordmark (the guest page has none): the brand's landing spot
+  const mark = document.querySelector<HTMLElement>('.wordmark__mark')
+  const lines = document.querySelectorAll<HTMLElement>('.wordmark__text > span')
+  const flyer = boot.querySelector<HTMLElement>('.boot__fly')
+  const halves = boot.querySelectorAll<HTMLElement>('.boot__half')
+  const pose = boot.querySelector<HTMLElement>('.boot__pose')
+  if (!mark || !flyer || !pose || lines.length !== 2 || halves.length !== 2) {
+    // no corner to fly to: the moon irises shut (index.html), the lantern and the words fade with it. Fading the whole
+    // stack instead would turn the moon a muddy grey on its way out.
+    const fades = [...boot.querySelectorAll('.boot__mark, .boot__title')].map((e) => e.animate([{ opacity: 1 }, { opacity: 0 }], { duration: DUR_STAGE * 0.6, easing: EASE_GLIDE, fill: 'forwards' }).finished)
+    void Promise.all(fades).catch(() => undefined).then(() => window.setTimeout(() => boot.remove(), DUR_BASE))
+    return
+  }
+  const size = (e: Element) => parseFloat(getComputedStyle(e).fontSize)
+  const flights = [
+    fly(flyer, mark, mark.getBoundingClientRect().width / flyer.getBoundingClientRect().width, 0),
+    ...[...halves].map((h, i) => fly(h, lines[i], size(lines[i]) / size(h), (i + 1.5) * LINE_STAGGER_MS)),
+    // the one snap beat: the lantern lands on its corner with a squash
+    pose.animate([{ transform: 'none' }, { transform: 'scale(1.08, .92)', offset: 0.4 }, { transform: 'none' }], { duration: DUR_BASE + 40, delay: DUR_STAGE - 80, easing: EASE_SNAP }).finished,
+  ]
+  // landed: the HUD's wordmark shows under the brand (src/index.css hides it until .landed), which lets go over it
+  void Promise.all(flights)
+    .then(() => {
+      boot.classList.add('landed')
+      return stack.animate([{ opacity: 1 }, { opacity: 0 }], { duration: DUR_INSTANT, fill: 'forwards' }).finished
+    })
+    .catch(() => undefined)
+    .then(() => boot.remove())
 }
 
-/** arm the hand-off: the scene's ready event, or the fallback timer, whichever comes first */
+/** arm the hand-off: the scene's ready event, or the fallback timer, whichever comes first. A host's loader holds until
+ *  its entrance has played; a guest's leaves the moment the house is ready. */
 export function armBoot() {
-  if (!el()) return
-  if (window.__sceneReady) return bootDone()
-  window.addEventListener('hauntplan:scene-ready', bootDone, { once: true })
+  const boot = el()
+  if (!boot) return
+  const done = () => {
+    if (isGuestBoot()) return bootDone()
+    // the entrance's own animations say when it is over (no clock to drift from the CSS); the loops never finish, so skip them
+    const entrance = [...boot.querySelectorAll(ENTRANCE)].flatMap((e) => e.getAnimations()).filter((a) => a.effect?.getTiming().iterations !== Infinity)
+    void Promise.all(entrance.map((a) => a.finished)).catch(() => undefined).then(bootDone)
+  }
+  if (window.__sceneReady) return done()
+  window.addEventListener('hauntplan:scene-ready', done, { once: true })
   window.setTimeout(bootDone, FALLBACK_MS)
 }

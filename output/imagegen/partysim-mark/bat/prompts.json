@@ -1,0 +1,43 @@
+{
+  "entries": [
+    {
+      "file": "bat.png",
+      "prompt": "Create ONE friendly chunky clay-toy BAT sprite for Partysim intro animation. Supplied pumpkin is STYLE REFERENCE ONLY: match its matte subtly faceted clay, apricot upper-left key light, faint lavender right fill, and cream/lavender THREE broad striped cone party hat with cream pom-pom. Do NOT include pumpkin. Bat: round compact deep plum-purple body (#4a2a55 range), two small ears, exactly two tiny warm-yellow dot eyes, no other facial detail, slightly lighter lavender-purple wing membranes. Wings fully spread horizontally in a wide FLAT GLIDE pose, thick softly bevelled wings with two simple broad scallops each, readable as a silhouette at 40-70px wide. Wingspan about 2.2 times total height including tiny hat. Front-on view with a subtle three-quarter tilt. Tiny matching cone party hat rests on head between ears, not an oversized hat. Small friendly toy, no scary expression, no fangs, no red. Wide 2:1 canvas, target 1536x768 or 1024x512, bat spans about 90% canvas width with clean margins and nothing clipped. True RGBA transparency, background alpha exactly zero, no ground, no shadow disk, no text, no letters, no halo, no separate props. Plum-purple body stays visible against plum background; broad lavender membranes separate from both plum and cream moon. Keep centre of body centered on canvas, wings as wide as possible.",
+      "reference": "../round2/a-lit.png",
+      "date": "2026-11-10",
+      "tool": "OpenAI built-in image_gen.imagegen",
+      "rerolls": 0
+    },
+    {
+      "file": "bat-up.png",
+      "prompt": "Edit the supplied bat image into one animation frame of the EXACT SAME bat. LOCK central body, ears, eyes, hat, pom-pom, material facets, lighting, camera and BODY POSITION pixel-for-pixel. Change ONLY the wings rotating at the shoulders. Keep wing shape, scallop count, thickness and lavender membranes unchanged, no newly invented features. Same original wide 2:1 transparent RGBA canvas, preserve same scale, do not recenter or enlarge to fill. Warm apricot upper-left key and lavender fill unchanged. No floor, shadow, text, red, scary features, clipping or unrelated objects. All wing tips fully visible with margin.\nWINGS UP pose: both wings raised about 18 degrees from the original flat glide, forming a SHALLOW upward V. Outer tips rise above the shoulder line; do not fold the wings or raise vertically. Keep the entire body and hat untouched, only hinge wings gently UP at their roots.",
+      "reference": "raw/bat.png",
+      "date": "2026-11-10",
+      "tool": "OpenAI built-in image_gen.imagegen",
+      "rerolls": 0
+    },
+    {
+      "file": "bat-down.png",
+      "prompt": "Edit the supplied bat image into one animation frame of the EXACT SAME bat. LOCK central body, ears, eyes, hat, pom-pom, material facets, lighting, camera and BODY POSITION pixel-for-pixel. Change ONLY the wings rotating at the shoulders. Keep wing shape, scallop count, thickness and lavender membranes unchanged, no newly invented features. Same original wide 2:1 transparent RGBA canvas, preserve same scale, do not recenter or enlarge to fill. Warm apricot upper-left key and lavender fill unchanged. No floor, shadow, text, red, scary features, clipping or unrelated objects. All wing tips fully visible with margin.\nWINGS DOWN pose: both wings lowered about 18 degrees from the original flat glide, forming a SHALLOW inverted V. Outer tips move distinctly BELOW the shoulder line; tips around the lower third of the round body, still above body bottom. Do not fold the wings or point vertically. Keep the entire body and hat untouched, only hinge wings gently DOWN at their roots. Outer wing tips visibly lower than in the reference.",
+      "reference": "raw/bat.png",
+      "date": "2026-11-10",
+      "tool": "OpenAI built-in image_gen.imagegen",
+      "rerolls": 0
+    }
+  ],
+  "preparation": {
+    "registration": "Uniform scale and translation based on two eye-dot centroids, common body anchor and shared framing. Wing spans intentionally vary with flap.",
+    "master": [
+      1024,
+      512
+    ],
+    "downscale": [
+      256,
+      128
+    ],
+    "downscale_filter": "Lanczos",
+    "raw_generations": "raw/",
+    "report": "registration.json",
+    "preview": "flap-preview.gif"
+  }
+}

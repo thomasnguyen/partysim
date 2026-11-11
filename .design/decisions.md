@@ -262,3 +262,11 @@ The night's bottom bar held five jobs at one weight (transport, the rail, add, a
 ## 2026-11-10 · The fine print says where replies go (honest-live-copy)
 
 - **The guest card's foot and stage 3's Pulse follow the backend.** With the hosted party record they read "No account. The host sees your replies as you tap." and "Live. Replies land here as guests tap."; with `p=local` or no backend they keep "No account. Your replies stay on this device for now." and "Live from this browser. Replies from other phones arrive once there is a backend." Copy only: no new colour, size or motion; vetoes checked. Evidence: `docs/local/evidence/honest-live-copy/`.
+## 2026-11-10 · The intro is a toy horror film's ident (partysim-intro, variant C)
+
+- **A full moon with the house's floor plan in its craters rises behind the lantern.** It is cream from its first frame and grows from a small disc, so it never fades through grey.
+- **The lantern drops in unlit, in a warm plum shade for under 250 ms, then catches.** Its light blooms over the moon and the ground and then breathes. The i's dot in "sim" is a candle that catches at the same moment.
+- **The letters hop in like the guests,** with a squash on landing, in uneven groups through `--i`. They are weight 900 throughout. Two clay party-hat bats peel off the moon, and one crosses it now and then.
+- **Exit:** the veil opens from the lantern, the moon irises shut, and the lantern, "Party" and "sim" fly onto the HUD wordmark's mark and two lines. The lantern lands with a squash, the one snap beat. The HUD title waits for the landing. The guest page does not wait and has no flight.
+- **The HUD wordmark is "Party" cream over "sim" lavender (`--moon`).** At 21 px it keeps a plain i.
+- Vetoes checked: the bats and the mark are generated art. The moon and candle glows are the light the idea is made of. Evidence: `docs/local/evidence/partysim-intro/`. Variants: `.design/variants/intro/C/`.

@@ -1,4 +1,4 @@
-# Hauntplan: design system
+# Partysim: design system
 
 Binding on every visible change. Derived from what shipped (see `.design/decisions.md`), not from intentions.
 `.design/vetoes.md` overrides anything here.

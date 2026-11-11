@@ -19,7 +19,7 @@
  * would put them. --dry prints it with the item list.
  *
  * Needs `codex` on PATH, signed in. Spends one image generation per run. No paths are hardcoded:
- * keep private photos and previews in a gitignored folder (for Hauntplan: docs/local/previews).
+ * keep private photos and previews in a gitignored folder (for Partysim: docs/local/previews).
  */
 import { spawn } from 'node:child_process'
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'

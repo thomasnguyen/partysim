@@ -1,4 +1,4 @@
-# Hauntplan clay-toy UI icons
+# Partysim clay-toy UI icons
 
 Twelve transparent raster PNG icons generated on 2026-11-08 with OpenAI built-in image generation via Codex. These extend the existing `src/assets/icons/pumpkin.png`, `ghost.png`, `candles.png`, and `animatronic.png` set; the prop art in `output/imagegen/haunted-toy/mockup.png` supplied the broader visual reference. The original pumpkin base prompt from `src/assets/icons/prompts.json` is reused verbatim in every prompt.
 
