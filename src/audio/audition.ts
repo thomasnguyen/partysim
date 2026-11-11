@@ -3,13 +3,15 @@
 // `await import('/src/audio/audition.ts')`.
 
 import { _cueLog, _liveMusic, audio, liveEngine } from './party'
-import { doorbell, drinkingGame, drone, fanfare, gasp, lastCall, scare, toast } from './cues'
+import { doorbell, drinkingGame, drone, fanfare, gasp, lastCall, lowHit, scare, toast } from './cues'
 import * as foley from './foley'
 import { createAmbient, createMurmur } from './beds'
 import { buildEngine } from './engine'
 import type { AnyEngine } from './engine'
 import { createMusic, loadMusic } from './music'
 import type { Music } from './music'
+import { createDj } from './dj'
+import { loadSamples } from './samples'
 import { useToy } from '../state/store'
 import { exposeDev } from '../dev'
 
@@ -129,7 +131,7 @@ let musicBuf: AudioBuffer | null = null
 let music: Music | null = null
 
 /** the music, the beds and the crowd at a haunt, with cues on top: the birds and each duck as party.ts does them */
-const mixScript = (haunt: number, crowd: number, opts: { music?: boolean; beds?: boolean; seconds?: number; cues?: [number, (e: AnyEngine) => void, number, number][] } = {}): Script => {
+const mixScript = (haunt: number, crowd: number, opts: { music?: boolean; beds?: boolean; seconds?: number; dj?: { present: boolean; near: number; set: number }; cues?: [number, (e: AnyEngine) => void, number, number][] } = {}): Script => {
   const withMusic = opts.music ?? true
   const beds = opts.beds ?? true
   let amb: ReturnType<typeof createAmbient> | null = null
@@ -149,12 +151,15 @@ const mixScript = (haunt: number, crowd: number, opts: { music?: boolean; beds?:
         0.01,
         (e) => {
           music = withMusic && musicBuf ? createMusic(e, musicBuf, { muted: false, cinematic: false, haunt }) : null
+          if (opts.dj) createDj(e, { muted: false, cinematic: false })?.update(opts.dj)
           if (!beds) return
           amb = createAmbient(e)
+          amb.attachSamples()
           amb.setHaunt(haunt)
           amb.setBirds(!music)
           if (crowd > 0) {
             mur = createMurmur(e)
+            mur.attachSamples()
             mur.setCrowd(crowd, Math.round(crowd * 0.6))
           }
         },
@@ -180,9 +185,11 @@ const bedScript = (haunt: number, crowd: number): Script => {
         0.01,
         (e) => {
           amb = createAmbient(e)
+          amb.attachSamples()
           amb.setHaunt(haunt)
           if (crowd > 0) {
             mur = createMurmur(e)
+            mur.attachSamples()
             mur.setCrowd(crowd, Math.round(crowd * 0.6))
           }
         },
@@ -206,6 +213,13 @@ const SCRIPTS: Record<string, Script> = {
   'mix-day-doorbells': mixScript(0.1, 8, { seconds: 14, cues: [[5, (e) => doorbell(e, 5), 4, 1.1], [8.5, (e) => doorbell(e, 9), 4, 1.1]] }),
   'mix-night-winner': mixScript(1, 50, { seconds: 14, cues: [[6, foley.winner, 7, 3.2]] }),
   'mix-night-scare': mixScript(1, 50, { seconds: 12, cues: [[6, scare, 7, 1.8]] }),
+  // the DJ at the speaker: far across the yard, the set playing, in close (beds and a full house under it, no music)
+  'dj-far': mixScript(1, 0, { music: false, beds: false, seconds: 12, dj: { present: true, near: 0, set: 0 } }),
+  'dj-set': mixScript(1, 0, { music: false, beds: false, seconds: 12, dj: { present: true, near: 0, set: 1 } }),
+  'dj-near': mixScript(1, 0, { music: false, beds: false, seconds: 12, dj: { present: true, near: 1, set: 0 } }),
+  'mix-night-full-house-dj-far': mixScript(1, 50, { music: false, seconds: 12, dj: { present: true, near: 0, set: 0 } }),
+  'mix-night-full-house-dj-near': mixScript(1, 50, { music: false, seconds: 12, dj: { present: true, near: 1, set: 0 } }),
+  'trailer-low-hit': once((e) => lowHit(e, e.ctx.currentTime + 0.02), 2.4),
 
   // the party's existing cues
   doorbell: once((e) => doorbell(e, 7), 2.4),
@@ -301,6 +315,7 @@ export const renderCue = async (name: string) => {
   const rate = 48000
   const ctx = new OfflineAudioContext(2, Math.ceil(sc.seconds * rate), rate)
   if (sc.music) musicBuf ??= await loadMusic(ctx)
+  await loadSamples(ctx)
   const e = buildEngine(ctx)
   for (const [t, fn] of sc.steps) void ctx.suspend(t).then(() => {
     fn(e)

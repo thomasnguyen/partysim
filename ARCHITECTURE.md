@@ -100,13 +100,15 @@ During the trailer, `trailer/TrailerSim.tsx` steps the world instead of `SimDriv
 | Media queries (phone, reduced motion) | `ui/media.ts` |
 | Friends, circles and loudness (group sizes, circle sizes and lifetimes, the loud band) | `GROUP_*`, `CIRCLE_*`, `TALK_*`, `SPEAKER_LOUD`, `LOUD_*` in `sim/tuning.ts` |
 | A room's light (bright, cozy, dark) and what it does to the guests | `RoomLight` in `layout/types.ts`; `roomSettings` in the store; the sim's `COZY_*`, `DARK_*` in `sim/tuning.ts`, read through `circleSpotScore` and `moodAt` in `sim/world.ts`; the lamp's look in `RoomGlow` / `WindowPane` (`scene/House.tsx`) |
-| The speaker's reach, pull and dance lift; the shared song beat | `SPEAKER_*`, `DANCE_*` in `sim/tuning.ts`; `MUSIC_BPM`, `beatPhase`, `beatPulse` in `scene/env.ts` |
+| The speaker's reach, pull and dance lift; the shared song beat | `SPEAKER_*`, `DANCE_*` in `sim/tuning.ts`; `MUSIC_BPM` (half the DJ loop's 160), `beatClock`, `beatPhase`, `beatPulse` in `scene/env.ts` |
 | The heatmap's lenses (label, glyph, colour ramp, what a guest adds, the caption's count) | `LENSES` in `insight/lenses.ts`; the fields in `insight/field.ts` (`heat.lens`) |
 | Glyphs | `ui/icons.tsx` |
 | Dev-only window globals | `src/dev.ts` (`exposeDev`) |
 | Sound for a control or a store change | `audio/sfx.ts` (one delegated listener, one store subscription; `data-sfx` overrides); the sounds in `audio/foley.ts` |
 | The trailer's stingers (low hit on the date card, riser into the reaper), fired off the trailer clock | `audio/trailer.ts`, ticked from `ui/Cinematic.tsx`; the sounds in `audio/cues.ts`; the hit's `stinger` bus in `audio/engine.ts` |
-| Background music (the one audio file, app only, never in the trailer's record tap) | `audio/music.ts`; the file and its license in `assets/audio/` |
+| Background music (app only, never in the trailer's record tap) | `audio/music.ts`; the file and its license in `assets/audio/` |
+| Recorded sounds (crickets, wind, crowd, laughs, the picked one-shots, the trailer's drone and low hit), each with a synthesized fallback until it decodes | `audio/samples.ts` (files in `assets/audio/sfx/`, sources in `assets/audio/LICENSE.md`); each level sits beside its caller (`REC` in `cues.ts` and `foley.ts`, the beds in `beds.ts`) |
+| The DJ at the speaker: faint across the yard, up when the camera is in close (`scene/DjEar.tsx` writes `env.djNear`) or the DJ set is on or selected; the scene's beat follows its audio clock (`env.beatShift`) | `audio/dj.ts`, ticked from `audio/party.ts` |
 | Device-local party settings and device id | `PartyDb.pref` / `deviceId` in `party/db.ts` |
 | Reading a floor plan picture: the prompt and answer shape; the model call; reading -> HousePlan; file -> underlay | `convex/planReaderPrompt.ts`; `convex/planReader.ts`; `editor/readDraft.ts`; `state/readPlan.ts` (the contract the upload UI codes against) |
 

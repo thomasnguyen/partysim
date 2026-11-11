@@ -34,8 +34,8 @@ src/
   insight/           analyze.ts + field.ts: what the sim says is wrong and the one-tap fix
   preview/           manifest for the owner's haunted photo previews (private files)
   local/             houseStorage: saved plan + draft in localStorage, the dev-only local plan fetch
-  audio/             synthesized sound: engine, beds, party cues, foley; music.ts (the one licensed track, app only);
-                     sfx.ts wires it (useSound in App)
+  audio/             sound: engine, beds, party cues, foley (synthesized, with recorded sounds from samples.ts where
+                     picked); music.ts and dj.ts (licensed music, app only); sfx.ts wires it (useSound in App)
   assets/            brand, generated raster icons, textures, audio (the music and its LICENSE.md), plans (the sample
                      floor plan picture)
 scripts/             Node tools (haunt-photo.mjs; plan-fixtures, plan-reader-eval, plan-reader-check for the plan reader)

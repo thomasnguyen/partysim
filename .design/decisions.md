@@ -354,3 +354,10 @@ The night's bottom bar held five jobs at one weight (transport, the rail, add, a
 - **A buffet, two plates at once**: the table is 1.7 m long (`FOOD_HALF_W` 0.85, the scene scales its dishes from it); two guests fill plates side by side, the line runs single file past one end at the drinks line's spacing and snakes back a row only after ten places.
 - **"Food's out" is the food table opening**, not a second crowd at the picnic bench: its ring and tag stand over the table, its "N eating" is the food table's own count, and the food table's caption steps aside while it is on, so there is one tag over one table.
 - Vetoes checked: no new art or colour; the existing tag and ring. Evidence: `docs/local/evidence/sim-tune/`.
+
+## 2026-11-11 · Recorded sounds and the DJ
+
+- **The host picked the sounds** from two Pixabay options each (a private picker page): recorded crickets, wind, crowd, laughs, gasp, cheer, toast glasses, last-call bell, contest winner, blackout, flicker, brew, the trailer's drone and low hit. Kept synthesized: the scream, the flash, the flip, the riser.
+- **The DJ is quiet unless you go to it**: a muffled thump across the yard; it opens up with the camera zoomed in on the speaker (2.4x the fit view, speaker near the middle), or while the DJ set plays or is selected, and the background music steps back 14 dB under it. Levels measured, not guessed (`docs/local/evidence/sounds/levels.txt`).
+- **The dancers bob at 80 BPM** (was 116), half the DJ loop's 160, on the DJ's audio clock, so the speaker cone, the rings and the dance floor land on the music you hear.
+- Vetoes checked: nothing on sound or the beat.

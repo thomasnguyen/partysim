@@ -2,7 +2,8 @@
 // It reaches the speakers on its own path, beside the engine's master chain, never through `out`, so the record tap
 // that feeds the trailer MP4 cannot hear it. The file is fetched on the first gesture, not with the bundle.
 //
-//   src (loop) ─ level (day/night balance) ─ duck (under cues) ─ gate (fade in, cinematic, mute) ─ destination
+//   src (loop) ─ level (day/night balance) ─ duck (under cues) ─ dj (steps back for the DJ) ─ gate (fade in, cinematic,
+//   mute) ─ destination
 //                                                                                     (not `out`, so not `record`)
 
 import musicUrl from '../assets/audio/halloween-music.m4a?url'
@@ -26,6 +27,8 @@ const DAY = db(-5)
 const NIGHT = db(-10)
 /** the first fade in after the gesture: slow enough that it arrives, not blares */
 const FADE_IN = 3
+/** with the camera in close on the speaker, the background music is this many dB under, so two songs never fight */
+const DJ_STEP = 14
 /** matches the cinematic's duck of the beds; the music comes back slower than it left */
 const CINE_OUT = 0.6
 const CINE_IN = 2.5
@@ -42,6 +45,8 @@ export interface Music {
   setHaunt(h: number): void
   /** dip under a cue by `depth` dB for `hold` seconds, then recover; overlapping dips keep the deeper one */
   duck(depth: number, hold: number): void
+  /** 0..1: how present the DJ is (audio/dj.ts); the band steps back under it, by DJ_STEP dB at full */
+  setDjPresence(p: number): void
   /** out while the trailer plays on screen, back after */
   setCinematic(on: boolean): void
   setMuted(m: boolean): void
@@ -69,11 +74,12 @@ export const createMusic = (e: AnyEngine, buffer: AudioBuffer, opts: { muted: bo
   src.loopEnd = Math.min(LOOP_SECONDS, buffer.duration)
   const level = ctx.createGain()
   const duckG = ctx.createGain()
+  const djG = ctx.createGain()
   const gate = ctx.createGain()
   const levelOf = (h: number) => DAY + (NIGHT - DAY) * smooth(0.3, 0.9, h)
   level.gain.value = levelOf(opts.haunt)
   gate.gain.value = 0
-  src.connect(level).connect(duckG).connect(gate).connect(ctx.destination)
+  src.connect(level).connect(duckG).connect(djG).connect(gate).connect(ctx.destination)
   src.start(now + 0.05)
 
   let muted = opts.muted
@@ -105,6 +111,9 @@ export const createMusic = (e: AnyEngine, buffer: AudioBuffer, opts: { muted: bo
       p.linearRampToValueAtTime(to, t + 0.08)
       p.setValueAtTime(to, t + 0.08 + hold)
       p.setTargetAtTime(1, t + 0.08 + hold, 0.45)
+    },
+    setDjPresence(p) {
+      djG.gain.setTargetAtTime(db(-DJ_STEP * p), ctx.currentTime, 0.4)
     },
     setCinematic(on) {
       if (on === cinematic) return

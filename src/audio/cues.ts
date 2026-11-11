@@ -1,8 +1,23 @@
 // One-shot cues, stop-motion foley flavoured: rounded, a little toy-like, never harsh. Each cue
-// books its voices with the engine first and quietly skips any it cannot get.
+// books its voices with the engine first and quietly skips any it cannot get. Where the host picked a recording
+// (samples.ts) the cue plays it, and falls back to its synthesized version until the file has decoded.
 
 import type { AnyEngine as Engine } from './engine'
 import { cents, cleanupOnEnd, filter, noiseSource, osc, playNoise, pluck, swell } from './engine'
+import { dB, playSample, sample } from './samples'
+
+/**
+ * The recordings' levels, dB against their files, each measured through the master chain against the synthesized cue
+ * it replaces (docs/local/evidence/sounds/levels.txt).
+ */
+export const REC = {
+  gasp: -11,
+  cheer: -1,
+  clink: 0,
+  bell: -2.5,
+  boom: 0,
+  drone: 3,
+} as const
 
 const jitter = (n: number) => (Math.random() * 2 - 1) * n
 
@@ -226,6 +241,7 @@ export const scare = (e: Engine) => {
 
 /** one guest's sharp intake of breath: the small answer to a scare inside the scream cooldown */
 export const gasp = (e: Engine) => {
+  if (playSample(e, 'gasp', { db: REC.gasp + (Math.random() * 3 - 1.5), rate: 0.94 + Math.random() * 0.12 })) return
   breath(e, e.ctx.currentTime + 0.02, 1400 + Math.random() * 900, 0.1, 0.3 + Math.random() * 0.1)
 }
 
@@ -263,6 +279,10 @@ export const fanfare = (e: Engine) => {
 /** drinking game: a cheer burst with claps, and cups clinking */
 export const drinkingGame = (e: Engine) => {
   const t = e.ctx.currentTime + 0.02
+  if (playSample(e, 'cheer', { t, db: REC.cheer, fadeOut: 1.2 })) {
+    for (let i = 0; i < 2; i++) playSample(e, 'clink', { t: t + 0.05 + i * 0.24, db: REC.clink - 4, rate: 1.05 + i * 0.12 })
+    return
+  }
   cheer(e, t, 0.55, 1.7)
   cheer(e, t + 0.12, 0.28, 1.3)
   claps(e, t + 0.2, 0.6, 1.5)
@@ -272,6 +292,16 @@ export const drinkingGame = (e: Engine) => {
 /** toast: a chorus of detuned glass clinks over 1.5 s, then the room cheers */
 export const toast = (e: Engine) => {
   const t = e.ctx.currentTime + 0.02
+  if (sample('clink') && sample('cheer')) {
+    // glasses meet round the room over a second and a half, each a little different, then the room cheers
+    const n = 5
+    for (let i = 0; i < n; i++) {
+      const s = t + Math.pow(i / (n - 1), 1.3) * 1.4 + jitter(0.03)
+      playSample(e, 'clink', { t: s, db: REC.clink - i * 0.8, rate: 0.9 + Math.random() * 0.3, reserve: 1 })
+    }
+    playSample(e, 'cheer', { t: t + 1.55, db: REC.cheer - 1, fadeOut: 1.4 })
+    return
+  }
   const n = 7
   for (let i = 0; i < n; i++) {
     const s = t + Math.pow(i / (n - 1), 1.3) * 1.5 + jitter(0.03)
@@ -283,6 +313,7 @@ export const toast = (e: Engine) => {
 
 /** last call: one soft low bell */
 export const lastCall = (e: Engine) => {
+  if (playSample(e, 'bell', { db: REC.bell, fadeOut: 0.8 })) return
   const { ctx } = e
   const t = ctx.currentTime + 0.02
   const end = t + 3.4
@@ -319,6 +350,8 @@ export const lastCall = (e: Engine) => {
  * Always sounds: it books a voice so the party's cues make room, but never yields its own.
  */
 export const lowHit = (e: Engine, t: number) => {
+  // past the limiter like the synthesized sub, so the boom keeps its weight over the drone
+  if (playSample(e, 'boom', { t, db: REC.boom, out: e.stinger, always: true })) return
   const { ctx } = e
   const end = t + 1.8
   e.acquire(t, end)
@@ -420,6 +453,8 @@ export const riser = (e: Engine, peak: number, rise: number) => {
 export const drone = (e: Engine) => {
   const release = e.hold()
   if (!release) return null
+  const rec = droneRec(e, release)
+  if (rec) return rec
   const { ctx } = e
   const t = ctx.currentTime + 0.02
   const root = 55 // A1
@@ -474,6 +509,35 @@ export const drone = (e: Engine) => {
     g.gain.setTargetAtTime(0.0001, r + 0.6, 0.6)
     for (const o of oscs) o.stop(r + 3.2)
     cleanupOnEnd(sub, fifth, sus, air, lp, gSus, gAir, g, bow, bow2, bowLp, breathe, breatheDepth, bowHp, gBow)
+    release()
+  }
+}
+
+/** the recorded drone: swells in over 2.4 s like the synthesized one, and fades over about 2 s when released */
+const droneRec = (e: Engine, release: () => void) => {
+  const buf = sample('drone')
+  if (!buf) return null
+  const { ctx } = e
+  const t = ctx.currentTime + 0.02
+  const src = ctx.createBufferSource()
+  src.buffer = buf
+  src.loop = true
+  src.loopEnd = Math.min(buf.duration, 1_499_400 / 44_100)
+  const g = ctx.createGain()
+  g.gain.setValueAtTime(0.0001, t)
+  g.gain.linearRampToValueAtTime(dB(REC.drone), t + 2.4)
+  src.connect(g).connect(e.sfx)
+  src.start(t, Math.random() * 20)
+  let done = false
+  return () => {
+    if (done) return
+    done = true
+    const r = ctx.currentTime
+    g.gain.cancelScheduledValues(r)
+    g.gain.setValueAtTime(g.gain.value, r)
+    g.gain.setTargetAtTime(0.0001, r + 0.3, 0.55)
+    src.stop(r + 3.2)
+    cleanupOnEnd(src, g)
     release()
   }
 }
