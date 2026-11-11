@@ -45,10 +45,11 @@ function LightControl({ roomId }: { roomId: string }) {
             className={l.id === light ? 'on' : ''}
             role="radio"
             aria-checked={l.id === light}
+            aria-label={l.label}
             onClick={() => setRoomLight(roomId, l.id)}
             data-testid={`room-light-${l.id}`}
           >
-            <LightGlyph light={l.id} /> {l.label}
+            <LightGlyph light={l.id} /> <span className="tag__seglabel">{l.label}</span>
           </button>
         ))}
       </span>
