@@ -377,13 +377,12 @@ const lanterncourt: Layout = {
       { id: 'street', kind: 'street', x: -3.5, y: 21, w: 28, d: 2.2 },
     ],
     arrival: { x: 8, y: 22.1 },
-    // the bar stands back from the court's steps and serves toward the back fence, so its line never reaches them
-    drinks: { x: 9, y: -3.4, yaw: Math.PI },
+    // the bar stands in the court, its line running back from it toward the great room, never onto the steps
+    drinks: { x: 12.6, y: 1.2, yaw: 0 },
     attraction: { x: 13.6, y: 18.4, yaw: -Math.PI / 2 },
-    // two in the court (by the oak, and between the fire pit and the galley), two on the back lawn, one in the dining room
+    // by the oak in the court, two on the back lawn, one in the dining room
     hangouts: [
-      { x: 9.3, y: 5.9, r: 1.1 },
-      { x: 15.4, y: 5.8, r: 1.1 },
+      { x: 9, y: 5.9, r: 1.1 },
       { x: 7.6, y: -5.3, r: 1.3 },
       { x: 18.6, y: -4.6, r: 1.2 },
       { x: 18.2, y: 10.2, r: 1 },
@@ -393,7 +392,7 @@ const lanterncourt: Layout = {
       { x: 12.4, y: -5.7, yaw: 0, kind: 'long' },
       { x: 0.6, y: -5.8, yaw: 0.4, kind: 'round' },
     ],
-    firePit: { x: 14.1, y: 3.5 },
+    firePit: { x: 14.6, y: 5 },
   },
 }
 

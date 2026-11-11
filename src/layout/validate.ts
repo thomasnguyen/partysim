@@ -140,9 +140,9 @@ export const validateLayout = (l: Layout): LayoutProblem[] => {
   }
   if (
     !site.zones.some((z) => pointInZone(z, site.drinks.x, site.drinks.y)) ||
-    !pointOutsideFootprint(l, site.drinks.x, site.drinks.y)
+    (!pointOutsideFootprint(l, site.drinks.x, site.drinks.y) && !courtAt(l, site.drinks.x, site.drinks.y))
   ) {
-    add('drinks-misplaced', 'site.drinks is not inside a site zone and outside the footprint')
+    add('drinks-misplaced', 'site.drinks is not inside a site zone and outside the footprint (or out in a court)')
   }
   if (
     !site.zones.some((z) => pointInZone(z, site.attraction.x, site.attraction.y)) ||
