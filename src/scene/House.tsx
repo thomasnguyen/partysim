@@ -5,8 +5,9 @@ import * as THREE from 'three'
 import { WALL_DEFAULTS, type Layout, type Room } from '../layout/types'
 import { clampToRoom, toPlan, toWorld } from '../layout/derive'
 import { roomLight, useToy } from '../state/store'
+import { simFrame } from '../sim/host'
 import { GROUND, useArrival, WALLS } from './arrival'
-import { buildHouse, type BuiltWall, type WindowSpec } from './buildHouse'
+import { buildHouse, type BuiltWall, type DoorSpec, type WindowSpec } from './buildHouse'
 import { bevelPrism, roundedRect, rect } from './geometry'
 import { damp, env, lampFlicker, lampThreshold, roomFlicker, roomOut, smoothstep, switchOn, trailerLamp, twistFx } from './env'
 import { hash01 } from '../sim/rng'
@@ -294,6 +295,82 @@ function WindowPane({ spec }: { spec: WindowSpec }) {
   )
 }
 
+/** Animated door that opens when guests approach and closes after they pass through */
+function Door({ spec }: { spec: DoorSpec }) {
+  const doorRef = useRef<THREE.Group>(null)
+  const openRef = useRef(0) // 0 = closed, 1 = fully open
+
+  // Door position is already in world coordinates (from buildHouse.ts)
+  const doorX = spec.position[0]
+  const doorY = spec.position[2]
+
+  useFrame((_, dt) => {
+    const world = simFrame.world
+    if (!world || !doorRef.current) return
+
+    const reduced = useToy.getState().reducedMotion
+    const g = world.guests
+    const alpha = simFrame.alpha
+
+    // find nearest guest to this door (both in world coordinates)
+    let nearestDist = Infinity
+    for (let i = 0; i < g.count; i++) {
+      const px = g.px[i] + (g.x[i] - g.px[i]) * alpha
+      const py = g.py[i] + (g.y[i] - g.py[i]) * alpha
+      const dist = Math.hypot(px - doorX, py - doorY)
+      if (dist < nearestDist) nearestDist = dist
+    }
+
+    // open threshold: 2m, close threshold: 3m
+    const target = nearestDist < 2.0 ? 1 : nearestDist > 3.0 ? 0 : openRef.current
+
+    // smooth transition - faster when reduced motion
+    const speed = reduced ? 8 : 4
+    openRef.current = damp(openRef.current, target, speed, dt)
+
+    // animate: swing the door open around its hinge
+    // swingDir determines which side swings open (1 = outward, -1 = inward)
+    const swingAngle = openRef.current * (Math.PI / 2) * spec.swingDir
+    doorRef.current.rotation.y = swingAngle
+  })
+
+  const thickness = 0.04
+  const doorGeom = useMemo(
+    () => new THREE.BoxGeometry(spec.width * 0.95, spec.height, thickness),
+    [spec.width, spec.height],
+  )
+
+  return (
+    <group position={spec.position} rotation={[0, spec.yaw, 0]}>
+      {/* Door frame (static) */}
+      <mesh position={[0, spec.height / 2, 0]} castShadow receiveShadow>
+        <boxGeometry args={[spec.width + 0.1, 0.08, 0.1]} />
+        <primitive object={mats.trim} attach="material" />
+      </mesh>
+      {/* Animated door panel */}
+      <group ref={doorRef} position={[-spec.width / 2 + 0.02, 0, 0]}>
+        <mesh
+          geometry={doorGeom}
+          position={[spec.width / 2 - 0.02, spec.height / 2, 0]}
+          castShadow
+          receiveShadow
+        >
+          <meshStandardMaterial
+            color="#5c3a21"
+            roughness={0.8}
+            metalness={0.1}
+          />
+        </mesh>
+        {/* Door handle */}
+        <mesh position={[spec.width * 0.35, spec.height * 0.45, thickness / 2 + 0.01]}>
+          <sphereGeometry args={[0.03, 8, 8]} />
+          <meshStandardMaterial color="#c9a868" roughness={0.3} metalness={0.8} />
+        </mesh>
+      </group>
+    </group>
+  )
+}
+
 export function House({ layout }: { layout: Layout }) {
   const built = useMemo(() => buildHouse(layout), [layout])
   useLayoutEffect(
@@ -350,6 +427,10 @@ export function House({ layout }: { layout: Layout }) {
           <WindowPane key={w.id} spec={w} />
         ))}
       </group>
+      {/* Animated doors */}
+      {built.doors.map((d) => (
+        <Door key={d.id} spec={d} />
+      ))}
     </group>
   )
 }
