@@ -180,6 +180,8 @@ function catchOn(sw: { lit: number; at: number }, k: number, reduced: boolean) {
 const COZY_LAMP = 0.36
 const COZY_POOL = 0.72
 const COZY_FLICKER = 0.16
+/** how deep a dark room's floor shadow goes at full night */
+const DARK_SHADE = 0.55
 const brightLight = new THREE.Color('#ff9a4a')
 const cozyLight = new THREE.Color('#ff7a26')
 const brightPool = new THREE.Color('#ff8f3e')
@@ -202,6 +204,9 @@ function RoomGlow({ room, cx, cz }: { room: Room; cx: number; cz: number }) {
       }),
     [],
   )
+  // a dark room's floor falls into cool shadow at night, so it reads as dark beside its lit neighbours
+  const shade = useMemo(() => new THREE.MeshBasicMaterial({ color: '#0b0a26', transparent: true, opacity: 0, depthWrite: false }), [])
+  const shadeMesh = useRef<THREE.Mesh>(null)
   const on = useRef(1)
   const level = useRef(1)
   const warm = useRef(0)
@@ -230,6 +235,8 @@ function RoomGlow({ room, cx, cz }: { room: Room; cx: number; cz: number }) {
     }
     pool.color.copy(brightPool).lerp(cozyPool, w)
     pool.opacity = k * 0.34 * (1 + (COZY_POOL - 1) * w) * f
+    shade.opacity = (1 - on.current) * smoothstep(0.3, 0.8, env.haunt) * DARK_SHADE
+    if (shadeMesh.current) shadeMesh.current.visible = shade.opacity > 0.004
   })
   return (
     <>
@@ -248,6 +255,9 @@ function RoomGlow({ room, cx, cz }: { room: Room; cx: number; cz: number }) {
         raycast={() => null}
       >
         <planeGeometry args={[room.w * 1.05, room.d * 1.05]} />
+      </mesh>
+      <mesh ref={shadeMesh} visible={false} position={[cx, FLOOR_Y + 0.016, cz]} rotation={[-Math.PI / 2, 0, 0]} material={shade} raycast={() => null}>
+        <planeGeometry args={[room.w - WALL_DEFAULTS.thickness, room.d - WALL_DEFAULTS.thickness]} />
       </mesh>
     </>
   )
