@@ -8,6 +8,7 @@ import type { World } from '../sim/types'
 import { useToy } from '../state/store'
 import { analyze as analyzeField, EVEN, lastDebug, STUCK_RADIUS, type Hot, type InsightAction, type InsightActionId, type InsightResult } from './analyze'
 import { heat, stuckNear } from './field'
+import type { LensId } from './lenses'
 
 /** a one-tap fix the sim can replay: what it is called, and how it changes the night (false when it cannot) */
 interface Fix {
@@ -88,6 +89,9 @@ export interface InsightState {
   show: boolean
   setShow: (on: boolean) => void
   toggle: () => void
+  /** which question the heatmap answers (lenses.ts); Flow by default, and the insight sentence always reads Flow */
+  lens: LensId
+  setLens: (id: LensId) => void
   sentence: string
   /** named place of the worst jam, or null when the flow is even */
   place: string | null
@@ -148,6 +152,8 @@ export const useInsight = create<InsightState>((set, get) => ({
   show: false,
   setShow: (on) => set({ show: on }),
   toggle: () => set((s) => ({ show: !s.show })),
+  lens: 'flow',
+  setLens: (id) => set({ lens: id }),
   ...EVEN,
   stuckAt: 0,
   analyze: () => {

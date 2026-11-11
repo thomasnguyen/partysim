@@ -1,7 +1,10 @@
 // The crowd-flow accumulator: where guests have been, over the sim's own walk grid.
 // One module-level field, fed O(guests) per frame from Heatmap.tsx; the heatmap texture and the insight sentence
 // both read it. Pure TypeScript, no three.js; no allocations per frame (arrays are sized once per world/grid).
+// Each lens (lenses.ts) that guests feed gets its own array, filled in the same pass; the insight reads only Flow's.
 import { S, STEP_DT, type SimGrid, type World } from '../sim/types'
+import { SPEAKER_LOUD } from '../sim/tuning'
+import { LENSES } from './lenses'
 
 /** the decayed "recent flow" window, sim seconds (= party minutes): what "around 10 pm" means */
 export const RECENT_TAU = 20
@@ -13,6 +16,13 @@ const STUCK_MIN = 1
 const ID_BITS = 64
 /** log scale knee for the picture, guest-seconds per cell */
 export const LOG_K = 0.6
+/** the Loud lens encodes the distance to the nearest speaker as 0..1 over this many metres (past it: quiet) */
+export const LOUD_RANGE = SPEAKER_LOUD + 2
+
+/** the lenses guests feed, besides Flow (which is `occ`): their index in LENSES, and what a guest must show */
+const FED = LENSES.flatMap((l, li) => (l.source.by === 'guest' ? [{ li, field: l.source.field, is: l.source.is }] : []))
+const FED_N = FED.length
+const FED_IS = new Int16Array(FED.map((f) => f.is))
 
 export interface HeatField {
   world: World | null
@@ -49,6 +59,9 @@ export interface HeatField {
   version: number
   /** bumps on reset */
   epoch: number
+  /** one field per lens, indexed like LENSES: Flow's is `occ`; a guest-fed lens's is its guest-seconds per cell;
+   *  the speakers' lens has none (it is drawn from the yard props) */
+  lens: Float32Array[]
   /** display scratch */
   tmp: Float32Array
   norm: Float32Array
@@ -56,6 +69,9 @@ export interface HeatField {
 }
 
 const EMPTY = new Float32Array(0)
+/** the guest-fed lenses' fields and the guest buffer each reads, parallel to FED (sized on a new grid, rebound per world) */
+const fed: Float32Array[] = FED.map(() => EMPTY)
+const src: Uint8Array[] = FED.map(() => new Uint8Array(0))
 
 export const heat: HeatField = {
   world: null,
@@ -80,6 +96,7 @@ export const heat: HeatField = {
   elapsed: 0,
   version: 0,
   epoch: 0,
+  lens: LENSES.map(() => EMPTY),
   tmp: EMPTY,
   norm: EMPTY,
   hist: new Uint32Array(256),
@@ -99,7 +116,9 @@ function reset(world: World) {
     heat.peakMin = new Float32Array(n)
     heat.tmp = new Float32Array(n)
     heat.norm = new Float32Array(n)
+    for (let j = 0; j < FED_N; j++) fed[j] = new Float32Array(n)
   } else {
+    for (let j = 0; j < FED_N; j++) fed[j].fill(0)
     heat.occ.fill(0)
     heat.flow.fill(0)
     heat.jam.fill(0)
@@ -119,6 +138,12 @@ function reset(world: World) {
   heat.y0 = g.y0
   heat.n = n
   heat.blocked = g.blockedStatic
+  heat.lens.fill(EMPTY)
+  heat.lens[0] = heat.occ
+  for (let j = 0; j < FED_N; j++) {
+    heat.lens[FED[j].li] = fed[j]
+    src[j] = world.guests[FED[j].field]
+  }
   heat.heldFor.fill(0)
   heat.lastTime = world.time
   heat.elapsed = 0
@@ -151,6 +176,7 @@ export function accumulate(world: World | null) {
     const k = r * cols + c
     if (blocked[k]) continue
     occ[k] += dt
+    for (let j = 0; j < FED_N; j++) if (src[j][i] === FED_IS[j]) fed[j][k] += dt
     const st = g.state[i]
     const id = g.id[i] % ID_BITS
     if (st !== S.arriving && st !== S.walking && st !== S.queuing) {
@@ -252,15 +278,19 @@ export function quantile(a: Float32Array, q: number): number {
 }
 
 /**
- * Fill heat.norm with the picture: log-scaled occupancy, softened, normalised by the 98th percentile, 0..1.
- * Then write it into an RGBA8 buffer: R = heat, G = walkable mask. O(cells); run at most a few times a second.
+ * Fill heat.norm with lens `li`'s picture (0 = Flow): log-scaled guest-seconds, softened, normalised by the 98th
+ * percentile, 0..1. Then write it into an RGBA8 buffer: R = heat, G = walkable mask. O(cells); run at most a few times
+ * a second. The speakers' lens writes the distance to the nearest speaker instead (paintLoud).
  */
-export function paint(out: Uint8Array) {
-  const { n, occ, blocked, norm } = heat
+export function paint(out: Uint8Array, li = 0) {
+  const { n, blocked, norm } = heat
   if (n === 0) return
+  if (LENSES[li].source.by === 'speakers') return paintLoud(out)
+  const occ = heat.lens[li]
+  const passes = LENSES[li].soften
   for (let k = 0; k < n; k++) norm[k] = blocked[k] ? 0 : Math.log1p(occ[k] / LOG_K)
-  blurMasked(norm, norm)
-  const p98 = quantile(norm, 0.98)
+  for (let b = 0; b < passes; b++) blurMasked(norm, norm)
+  const p98 = quantile(norm, passes > 1 ? 0.9 : 0.98)
   const inv = p98 > 0 ? 1 / p98 : 0
   for (let k = 0; k < n; k++) {
     const v = Math.min(1, norm[k] * inv)
@@ -284,6 +314,32 @@ export function paint(out: Uint8Array) {
     if (r > 0 && !blocked[k - cols]) m = Math.max(m, out[(k - cols) * 4])
     if (r < rows - 1 && !blocked[k + cols]) m = Math.max(m, out[(k + cols) * 4])
     out[k * 4] = m
+  }
+}
+
+/**
+ * The Loud lens: R = distance from the cell centre to the nearest speaker, over LOUD_RANGE (255 = quiet or no speaker),
+ * G = walkable. A picture of the sim's own rule (dance floor inside SPEAKER_REACH, no talk out to SPEAKER_LOUD), not a level.
+ */
+function paintLoud(out: Uint8Array) {
+  const { n, cols, cell, x0, y0, blocked, world } = heat
+  const props = world ? world.yardProps : []
+  for (let k = 0; k < n; k++) {
+    const c = k % cols
+    const px = x0 + (c + 0.5) * cell
+    const py = y0 + ((k - c) / cols + 0.5) * cell
+    let d = LOUD_RANGE
+    for (let p = 0; p < props.length; p++) {
+      const sp = props[p]
+      if (sp.kind !== 'speaker') continue
+      const dd = Math.hypot(px - sp.x, py - sp.y)
+      if (dd < d) d = dd
+    }
+    const o = k * 4
+    out[o] = Math.round((d / LOUD_RANGE) * 255)
+    out[o + 1] = blocked[k] ? 0 : 255
+    out[o + 2] = 0
+    out[o + 3] = 255
   }
 }
 

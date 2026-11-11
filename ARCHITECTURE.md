@@ -98,6 +98,7 @@ During the trailer, `trailer/TrailerSim.tsx` steps the world instead of `SimDriv
 | Friends, circles and loudness (group sizes, circle sizes and lifetimes, the loud band) | `GROUP_*`, `CIRCLE_*`, `TALK_*`, `SPEAKER_LOUD`, `LOUD_*` in `sim/tuning.ts` |
 | A room's light (bright, cozy, dark) and what it does to the guests | `RoomLight` in `layout/types.ts`; `roomSettings` in the store; the sim's `COZY_*`, `DARK_*` in `sim/tuning.ts`, read through `circleSpotScore` and `moodAt` in `sim/world.ts`; the lamp's look in `RoomGlow` / `WindowPane` (`scene/House.tsx`) |
 | The speaker's reach, pull and dance lift; the shared song beat | `SPEAKER_*`, `DANCE_*` in `sim/tuning.ts`; `MUSIC_BPM`, `beatPhase`, `beatPulse` in `scene/env.ts` |
+| The heatmap's lenses (label, glyph, colour ramp, what a guest adds, the caption's count) | `LENSES` in `insight/lenses.ts`; the fields in `insight/field.ts` (`heat.lens`) |
 | Glyphs | `ui/icons.tsx` |
 | Dev-only window globals | `src/dev.ts` (`exposeDev`) |
 | Sound for a control or a store change | `audio/sfx.ts` (one delegated listener, one store subscription; `data-sfx` overrides); the sounds in `audio/foley.ts` |
@@ -139,7 +140,8 @@ Words that mean one thing in this code. Use them exactly.
 | **Group** | the guests who arrived together (1 to 4, seeded; `group` is its first guest's stable id); a group of one is a loner | an event's gathering |
 | **Circle** | a conversation circle: 2 to 5 guests on a ring round a centre, facing in (`circle`, `cX`/`cY` in `sim/world.ts`); `guests.talk` marks who is talking in one now; where one may form is `circleSpotScore` | a gathering's `circle` style (a loose ring round an event) |
 | **Loud** | the gripe of a guest who wants to talk inside a speaker's loud band (past its reach ring, inside `SPEAKER_LOUD`): "can't hear". A picture, never a decibel figure | the dance floor (inside the reach ring) |
-| **Lens** | rings (and pins) on the ground under guests, by mood or one gripe, while the Vibe readout is open (`scene/GuestPick.tsx`) | the Flow heatmap |
+| **Lens** | rings (and pins) on the ground under guests, by mood or one gripe, while the Vibe readout is open (`scene/GuestPick.tsx`) | a heatmap lens |
+| **Heatmap lens** | which question the Flow heatmap's ground overlay answers: Flow, Talk, Dance, Lines, Loud (`LENSES` in `insight/lenses.ts`, `useInsight.lens`); one field per lens over the same grid (`heat.lens`) | the guest lens (rings under guests) |
 
 ## Couplings
 

@@ -1,6 +1,7 @@
 /* Authored SVG: one stroke weight (1.6 on a 14 box), toy proportions. Every UI glyph lives here; a size or weight
    prop keeps an existing glyph exactly as it renders where it differs. */
 import type { RoomLight } from '../layout/types'
+import type { Lens } from '../insight/lenses'
 import type { TwistFx } from '../sim/games'
 
 export const Arrow = () => (
@@ -196,3 +197,35 @@ export const TWIST_FX_SAYS: Record<TwistFx, string> = {
   brew: 'a green glow over the game',
   flicker: 'the lamps start to fail',
 }
+
+/** the Flow heatmap's lenses (insight/lenses.ts `glyph`): trails, a speech bubble, a note, a line of heads, sound rings */
+const LENS_PATHS: Record<Lens['glyph'], React.ReactNode> = {
+  flow: <path d="M1.8 4.6c2.2-1.8 4 1.8 6.2 0s2.8-1 4.2-.6M1.8 9.4c2.2-1.8 4 1.8 6.2 0s2.8-1 4.2-.6" />,
+  talk: <path d="M3 2.6h8a1.4 1.4 0 0 1 1.4 1.4v4.4A1.4 1.4 0 0 1 11 9.8H7.4L4.6 12V9.8H3a1.4 1.4 0 0 1-1.4-1.4V4A1.4 1.4 0 0 1 3 2.6z" />,
+  dance: (
+    <>
+      <path d="M5.4 10.6V3.2l6-1.4v7.4" />
+      <circle cx="3.9" cy="10.6" r="1.6" />
+      <circle cx="9.9" cy="9.2" r="1.6" />
+    </>
+  ),
+  lines: (
+    <>
+      <circle cx="2.8" cy="5" r="1.3" />
+      <circle cx="7" cy="5" r="1.3" />
+      <circle cx="11.2" cy="5" r="1.3" />
+      <path d="M1 11.4c.2-1.7.9-2.6 1.8-2.6s1.6.9 1.8 2.6M5.2 11.4c.2-1.7.9-2.6 1.8-2.6s1.6.9 1.8 2.6M9.4 11.4c.2-1.7.9-2.6 1.8-2.6s1.6.9 1.8 2.6" />
+    </>
+  ),
+  loud: (
+    <>
+      <circle cx="3" cy="7" r="1.1" fill="currentColor" stroke="none" />
+      <path d="M5.6 4.8a3.1 3.1 0 0 1 0 4.4M8.2 2.9a5.8 5.8 0 0 1 0 8.2M10.8 1.4a8.2 8.2 0 0 1 0 11.2" />
+    </>
+  ),
+}
+export const LensGlyph = ({ id }: { id: Lens['glyph'] }) => (
+  <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+    {LENS_PATHS[id]}
+  </svg>
+)
