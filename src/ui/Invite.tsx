@@ -8,7 +8,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useToy } from '../state/store'
 import { useTrailer } from '../trailer/store'
 import { dateLine, eventsLine } from '../trailer/timeline'
-import { parseDate } from '../sim/clock'
+import { nightsAway, parseDate } from '../sim/clock'
 import { Cinematic } from './Cinematic'
 import { Play } from './icons'
 import markPng from '../assets/brand/mark.png'
@@ -79,13 +79,16 @@ function GuestCard({ to, date, startMin, events, cover, live }: { to: string; da
   // with a name: the name in cream, the date in hot orange under it; without one the date alone takes the cream line.
   // --chars lets the CSS shrink a long name to the line rather than clip it
   const name = to ? `${to.toUpperCase()}.` : shoutDate(date)
+  // how close the night is, read before anything else; the date itself is the line under the name
+  const away = nightsAway(date)
+  const kicker = away > 1 ? `You're invited · ${away} nights away` : away === 1 ? "You're invited · tomorrow night" : away === 0 ? "Tonight. You're invited" : 'You were invited'
   return (
     <article ref={card} className={`gcard${live ? ' gcard--live' : ''}`} data-testid="guest-card">
       <div className="gcard__cover">
         {!live && (cover ? <img src={cover} alt="The house at night" draggable={false} /> : <span className="gcard__shimmer" aria-hidden="true" />)}
         {/* the title lines keep a compositor layer only while they blur in (invite.css); after that it goes */}
         <div className="gcard__title" onAnimationEnd={(e) => ((e.target as HTMLElement).style.willChange = 'auto')}>
-          <p className="gcard__kicker">You're invited</p>
+          <p className="gcard__kicker" data-testid="guest-kicker">{kicker}</p>
           <h1 className={`gcard__head${to ? '' : ' is-dateonly'}`} style={to ? cssVars({ '--chars': name.length }) : undefined}>
             <span key={name} className="gcard__name">{name}</span>
             {to && <span className="gcard__date">{shoutDate(date)}</span>}
