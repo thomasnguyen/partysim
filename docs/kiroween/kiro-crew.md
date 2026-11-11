@@ -43,7 +43,7 @@ in `.kiro/roadmap/`.
 ## Bots
 
 A Bot is a named assistant Crew keeps: a workspace folder, a memory store of its own, an agent template and a
-default model. `npm run crew:bots` shows this project's three; `npm run crew:bots -- --apply` creates the missing
+default model. `npm run crew:bots` shows this project's five; `npm run crew:bots -- --apply` creates the missing
 ones with `kirocrew agent create`, on the workspace Crew already has for this folder.
 
 | Bot | Model | Permission | Job | Won't | Done when |
@@ -51,8 +51,10 @@ ones with `kirocrew agent create`, on the workspace Crew already has for this fo
 | Frankenstein (builder) | the Crew default (`auto`); `glm-5` on the nightly job | Default | moves one roadmap row to `in review` in a lane | push, merge, deploy, mark `done`, touch `north_star.md`, `.env*` or `docs/local` outside `evidence/` | `npm run check` passes and a 1440x900 screenshot of the acceptance line is under `docs/local/evidence/<lane>/` |
 | Grim Reaper (reviewer) | `claude-sonnet-4.5` | Reads | PASS or FAIL per acceptance line, with `file:line` and the screenshot | edit source, commit, merge, push | every line has a verdict and a screenshot path |
 | Raven (scout) | `claude-haiku-4.5` | Reads | read-only answers, ten lines or fewer | edit, run commands, answer without a file reference | each fact has a `file:line` |
+| Dracula (front desk) | `glm-5` | Default, writes only specs and the roadmap | the one Bot the owner talks to: a request becomes a spec and a `ready` row, then Frankenstein's job is triggered | write source, mark `done`, push, merge, deploy, touch `north_star.md` | the spec and row are committed (those paths only) and the Builder run id is in the reply |
+| Zombie (guest tester) | `claude-haiku-4.5` | writes only `docs/local/evidence/zombie/` | walks the live guest page on a phone like a first-time guest (`scripts/zombie-guest.mjs`) and judges each step | edit source or the roadmap, use a party id without `zombie`, push, deploy | `report.md` beside the run says SURVIVED or STUMBLED, each finding with its screenshot |
 
-Heartbeat is off on all three. Check-ins are off, except a Weekly report on Builder.
+Heartbeat is off on all five. Check-ins are off, except a Weekly report on Builder.
 
 **Ask a Bot on demand** (type this in its thread):
 
@@ -61,7 +63,20 @@ Heartbeat is off on all three. Check-ins are off, except a Weekly report on Buil
 | Frankenstein | `run the next roadmap item` or `work the <name> spec` |
 | Grim Reaper | `review lane <name>` or `check this against the spec` |
 | Raven | `where is <thing>` or `list every place that <does x>` or `summarise <file>` |
+| Dracula | `the house needs <thing>` (a voice note works) or `what happened tonight?` |
+| Zombie | `haunt the invite` or `haunt <url>` |
 
+- **Dracula is the front door.** The owner talks to one Bot; the others do the work. Bots cannot message each
+  other, so Dracula hands work on through files and the schedule: it writes `.kiro/specs/<name>/` and a `ready`
+  row at the top of `## Phase 0 · Tonight's requests` in the roadmap (the first unfinished phase, so the Builder
+  takes it first), commits only those paths, and runs `kirocrew cron trigger` on Frankenstein's job so the build
+  starts now instead of at 1 AM. Dracula restates each request and waits for a yes before writing anything.
+- **The Zombie proves the invite works for a stranger.** `node scripts/zombie-guest.mjs` opens the live guest
+  page on a 390x844 phone as an invented guest (Mortimer, Ghoulia, Rotwell...), RSVPs, claims a dish, votes,
+  posts on the wall and reads Tonight, recording `zombie.webm` and a screenshot per step under
+  `docs/local/evidence/zombie/<stamp>/`. It costs nothing and only writes to a test party: an id without
+  "zombie" in it is refused. The Zombie Bot then judges the shots and writes `report.md`; real problems become
+  `idea` rows only when the owner tells Dracula so. It runs at 9:15 AM and after every `scripts/deploy-pages.sh`.
 - **Why three and not one.** Building and reviewing are different jobs: a reviewer with its own memory and a
   different model does not inherit the builder's reasoning. Reading is cheap and safe to fan out, so it gets the
   small model.
@@ -110,6 +125,7 @@ the Mac must be awake with the user signed in, and the Kiro CLI must be signed i
 | every 2 h at :45 | Reviewer | up to three finished, unreviewed lanes: `npm run check`, `compare.png` and a phone compare from `scripts/shots.mjs`, `review.md` verdict; never edits | Sonnet 4.5 |
 | odd hours at :40 | Ferryman | each lane the Reviewer passed becomes a draft PR with its before and after pictures (`scripts/crew-pr.mjs --open`, pictures on the `pr-shots` branch); never merges | none |
 | 7:30 AM, 12:30 PM, 5:30 PM | Scout | a brief of what changed since the last one; `No change` when nothing did | Haiku 4.5 |
+| 9:15 AM, and after each deploy | Zombie | walks the live guest page on a phone (free script), then judges the shots into `report.md` | Haiku 4.5, one short turn |
 
 **From a passed lane to a PR.** `npm run crew:pr` lists lanes whose `review.md` says PASS and that have no PR.
 `npm run crew:pr -- --open` pushes each branch and opens a draft PR with the verdict as its body. It costs no

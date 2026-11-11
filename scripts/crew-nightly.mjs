@@ -116,6 +116,20 @@ const JOBS = [
       'Ten lines or fewer, a file reference for each fact.',
     ].join(' '),
   },
+  {
+    key: 'hauntplan:zombie',
+    name: 'Zombie (guest tester): the morning haunt',
+    // once a day, and after every deploy (scripts/deploy-pages.sh triggers it): the walk is a free script, the
+    // judging is one short Haiku turn
+    cron: '15 9 * * *',
+    agent: 'hauntplan-zombie',
+    timeout: 900,
+    message: [
+      'Haunt the live invite: run `node scripts/zombie-guest.mjs`, then judge it as your agent prompt says and write report.md beside the run.',
+      'If the walk could not open the guest page, say so in one line and stop.',
+      NO_GO,
+    ].join(' '),
+  },
 ]
 const OLD = ['hauntplan:weekly-scout', 'hauntplan:weekly-builder', 'hauntplan:weekly-reviewer']
 

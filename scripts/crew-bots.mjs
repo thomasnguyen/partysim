@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Sets up this project's Kiro Crew Bots: three named assistants on this repository's workspace, each with its
+// Sets up this project's Kiro Crew Bots: five named assistants on this repository's workspace, each with its
 // own memory and its own model. See docs/kiroween/kiro-crew.md, "Bots".
 //   npm run crew:bots              show what would be created
 //   npm run crew:bots -- --apply   create the missing ones; a Bot that exists is left alone
@@ -40,6 +40,26 @@ const BOTS = [
     agent: 'scout',
     permission: 'Reads',
     say: 'where is <thing> · list every place that <does x> · summarise <file>',
+  },
+  {
+    name: 'hauntplan-dracula',
+    label: 'Dracula (front desk)',
+    model: 'glm-5',
+    job: 'The one Bot the owner talks to: turns a request into a spec and a roadmap row, then wakes Frankenstein.',
+    goal: `Job: turn the owner's request into .kiro/specs/<name>/ (EARS) and a \`ready\` row under "Phase 0 · Tonight's requests", then trigger Frankenstein's job.\nWon't: write source, mark a row \`done\`, push, merge, deploy, or touch north_star.md.\nDone: the spec and row are committed (those paths only) and the Builder job run id is in the reply.`,
+    agent: 'dracula',
+    permission: 'Default (writes only specs and the roadmap)',
+    say: 'Dracula, the house needs <thing> · what happened tonight?',
+  },
+  {
+    name: 'hauntplan-zombie',
+    label: 'Zombie (guest tester)',
+    model: 'claude-haiku-4.5',
+    job: 'Walks the live guest page on a phone like a first-time guest, records it, and reports where a stranger gets stuck.',
+    goal: `Job: run scripts/zombie-guest.mjs on the live site and judge each step as a first-time guest on a phone.\nWon't: edit source or the roadmap, use a party id without "zombie", push or deploy.\nDone: report.md beside the run says SURVIVED or STUMBLED, each finding names its screenshot.`,
+    agent: 'zombie',
+    permission: 'Reads (writes only its evidence folder)',
+    say: 'haunt the invite · haunt <url>',
   },
 ]
 
