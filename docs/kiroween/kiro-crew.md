@@ -96,7 +96,8 @@ its own). Cost: one Reviewer chat per code commit.
 
 ### Nightly schedule
 
-From 2026-11-09 the weekly jobs became nightly, so the roadmap moves every night before the feature freeze.
+From 2026-11-09 the weekly jobs became nightly; from 2026-11-10 the P2 backlog builds one row an hour and the Reviewer runs
+every two hours. Each agent job reports into its Bot's thread (the bell, then View last result).
 `node scripts/crew-nightly.mjs` shows the jobs; `--apply` registers them and removes the weekly ones;
 `--builder-model <id>` picks Builder's model (the open-weight bake-off decides it). Crew runs as a macOS LaunchAgent, so
 the Mac must be awake with the user signed in, and the Kiro CLI must be signed in.
@@ -105,8 +106,8 @@ the Mac must be awake with the user signed in, and the Kiro CLI must be signed i
 |---|---|---|---|
 | 12:30 AM, then every 2 h | check | `npm run check` and the perf probe on committed `main`, in its own detached worktree | none |
 | 1:00 AM | Builder | one roadmap row: grep first, a lane, a spec if missing, then `kirocrew run` on its `tasks.md`; stops at `in review`; 2 h | Builder's model |
-| 3:30 AM | P2 Builder | the first `ready` row of `.kiro/roadmap/p2.md`: small, no spec, no `convex/`; one lane; stops at `in review`; 1 h | Builder's model |
-| 5:00 AM | Reviewer | up to three unreviewed lanes: `npm run check`, screenshots at 1440x900 and 390x844, `review.md` verdict; never edits | Sonnet 4.5 |
+| every hour at :15 | P2 Builder | the first `ready` row of `.kiro/roadmap/p2.md`, following its brief in `.kiro/roadmap/p2/<id>.md`; one lane; before and after shots with `scripts/shots.mjs`; stops at `in review`; 55 min | Builder's model |
+| every 2 h at :45 | Reviewer | up to three finished, unreviewed lanes: `npm run check`, `compare.png` and a phone compare from `scripts/shots.mjs`, `review.md` verdict; never edits | Sonnet 4.5 |
 | 7:30 AM, 12:30 PM, 5:30 PM | Scout | a brief of what changed since the last one; `No change` when nothing did | Haiku 4.5 |
 
 **From a passed lane to a PR.** `npm run crew:pr` lists lanes whose `review.md` says PASS and that have no PR.
