@@ -3,12 +3,14 @@
 //   node scripts/crew-pr.mjs                 list lanes the Reviewer passed that have no PR yet
 //   node scripts/crew-pr.mjs --open          push each one's branch and open a DRAFT PR from its review.md
 //   node scripts/crew-pr.mjs <lane> --open   only that lane
+//   node scripts/crew-pr.mjs --dry           everything but publishing: pictures and the PR text land in
+//                                            docs/local/evidence/<lane>/pr-preview/ (pr.md, pr.html)
 // A lane is ready when its branch has commits not on main and docs/local/evidence/<lane>/review.md says PASS.
 // Pictures: each docs/local/evidence/<lane>/compare*.png becomes a JPEG on the `pr-shots` branch (pictures only, never
 // merged) and the PR body shows it. Pushes go from the main checkout, so the pre-push leak guard checks them.
 // The repo is public: --open publishes the branch and the pictures. The Ferryman job in crew-nightly.mjs runs it.
 import { execFileSync } from 'node:child_process'
-import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
@@ -16,7 +18,8 @@ import { join } from 'node:path'
 process.env.PATH = `/opt/homebrew/bin:/usr/local/bin:${process.env.PATH ?? ''}`
 const sh = (cmd, a, env) => execFileSync(cmd, a, { encoding: 'utf8', env: env ? { ...process.env, ...env } : undefined }).trim()
 const args = process.argv.slice(2)
-const open = args.includes('--open')
+const dry = args.includes('--dry')
+const open = args.includes('--open') && !dry
 const only = args.find((a) => !a.startsWith('--'))
 const root = join(sh('git', ['rev-parse', '--path-format=absolute', '--git-common-dir']), '..')
 const git = (...a) => sh('git', ['-C', root, ...a])
@@ -49,9 +52,9 @@ for (const branch of lanes) {
   ready++
   const shots = existsSync(evidence) ? readdirSync(evidence).filter((f) => /^compare(-[\w-]+)?\.png$/.test(f)).sort() : []
   console.log(`${lane}: PASS, no PR yet, ${shots.length} compare picture(s)`)
-  if (!open) continue
+  if (!open && !dry) continue
 
-  git('push', '-u', 'origin', branch)
+  if (!dry) git('push', '-u', 'origin', branch)
   const pictures = shots.length ? publishShots(lane, evidence, shots) : []
   const title = git('log', '-1', '--format=%s', branch)
   const brief = `.kiro/roadmap/p2/${lane}.md`
@@ -63,14 +66,27 @@ for (const branch of lanes) {
     text.slice(0, 4000),
     '\nDraft. The owner merges.',
   ].join('\n')
+  if (dry) {
+    preview(evidence, title, body, pictures)
+    continue
+  }
   console.log(sh('gh', ['pr', 'create', '--draft', '--base', 'main', '--head', branch, '--title', title, '--body', body]))
 }
 if (!ready) console.log('No passed lane is waiting for a PR.')
-else if (!open) console.log('\nOpen draft PRs with: node scripts/crew-pr.mjs --open')
+else if (!open && !dry) console.log('\nOpen draft PRs with: node scripts/crew-pr.mjs --open')
 
 // Add <lane>/<compare>.jpg to the pictures-only `pr-shots` branch without touching any checkout: a private index,
 // write-tree and commit-tree, then one push. Returns each picture's permanent URL (pinned to the commit).
 function publishShots(lane, evidence, shots) {
+  if (dry) {
+    const out = join(evidence, 'pr-preview')
+    mkdirSync(out, { recursive: true })
+    return shots.map((png) => {
+      const jpg = join(out, png.replace(/\.png$/, '.jpg'))
+      sh('sips', ['-s', 'format', 'jpeg', '-s', 'formatOptions', '72', join(evidence, png), '--out', jpg])
+      return { name: png.replace(/\.png$/, ''), url: png.replace(/\.png$/, '.jpg') }
+    })
+  }
   const tmp = mkdtempSync(join(tmpdir(), 'pr-shots-'))
   const index = { GIT_INDEX_FILE: join(tmp, 'index') }
   try {
@@ -97,4 +113,17 @@ function publishShots(lane, evidence, shots) {
   } finally {
     rmSync(tmp, { recursive: true, force: true })
   }
+}
+
+// --dry: the PR as GitHub would show it, on disk. pr.md is the exact body; pr.html is a quick look with the pictures.
+function preview(evidence, title, body, pictures) {
+  const out = join(evidence, 'pr-preview')
+  mkdirSync(out, { recursive: true })
+  writeFileSync(join(out, 'pr.md'), `# ${title}\n\n${body}\n`)
+  const esc = (t) => t.replaceAll('&', '&amp;').replaceAll('<', '&lt;')
+  writeFileSync(join(out, 'pr.html'), `<body style="font:15px system-ui;max-width:900px;margin:32px auto;background:#0d1117;color:#e6edf3">
+<p style="color:#8b949e">DRAFT PR preview, nothing was published</p><h1>${esc(title)}</h1>
+${pictures.map((p) => `<h3>${esc(p.name)}</h3><img src="${p.url}" style="width:100%;border-radius:8px">`).join('\n')}
+<pre style="white-space:pre-wrap">${esc(body.split('## Review')[1] ?? '')}</pre></body>`)
+  console.log(`  preview: ${join(out, 'pr.html')}`)
 }
