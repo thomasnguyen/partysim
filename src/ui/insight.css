@@ -15,11 +15,11 @@
   text-shadow: 0 1px 2px rgba(0, 0, 0, .3);
   transition: box-shadow var(--dur-base) var(--ease-glide);
 }
-/* the foot: a short stem and a pin on the spot itself */
+/* the foot: a stem long enough to lift the pill clear of the crowd it is about, and a pin on the spot itself */
 .insight-tag__pin { position: relative; width: 1.5px; height: 12px; background: linear-gradient(rgba(255, 227, 207, .55), rgba(255, 227, 207, .2)); transform-origin: 50% 0; animation: tether-in var(--dur-arrive) var(--ease-glide) 120ms both; }
 .insight-tag__pin::after {
   content: ''; position: absolute; left: 50%; bottom: -4px; width: 8px; height: 8px; margin-left: -4px; border-radius: 50%;
-  background: var(--peach); box-shadow: 0 0 0 3px rgba(22, 10, 19, .55);
+  background: var(--peach); box-shadow: 0 0 0 3px rgba(22, 10, 19, .55), 0 0 0 9px rgba(255, 227, 207, .16);
 }
 
 /* a real bottleneck: the edge and the pin take the pumpkin, the stem warms */
@@ -74,4 +74,10 @@
 @keyframes count-land { from { transform: scale(1.25); } to { transform: none; } }
 @media (prefers-reduced-motion: reduce) {
   .insight-tag__line, .insight-tag.beat .insight-tag__now, .insight-tag__now.better { animation: none; }
+}
+
+/* the Flow sentence alone stands on a long stem: it is the biggest pill and the crowd it is about must stay in view */
+.insight-anchor:not(.yard-anchor) .insight-tag__pin { height: 58px; }
+@media (max-width: 720px) {
+  .insight-anchor:not(.yard-anchor) .insight-tag__pin { height: 34px; }
 }

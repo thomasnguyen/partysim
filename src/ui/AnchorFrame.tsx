@@ -8,6 +8,10 @@ import { groundY } from '../sim/elevation'
 import { anchors } from './anchorBridge'
 
 const v = new THREE.Vector3()
+/** the captions already placed this frame (left, top, right, bottom per row), so a later one can stand clear of them */
+const MAX_PLACED = 8
+const placed = new Float32Array(MAX_PLACED * 4)
+const GAP = 6
 
 /** Mounted inside the Canvas. Projects every registered HUD anchor (see anchorBridge) onto the screen each frame, clamped on screen. */
 export function RoomAnchor() {
@@ -24,6 +28,7 @@ export function RoomAnchor() {
   }, [camera, size])
   useFrame(() => {
     const { layout } = useToy.getState()
+    let nPlaced = 0
     for (let i = 0; i < anchors.length; i++) {
       const a = anchors[i]
       const el = a.el
@@ -49,7 +54,7 @@ export function RoomAnchor() {
         const was = el.dataset.below === '1'
         // above while it fits (a little slack before going back, so a guest pacing at the line does not flip it every
         // frame); else below if that fits or is roomier; then held inside the band between the top and bottom bars
-        const below = roomAbove < (was ? 24 : 0) && (roomBelow >= 0 || roomBelow > roomAbove)
+        const below = !f.stay && roomAbove < (was ? 24 : 0) && (roomBelow >= 0 || roomBelow > roomAbove)
         const want = below ? pyB : py
         if (below) {
           px = pxB
@@ -63,6 +68,27 @@ export function RoomAnchor() {
       const half = pill ? pill.offsetWidth / 2 : 0
       const pad = 12
       px = Math.min(size.width - pad - half, Math.max(pad + half, px))
+      // two captions over props that stand close together: the later one stacks above the earlier, off its pin
+      if (a.flip && pill && el.dataset.below !== '1') {
+        const h = pill.offsetHeight
+        for (let k = 0; k < nPlaced; k++) {
+          const o = k * 4
+          if (px + half > placed[o] && px - half < placed[o + 2] && py > placed[o + 1] && py - h < placed[o + 3]) {
+            const up = placed[o + 1] - GAP
+            if (up - h >= a.flip.top) {
+              py = up
+              if (el.dataset.held !== '1') el.dataset.held = '1'
+            }
+          }
+        }
+        if (nPlaced < MAX_PLACED) {
+          const o = nPlaced++ * 4
+          placed[o] = px - half
+          placed[o + 1] = py - h
+          placed[o + 2] = px + half
+          placed[o + 3] = py
+        }
+      }
       el.style.transform = `translate(${px.toFixed(1)}px, ${py.toFixed(1)}px)`
       el.style.opacity = '1'
     }
