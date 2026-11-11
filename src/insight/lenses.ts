@@ -92,7 +92,7 @@ export const LENSES = [
     id: 'food',
     label: 'Food',
     glyph: 'food',
-    ramp: ['#7a8f2e', '#b9c95a', '#f1f0b8'],
+    ramp: ['#b07a3c', '#e0a458', '#fff0cf'],
     source: { by: 'guest', field: 'plate', is: 1, or: { field: 'state', is: S.eating } },
     soften: 5,
     shows: 'Where guests eat',
