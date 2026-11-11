@@ -14,7 +14,7 @@ const swatch = (l: (typeof LENSES)[number]) =>
     : `linear-gradient(90deg, ${l.ramp[0]}00, ${l.ramp[0]}aa 30%, ${l.ramp[1]} 70%, ${l.ramp[2]})`
 
 /**
- * While Flow is on: Flow, Talk, Dance, Lines, Loud. Keys 1 to 5 pick one (the timeline keeps Space, the arrows and
+ * While Flow is on: Flow, Talk, Dance, Lines, Loud, Food. Keys 1 to 6 pick one (the timeline keeps Space, the arrows and
  * Home). `tucked` hides the pill while a rail tray is open; the keys still work.
  */
 export function LensPill({ tucked }: { tucked: boolean }) {

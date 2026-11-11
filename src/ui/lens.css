@@ -2,7 +2,7 @@
 
 /* the Flow tile sits under four tiles and the rail's divider (its 10 px plus one flex gap) */
 .lens {
-  position: absolute; left: 94px; top: calc(6px + 4 * var(--tile-pitch) + 16px); z-index: 4; width: 368px;
+  position: absolute; left: 94px; top: calc(6px + 4 * var(--tile-pitch) + 16px); z-index: 4; width: 420px;
   padding: 6px 6px 8px; border-radius: 18px;
   background: var(--glass-fill-hover); backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur);
   box-shadow: var(--shadow-tray);
@@ -12,7 +12,7 @@
   content: ''; position: absolute; left: -6px; top: calc(1px + var(--art) / 2); width: 12px; height: 12px; transform: rotate(45deg);
   background: var(--glass-fill-hover); border-radius: 2px; box-shadow: inset 1px 1px 0 rgba(255, 196, 150, .1);
 }
-.lens__seg { display: grid; grid-template-columns: repeat(var(--n), 1fr); gap: 2px; }
+.lens__seg { display: grid; grid-template-columns: repeat(var(--n), 1fr); gap: 1px; }
 .lens__opt {
   display: flex; flex-direction: column; align-items: center; gap: 3px; min-width: 0; padding: 7px 4px 5px; border-radius: 12px;
   color: var(--peach-dim); font-weight: 800; font-size: 11.5px; line-height: 13px;
