@@ -20,6 +20,18 @@ export interface WindowSpec {
   height: number
 }
 
+export interface DoorSpec {
+  id: string
+  wallId: string
+  /** world centre of the door opening */
+  position: [number, number, number]
+  yaw: number
+  width: number
+  height: number
+  /** which side the door swings toward (1 = outward, -1 = inward) */
+  swingDir: number
+}
+
 export interface BuiltWall {
   id: string
   geometry: THREE.BufferGeometry
@@ -32,6 +44,7 @@ export interface BuiltHouse {
   /** dark window frames and mullions, merged */
   trim: THREE.BufferGeometry | null
   windows: WindowSpec[]
+  doors: DoorSpec[]
 }
 
 const openingTop = (o: Opening, H: number) => {
@@ -75,6 +88,7 @@ export function buildHouse(layout: Layout): BuiltHouse {
   const walls: BuiltWall[] = []
   const trims: THREE.BufferGeometry[] = []
   const windows: WindowSpec[] = []
+  const doors: DoorSpec[] = []
 
   const lowWalls = layout.walls.filter((w) => w.low)
   const meetsLow = (w: Wall, p: V2) =>
@@ -181,7 +195,7 @@ export function buildHouse(layout: Layout): BuiltHouse {
       addBlock(a, b, piece.bottom, () => H, bevelTop, slopeHereStart ? false : capStart, slopeHereEnd ? false : capEnd)
     }
 
-    // openings: faceted tops, window frames and panes
+    // openings: faceted tops, window frames and panes, door specs for animation
     for (const o of wall.openings ?? []) {
       if (o.front) continue
       const { sill, top } = openingTop(o, H)
@@ -190,6 +204,26 @@ export function buildHouse(layout: Layout): BuiltHouse {
       const a = o.at - o.width / 2
       const b = o.at + o.width / 2
       if (o.kind === 'door' && top >= H) continue
+
+      // collect door specs for animated doors (skip front doors - they stay open as "slightly ajar")
+      if (o.kind === 'door' && !o.front) {
+        const mid = (w0 + w1) / 2
+        const cv = top / 2 // mid-height of door
+        const c = wallPoint(f, o.at, cv, mid)
+        // determine swing direction: exterior doors swing outward
+        const swingDir = wall.exterior ? 1 : -1
+        doors.push({
+          id: `${wall.id}:${o.at}`,
+          wallId: wall.id,
+          position: c,
+          yaw: Math.atan2(f.nx, f.nz),
+          width: o.width,
+          height: top,
+          swingDir,
+        })
+        continue
+      }
+
       const facet = Math.min(0.3, o.width * 0.26, (top - sill) * 0.3)
       if (top < H && o.kind !== 'door') {
         geos.push(extrudeAcross(f, [[a, top], [a + facet, top], [a, top - facet]], w0, w1))
@@ -237,5 +271,5 @@ export function buildHouse(layout: Layout): BuiltHouse {
     walls.push({ id: wall.id, geometry: merge(geos), mid: [mx, my] })
   }
 
-  return { walls, trim: trims.length ? merge(trims) : null, windows }
+  return { walls, trim: trims.length ? merge(trims) : null, windows, doors }
 }
