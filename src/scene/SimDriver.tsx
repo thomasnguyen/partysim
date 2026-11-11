@@ -22,6 +22,7 @@ const readInputs = (): HostInputs => {
     guestNames: s.party.guestNames,
     yardProps: s.yardProps,
     leader: s.party.contestLeader?.name ?? null,
+    roomLights: s.roomSettings,
   }
 }
 
@@ -63,6 +64,7 @@ export function SimDriver() {
     if (s.party.events !== world.appliedEvents || (a !== world.resolvedFor && !s.party.dragging)) world.setEvents(s.party.events)
     if (s.party.guestNames !== world.appliedNames) world.setGuestNames(s.party.guestNames)
     if (s.yardProps !== world.appliedYard) world.setYardProps(s.yardProps)
+    if (s.roomSettings !== world.appliedRooms) world.setRoomLights(s.roomSettings)
     const leader = s.party.contestLeader?.name ?? null
     if (leader !== world.appliedLeader) world.setContestLeader(leader)
 

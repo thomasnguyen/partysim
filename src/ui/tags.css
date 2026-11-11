@@ -68,7 +68,54 @@ button.tag:hover .tag__plus { color: var(--peach); transform: rotate(90deg); }
 .closeup-veil path { fill: rgba(14, 6, 16, .7); }
 .tag__hint { color: var(--peach-dim); font-weight: 650; font-size: 12.5px; padding: 0 4px; }
 
+/* a room's light: three stops on one sunken pill; a raised thumb slides to the choice and takes its colour (lamp peach,
+   candle amber, moonlit lavender) */
+.tag__light { position: relative; display: inline-flex; }
+.tag__seg {
+  position: relative; height: 30px; padding: 2px; border-radius: var(--r-pill);
+  display: grid; grid-template-columns: repeat(3, 1fr); background: rgba(255, 227, 207, .07);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, .3);
+}
+.tag__thumb {
+  position: absolute; left: 2px; top: 2px; bottom: 2px; width: calc((100% - 4px) / 3); border-radius: var(--r-pill);
+  background: linear-gradient(180deg, #fff0e3, var(--peach)); box-shadow: 0 2px 6px rgba(0, 0, 0, .35), inset 0 1px 0 #fff;
+  transform: translateX(calc(var(--on, 0) * 100%)); transition: transform var(--dur-base) var(--ease-glide);
+}
+/* the thumb's colour is a stacked layer per light, crossfaded by opacity (never an animated background) */
+.tag__thumb::before, .tag__thumb::after {
+  content: ''; position: absolute; inset: 0; border-radius: inherit; opacity: 0;
+  transition: opacity var(--dur-base) var(--ease-glide);
+}
+.tag__thumb::before { background: linear-gradient(180deg, #ffd7a0, #f2a35e); box-shadow: inset 0 1px 0 rgba(255, 244, 222, .9); }
+.tag__thumb::after { background: linear-gradient(180deg, #e6dcff, var(--moon)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .8); }
+.tag__seg.is-cozy .tag__thumb::before, .tag__seg.is-dark .tag__thumb::after { opacity: 1; }
+.tag__seg button {
+  position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 5px; padding: 0 11px;
+  border-radius: var(--r-pill); font-size: 12.5px; font-weight: 800; color: var(--peach-dim);
+  transition: color var(--dur-quick) var(--ease-glide), transform var(--dur-instant) var(--ease-glide);
+}
+.tag__seg button:hover:not(.on) { color: var(--peach); }
+.tag__seg button:active { transform: scale(.94); }
+.tag__seg button.on { color: var(--ink); text-shadow: none; }
+/* after a change: the same night's count, before and after, in a small glass note over the control */
+.tag__beat {
+  position: absolute; left: 50%; bottom: calc(100% + 12px); transform: translateX(-50%);
+  display: inline-flex; align-items: baseline; gap: 5px; padding: 5px 11px; border-radius: var(--r-pill);
+  background: var(--glass-fill); backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur);
+  box-shadow: var(--shadow-float), var(--glass-edge);
+  color: var(--peach-dim); font-weight: 700; font-size: 12px; white-space: nowrap;
+  animation: rise-in var(--dur-base) var(--ease-pop) backwards;
+}
+.tag__beat b { color: var(--peach); font-weight: 850; font-size: 13px; font-variant-numeric: tabular-nums; }
+.tag__beat .tag__was { color: var(--peach-faint); }
+.tag__beat i { font-style: normal; color: var(--peach-faint); }
+.tag__beat .tag__now { display: inline-block; animation: tagin-num var(--dur-arrive) var(--ease-pop) backwards; }
+.tag__beat .tag__now.up { color: #ffd7a0; }
+.tag__beat .tag__now.down { color: var(--moon); }
+@keyframes tagin-num { from { opacity: 0; transform: translateY(4px) scale(.8); } to { opacity: 1; transform: none; } }
+
 @media (prefers-reduced-motion: reduce) {
+  .tag__seg button:active { transform: none; }
   .tag__btn:active, .tag__x:active, button.tag:hover .tag__plus { transform: none; }
   button.tag:active { transform: translate(-50%, calc(-100% - var(--tag-lift))); }
 }
