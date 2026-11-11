@@ -57,6 +57,7 @@ event or the reaper is on screen; tags in `ui/` read it). `ui/` may import pure 
 | `usePreview` | `preview/store.ts` | which haunted photo preview is open |
 | `useInvite` | `ui/inviteLink.ts` | who the invite preview is addressed to |
 | `useMusic` | `state/musicBeat.ts` | the speaker's and the second drinks table's beat (same seed replayed, dance-floor count and guests talking, or drinks wait, before and after); add, move, remove them |
+| `useRoomLight` | `state/roomLightBeat.ts` | a room's light change replayed on the same seed: guests who had talked in the room by the minute, before and after |
 | `useInspect` | `state/inspect.ts` | the guest whose card is open (by stable id), the guest under the pointer, the lens |
 | `usePlaces` | `state/placeDecor.ts` | the yard whose place panel is open, whether every place shows its tag, which places a tap dressed (and their undo) |
 
@@ -95,6 +96,7 @@ During the trailer, `trailer/TrailerSim.tsx` steps the world instead of `SimDriv
 | Paper tokens (stage 1, editor), night-sky stops and event tones | `src/index.css` `:root` (`--paper*`, `--pen*`, `--polaroid*`, `--film`, `--sky-*`, `--tone-*`) |
 | Media queries (phone, reduced motion) | `ui/media.ts` |
 | Friends, circles and loudness (group sizes, circle sizes and lifetimes, the loud band) | `GROUP_*`, `CIRCLE_*`, `TALK_*`, `SPEAKER_LOUD`, `LOUD_*` in `sim/tuning.ts` |
+| A room's light (bright, cozy, dark) and what it does to the guests | `RoomLight` in `layout/types.ts`; `roomSettings` in the store; the sim's `COZY_*`, `DARK_*` in `sim/tuning.ts`, read through `circleSpotScore` and `moodAt` in `sim/world.ts`; the lamp's look in `RoomGlow` / `WindowPane` (`scene/House.tsx`) |
 | The speaker's reach, pull and dance lift; the shared song beat | `SPEAKER_*`, `DANCE_*` in `sim/tuning.ts`; `MUSIC_BPM`, `beatPhase`, `beatPulse` in `scene/env.ts` |
 | Glyphs | `ui/icons.tsx` |
 | Dev-only window globals | `src/dev.ts` (`exposeDev`) |

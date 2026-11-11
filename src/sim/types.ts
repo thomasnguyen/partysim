@@ -3,7 +3,7 @@
  * Plan space everywhere (x right, y down/south), metres. See src/layout/types.ts.
  * Facing: yaw in radians, 0 faces +y (south); facing vector = (sin yaw, cos yaw).
  */
-import type { Layout, PlacedYardProp } from '../layout/types'
+import type { Layout, PlacedYardProp, RoomLight } from '../layout/types'
 
 export const MAX_GUESTS = 50
 
@@ -433,6 +433,12 @@ export interface World {
   nameOfId(id: number): string
   /** the stable ids of the rest of the group guest i arrived with (empty for someone who came alone). Allocates: UI only */
   cameWith(i: number): number[]
+  /** swap the rooms' lights (by room id; a room not named is bright). Bright suits queues, cozy suits talk, dark is passed through */
+  setRoomLights(lights: Readonly<Record<string, { light: RoomLight }>>): void
+  /** each room's light in effect, by room id (rooms not named are bright) */
+  readonly roomLights: Readonly<Record<string, { light: RoomLight }>>
+  /** guests who have talked in a circle in room `roomId` tonight (a running count; UI and insight reads, not the step) */
+  talkedIn(roomId: string): number
 }
 
 export const makeGuestBuffers = (): GuestBuffers => ({

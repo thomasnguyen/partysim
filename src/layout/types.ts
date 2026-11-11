@@ -191,7 +191,8 @@ export interface PlacedYardProp {
   cue?: number
 }
 
-export type RoomLight = 'warm' | 'off'
+/** a room's light: bright (the lamps up), cozy (low and warm, a candle-glow), dark (off: moonlight only) */
+export type RoomLight = 'bright' | 'cozy' | 'dark'
 
 export interface RoomSettings {
   light: RoomLight

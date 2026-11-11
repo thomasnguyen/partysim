@@ -16,7 +16,7 @@ interface Fix {
   button?: string
   apply: (a: InsightAction) => boolean
   /** what the beat counts before and after, when it is not the guests stuck at the jam */
-  count?: (w: World) => number
+  count?: (w: World, a: InsightAction) => number
   measure: Beat['measure']
 }
 
@@ -43,6 +43,18 @@ const FIXES: Partial<Record<InsightActionId, Fix>> = {
     count: (w) => w.summary().drowned,
     measure: 'loud',
   },
+  'cozy-room': {
+    label: 'the room cozy',
+    button: 'Make it cozy',
+    apply: (a) => {
+      if (!a.room) return false
+      useToy.getState().setRoomLight(a.room.id, 'cozy')
+      return true
+    },
+    // guests who had talked in a circle in the room by the minute: the same seed replayed with it cozy
+    count: (w, a) => (a.room ? w.talkedIn(a.room.id) : 0),
+    measure: 'talk',
+  },
 }
 
 export const fixOf = (a: InsightAction): Fix | null => (a.id ? (FIXES[a.id] ?? null) : null)
@@ -57,8 +69,8 @@ export interface Beat {
   minute: number
   /** the fix in words ("path lights") */
   fix: string
-  /** what the counts are: guests stuck at the jam, or guests drowned out by the music */
-  measure: 'stuck' | 'loud'
+  /** what the counts are: guests stuck at the jam, guests drowned out by the music, or guests who talked in a room (more is better) */
+  measure: 'stuck' | 'loud' | 'talk'
   /** guests stuck near the spot by `minute`, before the fix */
   before: number
   /** the replay's count so far; final once `done` */
@@ -105,7 +117,7 @@ const easeInOut = (t: number) => (t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 
 let raf = 0
 
 /** fast-forward the rebuilt night to `minute` over REPLAY_MS, counting the jam as it refills; `resume` plays on after */
-function replay(minute: number, resume: boolean, stale: unknown, f: Fix) {
+function replay(minute: number, resume: boolean, stale: unknown, f: Fix, a: InsightAction) {
   cancelAnimationFrame(raf)
   const quick = useToy.getState().reducedMotion
   const t0 = performance.now()
@@ -120,7 +132,7 @@ function replay(minute: number, resume: boolean, stale: unknown, f: Fix) {
     // the field still holds the old night until the new world's first step resets it
     const fresh = simFrame.world !== stale && heat.world === simFrame.world
     const now = simFrame.world
-    const count = fresh && now ? (f.count ? f.count(now) : stuckNear(b.x, b.y, STUCK_RADIUS)) : 0
+    const count = fresh && now ? (f.count ? f.count(now, a) : stuckNear(b.x, b.y, STUCK_RADIUS)) : 0
     const arrived = t >= 1 && !toy.party.seeking && fresh && (simFrame.world?.minute ?? 0) >= minute - 1e-6
     if (count !== b.after || arrived) useInsight.setState({ beat: { ...b, after: count, done: arrived } })
     if (arrived) {
@@ -152,7 +164,7 @@ export const useInsight = create<InsightState>((set, get) => ({
     if (!f || !cell || !s.place || !world || (s.beat && !s.beat.done)) return
     // the count before, read now at the jam's own spot, from the start of the night to this minute
     const minute = world.minute
-    const before = f.count ? f.count(world) : stuckNear(cell.x, cell.y, STUCK_RADIUS)
+    const before = f.count ? f.count(world, s.action) : stuckNear(cell.x, cell.y, STUCK_RADIUS)
     if (!f.apply(s.action)) return
     const toy = useToy.getState()
     const resume = toy.party.playing
@@ -162,7 +174,7 @@ export const useInsight = create<InsightState>((set, get) => ({
     toy.pauseParty()
     const generation = useToy.getState().party.generation
     set({ beat: { place: s.place, x: cell.x, y: cell.y, minute, fix: f.label, measure: f.measure, before, after: 0, done: false, generation } })
-    replay(minute, resume, world, f)
+    replay(minute, resume, world, f, s.action)
   },
 }))
 

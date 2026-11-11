@@ -18,13 +18,15 @@ export interface PathRun {
 }
 
 /** what the advice's button does; the sentence says it in words */
-export type InsightActionId = 'pathlights' | 'move-bar' | 'open-front' | 'prop-gate' | 'move-speaker'
+export type InsightActionId = 'pathlights' | 'move-bar' | 'open-front' | 'prop-gate' | 'move-speaker' | 'cozy-room'
 export interface InsightAction {
   id: InsightActionId | null
   /** where to put it: for 'pathlights', the run (feed straight into addYardProp('pathlights', x, y, yaw, length)) */
   spot?: PathRun
   /** for 'move-speaker': which yard prop, and the quieter spot (feed into moveYardProp(id, x, y)) */
   move?: { id: string; x: number; y: number }
+  /** for 'cozy-room': the dark room to light cozy (feed into setRoomLight(id, 'cozy')) */
+  room?: { id: string }
 }
 
 export interface Hot {
@@ -36,8 +38,8 @@ export interface Hot {
 }
 
 export interface InsightResult {
-  /** what the sentence is about: a jam in the flow, or a speaker drowning out the talk */
-  kind: 'jam' | 'loud'
+  /** what the sentence is about: a jam in the flow, a speaker drowning out the talk, or a dark room nobody talks in */
+  kind: 'jam' | 'loud' | 'dark'
   sentence: string
   /** the named place, e.g. "the side gate"; null when the flow is even */
   place: string | null
@@ -443,12 +445,49 @@ function loudInner(world: World, c: Context): InsightResult | null {
   }
 }
 
+/** a dark room is the night's problem once the party is this many minutes in */
+const DARK_AFTER = 30
+
+/**
+ * A room the guests would gather in (the living or family room, or one with a hangout or a table in it) left dark, with
+ * nobody having talked there yet tonight: light it cozy. The biggest such room; null when there is none.
+ */
+function darkInner(world: World): InsightResult | null {
+  if (world.minute < DARK_AFTER) return null
+  const { layout } = world
+  const site = siteOf(layout)
+  const tables = tablesOf(site)
+  let best: Layout['rooms'][number] | null = null
+  for (const r of layout.rooms) {
+    if (world.roomLights[r.id]?.light !== 'dark') continue
+    const inside = (x: number, y: number) => x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.d
+    const social = r.kind === 'living' || r.kind === 'family' || site.hangouts.some((h) => inside(h.x, h.y)) || tables.some((t) => inside(t.x, t.y))
+    if (!social || world.talkedIn(r.id) > 0) continue
+    if (!best || r.w * r.d > best.w * best.d) best = r
+  }
+  if (!best) return null
+  const x = best.x + best.w / 2
+  const y = best.y + best.d / 2
+  const name = best.name.toLowerCase()
+  lastDebug.cell = { x, y }
+  return {
+    kind: 'dark',
+    sentence: `Nobody stops to talk in the dark ${name}; make it cozy.`,
+    place: `the ${name}`,
+    minute: world.minute,
+    severity: 0.4,
+    hot: [{ x, y, v: 1 }],
+    action: { id: 'cozy-room', room: { id: best.id } },
+    stuck: 0,
+  }
+}
+
 function analyzeInner(world: World | null, startMin: number): InsightResult {
   if (!world || heat.world !== world || heat.n === 0) return EVEN
   const jam = jamInner(world, startMin)
-  // a hard jam is the night's problem; short of one, a speaker drowning out the talk is
+  // a hard jam is the night's problem; short of one, a speaker drowning out the talk is, then a dark room nobody talks in
   if (jam.severity >= 0.6) return jam
-  return loudInner(world, contextFor(world)) ?? jam
+  return loudInner(world, contextFor(world)) ?? darkInner(world) ?? jam
 }
 
 function jamInner(world: World, startMin: number): InsightResult {
