@@ -6,99 +6,67 @@
     <link rel="icon" type="image/png" href="/src/assets/brand/favicon.png" />
     <meta name="theme-color" content="#1c0f1a" />
     <title>Partysim</title>
-    <!-- the brand face, fetched alongside the script so the loader and the first HUD paint already wear it -->
+    <!-- the UI face and the wordmark's face, fetched alongside the script so the loader and the first HUD paint already wear them -->
     <link rel="preload" as="font" type="font/woff2" crossorigin href="/node_modules/@fontsource-variable/nunito/files/nunito-latin-wght-normal.woff2" />
-    <!-- painted before any script or stylesheet arrives, so the stage is never a white flash. The loader is a tiny
-         ident for a toy horror film: a full moon with the house's floor plan in its craters, the lantern that drops in
-         and catches, the name's letters hopping in like guests, one honest line. It plays from first paint on CSS alone;
-         src/ui/boot.ts writes the line and, when the scene is ready, opens the veil from the lantern and flies the brand
-         into the HUD's wordmark. Everything here is plain CSS: the app's tokens are not loaded yet. -->
+    <link rel="preload" as="font" type="font/woff2" crossorigin href="/node_modules/@fontsource/bagel-fat-one/files/bagel-fat-one-latin-400-normal.woff2" />
+    <!-- painted before any script or stylesheet arrives, so the stage is never a white flash. The loader is the brand and
+         nothing else: the lantern drops in unlit and catches, the name's letters hop in like guests, one honest line. It
+         plays from first paint on CSS alone; src/ui/boot.ts writes the line and, when the scene is ready, opens the veil
+         from the lantern and flies the brand into the HUD's wordmark. Plain CSS: the app's tokens are not loaded yet. -->
     <style>
       @font-face { font-family: 'Nunito Variable'; font-style: normal; font-display: swap; font-weight: 200 1000; src: url(/node_modules/@fontsource-variable/nunito/files/nunito-latin-wght-normal.woff2) format('woff2-variations'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+      @font-face { font-family: 'Bagel Fat One'; font-style: normal; font-display: block; font-weight: 400; src: url(/node_modules/@fontsource/bagel-fat-one/files/bagel-fat-one-latin-400-normal.woff2) format('woff2'); }
       html, body { margin: 0; height: 100%; background: radial-gradient(70% 80% at 56% 52%, #3a1c30 0%, #2a1526 40%, #1c0f1a 100%) #1c0f1a; }
       @property --hole { syntax: '<length>'; inherits: false; initial-value: -140px; }
       #boot {
-        --moon: min(340px, 42vh); --mark: calc(var(--moon) * .54); --title: min(84px, 10vh);
+        --mark: min(176px, 22vh); --title: min(92px, 11vh);
         --glide: cubic-bezier(0.16, 1, 0.3, 1); --pop: cubic-bezier(0.2, 0.9, 0.3, 1.18);
-        --catch: 720ms; /* the lantern catches; the bloom, the i's flame and the lit face key off it */
+        --catch: 620ms; /* the lantern catches; its light and its lit face key off it */
         position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; pointer-events: none;
         color: #ffe3cf; font-family: 'Nunito Variable', ui-rounded, 'SF Pro Rounded', system-ui, sans-serif; -webkit-font-smoothing: antialiased;
       }
-      @media (max-width: 720px) { #boot { --moon: min(250px, 64vw); --title: 54px; } }
+      @media (max-width: 720px) { #boot { --mark: 132px; --title: 60px; } }
       /* the veil: on the way out a hole opens in it from the lantern (--lx, --ly, written by boot.ts) */
       #boot::before { content: ''; position: absolute; inset: 0; background: radial-gradient(70% 80% at 56% 52%, #3a1c30 0%, #2a1526 40%, #1c0f1a 100%) #1c0f1a; }
       #boot.out::before { -webkit-mask: radial-gradient(circle at var(--lx, 50%) var(--ly, 50%), transparent var(--hole), #000 calc(var(--hole) + 140px));
         mask: radial-gradient(circle at var(--lx, 50%) var(--ly, 50%), transparent var(--hole), #000 calc(var(--hole) + 140px)); }
-      .boot__stack { position: relative; display: grid; justify-items: center; transform: translateY(-3vh); }
-      .boot__sky { position: relative; width: var(--moon); height: var(--moon); }
-      .boot__halo { position: absolute; inset: -46%; border-radius: 50%; background: radial-gradient(closest-side, rgba(255, 214, 140, .34), rgba(255, 170, 70, .12) 45%, rgba(207, 186, 255, .05) 70%, transparent);
-        animation: boot-lamp 600ms var(--glide) both, boot-breathe 3.6s ease-in-out 1.2s infinite alternate; }
-      .boot__moonwrap { position: absolute; inset: -30%; clip-path: circle(44% at 50% 50%); transition: clip-path 340ms cubic-bezier(0.45, 0, 0.2, 1), transform 340ms var(--glide), opacity 200ms var(--glide) 140ms; }
-      /* the moon is cream from its first frame: it grows out of a small disc and rises, it never fades through grey */
-      .boot__moon { position: absolute; inset: 18.75%; border-radius: 50%;
-        background: radial-gradient(circle at 36% 30%, #fff6e2 0%, #ffe8b8 34%, #f8cf8a 70%, #eeb070 100%);
-        box-shadow: 0 0 40px rgba(255, 201, 63, .32), inset -14px -18px 40px rgba(214, 120, 70, .28), inset 8px 10px 24px rgba(255, 255, 240, .45);
-        animation: boot-grow 460ms var(--glide) both, boot-rise 900ms var(--glide) both; }
-      /* the man in the moon is the floor plan: its craters are rooms */
-      .boot__moon svg { position: absolute; left: 25%; top: 6%; width: 50%; height: auto; overflow: visible; opacity: .5; }
-      .boot__moon svg path { fill: none; stroke: #d89a5c; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
-      .boot__moon svg circle { fill: rgba(222, 150, 90, .18); }
-      /* the light the lantern throws when it catches: across the moon and out over the ground, then it breathes */
-      .boot__bloom { position: absolute; left: 50%; top: 63%; width: calc(var(--moon) * 3.4); height: calc(var(--moon) * 3.4); margin: calc(var(--moon) * -1.7) 0 0 calc(var(--moon) * -1.7);
-        border-radius: 50%; opacity: 0; mix-blend-mode: screen;
-        background: radial-gradient(closest-side, rgba(255, 196, 110, .5), rgba(255, 150, 70, .2) 28%, rgba(255, 122, 51, .07) 55%, transparent 75%);
-        animation: boot-bloom 900ms var(--glide) var(--catch) both, boot-glow 3.2s ease-in-out calc(var(--catch) + 900ms) infinite alternate; }
-      /* the mark: an unlit and a lit image of the same lantern; it drops in a warm plum shade, shows its unlit face, then catches */
-      .boot__mark { position: absolute; left: 50%; top: 63%; width: var(--mark); height: var(--mark); margin: calc(var(--mark) / -2) 0 0 calc(var(--mark) / -2); }
-      .boot__drop { position: absolute; inset: 0; animation: boot-drop 420ms var(--pop) 100ms both; }
+      .boot__stack { position: relative; display: grid; justify-items: center; transform: translateY(-4vh); }
+      .boot__sky { position: relative; width: var(--mark); height: var(--mark); }
+      /* the candlelight the lantern throws on the ground when it catches: a low, soft pool that breathes */
+      .boot__bloom { position: absolute; left: 50%; top: 88%; width: calc(var(--mark) * 3); height: calc(var(--mark) * 1.2); margin: calc(var(--mark) * -.6) 0 0 calc(var(--mark) * -1.5);
+        border-radius: 50%; opacity: 0;
+        background: radial-gradient(closest-side, rgba(255, 150, 70, .34), rgba(255, 122, 51, .12) 50%, transparent);
+        animation: boot-bloom 800ms var(--glide) var(--catch) both, boot-glow 3.2s ease-in-out calc(var(--catch) + 800ms) infinite alternate; }
+      /* the mark: an unlit and a lit image of the same lantern; it drops in unlit, then catches */
+      .boot__mark { position: absolute; inset: 0; }
+      .boot__drop { position: absolute; inset: 0; animation: boot-drop 420ms var(--pop) 60ms both; }
       .boot__fly { position: absolute; inset: 0; }
       .boot__pose { position: absolute; inset: 0; transform-origin: 50% 92%; animation: boot-puff 420ms var(--glide) var(--catch) both; }
-      .boot__ink { position: absolute; inset: 0; animation: boot-shade 220ms var(--glide) 300ms both; }
-      .boot__mark img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; display: block; filter: drop-shadow(0 10px 16px rgba(40, 10, 30, .4)); }
-      .boot__lit { animation: boot-on 200ms var(--glide) var(--catch) both, boot-flicker 2.4s ease-in-out 1.4s infinite alternate; }
-      /* bats: the clay bat in its party hat, two frames (wings up, wings down) swapped for a gentle flap */
-      .boot__bat { position: absolute; left: 0; top: 0; width: calc(var(--moon) * .26); opacity: 0; }
-      .boot__bat img { display: block; width: 100%; height: auto; filter: drop-shadow(0 6px 8px rgba(20, 6, 18, .35)); }
+      .boot__mark img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; display: block; filter: drop-shadow(0 10px 16px rgba(20, 6, 18, .45)); }
+      .boot__lit { animation: boot-on 220ms var(--glide) var(--catch) both, boot-flicker 2.4s ease-in-out 1.4s infinite alternate; }
+      /* one clay bat in its party hat crosses above now and then: two frames (wings up, wings down) swapped for a flap */
+      .boot__bat { position: absolute; left: 0; top: calc(var(--mark) * -.42); width: calc(var(--mark) * .4); opacity: 0; animation: boot-cross 6s linear 1.5s infinite; }
+      .boot__bat img { display: block; width: 100%; height: auto; }
       .boot__bat img:first-child { animation: boot-flap-up 320ms steps(1, end) infinite; }
       .boot__bat .boot__down { position: absolute; inset: 0; animation: boot-flap 320ms steps(1, end) infinite; }
-      .boot__bat.b1 { animation: boot-peel1 1000ms var(--glide) 260ms both; }
-      .boot__bat.b2 { animation: boot-peel2 1000ms var(--glide) 330ms both; }
-      .boot__bat.b3 { animation: boot-peel3 1000ms var(--glide) 400ms both; }
-      .boot__bat.b4 { animation: boot-cross 5.5s linear 1.55s infinite; }
       /* the title: the letters arrive like the guests, a hop, a squash, a settle, in uneven little groups (--i) */
-      .boot__title { position: relative; margin-top: calc(var(--moon) * .1); font-size: var(--title); line-height: 1; font-weight: 900; letter-spacing: -0.02em; white-space: nowrap;
-        text-shadow: 0 2px 14px rgba(0, 0, 0, .45), 0 1px 0 rgba(0, 0, 0, .25); }
+      .boot__title { position: relative; margin-top: calc(var(--mark) * .1); font-family: 'Bagel Fat One', 'Nunito Variable', ui-rounded, system-ui, sans-serif; font-size: var(--title); line-height: 1; font-weight: 400; letter-spacing: .005em; white-space: nowrap;
+        text-shadow: 0 3px 0 rgba(20, 6, 18, .35), 0 6px 18px rgba(0, 0, 0, .4); }
       .boot__half { display: inline-block; }
       .boot__sim { color: #cfbaff; }
-      .boot__ch { position: relative; display: inline-block; transform-origin: 50% 100%; animation: boot-hop 430ms linear calc(340ms + var(--i) * 64ms) both; }
-      /* the i's dot is a candle: a plain dot until the lantern catches, then a flame that flickers */
-      .boot__wick { position: absolute; left: 50%; top: .09em; width: .2em; height: .2em; margin-left: -.1em; }
-      .boot__wick::before, .boot__wick::after { content: ''; position: absolute; inset: 0; }
-      .boot__wick::before { inset: .015em; border-radius: 50%; background: #cfbaff; animation: boot-off 160ms var(--glide) var(--catch) both; }
-      .boot__wick::after { left: .02em; right: .02em; top: -.1em; bottom: 0; border-radius: 50% 50% 50% 50% / 62% 62% 38% 38%; transform-origin: 50% 90%;
-        background: radial-gradient(circle at 50% 72%, #fff3c4, #ffc93f 42%, #ff7a33); box-shadow: 0 0 .14em rgba(255, 170, 60, .9);
-        animation: boot-catch 360ms var(--pop) var(--catch) both, boot-flame 900ms ease-in-out calc(var(--catch) + 400ms) infinite alternate; }
-      .boot__rule { width: calc(var(--title) * 3.4); height: 2px; margin-top: calc(var(--title) * .2); border-radius: 2px;
-        background: linear-gradient(90deg, transparent, #ffc93f 22%, #ff7a33 50%, #ffc93f 78%, transparent); box-shadow: 0 0 10px rgba(255, 170, 60, .5);
-        animation: boot-draw 420ms var(--glide) 820ms both; }
-      .boot__line { display: flex; align-items: center; gap: 10px; min-height: 18px; margin: 16px 0 0; font-size: 11.5px; font-weight: 800; letter-spacing: .2em; text-transform: uppercase;
-        color: rgba(255, 227, 207, .66); animation: boot-in 300ms var(--glide) 920ms both; }
+      .boot__ch { display: inline-block; transform-origin: 50% 100%; animation: boot-hop 430ms linear calc(300ms + var(--i) * 64ms) both; }
+      .boot__line { display: flex; align-items: center; gap: 9px; min-height: 18px; margin: calc(var(--title) * .28) 0 0; font-size: 13px; font-weight: 700; letter-spacing: .01em;
+        color: rgba(255, 227, 207, .62); animation: boot-in 300ms var(--glide) 900ms both; }
       .boot__line span { animation: boot-in 360ms var(--glide) both; }
       .boot__line::before { content: ''; width: 7px; height: 10px; border-radius: 50% 50% 50% 50% / 62% 62% 38% 38%; transform-origin: 50% 90%;
-        background: radial-gradient(circle at 50% 70%, #fff1b8, #ffc93f 45%, #ff7a33); box-shadow: 0 0 8px rgba(255, 170, 60, .8); animation: boot-flame 900ms ease-in-out 1.2s infinite alternate; }
+        background: radial-gradient(circle at 50% 70%, #fff1b8, #ffc93f 45%, #ff7a33); animation: boot-flame 900ms ease-in-out 1.2s infinite alternate; }
 
-      @keyframes boot-lamp { from { opacity: .35; } 40% { opacity: 1; } to { opacity: .85; } }
-      @keyframes boot-breathe { from { opacity: .85; transform: scale(1); } to { opacity: 1; transform: scale(1.05); } }
-      @keyframes boot-grow { from { clip-path: circle(7% at 50% 58%); } to { clip-path: circle(75% at 50% 50%); } }
-      @keyframes boot-rise { from { transform: translateY(16%) scale(.84); } to { transform: none; } }
-      @keyframes boot-drop { from { opacity: 0; transform: translateY(-40%) scale(.88); } 35% { opacity: 1; } to { opacity: 1; transform: none; } }
-      @keyframes boot-shade { from { filter: brightness(.5) saturate(.6) hue-rotate(-42deg); } to { filter: brightness(1) saturate(1) hue-rotate(0deg); } }
+      @keyframes boot-drop { from { opacity: 0; transform: translateY(-34%) scale(.9); } 35% { opacity: 1; } to { opacity: 1; transform: none; } }
       @keyframes boot-on { from { opacity: 0; } to { opacity: 1; } }
-      @keyframes boot-off { from { opacity: 1; } to { opacity: 0; } }
-      @keyframes boot-puff { from { transform: none; } 30% { transform: scale(1.05); } to { transform: none; } }
+      @keyframes boot-puff { from { transform: none; } 30% { transform: scale(1.06); } to { transform: none; } }
       @keyframes boot-flicker { from { opacity: 1; } 40% { opacity: .84; } to { opacity: .96; } }
-      @keyframes boot-bloom { from { opacity: 0; transform: scale(.12); } 30% { opacity: 1; } to { opacity: .62; transform: none; } }
-      @keyframes boot-glow { from { opacity: .62; } to { opacity: .78; } }
+      @keyframes boot-bloom { from { opacity: 0; transform: scale(.3); } 30% { opacity: 1; } to { opacity: .8; transform: none; } }
+      @keyframes boot-glow { from { opacity: .8; } to { opacity: 1; } }
       @keyframes boot-hop {
         0% { opacity: 0; transform: translate(-.2em, .3em) scale(.86); animation-timing-function: cubic-bezier(.2, .7, .4, 1); }
         20% { opacity: 1; }
@@ -106,33 +74,24 @@
         70% { transform: translate(0, 0) scale(1.08, .92); animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1); }
         100% { opacity: 1; transform: none; }
       }
-      @keyframes boot-catch { from { opacity: 0; transform: scale(0); } to { opacity: 1; transform: none; } }
       @keyframes boot-flame { from { transform: scale(.88, .94) rotate(-4deg); opacity: .82; } to { transform: scale(1.05, 1.08) rotate(3deg); opacity: 1; } }
       @keyframes boot-flap { 0% { opacity: 0; } 50% { opacity: 1; } }
       @keyframes boot-flap-up { 0% { opacity: 1; } 50% { opacity: 0; } }
-      @keyframes boot-draw { from { transform: scaleX(0); } to { transform: none; } }
       @keyframes boot-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
-      /* positions in moon units: the bats start small on the disc, cross it, and peel out past its rim */
-      @keyframes boot-peel1 { from { opacity: 0; transform: translate(calc(var(--moon) * .4), calc(var(--moon) * .36)) scale(.35); } 12% { opacity: 1; }
-        45% { transform: translate(calc(var(--moon) * .66), calc(var(--moon) * .14)) scale(.7) rotate(4deg); } 80% { opacity: 1; } to { opacity: 0; transform: translate(calc(var(--moon) * 1.35), calc(var(--moon) * -.3)) scale(1) rotate(8deg); } }
-      @keyframes boot-peel2 { from { opacity: 0; transform: translate(calc(var(--moon) * .34), calc(var(--moon) * .4)) scale(.3); } 12% { opacity: 1; }
-        45% { transform: translate(calc(var(--moon) * .1), calc(var(--moon) * .22)) scale(.62) rotate(-5deg); } 80% { opacity: 1; } to { opacity: 0; transform: translate(calc(var(--moon) * -.75), calc(var(--moon) * -.12)) scale(.9) rotate(-10deg); } }
-      @keyframes boot-peel3 { from { opacity: 0; transform: translate(calc(var(--moon) * .44), calc(var(--moon) * .46)) scale(.25); } 12% { opacity: 1; }
-        45% { transform: translate(calc(var(--moon) * .7), calc(var(--moon) * .5)) scale(.5) rotate(3deg); } 80% { opacity: 1; } to { opacity: 0; transform: translate(calc(var(--moon) * 1.3), calc(var(--moon) * .42)) scale(.68) rotate(6deg); } }
-      @keyframes boot-cross { 0% { opacity: 0; transform: translate(calc(var(--moon) * -.55), calc(var(--moon) * .18)) scale(.62); } 3% { opacity: 1; }
-        10% { transform: translate(calc(var(--moon) * -.05), calc(var(--moon) * .06)) scale(.66); } 18% { transform: translate(calc(var(--moon) * .45), calc(var(--moon) * .14)) scale(.7); }
-        26% { opacity: 1; } 29% { opacity: 0; transform: translate(calc(var(--moon) * 1.15), calc(var(--moon) * .02)) scale(.72); } 100% { opacity: 0; } }
+      /* in lantern widths: in from the left, a shallow dip over the hat, out to the right, then a long rest */
+      @keyframes boot-cross { 0% { opacity: 0; transform: translate(calc(var(--mark) * -1.9), calc(var(--mark) * .1)) scale(.8); } 3% { opacity: 1; }
+        14% { transform: translate(calc(var(--mark) * .3), calc(var(--mark) * -.06)) scale(.9); } 24% { opacity: 1; }
+        28% { opacity: 0; transform: translate(calc(var(--mark) * 2.5), calc(var(--mark) * -.22)) scale(1); } 100% { opacity: 0; transform: translate(calc(var(--mark) * 2.5), calc(var(--mark) * -.22)) scale(1); } }
 
-      /* the exit (boot.ts adds .out): the veil opens from the lantern, the moon irises shut onto it, the rest lets go */
+      /* the exit (boot.ts adds .out): the veil opens from the lantern, the rest lets go */
       #boot.out::before { animation: boot-veil 620ms cubic-bezier(0.5, 0, 0.2, 1) forwards; }
-      #boot.out .boot__moonwrap { clip-path: circle(0% at 50% 58%); transform: translateY(6%); opacity: 0; }
-      #boot.out .boot__rule, #boot.out .boot__line, #boot.out .boot__bat, #boot.out .boot__halo, #boot.out .boot__bloom { opacity: 0 !important; transition: opacity 240ms var(--glide); }
+      #boot.out .boot__line, #boot.out .boot__bat, #boot.out .boot__bloom { opacity: 0 !important; transition: opacity 240ms var(--glide); }
       @keyframes boot-veil { from { --hole: -140px; } 80% { opacity: 1; } to { --hole: 120vmax; opacity: 0; } }
 
       @media (prefers-reduced-motion: reduce) {
         #boot *, #boot *::before, #boot *::after { animation: none !important; }
-        .boot__bat { display: none; } .boot__bloom { opacity: .62; } .boot__wick::before { opacity: 0; }
-        #boot.out::before { animation: none; } #boot .boot__moonwrap { transition: none; } #boot.out .boot__moonwrap { clip-path: circle(44% at 50% 50%); transform: none; }
+        .boot__bat { display: none; } .boot__bloom { opacity: .8; }
+        #boot.out::before { animation: none; }
         #boot.out { opacity: 0; transition: opacity 240ms linear; }
       }
     </style>
@@ -142,21 +101,13 @@
     <div id="boot" role="status" aria-live="polite" data-testid="boot">
       <div class="boot__stack">
         <div class="boot__sky">
-          <div class="boot__halo"></div>
-          <div class="boot__moonwrap"><div class="boot__moon">
-            <svg viewBox="0 0 100 70" aria-hidden="true"><circle cx="88" cy="58" r="7" /><circle cx="8" cy="8" r="4" /><path d="M6 14H58M66 14H94V62H44M36 62H6Z" /><path d="M6 14V62M48 14V30M48 40V62M6 38H22M30 38H48M66 40H94M76 40V50" /></svg>
-          </div></div>
           <div class="boot__bloom"></div>
-          <i class="boot__bat b1"><img src="/src/assets/icons/bat-up.png" alt="" /><img class="boot__down" src="/src/assets/icons/bat-down.png" alt="" /></i>
-          <i class="boot__bat b2"><img src="/src/assets/icons/bat-up.png" alt="" /><img class="boot__down" src="/src/assets/icons/bat-down.png" alt="" /></i>
-          <i class="boot__bat b3"><img src="/src/assets/icons/bat-up.png" alt="" /><img class="boot__down" src="/src/assets/icons/bat-down.png" alt="" /></i>
-          <i class="boot__bat b4"><img src="/src/assets/icons/bat-up.png" alt="" /><img class="boot__down" src="/src/assets/icons/bat-down.png" alt="" /></i>
-          <div class="boot__mark"><div class="boot__drop"><div class="boot__fly"><div class="boot__pose"><div class="boot__ink">
+          <i class="boot__bat"><img src="/src/assets/icons/bat-up.png" alt="" /><img class="boot__down" src="/src/assets/icons/bat-down.png" alt="" /></i>
+          <div class="boot__mark"><div class="boot__drop"><div class="boot__fly"><div class="boot__pose">
             <img src="/src/assets/brand/mark-unlit.png" alt="" /><img class="boot__lit" src="/src/assets/brand/mark.png" alt="" />
-          </div></div></div></div></div>
+          </div></div></div></div>
         </div>
-        <div class="boot__title" aria-label="Partysim"><span class="boot__half boot__party"><span class="boot__ch" style="--i:0">P</span><span class="boot__ch" style="--i:.2">a</span><span class="boot__ch" style="--i:1.1">r</span><span class="boot__ch" style="--i:2">t</span><span class="boot__ch" style="--i:2.2">y</span></span><span class="boot__half boot__sim"><span class="boot__ch" style="--i:3">s</span><span class="boot__ch" style="--i:3.3">ı<i class="boot__wick"></i></span><span class="boot__ch" style="--i:5">m</span></span></div>
-        <div class="boot__rule"></div>
+        <div class="boot__title" aria-label="Partysim"><span class="boot__half boot__party"><span class="boot__ch" style="--i:0">P</span><span class="boot__ch" style="--i:.2">a</span><span class="boot__ch" style="--i:1.1">r</span><span class="boot__ch" style="--i:2">t</span><span class="boot__ch" style="--i:2.2">y</span></span><span class="boot__half boot__sim"><span class="boot__ch" style="--i:3">s</span><span class="boot__ch" style="--i:3.3">i</span><span class="boot__ch" style="--i:5">m</span></span></div>
         <p class="boot__line" id="boot-line"><span>Reading the plan</span></p>
       </div>
     </div>
