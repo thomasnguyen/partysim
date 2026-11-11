@@ -1,8 +1,10 @@
 // Continuous layers: the ambient bed (wind + crickets by night, wind + birds by day) and the crowd
-// murmur. Built once; every control change is a short setTargetAtTime from the 250 ms tick.
+// murmur. Built once; every control change is a short setTargetAtTime from the 250 ms tick. Both start synthesized and
+// hand over to their recordings (samples.ts) once those have decoded: `attachSamples`.
 
 import type { AnyEngine as Engine } from './engine'
 import { cleanupOnEnd, filter, noiseSource, osc } from './engine'
+import { dB, loopSample, playSample, sample } from './samples'
 
 const smooth = (a: number, b: number, x: number) => {
   const t = Math.min(1, Math.max(0, (x - a) / (b - a)))
@@ -16,8 +18,18 @@ export interface Ambient {
   tick(dt: number): void
   /** the daytime birds on or off: off while the background music plays */
   setBirds(on: boolean): void
+  /** swap the synthesized wind and crickets for the recordings, crossfading over 2 s; false if they have not loaded */
+  attachSamples(): boolean
   stop(): void
 }
+
+/**
+ * The recorded beds' levels, dB against the files (-23 LUFS). Measured through the master chain against the synthesized
+ * bed they replace (docs/local/evidence/sounds/levels.txt): night is about -32 LUFS (crickets over wind), day -39.
+ */
+const CRICKETS_NIGHT = -7.5
+const WIND_DAY = -14
+const WIND_NIGHT = -12
 
 export const createAmbient = (e: Engine): Ambient => {
   const { ctx } = e
@@ -103,9 +115,17 @@ export const createAmbient = (e: Engine): Ambient => {
     cleanupOnEnd(o, g)
   }
 
+  let rec: { crickets: NonNullable<ReturnType<typeof loopSample>>; wind: NonNullable<ReturnType<typeof loopSample>> } | null = null
+  const synthStops = [wind, windLfo, gustLfo, cricket, pulse, chirp, cricket2, chirp2]
+
   const apply = () => {
     const t = ctx.currentTime
     const night = smooth(0.45, 0.9, haunt)
+    if (rec) {
+      rec.crickets.gain.gain.setTargetAtTime(dB(CRICKETS_NIGHT) * night, t, 1.5)
+      rec.wind.gain.gain.setTargetAtTime(dB(WIND_DAY + (WIND_NIGHT - WIND_DAY) * haunt), t, 1.2)
+      return
+    }
     windGain.gain.setTargetAtTime(0.05 + 0.05 * haunt, t, 1.2)
     gustDepth.gain.setTargetAtTime(0.025 + 0.03 * haunt, t, 1.2)
     windLp.Q.setTargetAtTime(0.7 + haunt * 1.6, t, 1.2) // night wind whistles a touch more
@@ -129,15 +149,37 @@ export const createAmbient = (e: Engine): Ambient => {
     setBirds(on) {
       birds = on
     },
+    attachSamples() {
+      if (rec) return true
+      if (!sample('crickets') || !sample('wind')) return false
+      const crickets = loopSample(e, 'crickets', e.bed, Math.random() * 60)
+      const windRec = loopSample(e, 'wind', e.bed, Math.random() * 30)
+      if (!crickets || !windRec) return false
+      rec = { crickets, wind: windRec }
+      const t = ctx.currentTime
+      // the synthesized layers fade under the recordings, then stop for good
+      for (const g of [windGain.gain, cricketGain.gain, gustDepth.gain]) g.setTargetAtTime(0, t, 0.6)
+      for (const s of synthStops) {
+        try {
+          s.stop(t + 4)
+        } catch {
+          /* already stopped */
+        }
+      }
+      apply()
+      return true
+    },
     stop() {
       const t = ctx.currentTime + 0.05
-      for (const s of [wind, windLfo, gustLfo, cricket, pulse, chirp, cricket2, chirp2]) {
+      for (const s of synthStops) {
         try {
           s.stop(t)
         } catch {
           /* already stopped */
         }
       }
+      rec?.crickets.stop(t)
+      rec?.wind.stop(t)
     },
   }
 }
@@ -148,8 +190,18 @@ export interface Murmur {
   /** 0..1 multiplier, ramped over `seconds` (last call thins the room) */
   thin(target: number, seconds: number): void
   tick(dt: number): void
+  /** swap the synthesized talk and laughs for the recordings (the house party loop and a group laughing) */
+  attachSamples(): boolean
   stop(): void
 }
+
+/**
+ * The recorded crowd under `level` (which still carries how full the house is): this trim puts a full house at about
+ * -29 LUFS through the chain, where the synthesized murmur sat, so the party talks over the band at night.
+ */
+const CROWD_TRIM = 6.5
+/** a laugh is a 1.6 to 2.4 s slice of the group laughing, at this level */
+const LAUGH_DB = -17
 
 export const createMurmur = (e: Engine): Murmur => {
   const { ctx } = e
@@ -189,6 +241,24 @@ export const createMurmur = (e: Engine): Murmur => {
   let total = 0
   let social = 0
   let laughClock = 3
+  let rec: NonNullable<ReturnType<typeof loopSample>> | null = null
+
+  const laughRec = (t: number) => {
+    const buf = sample('laugh')
+    if (!buf) return false
+    const span = 1.6 + Math.random() * 0.8
+    return playSample(e, 'laugh', {
+      t,
+      db: LAUGH_DB + (Math.random() * 4 - 2),
+      out: e.crowd,
+      offset: Math.random() * Math.max(0, buf.duration - span - 0.1),
+      duration: span,
+      rate: 0.95 + Math.random() * 0.1,
+      fadeIn: 0.12,
+      fadeOut: 0.5,
+      reserve: 3,
+    })
+  }
 
   const laugh = (t: number) => {
     // "ha-ha-ha": a triangle voice pulsed into 3–5 syllables, each sliding down, through a vowel band
@@ -247,9 +317,27 @@ export const createMurmur = (e: Engine): Murmur => {
       if (laughClock > 0) return
       // ~one laugh every 4–9 s at a full house, rarer when the room is thin
       laughClock = (3 + Math.random() * 5) * (1.6 - Math.min(1, total / 50) * 0.6)
-      if (thinGain.gain.value > 0.5) laugh(t + 0.05)
+      if (thinGain.gain.value > 0.5 && !laughRec(t + 0.05)) laugh(t + 0.05)
+    },
+    attachSamples() {
+      if (rec) return true
+      rec = loopSample(e, 'party', level, Math.random() * 48)
+      if (!rec) return false
+      const t = ctx.currentTime
+      rec.gain.gain.setTargetAtTime(dB(CROWD_TRIM), t, 0.6)
+      // the noise voices fade out under it; level, thin and the laughs carry on as before
+      syll.gain.setTargetAtTime(0, t, 0.6)
+      for (const s of [src, ...flutters]) {
+        try {
+          s.stop(t + 4)
+        } catch {
+          /* already stopped */
+        }
+      }
+      return true
     },
     stop() {
+      rec?.stop()
       for (const s of [src, ...flutters]) {
         try {
           s.stop(ctx.currentTime + 0.05)

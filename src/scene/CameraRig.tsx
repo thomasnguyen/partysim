@@ -12,7 +12,7 @@ import { exposeDev } from '../dev'
 import { simFrame } from '../sim/host'
 import { groundY } from '../sim/elevation'
 import type { PartyEvent } from '../sim/types'
-import { clamp01, crownArc, damp, easeInOutSine, easeOutCubic, lerp } from './env'
+import { clamp01, crownArc, damp, easeInOutSine, easeOutCubic, env, lerp } from './env'
 import { findEvent, winnerOf } from './eventSpot'
 import { eventSpotOf } from '../sim/places'
 import { arrivalClock, WALLS } from './arrival'
@@ -428,6 +428,7 @@ export function CameraRig({ layout }: { layout: Layout }) {
     const c = cam.current
     const o = controls.current
     if (!c || !o) return
+    env.fitZoom = f.zoom
     const s = st.current
     const { cinematic, reducedMotion } = useToy.getState()
     if (cinematic && s.mode !== 'trailer') {
