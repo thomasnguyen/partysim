@@ -3,7 +3,7 @@
 // src/state/lookActions.ts.
 import { totalFor } from './catalog'
 import type { Layout, PlacedProp, PlacedYardProp, PropKind, Room, Site, SiteZone } from '../layout/types'
-import { alongWall, frontPathOf, openingPoint, sidePassageOf } from '../layout/derive'
+import { alongWall, courtStepsOf, frontPathOf, openingPoint, sidePassageOf } from '../layout/derive'
 import { STEPS_DEPTH, STEPS_HALF_W } from '../sim/elevation'
 import { COUNTER_DEPTH, galleyRun, galleySides, isGalley } from '../sim/grid'
 import { hash01 as hash } from '../sim/rng'
@@ -504,6 +504,60 @@ function lawnSpot(layout: Layout, kind: PropKind, targets: P2[], level: DecorLev
   return null
 }
 
+const isCourt = (w: Room | SiteZone | YardSide): w is SiteZone => typeof w !== 'string' && w.kind === 'court'
+
+/** the room a court's toys are filed under (so an edited plan keeps them): the one nearest the court's middle */
+const nearestRoom = (layout: Layout, x: number, y: number): Room | undefined => {
+  const dist = (r: Room) => Math.hypot(Math.max(r.x - x, 0, x - r.x - r.w), Math.max(r.y - y, 0, y - r.y - r.d))
+  return [...layout.rooms].sort((a, b) => dist(a) - dist(b))[0]
+}
+
+/** where a court's toys gather first: its four corners, then the middles of its sides */
+const courtTargets = (z: SiteZone): P2[] => [
+  [z.x, z.y + z.d],
+  [z.x + z.w, z.y + z.d],
+  [z.x, z.y],
+  [z.x + z.w, z.y],
+  [z.x + z.w / 2, z.y + z.d],
+  [z.x, z.y + z.d / 2],
+  [z.x + z.w, z.y + z.d / 2],
+]
+
+/**
+ * A free spot in a court near one of `targets`: on its paving, never on its tree or fire pit, a doorway onto it, the
+ * steps down from its open side, a food table's line or another toy. Null when the court is full.
+ */
+function courtSpot(layout: Layout, site: Site, z: SiteZone, kind: PropKind, targets: P2[], taken: P2[], yardProps: readonly PlacedYardProp[]): P2 | null {
+  const c = CLEAR[kind] + 0.12
+  const trees = layout.features.filter((f) => f.kind === 'tree')
+  const doors: P2[] = []
+  for (const w of layout.walls) for (const o of w.openings ?? []) if (o.kind !== 'window') doors.push(alongWall(w, o.at))
+  const steps = courtStepsOf(layout)
+  const keep = foodKeepOut(layout, yardProps)
+  const ok = (x: number, y: number) =>
+    trees.every((f) => Math.hypot(f.x - x, f.y - y) > 1.0 + c) &&
+    (!site.firePit || Math.hypot(site.firePit.x - x, site.firePit.y - y) > 1.2 + c) &&
+    doors.every(([dx, dy]) => Math.hypot(dx - x, dy - y) > 1.1 + c) &&
+    steps.every((s) => x < s.x0 - c || x > s.x1 + c || (s.side === 'back' ? y > 1.2 + c : y < layout.depth - 1.2 - c)) &&
+    keep.every((k) => Math.hypot(k.x - x, k.y - y) > k.r + c) &&
+    taken.every((q) => Math.hypot(q[0] - x, q[1] - y) > YARD_GAP)
+  for (const t of targets) {
+    let best: P2 | null = null
+    let bd = 2.6
+    for (let y = z.y + c + 0.1; y <= z.y + z.d - c - 0.1; y += 0.2) {
+      for (let x = z.x + c + 0.1; x <= z.x + z.w - c - 0.1; x += 0.2) {
+        const d = Math.hypot(x - t[0], y - t[1])
+        if (d < bd && ok(x, y)) {
+          best = [+x.toFixed(2), +y.toFixed(2)]
+          bd = d
+        }
+      }
+    }
+    if (best) return best
+  }
+  return null
+}
+
 /** what one look puts in a room on its own: the look's toys at the spots the whole look uses, never on a walk line */
 const ROOM_SET: Record<LookId, (b: Builder, room: Room) => void> = {
   'pumpkin-patch': (b, r) => {
@@ -542,8 +596,20 @@ export interface PlaceDressing {
  * `taken` is every other toy standing in the yard, so nothing stacks; `yardProps` are the props out now (toys keep clear
  * of the food tables in effect, moved or a second one).
  */
-export function dressPlace(layout: Layout, site: Site, look: LookId, where: Room | YardSide, level: DecorLevel, taken: P2[] = [], yardProps: readonly PlacedYardProp[] = []): PlaceDressing {
+export function dressPlace(layout: Layout, site: Site, look: LookId, where: Room | SiteZone | YardSide, level: DecorLevel, taken: P2[] = [], yardProps: readonly PlacedYardProp[] = []): PlaceDressing {
   const b = new Builder(layout, look, `:${typeof where === 'string' ? where : where.id}`, yardProps)
+  if (isCourt(where)) {
+    // a court gets the back lawn's toys, round its edges
+    const room = nearestRoom(layout, where.x + where.w / 2, where.y + where.d / 2)
+    const used = [...taken]
+    const targets = courtTargets(where)
+    BACK_SET[look].forEach((kind, i) => {
+      const p = courtSpot(layout, site, where, kind, [...targets.slice(i % targets.length), ...targets.slice(0, i % targets.length)], used, yardProps)
+      if (p) used.push(p)
+      b.put(kind, room, p)
+    })
+    return { props: b.result(level).props, yardProps: [] }
+  }
   if (typeof where !== 'string') {
     ROOM_SET[look](b, where)
     return { props: b.result(level).props, yardProps: [] }
@@ -567,7 +633,12 @@ export function dressPlace(layout: Layout, site: Site, look: LookId, where: Room
 }
 
 /** a free spot for one more toy: in a room, clear of its furniture and the toys already there; in a yard, on clear lawn */
-export function freeSpot(layout: Layout, site: Site, kind: PropKind, where: Room | YardSide, level: DecorLevel, taken: P2[], yardProps: readonly PlacedYardProp[] = []): { at: P2; roomId: string } | null {
+export function freeSpot(layout: Layout, site: Site, kind: PropKind, where: Room | SiteZone | YardSide, level: DecorLevel, taken: P2[], yardProps: readonly PlacedYardProp[] = []): { at: P2; roomId: string } | null {
+  if (isCourt(where)) {
+    const room = nearestRoom(layout, where.x + where.w / 2, where.y + where.d / 2)
+    const at = courtSpot(layout, site, where, kind, courtTargets(where), taken, yardProps)
+    return at && room ? { at, roomId: room.id } : null
+  }
   if (typeof where !== 'string') {
     const floor = new Floor(layout, yardProps)
     for (const [x, y] of taken) floor.claim(x, y)

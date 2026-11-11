@@ -9,7 +9,7 @@ import * as THREE from 'three'
 import { painted } from '../materials'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import type { Layout } from '../../layout/types'
-import { drivewayOf, fenceRect, gatesOf, isCoveredPatio, isSidePassage, siteOf, tablesOf, toWorld } from '../../layout/derive'
+import { courtAt, drivewayOf, fenceRect, gatesOf, isCoveredPatio, isSidePassage, siteOf, tablesOf, toWorld } from '../../layout/derive'
 import { PLINTH_MARGIN } from '../../sim/elevation'
 import { useToy } from '../../state/store'
 import { arrivalClock, popScale, useArrival, WAVE } from '../arrival'
@@ -24,7 +24,7 @@ import bulbGlowUrl from '../../assets/textures/bulb-glow.png'
 import emberUrl from '../../assets/textures/ember.png'
 import cobwebUrl from '../../assets/textures/cobweb.png'
 import moonHazeUrl from '../../assets/textures/moon-haze.png'
-import { YARD_Y } from '../../layout/heights'
+import { FLOOR_Y, YARD_Y } from '../../layout/heights'
 import { hash01 } from '../../sim/rng'
 
 /* ---------------- shared uniforms: one write per frame drives every glowing family ---------------- */
@@ -392,9 +392,11 @@ function build(layout: Layout, plan: Dressed): Built {
   if (plan.cat) kit.cat(k, base(plan.cat.x, plan.cat.y, 0.25, 1.15, 0.62))
   for (const c of plan.couches) kit.couch(k, base(c.x, c.y, c.yaw, 1, 0.034))
   if (plan.coffeeTable) kit.coffeeTable(k, base(plan.coffeeTable.x, plan.coffeeTable.y, 0.2, 1, 0.034))
+  // a fire pit out in a court stands on its paving, level with the floors
+  const pitLift = plan.firePit && courtAt(layout, plan.firePit[0], plan.firePit[1]) ? FLOOR_Y - YARD_Y : 0
   if (plan.firePit) {
-    kit.firePit(k, base(plan.firePit[0], plan.firePit[1]))
-    pools.push({ at: at(plan.firePit[0], plan.firePit[1], 0.03), r: 3.4, c: new THREE.Color('#ff7a2a') })
+    kit.firePit(k, base(plan.firePit[0], plan.firePit[1], 0, 1, pitLift))
+    pools.push({ at: at(plan.firePit[0], plan.firePit[1], 0.03 + pitLift), r: 3.4, c: new THREE.Color('#ff7a2a') })
   }
   for (const [x, y, h] of plan.posts) kit.post(k, base(x, y), h)
   if (plan.pergola) {
@@ -556,7 +558,7 @@ function build(layout: Layout, plan: Dressed): Built {
     embers.setAttribute('position', new THREE.BufferAttribute(pos, 3))
     embers.setAttribute('aSeed', new THREE.BufferAttribute(seed, 1))
     embers.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 1.5, 0), 3)
-    fire = { flames, embers, at: at(plan.firePit[0], plan.firePit[1]) }
+    fire = { flames, embers, at: at(plan.firePit[0], plan.firePit[1], pitLift) }
   }
 
   // cobwebs: apex at the post top (texture top-left), mirrored on the right-hand side

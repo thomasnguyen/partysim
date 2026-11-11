@@ -2,7 +2,7 @@
 // layout (samples or an imported house) decorates itself. A coarse occupancy mask keeps every piece off paths,
 // patios' walk lines, steps, the house, trees, the bar, the food table and its line, tables, the reaper and the guests' hangouts.
 import type { Layout, PlacedYardProp, Site, SiteZone } from '../layout/types'
-import { fenceRect, frontPathOf, gatesOf, isCoveredPatio, isSidePassage, openingPoint, siteOf, streetYOf, tablesOf } from '../layout/derive'
+import { courtStepsOf, fenceRect, frontPathOf, gatesOf, isCoveredPatio, isSidePassage, openingPoint, siteOf, streetYOf, tablesOf } from '../layout/derive'
 import { PLINTH_MARGIN, STEPS_DEPTH, STEPS_HALF_W } from '../sim/elevation'
 import { foodKeepOut } from '../sim/places'
 import { hash01 } from '../sim/rng'
@@ -211,6 +211,7 @@ function planWithMask(layout: Layout, level: DecorLevel, yardProps: readonly Pla
   m.blockRect(-PLINTH_MARGIN - 0.15, -PLINTH_MARGIN - 0.15, W + 2 * PLINTH_MARGIN + 0.3, D + 2 * PLINTH_MARGIN + 0.3)
   if (front) m.blockRect(front[0] - STEPS_HALF_W - 0.5, D, STEPS_HALF_W * 2 + 1, STEPS_DEPTH + 0.9)
   if (back) m.blockRect(back[0] - STEPS_HALF_W - 0.5, -STEPS_DEPTH - 0.9, STEPS_HALF_W * 2 + 1, STEPS_DEPTH + 0.9)
+  for (const s of courtStepsOf(layout)) m.blockRect(s.x0 - 0.5, s.side === 'back' ? -STEPS_DEPTH - 0.9 : D, s.x1 - s.x0 + 1, STEPS_DEPTH + 0.9)
   for (const f of layout.features) {
     if (f.kind === 'tree') m.blockCircle(f.x, f.y, 1.0)
     else if (f.kind === 'shrub') m.blockCircle(f.x, f.y, 0.75)
@@ -445,9 +446,12 @@ function planWithMask(layout: Layout, level: DecorLevel, yardProps: readonly Pla
     }
   }
 
-  // ---- fire pit on the back lawn, near the patio ----
+  // ---- fire pit: where the site has its own (a court's), else on the back lawn, near the patio ----
   let firePit: P2 | null = null
-  {
+  if (site.firePit) {
+    firePit = [site.firePit.x, site.firePit.y]
+    take(site.firePit.x, site.firePit.y, 0.62)
+  } else {
     const target: P2 = patio
       ? [patio.x + patio.w / 2, (patio.y + patio.d <= 0.3 ? patio.y - 1.6 : patio.y + patio.d + 1.6)]
       : [W / 2, site.y + Math.min(3, -site.y / 2)]

@@ -14,11 +14,11 @@ const dragPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -YARD_Y)
 const hit = new THREE.Vector3()
 const ndc = new THREE.Vector2()
 
-/** can a prop of radius `r` stand here: on a lawn or the patio, clear of walls, tables, trees and the other props */
+/** can a prop of radius `r` stand here: on a lawn, the patio or a court, clear of walls, tables, trees and the other props */
 function placeable(layout: Layout, x: number, y: number, r: number): boolean {
   const w = simFrame.world
   if (!w || w.grid.circleHitsStatic(x, y, r)) return false
-  return siteOf(layout).zones.some((z) => (z.kind === 'lawn' || z.kind === 'patio') && x >= z.x + r && x <= z.x + z.w - r && y >= z.y + r && y <= z.y + z.d - r)
+  return siteOf(layout).zones.some((z) => (z.kind === 'lawn' || z.kind === 'patio' || z.kind === 'court') && x >= z.x + r && x <= z.x + z.w - r && y >= z.y + r && y <= z.y + z.d - r)
 }
 
 /** where the prop is drawn while held (plan metres), whether the pointer is over a spot it cannot take, and hover */

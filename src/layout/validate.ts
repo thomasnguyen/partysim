@@ -1,6 +1,6 @@
 // Dev-only sanity checks for Layout data (no CSG, pure geometry).
 import type { Layout, Room, SiteZone, Wall } from './types'
-import { siteOf, wallLength, wallThickness } from './derive'
+import { courtAt, siteOf, wallLength, wallThickness } from './derive'
 
 const pointInZone = (z: SiteZone, x: number, y: number) =>
   x >= z.x && x <= z.x + z.w && y >= z.y && y <= z.y + z.d
@@ -122,8 +122,8 @@ export const validateLayout = (l: Layout): LayoutProblem[] => {
   if (backDoors.length > 1) add('many-back-doors', `${backDoors.length} openings are marked back; expected exactly one`)
 
   for (const f of l.features) {
-    if (f.kind === 'tree' && !pointOutsideFootprint(l, f.x, f.y)) {
-      add('tree-inside-footprint', `tree feature at (${f.x}, ${f.y}) is inside the footprint`)
+    if (f.kind === 'tree' && !pointOutsideFootprint(l, f.x, f.y) && !courtAt(l, f.x, f.y)) {
+      add('tree-inside-footprint', `tree feature at (${f.x}, ${f.y}) is inside the footprint, not in a court`)
     }
   }
 

@@ -1,7 +1,7 @@
 // Static + one dynamic layer of a 2D walk grid over the site. Pure TypeScript: it reads only the layout
 // model (src/layout) and the plinth/steps sizes in ./elevation.
 import type { Layout, Room, Site } from '../layout/types'
-import { alongWall, gatesOf, openingPoint, wallAngle, wallPieces, wallThickness } from '../layout/derive'
+import { alongWall, courtStepsOf, gatesOf, inHouse, openingPoint, wallAngle, wallPieces, wallThickness } from '../layout/derive'
 import { PLINTH_MARGIN, STEPS_DEPTH, STEPS_HALF_W } from './elevation'
 import type { SimGrid } from './types'
 
@@ -124,11 +124,13 @@ export function buildGrid(layout: Layout, site: Site, extraObstacles: ExtraObsta
     }
   }
 
-  // 2. plinth ring: footprint grown by PLINTH_MARGIN, minus the footprint, minus the two steps cut-outs
+  // 2. plinth ring: footprint grown by PLINTH_MARGIN, minus the footprint, minus the two steps cut-outs and the
+  //    steps down from any court open to the yard
   const W = layout.width
   const D = layout.depth
   const front = openingPoint(layout, 'front')
   const back = openingPoint(layout, 'back')
+  const courtSteps = courtStepsOf(layout)
   {
     const c0 = Math.max(0, colOf(-PLINTH_MARGIN))
     const c1 = Math.min(cols - 1, colOf(W + PLINTH_MARGIN))
@@ -142,6 +144,7 @@ export function buildGrid(layout: Layout, site: Site, extraObstacles: ExtraObsta
         const onFrontSteps = front && Math.abs(wx - front[0]) <= STEPS_HALF_W && wy > D && wy <= D + STEPS_DEPTH
         const onBackSteps = back && Math.abs(wx - back[0]) <= STEPS_HALF_W && wy < 0 && wy >= -STEPS_DEPTH
         if (onFrontSteps || onBackSteps) continue
+        if (courtSteps.some((s) => wx >= s.x0 && wx <= s.x1 && (s.side === 'back' ? wy < 0 && wy >= -STEPS_DEPTH : wy > D && wy <= D + STEPS_DEPTH))) continue
         blockedStatic[cellIndex(col, row)] = 1
       }
     }
@@ -295,7 +298,7 @@ export function buildGrid(layout: Layout, site: Site, extraObstacles: ExtraObsta
             if (lit[k] || blockedStatic[k]) continue
             const [wx, wy] = worldOf(col, row)
             // outdoor cells only: a run that strays over the house never makes a shortcut through it
-            if (wx >= 0 && wx <= W && wy >= 0 && wy <= D) continue
+            if (inHouse(layout, wx, wy)) continue
             const t = Math.max(0, Math.min(len, (wx - run.x) * ux + (wy - run.y) * uy))
             const dx = wx - (run.x + ux * t)
             const dy = wy - (run.y + uy * t)

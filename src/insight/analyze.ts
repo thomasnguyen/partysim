@@ -2,7 +2,7 @@
 // what to change. Looks only at NARROW walkable places (doors, gates, corridors past furniture), names the
 // nearest landmark, and picks an action the host can actually take. O(cells); runs every couple of seconds.
 import type { Layout, Site, SiteZone } from '../layout/types'
-import { frontPathOf, gatesOf, openingPoint, siteOf, streetYOf, tablesOf, ZONE_ID } from '../layout/derive'
+import { courtsOf, frontPathOf, gatesOf, openingPoint, siteOf, streetYOf, tablesOf, ZONE_ID, zoneName } from '../layout/derive'
 import { GRIPE, type SimGrid, type World } from '../sim/types'
 import { SPEAKER_LOUD } from '../sim/tuning'
 import { formatClock } from '../sim/clock'
@@ -147,6 +147,8 @@ function buildPlaces(layout: Layout, site: Site) {
   }
   const patio = site.zones.find((z) => z.kind === 'patio')
   if (patio) places.push(rectPlace('patio', 'the patio', patio))
+  // a court inside the footprint names only what stands in it, like a room (or it would claim the rooms round it)
+  for (const z of courtsOf(site)) places.push(rectPlace('patio', `the ${zoneName(z).toLowerCase()}`, z, 1.2, true))
   places.push(pointPlace('bar', 'the bar', site.drinks.x, site.drinks.y, 0.1))
   for (const t of tablesOf(site)) if (t.kind === 'long') places.push(pointPlace('long-table', 'the long table', t.x, t.y, 0.3))
   for (const r of layout.rooms) places.push(rectPlace('room', `the ${r.name.toLowerCase()}`, r, 1.6, true))

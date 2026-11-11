@@ -32,7 +32,7 @@
 .sheet__yard { fill: none; }
 .sheet__zone { fill: none; }
 .sheet__zone--lawn, .sheet__zone--bed { fill: rgba(90, 45, 75, .04); }
-.sheet__zone--path, .sheet__zone--patio { fill: rgba(90, 45, 75, .09); }
+.sheet__zone--path, .sheet__zone--patio, .sheet__zone--court { fill: rgba(90, 45, 75, .09); }
 .sheet__zone--street { fill: rgba(90, 45, 75, .14); }
 .sheet__room { fill: rgba(90, 45, 75, .07); }
 .sheet__roomname { fill: var(--pen); opacity: .6; font-weight: 700; }
