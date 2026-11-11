@@ -72,6 +72,9 @@
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 .look__price { display: inline-block; font-size: 12px; font-weight: 650; line-height: 16px; color: var(--peach-dim); font-variant-numeric: tabular-nums; }
+/* against the host's budget: a quiet caption that fits, the overrun in pumpkin text like the shop sheet's (shop.css .shop__over b) */
+.look__fit { display: block; font-size: 11.5px; font-weight: 700; line-height: 15px; color: var(--peach-dim); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.look__fit.over { color: var(--pumpkin); }
 /* the price lands with the look: warm, then it settles into the caption */
 .look.on .look__price { color: var(--peach); animation: look-price var(--dur-hero) var(--ease-glide) both; animation-delay: 120ms; }
 @keyframes look-price {
