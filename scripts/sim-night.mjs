@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Steps the default night headless on the boot house and both samples and prints what a viewer would read off it:
+// Steps the default night headless on the boot house and the samples and prints what a viewer would read off it:
 // give-ups (a stuck guest picking another goal), the top gripe at 9:00, 10:05 and 11:30 pm, how many minutes hungry is
 // the top gripe, average talking, plates and food line, early leavers, and whether the same seed replays the same.
 //   node scripts/sim-night.mjs                     this checkout, seeds 1 and 2 (and 1031, the app's own)
@@ -18,7 +18,7 @@ const here = resolve(import.meta.dirname, '..')
 const root = resolve(opt('--root', here))
 const plan = join(here, 'docs/local/house/my-house.plan.json')
 const seeds = opt('--seeds', '1,2,1031').split(',').map(Number)
-const houses = opt('--houses', 'home,cottage,longhouse').split(',')
+const houses = opt('--houses', 'home,cottage,longhouse,lanterncourt').split(',')
 
 const entry = `
 import { createWorld } from '${root}/src/sim/world'

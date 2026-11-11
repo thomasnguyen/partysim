@@ -19,7 +19,7 @@ guest side is a phone link with no account.
 
 ## The three stages the host walks through
 
-1. **Your house.** Import or draw the plan (`src/editor`), add house photos, set the night. Two fictional
+1. **Your house.** Import or draw the plan (`src/editor`), add house photos, set the night. Three fictional
    sample layouts ship so the app is never empty.
 2. **The night.** The 3D house with yards (`src/scene`), a party timeline of events, the guest simulation
    (`src/sim`), a Vibe readout, the decor tray and the shop sheet with real catalog products and a budget.
@@ -44,7 +44,7 @@ Each says what exists today and, where it differs, what is still to build (see `
 - **Sample content is invented.** Never put a real person's name, address or photo in code, mocks or seeds.
   The owner's photos and notes live only in gitignored `docs/local/`.
 - **The house is the owner's real floor plan.** Every first load, desktop and phone, host and guest, boots it from
-  `convex/homeHouse.ts` (geometry and room names, no address or photos). The two samples are only the fallback when
+  `convex/homeHouse.ts` (geometry and room names, no address or photos). The samples are only the fallback when
   no backend answers; never make a sample the default.
 - **Scary, not graphic.** Invites reach people who did not ask for them. Dread, never gore. Guest names
   only, never generated faces.
