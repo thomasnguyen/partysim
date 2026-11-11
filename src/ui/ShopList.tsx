@@ -8,6 +8,7 @@ import { ShopPicture } from './shopArt'
 import { EventGlyph } from './EventChip'
 import { cssVars } from './cssVars'
 import { REDUCED, matches } from './media'
+import { SetupSheetButton } from './SetupSheet'
 import './shop.css'
 
 const GROUPS: Group[] = ['Inside', 'Yard', 'Scares', 'Games']
@@ -330,6 +331,7 @@ export function ShopList() {
           </div>
         )}
         <p className="shop__fine">Prices checked {PRICES_CHECKED} · they change</p>
+        <SetupSheetButton />
       </div>
     </aside>
   )
