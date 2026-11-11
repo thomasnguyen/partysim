@@ -361,6 +361,11 @@
 .poll__bar.mine .poll__label::after { content: ' · you'; font-weight: 650; color: var(--sun); }
 .poll__bar b { font-weight: 850; font-variant-numeric: tabular-nums; }
 .poll__bar.lead b { color: var(--sun-core); }
+/* the bar's button lies over the whole bar (GuestSheet Polls), so the bar's own layout is untouched */
+.poll__bar { transition: transform var(--dur-instant) var(--ease-glide); }
+.poll__bar:active { transform: scale(.98); }
+.poll__pick { position: absolute; inset: 0; z-index: 1; border-radius: inherit; }
+.poll__pick:focus-visible { outline-offset: -2px; }
 
 /* ---------- Wall ---------- */
 .wall { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
