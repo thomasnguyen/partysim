@@ -8,7 +8,7 @@ import { simFrame, slotOf } from '../sim/host'
 import { clockLabel } from '../sim/clock'
 import { COSTUMES, makeReadout, MOOD_GRUMPY, MOOD_HAPPY, STORY, type GuestReadout, type World } from '../sim/types'
 import { registerAnchor, type Anchor } from './anchorBridge'
-import { beatLine, placeWord, thoughtOf, toneOf } from './guestStory'
+import { beatLine, metWho, placeWord, thoughtOf, toneOf } from './guestStory'
 import { firstOf } from './guestKit'
 import { PHONE, useMedia } from './media'
 import { cssVars } from './cssVars'
@@ -45,6 +45,9 @@ interface View {
   outcome: Beat | null
   /** party minute read */
   minute: number
+  /** first names: the friends they arrived with, and the guests from outside that group they have met (in order) */
+  cameWith: string[]
+  met: string[]
 }
 /** the same guest's night in the run before a restart or a scrub back: the fix, compared */
 interface LastRun {
@@ -92,7 +95,7 @@ exposeDev('__inspect', {
     if (!w) return out
     for (let i = 0; i < w.guests.count; i++) {
       w.inspect(i, scratch)
-      out.push([w.guests.id[i], w.guests.x[i], w.guests.y[i], scratch.mood, scratch.doing])
+      out.push([w.guests.id[i], w.guests.x[i], w.guests.y[i], scratch.mood, scratch.doing, w.guests.talk[i], w.guests.gripe[i]])
     }
     return out
   },
@@ -111,12 +114,18 @@ function readGuest(id: number): View | null {
   const from = Math.max(0, log.written - log.cap)
   const all: Beat[] = []
   let outcome: Beat | null = null
+  const name = (k: number) => firstOf(w.nameOfId(k))
+  const met: string[] = []
   for (let k = from; k < log.written; k++) {
     const j = k % log.cap
     if (log.id[j] !== id) continue
-    const b: Beat = { k, at: clockLabel(log.t[j], party.startMin), text: beatLine(log.kind[j], log.arg[j], label), tone: toneOf(log.kind[j], log.arg[j]) }
+    const b: Beat = { k, at: clockLabel(log.t[j], party.startMin), text: beatLine(log.kind[j], log.arg[j], label, name), tone: toneOf(log.kind[j], log.arg[j]) }
     all.push(b)
     if (log.kind[j] === STORY.early || log.kind[j] === STORY.won) outcome = b
+    if (log.kind[j] === STORY.met) {
+      const who = name(metWho(log.arg[j]))
+      if (!met.includes(who)) met.push(who)
+    }
   }
   return {
     id,
@@ -128,6 +137,8 @@ function readGuest(id: number): View | null {
     earlier: Math.max(0, all.length - BEATS),
     outcome: outcome ?? all[all.length - 1] ?? null,
     minute: w.minute,
+    cameWith: w.cameWith(i).map(name),
+    met,
   }
 }
 
@@ -145,6 +156,13 @@ function wentHome(id: number): boolean {
 /** the run the card last read: a new world or the clock going back starts a new run */
 const run = { world: null as World | null, minute: 0, last: null as View | null }
 let lastRun: LastRun | null = null
+
+/** "Mabel", "Mabel and Ozzie", "Mabel, Ozzie and Petra", "Mabel, Ozzie and 3 more" */
+function listOf(names: string[]): string {
+  if (names.length <= 1) return names[0] ?? ''
+  if (names.length > 3) return `${names.slice(0, 2).join(', ')} and ${names.length - 2} more`
+  return `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`
+}
 
 const moodWord = (m: number) => (m >= MOOD_HAPPY ? 'happy' : m < MOOD_GRUMPY ? 'grumpy' : 'okay')
 
@@ -275,6 +293,10 @@ function Card({ view, last, phone, cardRef, onClose }: { view: View; last: LastR
           <X />
         </button>
       </div>
+      <p className="guestcard__company" data-testid="guest-card-company">
+        <span>{view.cameWith.length ? `Came with ${listOf(view.cameWith)}` : 'Came on their own'}</span>
+        {view.met.length > 0 && <span className="guestcard__met">Met {listOf(view.met)}</span>}
+      </p>
       <p className="guestcard__thought" key={view.thought} data-testid="guest-card-thought">
         {view.thought}
       </p>

@@ -36,7 +36,7 @@ two allowances: `party/db.ts` exports the `useCollection` React hook, and the tr
 |---|---|---|
 | 1. Plan model (pure) | `layout/` | nothing in `src/` |
 | 2. Simulation (pure) | `sim/` | `layout/` |
-| 3. Domain (pure) | `party/`, `shop/catalog.ts`, `shop/decorPlan.ts` (where decorations go), `insight/analyze.ts` + `field.ts`, `trailer/timeline.ts` + `framing.ts` + `flight.ts`, `editor/compile.ts` + `ops.ts` + `geom.ts` + `readDraft.ts` | layers 1–2 |
+| 3. Domain (pure) | `party/`, `shop/catalog.ts`, `shop/decorPlan.ts` (where decorations go), `shop/places.ts` (decor and the list by place), `insight/analyze.ts` + `field.ts`, `trailer/timeline.ts` + `framing.ts` + `flight.ts`, `editor/compile.ts` + `ops.ts` + `geom.ts` + `readDraft.ts` | layers 1–2 |
 | 4. Stores | `state/store.ts` and the feature stores below | layers 1–3, other stores |
 | 5. Views | `scene/` (inside the Canvas), `ui/` (DOM), `editor/*.tsx`, `trailer/*.tsx` | anything below |
 
@@ -56,8 +56,9 @@ event or the reaper is on screen; tags in `ui/` read it). `ui/` may import pure 
 | `useEditor` | `editor/editorStore.ts` | the plan being edited, undo/redo |
 | `usePreview` | `preview/store.ts` | which haunted photo preview is open |
 | `useInvite` | `ui/inviteLink.ts` | who the invite preview is addressed to |
-| `useMusic` | `state/musicBeat.ts` | the speaker's, the second drinks table's and the food tables' beat (same seed replayed, dance-floor count, drinks wait or plates served before and after); add, move, remove them |
+| `useMusic` | `state/musicBeat.ts` | the speaker's, the second drinks table's and the food tables' beat (same seed replayed, dance-floor count and guests talking, drinks wait, or plates served, before and after); add, move, remove them |
 | `useInspect` | `state/inspect.ts` | the guest whose card is open (by stable id), the guest under the pointer, the lens |
+| `usePlaces` | `state/placeDecor.ts` | the yard whose place panel is open, whether every place shows its tag, which places a tap dressed (and their undo) |
 
 Read inside `useFrame` with `useX.getState()`, never with a hook. Don't `setState` inside `useFrame`; the one
 exception is `SimDriver`'s summary push, throttled to 4 per second.
@@ -87,12 +88,14 @@ During the trailer, `trailer/TrailerSim.tsx` steps the world instead of `SimDriv
 | Where an event gathers | `eventSpotOf` in `sim/places.ts` |
 | Game rules, twists, supplies | `GAME_RULES`, `rulesOf`, `twistOf` in `sim/games.ts` |
 | Products and prices | `shop/catalog.ts`; looks in `shop/looks.ts` |
+| Which place (room, front yard, back yard) a thing stands in; the list by place | `placeAt`, `shopByPlace` in `shop/places.ts`; one place dressed from a look is `dressPlace` in `shop/looks.ts` |
 | Title cards | `trailer/timeline.ts` |
 | The plan as ink (the stage 1 sheet's lines, widths, dashes) | `layout/ink.ts`; the cut into the night that raises the walls out of them is `scene/PlanInk.tsx`, handed the sheet through `state/planInk.ts` |
 | An event's sheet (what guests read, who runs it, bring, prize, music and lights cues, contest categories, on the invite or not) | `detailOf` in `sim/runOfShow.ts` (the per-preset sheets are its `DETAILS` table); the host's changes in `PartyEvent.detail` |
 | Colour, glass, radius, motion tokens | `src/index.css`; JS copies of motion in `ui/motion.ts` |
 | Paper tokens (stage 1, editor), night-sky stops and event tones | `src/index.css` `:root` (`--paper*`, `--pen*`, `--polaroid*`, `--film`, `--sky-*`, `--tone-*`) |
 | Media queries (phone, reduced motion) | `ui/media.ts` |
+| Friends, circles and loudness (group sizes, circle sizes and lifetimes, the loud band) | `GROUP_*`, `CIRCLE_*`, `TALK_*`, `SPEAKER_LOUD`, `LOUD_*` in `sim/tuning.ts` |
 | The speaker's reach, pull and dance lift; the shared song beat | `SPEAKER_*`, `DANCE_*` in `sim/tuning.ts`; `MUSIC_BPM`, `beatPhase`, `beatPulse` in `scene/env.ts` |
 | Glyphs | `ui/icons.tsx` |
 | Dev-only window globals | `src/dev.ts` (`exposeDev`) |
@@ -132,6 +135,9 @@ Words that mean one thing in this code. Use them exactly.
 | **Party record** | the guest side's data: replies, comments, potluck, polls, contest, votes (`party/db.ts`) | `useToy.party` (the simulated night) |
 | **Anchor** | a scene point whose screen position the HUD reads to place a tag (`ui/anchorBridge.ts`); a following anchor (`follow`) tracks a guest | |
 | **Story / beat** | a guest's night as dated beats (`World.story`, `STORY` in `sim/types.ts`), told on the guest card | the trailer's title cards |
+| **Group** | the guests who arrived together (1 to 4, seeded; `group` is its first guest's stable id); a group of one is a loner | an event's gathering |
+| **Circle** | a conversation circle: 2 to 5 guests on a ring round a centre, facing in (`circle`, `cX`/`cY` in `sim/world.ts`); `guests.talk` marks who is talking in one now; where one may form is `circleSpotScore` | a gathering's `circle` style (a loose ring round an event) |
+| **Loud** | the gripe of a guest who wants to talk inside a speaker's loud band (past its reach ring, inside `SPEAKER_LOUD`): "can't hear". A picture, never a decibel figure | the dance floor (inside the reach ring) |
 | **Lens** | rings (and pins) on the ground under guests, by mood or one gripe, while the Vibe readout is open (`scene/GuestPick.tsx`) | the Flow heatmap |
 
 ## Couplings

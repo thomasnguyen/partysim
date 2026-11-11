@@ -43,6 +43,8 @@
 
 /* the thought: their own words as the card's loudest line, two little puffs trailing up toward their name (no box: the
    card is the only surface), popping when it changes */
+.guestcard__company { margin: 8px 0 0; display: flex; flex-wrap: wrap; gap: 2px 10px; font-size: 12px; font-weight: 650; line-height: 1.35; color: var(--peach-dim); }
+.guestcard__met { color: var(--sun); }
 .guestcard__thought {
   position: relative; margin: 10px 0 10px; padding-left: 16px;
   font-size: 16px; font-weight: 800; line-height: 1.22; color: var(--peach); letter-spacing: -.005em;

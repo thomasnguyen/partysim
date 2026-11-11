@@ -4,12 +4,13 @@
 import * as THREE from 'three'
 import { EMOTE } from '../sim/types'
 
-/** cells in the strip (seven used, a power-of-two width keeps the mip chain clean) */
-export const EMOTE_CELLS = 8
+/** cells in the strip (eight used, room to grow; a power-of-two width keeps the mip chain clean) */
+export const EMOTE_CELLS = 16
 const CELL = 128
 
 const GOLD = '#ffc93f'
 const LAVENDER = '#cfbaff'
+const PEACH = '#ffe3cf'
 const BUBBLE = 'rgba(28, 15, 26, 0.82)'
 
 type Ctx = CanvasRenderingContext2D
@@ -138,6 +139,36 @@ const glyphs: Record<number, (x: Ctx) => void> = {
       x.fill()
     }
   },
+  [EMOTE.talk]: (x) => {
+    // a chat: three dots, the middle one a beat higher, like a voice going up
+    x.fillStyle = PEACH
+    for (const [cx, cy] of [[5, 13.5], [12, 11.5], [19, 13.5]]) {
+      x.beginPath()
+      x.arc(cx, cy, 2.5, 0, Math.PI * 2)
+      x.fill()
+    }
+  },
+  [EMOTE.loud]: (x) => {
+    // too loud to talk: a speaker cone blasting three waves
+    x.strokeStyle = LAVENDER
+    x.fillStyle = LAVENDER
+    x.beginPath()
+    x.moveTo(2.6, 9.4)
+    x.lineTo(6, 9.4)
+    x.lineTo(10.4, 5.2)
+    x.lineTo(10.4, 18.8)
+    x.lineTo(6, 14.6)
+    x.lineTo(2.6, 14.6)
+    x.closePath()
+    x.fill()
+    x.stroke()
+    x.beginPath()
+    for (const r of [3.6, 7, 10.4]) {
+      x.moveTo(10.4 + Math.cos(-0.75) * r + 0.6, 12 + Math.sin(-0.75) * r)
+      x.arc(11, 12, r, -0.75, 0.75)
+    }
+    x.stroke()
+  },
   [EMOTE.hungry]: (x) => {
     // an empty plate, and the fork waiting beside it
     x.strokeStyle = LAVENDER
@@ -162,7 +193,7 @@ export function emoteAtlas(): THREE.CanvasTexture {
   c.width = CELL * EMOTE_CELLS
   c.height = CELL
   const x = c.getContext('2d')!
-  for (let e = 1; e <= EMOTE_CELLS; e++) {
+  for (let e = 1; e < EMOTE_CELLS; e++) {
     if (!glyphs[e]) continue
     x.save()
     x.translate((e - 1) * CELL, 0)

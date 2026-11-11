@@ -7,18 +7,19 @@ import { Plus } from './icons'
 import { cssVars } from './cssVars'
 import './vibe.css'
 
-type Gripe = 'thirsty' | 'crowded' | 'bored' | 'hungry'
+type Gripe = 'thirsty' | 'crowded' | 'bored' | 'loud' | 'hungry'
 /** what the readout needs; every field the sim publishes for the mood model */
-export type VibeData = Pick<PartySummary, 'vibe' | 'moods' | 'gripes' | 'topGripe' | 'leftEarly' | 'costumeWinner' | 'total'>
+export type VibeData = Pick<PartySummary, 'vibe' | 'moods' | 'gripes' | 'topGripe' | 'leftEarly' | 'costumeWinner' | 'total' | 'talking' | 'dancing' | 'metNew'>
 type AdviceKey = Gripe | 'good' | 'flat'
 
 /** the two-word read on the pill itself: what the mayor sees without opening anything */
-const WORD: Record<AdviceKey, string> = { good: 'Good night', thirsty: 'Thirsty crowd', crowded: 'Bunching up', bored: 'Nothing on', hungry: 'Hungry crowd', flat: 'A bit flat' }
+const WORD: Record<AdviceKey, string> = { good: 'Good night', thirsty: 'Thirsty crowd', crowded: 'Bunching up', bored: 'Nothing on', loud: 'Too loud to talk', hungry: 'Hungry crowd', flat: 'A bit flat' }
 
 const ADVICE: Record<AdviceKey, { line: string; preset?: PresetId; label?: string }> = {
   thirsty: { line: 'The bar line is long. A toast or a table game clears it.', preset: 'toast', label: 'Toast now' },
   crowded: { line: 'They are bunching up. A game on the back lawn spreads them out.', preset: 'flip-cup', label: 'Flip cup now' },
   bored: { line: 'Nothing on. Drop a game at the playhead.', preset: 'dance-off', label: 'Dance-off now' },
+  loud: { line: 'The music drowns out the talk. Move the speaker away from where people chat.' },
   hungry: { line: 'The food line is long. Drag the food table somewhere roomier, or set out a second one.' },
   good: { line: 'Good night so far.' },
   flat: { line: 'A bit flat. Try a game.', preset: 'dance-off', label: 'Dance-off now' },
@@ -29,31 +30,32 @@ const ADVICE: Record<AdviceKey, { line: string; preset?: PresetId; label?: strin
 const DEMO = import.meta.env.DEV && typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('vibe') : null
 
 type Scene = Gripe | 'good' | 'flat' | 'winner'
-/** [vibe, happy share, grumpy share, thirsty, crowded, bored] per scene */
-const SCENES: Record<Scene, [number, number, number, number, number, number]> = {
-  good: [0.78, 0.62, 0.06, 1, 1, 1],
-  thirsty: [0.61, 0.38, 0.16, 7, 2, 4],
-  crowded: [0.57, 0.34, 0.22, 2, 8, 3],
-  bored: [0.52, 0.26, 0.24, 1, 2, 9],
-  hungry: [0.58, 0.34, 0.18, 2, 3, 2],
-  flat: [0.6, 0.4, 0.14, 1, 1, 2],
-  winner: [0.86, 0.72, 0.04, 0, 1, 0],
+/** [vibe, happy share, grumpy share, thirsty, crowded, bored, loud] per scene; the hungry count is 7 in its own scene, else 1 */
+const SCENES: Record<Scene, [number, number, number, number, number, number, number]> = {
+  good: [0.78, 0.62, 0.06, 1, 1, 1, 0],
+  thirsty: [0.61, 0.38, 0.16, 7, 2, 4, 0],
+  crowded: [0.57, 0.34, 0.22, 2, 8, 3, 1],
+  bored: [0.52, 0.26, 0.24, 1, 2, 9, 0],
+  loud: [0.6, 0.36, 0.16, 1, 2, 2, 7],
+  hungry: [0.58, 0.34, 0.18, 2, 3, 2, 0],
+  flat: [0.6, 0.4, 0.14, 1, 1, 2, 0],
+  winner: [0.86, 0.72, 0.04, 0, 1, 0, 0],
 }
 const isScene = (s: string | null): s is Scene => !!s && Object.hasOwn(SCENES, s)
 const sceneAt = (m: number): Scene => (m < 50 ? 'good' : m < 110 ? 'thirsty' : m < 148 ? 'crowded' : m < 185 ? 'winner' : m < 235 ? 'bored' : m < 290 ? 'flat' : 'good')
 
 function demoData(base: PartySummary | null, minute: number, target: number): VibeData {
   const name: Scene = DEMO === 'demo' ? sceneAt(minute) : isScene(DEMO) ? DEMO : 'thirsty'
-  const [v, hs, gs, t, c, b] = SCENES[name]
+  const [v, hs, gs, t, c, b, l] = SCENES[name]
   const n = base?.total || target || 50
   const wob = Math.sin(minute * 0.37) * 0.015
   const happy = Math.round(n * (hs + wob))
   const grumpy = Math.round(n * gs)
   const okay = Math.max(0, n - happy - grumpy)
-  const gripes = { thirsty: t, crowded: c, bored: b, hungry: name === 'hungry' ? 7 : 1 }
+  const gripes = { thirsty: t, crowded: c, bored: b, loud: l, hungry: name === 'hungry' ? 7 : 1 }
   const top = name === 'good' || name === 'flat' || name === 'winner' ? null : name
   const winner = name === 'winner' && (DEMO === 'winner' || (minute >= 172 && minute < 178)) ? { index: 0, id: 0, name: 'Demo', variant: 0 } : (base?.costumeWinner ?? null)
-  return { vibe: v + wob, moods: { happy, okay, grumpy }, gripes, topGripe: top, leftEarly: minute > 200 ? 2 : 0, costumeWinner: winner, total: n, ...window.__vibeDemo }
+  return { vibe: v + wob, moods: { happy, okay, grumpy }, gripes, topGripe: top, leftEarly: minute > 200 ? 2 : 0, costumeWinner: winner, total: n, talking: Math.round(n * 0.4), dancing: Math.round(n * 0.1), metNew: Math.round(n * 0.3), ...window.__vibeDemo }
 }
 
 /* ---------- colour: gold when the night is good, drifting lavender as it sours; through peach, never grey ---------- */
@@ -168,7 +170,7 @@ export function Vibe() {
   const d: VibeData | null = DEMO ? demoData(summary, minute, target) : summary
   const vibe = clamp01(d?.vibe ?? 0.7)
   const moods = d?.moods ?? { happy: 0, okay: 0, grumpy: 0 }
-  const gripes = d?.gripes ?? { thirsty: 0, crowded: 0, bored: 0, hungry: 0 }
+  const gripes = d?.gripes ?? { thirsty: 0, crowded: 0, bored: 0, loud: 0, hungry: 0 }
   const adviceNow: AdviceKey = d?.topGripe ?? (vibe >= MOOD_HAPPY ? 'good' : 'flat')
   const adviceKey = useSettled(adviceNow, 1200)
 
@@ -255,9 +257,13 @@ export function Vibe() {
               <LensRow k="thirsty" sw="gripe" n={gripes.thirsty} i={0} pin={pin} setPin={setPin} />
               <LensRow k="crowded" sw="gripe" n={gripes.crowded} i={1} pin={pin} setPin={setPin} />
               <LensRow k="bored" sw="gripe" n={gripes.bored} i={2} pin={pin} setPin={setPin} />
-              <LensRow k="hungry" sw="gripe" n={gripes.hungry} i={3} pin={pin} setPin={setPin} />
+              <LensRow k="loud" sw="gripe" n={gripes.loud} i={3} pin={pin} setPin={setPin} />
+              <LensRow k="hungry" sw="gripe" n={gripes.hungry} i={4} pin={pin} setPin={setPin} />
             </ul>
           </div>
+          <p className="vibe__talk" data-testid="vibe-talk">
+            {d.talking} talking · {d.dancing} dancing{d.metNew > 0 && ` · ${d.metNew} met someone new`}
+          </p>
           {d.leftEarly > 0 && <p className="vibe__early">left early <b>{d.leftEarly}</b></p>}
           <div className="vibe__advice" key={adviceKey}>
             <p>{advice.line}</p>

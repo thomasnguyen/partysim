@@ -2,7 +2,7 @@
 // Pure text over the sim's DOING and STORY bytes; the card (GuestCard.tsx) reads the world and calls these.
 import { roomAt } from '../layout/derive'
 import type { Layout } from '../layout/types'
-import { COSTUMES, DOING, GRIPE, MOOD_HAPPY, STORY, type GuestReadout } from '../sim/types'
+import { COSTUMES, DOING, GRIPE, MET_IDS, MOOD_HAPPY, STORY, type GuestReadout } from '../sim/types'
 
 /** where a plan point is, as the end of a sentence: "in the kitchen", "in the backyard" */
 export function placeWord(layout: Layout, x: number, y: number): string {
@@ -18,6 +18,7 @@ const REASON: Record<number, string> = {
   [GRIPE.thirsty]: 'could not get a drink',
   [GRIPE.crowded]: 'too squashed',
   [GRIPE.bored]: 'nothing going on',
+  [GRIPE.loud]: 'could not hear a word',
   [GRIPE.hungry]: 'never got to the food',
 }
 /** what has worn them down, while they are still here */
@@ -25,6 +26,7 @@ const SORE: Record<number, string> = {
   [GRIPE.thirsty]: 'still no drink',
   [GRIPE.crowded]: 'too squashed',
   [GRIPE.bored]: 'nothing going on',
+  [GRIPE.loud]: 'too loud to talk',
   [GRIPE.hungry]: 'still nothing to eat',
 }
 
@@ -48,9 +50,11 @@ export function thoughtOf(r: GuestReadout, place: string, label: (k: number) => 
     case DOING.hunting:
       return `${label(r.arg)}: searching ${place}.`
     case DOING.chatting:
-      return r.gripe === GRIPE.crowded ? `A bit squashed ${place}.` : r.gripe === GRIPE.bored ? 'Is anything happening?' : `Chatting ${place}.`
+      return r.gripe === GRIPE.loud
+        ? "Can't hear a thing over the music."
+        : r.gripe === GRIPE.crowded ? `A bit squashed ${place}.` : r.gripe === GRIPE.bored ? 'Is anything happening?' : `Chatting ${place}.`
     case DOING.wandering:
-      return r.gripe === GRIPE.bored ? 'Bored. Is anything happening?' : `Having a look round ${place}.`
+      return r.gripe === GRIPE.loud ? 'Too loud here. Somewhere quieter.' : r.gripe === GRIPE.bored ? 'Bored. Is anything happening?' : `Having a look round ${place}.`
     case DOING.startled:
       return 'AAH!'
     case DOING.leaving:
@@ -72,8 +76,12 @@ export function thoughtOf(r: GuestReadout, place: string, label: (k: number) => 
   }
 }
 
-/** one beat of their night as a line */
-export function beatLine(kind: number, arg: number, label: (k: number) => string): string {
+/** the guest a 'met' beat names (a stable id) and where they met (a storyLabel index) */
+export const metWho = (arg: number) => arg % MET_IDS
+const metWhere = (arg: number) => Math.floor(arg / MET_IDS)
+
+/** one beat of their night as a line. `name` resolves a guest's stable id. */
+export function beatLine(kind: number, arg: number, label: (k: number) => string, name: (id: number) => string = () => 'someone'): string {
   switch (kind) {
     case STORY.arrived:
       return `Arrived as a ${COSTUMES[arg]?.name ?? 'mystery'}`
@@ -84,7 +92,7 @@ export function beatLine(kind: number, arg: number, label: (k: number) => string
     case STORY.startled:
       return arg ? 'Jumped at the reaper, then loved it' : 'The reaper got them. Not a fan'
     case STORY.gripe:
-      return arg === GRIPE.thirsty ? 'Getting thirsty' : arg === GRIPE.crowded ? 'Feeling squashed' : arg === GRIPE.hungry ? 'Getting hungry' : 'Getting bored'
+      return arg === GRIPE.thirsty ? 'Getting thirsty' : arg === GRIPE.crowded ? 'Feeling squashed' : arg === GRIPE.loud ? "Couldn't hear over the music" : arg === GRIPE.hungry ? 'Getting hungry' : 'Getting bored'
     case STORY.happy:
       return 'Having a great night'
     case STORY.grumpy:
@@ -99,6 +107,10 @@ export function beatLine(kind: number, arg: number, label: (k: number) => string
       return 'Walked into the fog. Spooky'
     case STORY.danced:
       return 'Found the dance floor'
+    case STORY.met: {
+      const where = label(metWhere(arg))
+      return `Met ${name(metWho(arg))}${where ? ` ${where}` : ''}`
+    }
     case STORY.ate:
       return arg <= 1 ? 'Filled a plate, no wait' : `Filled a plate after ${arg} min in the food line`
     default:
@@ -108,7 +120,7 @@ export function beatLine(kind: number, arg: number, label: (k: number) => string
 
 /** the beats that make the line warm (gold) or sour (lavender) on the card */
 export const toneOf = (kind: number, arg: number): 'up' | 'down' | '' =>
-  kind === STORY.happy || kind === STORY.won || kind === STORY.fog || kind === STORY.danced || (kind === STORY.startled && arg) || (kind === STORY.drink && arg <= 3) || (kind === STORY.ate && arg <= 3)
+  kind === STORY.happy || kind === STORY.won || kind === STORY.fog || kind === STORY.danced || kind === STORY.met || (kind === STORY.startled && arg) || (kind === STORY.drink && arg <= 3) || (kind === STORY.ate && arg <= 3)
     ? 'up'
     : kind === STORY.gripe || kind === STORY.grumpy || kind === STORY.early || (kind === STORY.drink && arg >= 8) || (kind === STORY.ate && arg >= 8)
       ? 'down'

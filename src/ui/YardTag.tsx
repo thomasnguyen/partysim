@@ -5,6 +5,7 @@ import { useLayoutEffect, useMemo, useRef } from 'react'
 import { foodTablesOf } from '../sim/places'
 import { useToy } from '../state/store'
 import { useMusic, type BeatKind, type PropBeat } from '../state/musicBeat'
+import { useInsight } from '../insight/store'
 import { clockLabel } from '../sim/clock'
 import type { PartySummary } from '../sim/types'
 import type { YardPropKind } from '../layout/types'
@@ -42,7 +43,7 @@ const COPY: Record<BeatKind, Copy> = {
           : b.after === b.before
             ? 'Moving it made no difference this night.'
             : 'Fewer guests find the dance floor here.',
-    live: (s) => ['Dance floor', `${s?.dancing ?? 0} dancing now · ${s?.danced ?? 0} so far · illustrative`],
+    live: (s) => ['Dance floor', `${s?.dancing ?? 0} dancing now · ${s?.danced ?? 0} so far · ${s?.talking ?? 0} talking · illustrative`],
     testid: 'speaker',
   },
   bar: {
@@ -104,6 +105,9 @@ function PropTag({ kind, spot }: { kind: BeatKind; spot: { x: number; y: number 
     const a = s.party.summary?.activeEvent
     return kind === 'dance' && !!a && s.party.events.some((e) => e.id === a && e.style === 'dj' && e.place === 'auto')
   })
+  // while the Flow pill says the speaker drowns out the talk (or replays moving it), it stands over the same spot: the
+  // speaker's own caption steps aside for it
+  const loudSaid = useInsight((s) => kind === 'dance' && s.show && (s.kind === 'loud' || s.beat?.measure === 'loud'))
   const ref = useRef<HTMLDivElement>(null)
   const c = COPY[kind]
 
@@ -111,7 +115,7 @@ function PropTag({ kind, spot }: { kind: BeatKind; spot: { x: number; y: number 
     beatNow && beatNow.kind === kind && beatNow.generation === generation && (!beatNow.done || (!seeking && minute >= beatNow.minute - 1 && minute <= beatNow.minute + BEAT_STANDS))
       ? beatNow
       : null
-  const visible = !!spot && phase === 'live' && !cinematic && !editing && (!!beat || (minute > 0 && !djLive))
+  const visible = !!spot && phase === 'live' && !cinematic && !editing && (!!beat || (minute > 0 && !djLive && !loudSaid))
   const x = spot?.x ?? 0
   const y = spot?.y ?? 0
 
@@ -146,6 +150,16 @@ function PropTag({ kind, spot }: { kind: BeatKind; spot: { x: number; y: number 
                 {c.unit && <span className="insight-tag__unit">{c.unit}</span>}
               </b>
             </span>
+            {kind === 'dance' && (
+              <span className="insight-tag__count" data-testid="speaker-talk-count">
+                talking at {clockLabel(beat.minute, startMin)}
+                <b className="insight-tag__was">{beat.talkBefore}</b>
+                <i aria-hidden="true">→</i>
+                <b key={beat.talkAfter} className={`insight-tag__now${beat.done ? (beat.talkAfter > beat.talkBefore ? ' better' : ' same') : ''}`}>
+                  {beat.talkAfter}
+                </b>
+              </span>
+            )}
             <span className="insight-tag__note">{beat.done ? 'Same seed, same minute · illustrative simulation' : 'Same seed · illustrative simulation'}</span>
           </div>
         ) : (
@@ -167,5 +181,7 @@ export function FoodTag() {
   const layout = useToy((s) => s.layout)
   const props = useToy((s) => s.yardProps)
   const spot = useMemo(() => foodTablesOf(layout, props)[0] ?? null, [layout, props])
-  return <PropTag kind="food" spot={spot} />
+  // with Flow on, its sentence names the food when the food is the problem: one pill over the back of the house, not two
+  const flow = useInsight((s) => s.show)
+  return <PropTag kind="food" spot={flow ? null : spot} />
 }

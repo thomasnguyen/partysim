@@ -426,6 +426,25 @@ export function foodTablesOf(layout: Layout, props: readonly PlacedYardProp[], n
   return placed.length ? placed.map((p) => ({ x: p.x, y: p.y, yaw: p.yaw })) : [defaultFoodSpot(layout, nav)]
 }
 
+const keepOuts = new WeakMap<Layout, { x: number; y: number; r: number }[]>()
+/**
+ * What decor must leave clear for the house's own food table: its top and the first places of its line, as circles
+ * (cached per layout). Like the drinks table, only the default: decor is planned from the layout, not the yard props.
+ */
+export function foodKeepOut(layout: Layout): readonly { x: number; y: number; r: number }[] {
+  const hit = keepOuts.get(layout)
+  if (hit) return hit
+  const nav = foodNavOf(layout)
+  const t = defaultFoodSpot(layout, nav)
+  const xs = new Float32Array(6)
+  const ys = new Float32Array(6)
+  const { places } = layFoodLine(layout, nav.grid, nav.grid.blockedStatic, nav.reachable, t, xs, ys, 0, 6)
+  const out = [{ x: t.x, y: t.y, r: FOOD_HALF_W + 0.35 }]
+  for (let k = 0; k < places; k++) out.push({ x: xs[k], y: ys[k], r: 0.45 })
+  keepOuts.set(layout, out)
+  return out
+}
+
 /** can a food table stand here (turned whichever way fits): inside a room, or on a lawn or the patio */
 export function foodPlaceable(layout: Layout, x: number, y: number): boolean {
   const nav = foodNavOf(layout)

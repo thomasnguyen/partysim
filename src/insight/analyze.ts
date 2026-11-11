@@ -3,7 +3,8 @@
 // nearest landmark, and picks an action the host can actually take. O(cells); runs every couple of seconds.
 import type { Layout, Site, SiteZone } from '../layout/types'
 import { frontPathOf, gatesOf, openingPoint, siteOf, streetYOf, tablesOf, ZONE_ID } from '../layout/derive'
-import type { SimGrid, World } from '../sim/types'
+import { GRIPE, type SimGrid, type World } from '../sim/types'
+import { SPEAKER_LOUD } from '../sim/tuning'
 import { formatClock } from '../sim/clock'
 import { PLINTH_MARGIN } from '../sim/elevation'
 import { MAX_FOODS } from '../sim/tuning'
@@ -18,11 +19,13 @@ export interface PathRun {
 }
 
 /** what the advice's button does; the sentence says it in words */
-export type InsightActionId = 'pathlights' | 'move-bar' | 'open-front' | 'prop-gate' | 'move-food' | 'add-food'
+export type InsightActionId = 'pathlights' | 'move-bar' | 'open-front' | 'prop-gate' | 'move-speaker' | 'move-food' | 'add-food'
 export interface InsightAction {
   id: InsightActionId | null
   /** where to put it: for 'pathlights', the run (feed straight into addYardProp('pathlights', x, y, yaw, length)) */
   spot?: PathRun
+  /** for 'move-speaker': which yard prop, and the quieter spot (feed into moveYardProp(id, x, y)) */
+  move?: { id: string; x: number; y: number }
 }
 
 export interface Hot {
@@ -34,6 +37,8 @@ export interface Hot {
 }
 
 export interface InsightResult {
+  /** what the sentence is about: a jam in the flow, or a speaker drowning out the talk */
+  kind: 'jam' | 'loud'
   sentence: string
   /** the named place, e.g. "the side gate"; null when the flow is even */
   place: string | null
@@ -44,7 +49,8 @@ export interface InsightResult {
   hot: Hot[]
   /** the advice as something the host can tap */
   action: InsightAction
-  /** the problem's own count: different guests stuck within STUCK_RADIUS of the jam, from the start to now (0 when even) */
+  /** the problem's own count: different guests stuck within STUCK_RADIUS of the jam, from the start to now (0 when even);
+   *  for 'loud', the guests drowned out by a speaker from the start to now */
   stuck: number
 }
 
@@ -326,7 +332,7 @@ function actionFor(c: Context, p: Place, lit: boolean): { text: string; action: 
 
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
 
-export const EVEN: InsightResult = { sentence: 'Flow looks even; no jams so far.', place: null, minute: null, severity: 0, hot: [], action: { id: null }, stuck: 0 }
+export const EVEN: InsightResult = { kind: 'jam', sentence: 'Flow looks even; no jams so far.', place: null, minute: null, severity: 0, hot: [], action: { id: null }, stuck: 0 }
 
 /** the top `count` peaks of `a`, at least `sep` metres apart, normalised by the hottest (or `ref` when > 0) */
 function peaks(a: Float32Array, ref: number, count: number, sep: number): Hot[] {
@@ -407,16 +413,104 @@ function foodInsight(world: World, c: Context, startMin: number, hot: Hot[]): In
   const { text, action } = foodFix(c)
   const sentence = fills ? `The food line fills ${room} around ${when}; ${text}.` : `Guests go hungry around ${when} waiting for food; ${text}.`
   lastDebug.cell = { x: t.x, y: t.y }
-  return { sentence, place: 'the food table', minute: world.minute, severity: 0.5, hot, action, stuck: stuckNear(t.x, t.y, STUCK_RADIUS) }
+  return { kind: 'jam', sentence, place: 'the food table', minute: world.minute, severity: 0.5, hot, action, stuck: stuckNear(t.x, t.y, STUCK_RADIUS) }
+}
+
+/** the speaker is the night's problem once this many guests are drowned out right now, or LOUD_SO_FAR have been tonight */
+const LOUD_MIN = 2
+const LOUD_SO_FAR = 6
+
+/**
+ * Where a speaker would let people talk: a free lawn spot at least SPEAKER_LOUD from the house, every hangout and every
+ * guest talking now (the nearest such spot to the crowd, so the dancers still find it); failing that, the spot furthest
+ * from them all. Null with no lawn.
+ */
+function quietSpot(world: World, site: Site): { x: number; y: number } | null {
+  const { layout, grid } = world
+  const g = world.guests
+  const away = (x: number, y: number) => {
+    let d = rectDist({ x: 0, y: 0, w: layout.width, d: layout.depth }, x, y)
+    for (const h of site.hangouts) d = Math.min(d, Math.hypot(x - h.x, y - h.y))
+    for (let i = 0; i < g.count; i++) if (g.talk[i]) d = Math.min(d, Math.hypot(x - g.x[i], y - g.y[i]))
+    return d
+  }
+  let near: { x: number; y: number; d: number } | null = null
+  let far: { x: number; y: number; d: number } | null = null
+  for (const z of site.zones) {
+    if (z.kind !== 'lawn') continue
+    for (let y = z.y + 0.6; y <= z.y + z.d - 0.6; y += 0.5) {
+      for (let x = z.x + 0.6; x <= z.x + z.w - 0.6; x += 0.5) {
+        if (grid.isBlocked(x, y) || grid.circleHitsStatic(x, y, 0.6)) continue
+        const d = away(x, y)
+        if (d >= SPEAKER_LOUD && (!near || d < near.d)) near = { x, y, d }
+        if (!far || d > far.d) far = { x, y, d }
+      }
+    }
+  }
+  const best = near ?? far
+  return best ? { x: +best.x.toFixed(2), y: +best.y.toFixed(2) } : null
+}
+
+/** a speaker drowning out the talk: the place it drowns out (the drowned guests' middle), and where to move it */
+function loudInner(world: World, c: Context): InsightResult | null {
+  const speakers = world.yardProps.filter((p) => p.kind === 'speaker')
+  if (!speakers.length) return null
+  const g = world.guests
+  let n = 0
+  let sx = 0
+  let sy = 0
+  for (let i = 0; i < g.count; i++) {
+    if (g.gripe[i] !== GRIPE.loud) continue
+    n++
+    sx += g.x[i]
+    sy += g.y[i]
+  }
+  const drowned = world.summary().drowned
+  if (n < LOUD_MIN && drowned < LOUD_SO_FAR) return null
+  // where the drowned-out guests stand; with none drowned out this minute, round the speaker nearest the crowd
+  let spk = speakers[0]
+  if (n) {
+    sx /= n
+    sy /= n
+    for (const p of speakers) if (Math.hypot(p.x - sx, p.y - sy) < Math.hypot(spk.x - sx, spk.y - sy)) spk = p
+  } else {
+    sx = spk.x
+    sy = spk.y
+  }
+  let place = c.places[0]
+  let pd = Infinity
+  for (const p of c.places) {
+    const d = p.dist(sx, sy)
+    if (d < pd) {
+      pd = d
+      place = p
+    }
+  }
+  const site = siteOf(world.layout)
+  const to = quietSpot(world, site)
+  const lawn = !to ? 'the lawn' : to.y < 0 ? 'the back lawn' : to.y > world.layout.depth ? 'the front lawn' : 'the side lawn'
+  const where = place ? place.name : 'the talk'
+  lastDebug.cell = { x: sx, y: sy }
+  return {
+    kind: 'loud',
+    sentence: `The speaker drowns out ${where}; move it to ${lawn}.`,
+    place: where,
+    minute: world.minute,
+    severity: Math.min(1, n / 8),
+    hot: [{ x: sx, y: sy, v: 1 }],
+    action: to ? { id: 'move-speaker', move: { id: spk.id, x: to.x, y: to.y } } : { id: null },
+    stuck: drowned,
+  }
 }
 
 function analyzeInner(world: World | null, startMin: number): InsightResult {
   if (!world || heat.world !== world || heat.n === 0) return EVEN
   const c = contextFor(world)
   const food = foodPlaces(c, world)
-  const r = jamInner(world, startMin, c, food)
-  if (r.severity >= 0.6 || heat.elapsed < 8) return r
-  return foodInsight(world, c, startMin, r.hot) ?? r
+  const jam = jamInner(world, startMin, c, food)
+  // a hard jam is the night's problem; short of one, a speaker drowning out the talk is, then the food
+  if (jam.severity >= 0.6) return jam
+  return loudInner(world, c) ?? (heat.elapsed < 8 ? null : foodInsight(world, c, startMin, jam.hot)) ?? jam
 }
 
 function jamInner(world: World, startMin: number, c: Context, food: Place[]): InsightResult {
@@ -492,5 +586,5 @@ function jamInner(world: World, startMin: number, c: Context, food: Place[]): In
   const lit = world.yardProps.some((p) => p.kind === 'pathlights')
   const { text, action } = actionFor(c, place, lit)
   const sentence = `${cap(place.name)} ${verb}; ${text}.`
-  return { sentence, place: place.name, minute, severity, hot, action, stuck: stuckNear(bx, by, STUCK_RADIUS) }
+  return { kind: 'jam', sentence, place: place.name, minute, severity, hot, action, stuck: stuckNear(bx, by, STUCK_RADIUS) }
 }
