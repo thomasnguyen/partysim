@@ -5,6 +5,7 @@ import { totalFor } from './catalog'
 import type { Layout, PlacedProp, PlacedYardProp, PropKind, Room, Site, SiteZone } from '../layout/types'
 import { alongWall, frontPathOf, openingPoint, sidePassageOf } from '../layout/derive'
 import { STEPS_DEPTH, STEPS_HALF_W } from '../sim/elevation'
+import { COUNTER_DEPTH, galleyRun, galleySides, isGalley } from '../sim/grid'
 import { hash01 as hash } from '../sim/rng'
 import { foodKeepOut } from '../sim/places'
 import { FOG_CUE_DEFAULT } from '../sim/tuning'
@@ -182,6 +183,10 @@ export function furnitureBoxes(layout: Layout, room: Room, yardProps: readonly P
       break
     }
     case 'kitchen': {
+      if (isGalley(room)) {
+        for (const side of galleySides(room)) piece(p.take(galleyRun(room), [side], 'center', 1.2), COUNTER_DEPTH + 0.02)
+        break
+      }
       const s = p.take(Math.min(2.7, Math.max(room.w, room.d) * 0.55), ['n', 'w', 'e'], 'start', 1.2)
       if (s) {
         piece(s, 0.64)

@@ -1,6 +1,6 @@
 // Static + one dynamic layer of a 2D walk grid over the site. Pure TypeScript: it reads only the layout
 // model (src/layout) and the plinth/steps sizes in ./elevation.
-import type { Layout, Site } from '../layout/types'
+import type { Layout, Room, Site } from '../layout/types'
 import { alongWall, gatesOf, openingPoint, wallAngle, wallPieces, wallThickness } from '../layout/derive'
 import { PLINTH_MARGIN, STEPS_DEPTH, STEPS_HALF_W } from './elevation'
 import type { SimGrid } from './types'
@@ -19,6 +19,20 @@ export interface ExtraObstacle {
 export const LIT_COST = 0.6
 /** half-width of the lit corridor either side of a run's centreline (the stakes stand inside it; their pools reach this far) */
 export const LIT_HALF = 1.0
+
+/**
+ * A galley kitchen: narrow, and at least GALLEY_RATIO times as long as it is wide. Its counters run down both long walls
+ * (COUNTER_DEPTH deep, galleyRun long, centred) with the aisle clear between them and the doorways at its ends free.
+ * scene/Furniture.tsx draws it so; the walk grid below and the looks' toys (shop/looks.ts) keep to the same pieces.
+ */
+const GALLEY_MAX_W = 3.3
+const GALLEY_RATIO = 1.8
+export const COUNTER_DEPTH = 0.62
+export const isGalley = (r: Room) => r.kind === 'kitchen' && Math.min(r.w, r.d) <= GALLEY_MAX_W && Math.max(r.w, r.d) >= GALLEY_RATIO * Math.min(r.w, r.d)
+/** the galley's two long walls, the sides its counters run down */
+export const galleySides = (r: Room): readonly ['n', 's'] | readonly ['w', 'e'] => (r.w >= r.d ? (['n', 's'] as const) : (['w', 'e'] as const))
+/** each counter's length: the long wall less room to turn in at either end */
+export const galleyRun = (r: Room) => Math.max(1.2, Math.max(r.w, r.d) - 1.8)
 
 const ROOM_FURNITURE_FRACTION: Partial<Record<string, [number, number]>> = {
   living: [0.6, 0.5],
@@ -139,6 +153,19 @@ export function buildGrid(layout: Layout, site: Site, extraObstacles: ExtraObsta
   //    must be able to pass between the furniture and the wall, or a crowd jams against it.
   const CORRIDOR = 1.0
   for (const r of layout.rooms) {
+    if (isGalley(r)) {
+      // the two counter runs, a hair long and deep; the aisle between them stays open
+      const along = (galleyRun(r) + 0.2) / 2
+      const deep = (COUNTER_DEPTH + 0.04) / 2
+      if (r.w >= r.d) {
+        markRect(blockedStatic, r.x + r.w / 2, r.y + deep, 0, along, deep)
+        markRect(blockedStatic, r.x + r.w / 2, r.y + r.d - deep, 0, along, deep)
+      } else {
+        markRect(blockedStatic, r.x + deep, r.y + r.d / 2, 0, deep, along)
+        markRect(blockedStatic, r.x + r.w - deep, r.y + r.d / 2, 0, deep, along)
+      }
+      continue
+    }
     const frac = ROOM_FURNITURE_FRACTION[r.kind]
     if (!frac) continue
     const cx = r.x + r.w / 2
