@@ -46,13 +46,19 @@ export async function restorePartyNight(ownerHouseBooted = false) {
 let saveTimer = 0
 const save = () => {
   const snapshot = snapshotOf(useToy.getState())
-  if (client) void client.mutation(api.parties.save, { partyId: partyDb.partyId, ...snapshot })
-  else writeLocalSnapshot(snapshot)
+  if (client) {
+    // a backend not yet pushed with the rooms' lights rejects the field: save the rest rather than nothing
+    const { roomSettings: _lights, ...older } = snapshot.decor
+    void client
+      .mutation(api.parties.save, { partyId: partyDb.partyId, ...snapshot })
+      .catch(() => client.mutation(api.parties.save, { partyId: partyDb.partyId, ...snapshot, decor: older }))
+  }
+  if (!client) writeLocalSnapshot(snapshot)
 }
 
 /** the fields the snapshot is made of, by reference: the sim's summary push (four a second) is not one of them */
 const snapshotKey = (s: ReturnType<typeof useToy.getState>) =>
-  [s.plan, s.house, s.party.date, s.party.startMin, s.party.target, s.party.events, s.party.attraction, s.lookId, s.decorLevel, s.props, s.yardProps, s.budget] as const
+  [s.plan, s.house, s.party.date, s.party.startMin, s.party.target, s.party.events, s.party.attraction, s.lookId, s.decorLevel, s.props, s.yardProps, s.budget, s.roomSettings] as const
 
 /**
  * The host's side: a guest's read-only page never writes the party back. Only a change to something the snapshot
