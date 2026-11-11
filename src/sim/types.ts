@@ -5,7 +5,7 @@
  */
 import type { Layout, PlacedYardProp, RoomLight } from '../layout/types'
 
-export const MAX_GUESTS = 50
+export const MAX_GUESTS = 80
 
 /* ---------- the party timeline ---------- */
 /** party clock: minutes since the party started; one simulated second = MINUTES_PER_SECOND party minutes */
