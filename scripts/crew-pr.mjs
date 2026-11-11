@@ -3,6 +3,8 @@
 //   node scripts/crew-pr.mjs                 list lanes the Reviewer passed that have no PR yet
 //   node scripts/crew-pr.mjs --open          push each one's branch and open a DRAFT PR from its review.md
 //   node scripts/crew-pr.mjs <lane> --open   only that lane
+//   node scripts/crew-pr.mjs --needs-review  lanes the Reviewer should take, newest first: a worktree, commits not on main,
+//                                            no review.md newer than the last commit
 //   node scripts/crew-pr.mjs --dry           everything but publishing: pictures and the PR text land in
 //                                            docs/local/evidence/<lane>/pr-preview/ (pr.md, pr.html)
 // A lane is ready when its branch has commits not on main and docs/local/evidence/<lane>/review.md says PASS.
@@ -10,7 +12,7 @@
 // merged) and the PR body shows it. Pushes go from the main checkout, so the pre-push leak guard checks them.
 // The repo is public: --open publishes the branch and the pictures. The Ferryman job in crew-nightly.mjs runs it.
 import { execFileSync } from 'node:child_process'
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
@@ -24,8 +26,21 @@ const only = args.find((a) => !a.startsWith('--'))
 const root = join(sh('git', ['rev-parse', '--path-format=absolute', '--git-common-dir']), '..')
 const git = (...a) => sh('git', ['-C', root, ...a])
 const repo = sh('gh', ['repo', 'view', '--json', 'nameWithOwner', '--jq', '.nameWithOwner'])
-git('fetch', '-q', 'origin', 'main')
 const lanes = git('branch', '--list', 'lane/*', '--format=%(refname:short)').split('\n').filter(Boolean)
+if (args.includes('--needs-review')) {
+  const due = lanes
+    .map((branch) => ({ lane: branch.slice('lane/'.length), at: Number(git('log', '-1', '--format=%ct', branch)) }))
+    .filter(({ lane }) => existsSync(join(root, '.claude/worktrees', lane)))
+    .filter(({ lane }) => Number(git('rev-list', '--count', `main..lane/${lane}`)) > 0)
+    .filter(({ lane, at }) => {
+      const review = join(root, 'docs/local/evidence', lane, 'review.md')
+      return !existsSync(review) || statSync(review).mtimeMs / 1000 < at
+    })
+    .sort((a, b) => b.at - a.at)
+  console.log(due.length ? due.map(({ lane }) => lane).join('\n') : 'No lane needs review.')
+  process.exit(0)
+}
+git('fetch', '-q', 'origin', 'main')
 
 let ready = 0
 for (const branch of lanes) {

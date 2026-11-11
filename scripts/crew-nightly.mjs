@@ -84,7 +84,7 @@ const JOBS = [
     agent: 'hauntplan-reviewer',
     timeout: 2700,
     message: [
-      'Review, newest first and at most three, the lanes under .claude/worktrees/ whose branch has commits not on main, whose row reads `in review` in that lane (skip a lane still being built), and no review.md newer than their last commit.',
+      'Run `node scripts/crew-pr.mjs --needs-review`. It prints the lanes to review, newest first (worktree at .claude/worktrees/<lane>, branch lane/<lane>). Review the first three it prints, in that order, and no others.',
       'For each: read its acceptance (the spec, or its row in .kiro/roadmap/p2.md and its brief .kiro/roadmap/p2/<id>.md) and the diff against main, and run `npm run check` inside the lane.',
       'Then inside the lane run `node scripts/shots.mjs` (it reuses the Builder\'s saved screen; if there is none, pass --url and --click for the acceptance moment) and `node scripts/shots.mjs --phone --tag phone --url "<same path>"`. Open compare.png and compare-phone.png: the after half must show the acceptance, and nothing else in the frame may be worse than before.',
       'Write the verdict to docs/local/evidence/<lane>/review.md: PASS or FAIL, one line per finding with file:line and the screenshot it shows in (compare.png or compare-phone.png).',
