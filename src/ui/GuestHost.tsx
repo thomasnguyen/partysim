@@ -2,7 +2,7 @@
 // read live (a second tab on this browser updates it through the db's storage events). Closed, it is one line per
 // feature and fits at 1440x900; "See all" opens the detail in place.
 import { useState, type ReactNode } from 'react'
-import { useCollection } from '../party/db'
+import { HOSTED, useCollection } from '../party/db'
 import type { CommentDoc, PollDoc, ReplyDoc, SlotDoc, VoteDoc } from '../party/seed'
 import { useToy } from '../state/store'
 import { ContestTop3, CrownSwitch, useContestBoard } from './Contest'
@@ -229,7 +229,7 @@ export function Pulse() {
             </div>
           )}
 
-          <p className="pulse__fine">Live from this browser. Replies from other phones arrive once there is a backend.</p>
+          <p className="pulse__fine">{HOSTED ? 'Live. Replies land here as guests tap.' : 'Live from this browser. Replies from other phones arrive once there is a backend.'}</p>
         </div>
       </div>
     </aside>

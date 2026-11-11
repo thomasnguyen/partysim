@@ -257,3 +257,8 @@ The night's bottom bar held five jobs at one weight (transport, the rail, add, a
 - **The sun/moon knob is 18 px with a wider halo, and the hours the night has reached are lit.**
 - **On a phone Run of show drops to the caption row** and the tally shows the head count until tapped, so six tokens fit the rail without touching.
 - The bar is 6 px taller (74). No new colour or curve; vetoes checked. Evidence: `docs/local/evidence/timeline-bar/polish/` (`1440-live-mid.png`, `crop3x.png`, `390-full.png`, `shimmer-strip.jpg`, `playhead.webm`).
+
+
+## 2026-11-10 · The fine print says where replies go (honest-live-copy)
+
+- **The guest card's foot and stage 3's Pulse follow the backend.** With the hosted party record they read "No account. The host sees your replies as you tap." and "Live. Replies land here as guests tap."; with `p=local` or no backend they keep "No account. Your replies stay on this device for now." and "Live from this browser. Replies from other phones arrive once there is a backend." Copy only: no new colour, size or motion; vetoes checked. Evidence: `docs/local/evidence/honest-live-copy/`.

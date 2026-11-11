@@ -12,7 +12,7 @@ import { parseDate } from '../sim/clock'
 import { Cinematic } from './Cinematic'
 import { Play } from './icons'
 import markPng from '../assets/brand/mark.png'
-import { partyDb, useCollection } from '../party/db'
+import { HOSTED, partyDb, useCollection } from '../party/db'
 import { ensureSeed, type ReplyDoc } from '../party/seed'
 import { GuestSections, JumpStrip, WhoChip, WhoList } from './GuestSheet'
 import { firstOf, myVariant, sameName, useWho, type Who } from './guestKit'
@@ -126,7 +126,7 @@ function GuestCard({ to, date, startMin, events, cover, live }: { to: string; da
         {w.asking === 'rsvp' && w.ask}
         {whoOpen && <WhoList me={w.who} />}
         <GuestSections w={w} startMin={startMin} />
-        <p className="gcard__fine">No account. Your replies stay on this device for now.</p>
+        <p className="gcard__fine">{HOSTED ? 'No account. The host sees your replies as you tap.' : 'No account. Your replies stay on this device for now.'}</p>
         {live && (
           <p className="gcard__brand">
             <img src={markPng} alt="" draggable={false} /> Made with Hauntplan
