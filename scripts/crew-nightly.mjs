@@ -7,7 +7,9 @@
 //   node scripts/crew-nightly.mjs --remove            remove the nightly jobs
 // Every agent wake uses Kiro credits; the check job uses none. Jobs auto-pause after two failures in a row.
 import { execFileSync } from 'node:child_process'
-import { realpathSync } from 'node:fs'
+import { readFileSync, realpathSync } from 'node:fs'
+import { homedir } from 'node:os'
+import { join } from 'node:path'
 
 const args = process.argv.slice(2)
 const flag = (name, fallback) => {
@@ -17,6 +19,9 @@ const flag = (name, fallback) => {
 const root = realpathSync(execFileSync('git', ['rev-parse', '--path-format=absolute', '--git-common-dir'], { encoding: 'utf8' }).trim() + '/..')
 const TZ = 'America/Los_Angeles'
 const builderModel = flag('--builder-model', 'glm-5')
+
+// Kiro wrote these commits, so they say so (lanes.md: credit Kiro only for what Kiro wrote)
+const CREDIT = `End every commit message you write with a blank line and then: Built by Kiro (Frankenstein, ${builderModel}).`
 
 const NO_GO = 'Do not push, merge, deploy, publish, read secrets, make paid external API calls, or mark a roadmap row done.'
 
@@ -45,6 +50,7 @@ const JOBS = [
       'Then build it with the Task Runner from inside the lane: `kirocrew run .kiro/specs/<short-name>/tasks.md --name hauntplan-<short-name> --timeout 5400`.',
       'When it works, run `node scripts/shots.mjs` with no options. It reuses the saved screen and writes before.png, after.png and compare.png under docs/local/evidence/<lane>/. Open compare.png: the after half must show the acceptance line. If it does not, fix and run it again.',
       'Set the row to `in review` in the lane and commit.',
+      CREDIT,
       NO_GO,
       'Report in ten lines or fewer: the row, the lane, the commits, the evidence path, what you did not verify.',
     ].join(' '),
@@ -65,6 +71,7 @@ const JOBS = [
       'Make a lane `npm run lane -- <row id>`. No new dependency, and no convex/ files unless the brief says so; if the row needs something the brief does not allow, set it to `blocked` with one line why and stop.',
       'Before changing code, run the brief\'s before shots exactly as written. They run their own server: never start a dev server yourself.',
       'When done: `npm run check`, then the brief\'s after shots. Open each compare png under docs/local/evidence/<lane>/ and check what the brief lists. Set the row to `in review` in p2.md in the lane, commit, and report in the brief\'s Report format.',
+      CREDIT,
       NO_GO,
       'Report in five lines or fewer: the row, the lane, the commit, the evidence path, what you did not verify.',
     ].join(' '),
@@ -129,5 +136,23 @@ for (const j of JOBS) {
   const kind = j.command
     ? ['--command', j.command, '--timeout', String(j.timeout - 10), '--timeout-secs', String(j.timeout), '--no-persistent-session', '--minimal-context']
     : ['--agent', j.agent, '--project-path', root, '--approval-mode', 'auto', '--timeout-secs', String(j.timeout), '--no-persistent-session', ...(j.model ? ['--model', j.model] : [])]
-  console.log(`added ${crew(...base, ...kind)}  ${j.name}`)
+  const added = crew(...base, ...kind)
+  console.log(`added ${added}  ${j.name}`)
+  // deliver an agent job's results into its Bot's chat thread, so each run shows on the Bot, not only the Schedule page
+  const id = /Added job: (\w+)/.exec(added)?.[1]
+  const thread = j.agent ? botThread(j.agent) : undefined
+  if (id && thread) {
+    crew('cron', 'adopt', id, '--session-of', thread)
+    console.log(`  reports to ${j.agent}'s thread`)
+  }
+}
+
+// the Bot's dashboard thread, from Crew's session map (dashboard:member-<agent>.memory-...); absent until the Bot has chatted once
+function botThread(agent) {
+  try {
+    const map = JSON.parse(readFileSync(join(homedir(), '.kiro/crew/session_map.json'), 'utf8'))
+    return Object.keys(map).find((k) => k.startsWith(`dashboard:member-${agent}.`))
+  } catch {
+    return undefined
+  }
 }
