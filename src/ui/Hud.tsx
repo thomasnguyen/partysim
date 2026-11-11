@@ -6,6 +6,7 @@ import { BuildRail } from './BuildRail'
 import { PlanThumb } from './PlanThumb'
 import { FirstVisit } from './FirstVisit'
 import { Cinematic } from './Cinematic'
+import { SetupSheetHost } from './SetupSheet'
 import { RoomTags } from './RoomTags'
 import { PhotoPins } from './PhotoPins'
 import { InsightTag } from './InsightTag'
@@ -130,6 +131,7 @@ export function Hud() {
         )}
       </div>
       <Cinematic />
+      <SetupSheetHost />
     </>
   )
 }

@@ -203,6 +203,15 @@ Three one-tap dressings for the house and yard, each priced from the catalog.
 - **Code:** `shop/catalog.ts` (`CATALOG`, `linesFor`, `countsFor`, `PRICES_CHECKED`), `ui/ShopList.tsx` (`useShopLines`), `ui/BudgetChip.tsx`, `ui/shopArt.tsx`. Store: `shopOpen`, `budget` (default 400).
 - **Gotchas:** the reaper is always on the list, so the sheet's empty state never shows; the Inside group shows its own empty row. Tapping a prop in the 3D house does not open its product; the sheet is the only way in. Links open retailer sites in a new tab.
 
+## Setup sheet
+
+One printable page for party day: the plan with numbered markers, the run of show, the shopping list with tick boxes.
+- **Get there:** `setup-sheet-open` in stage 3 (beside Save poster) and in the shop sheet's footer, or boot `/?sheet=1` (Back leaves to `/`).
+- **Drive it:** `setup-sheet` (the page), `setup-sheet-map`, `setup-sheet-pin-<n>`, `setup-sheet-legend` and `-legend-<n>`, `setup-sheet-show`, `setup-sheet-shop`, `setup-sheet-total`, `setup-sheet-print` (window.print), `setup-sheet-back` or Escape.
+- **States:** no yard props (drinks table, reaper and event spots only); no events; an empty shopping list; print (white, black ink, one Letter page).
+- **Code:** `ui/SetupSheet.tsx` and `ui/setupSheet.css` (portalled to the body so print hides the app), `ui/sheetOpen.ts`, `shop/setupMarkers.ts` (`MARKS`, `YARD_MARK`: one legend row per `YardPropKind`, the compiler demands it), `shop/shopList.ts` (`shoppingList`, the total shared with the shop sheet via `useShopLines`). The map draws `layout/ink.ts` lines.
+- **Gotchas:** markers that land on one spot are nudged apart on the map only; the total is the shop sheet's, so it matches it. The party has no name field, so the title is the date and time.
+
 ## Photo pins and photo preview
 
 Haunted before/after photos of the host's own rooms, pinned on the map, with a drag-to-compare lightbox and the products in the picture.
