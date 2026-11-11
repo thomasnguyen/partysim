@@ -41,6 +41,7 @@ const LENS_MODE: Record<Lens, [number, number]> = {
   thirsty: [2, GRIPE.thirsty],
   crowded: [2, GRIPE.crowded],
   bored: [2, GRIPE.bored],
+  hungry: [2, GRIPE.hungry],
 }
 
 const m4 = new THREE.Matrix4()

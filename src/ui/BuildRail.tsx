@@ -6,7 +6,7 @@ import type { PropKind } from '../layout/types'
 import { EventLibrary } from './EventLibrary'
 import { ShopList } from './ShopList'
 import { LooksTray } from './LooksTray'
-import { addBar, addSpeaker, removeBars, removeSpeakers } from '../state/musicBeat'
+import { addBar, addFood, addSpeaker, removeBars, removeFoods, removeSpeakers } from '../state/musicBeat'
 import pumpkinPng from '../assets/icons/pumpkin.png'
 import candlesPng from '../assets/icons/candles.png'
 import ghostPng from '../assets/icons/ghost.png'
@@ -14,6 +14,7 @@ import fogPng from '../assets/icons/fog.png'
 import animatronicPng from '../assets/icons/animatronic.png'
 import speakerPng from '../assets/icons/speaker.png'
 import drinksPng from '../assets/icons/drinks.png'
+import applesPng from '../assets/icons/apples.png'
 import ticketPng from '../assets/icons/ticket.png'
 import trailsPng from '../assets/icons/trails.png'
 import planPng from '../assets/icons/plan.png'
@@ -49,6 +50,7 @@ export function BuildRail() {
   const toggleFlow = useInsight((s) => s.toggle)
   const hasSpeaker = useToy((s) => s.yardProps.some((p) => p.kind === 'speaker'))
   const hasBar = useToy((s) => s.yardProps.some((p) => p.kind === 'bar'))
+  const hasFood2 = useToy((s) => s.yardProps.filter((p) => p.kind === 'food').length > 1)
   const shopOpen = useToy((s) => s.shopOpen)
   const setShopOpen = useToy((s) => s.setShopOpen)
   const [dropped, setDropped] = useState<string | null>(null)
@@ -179,13 +181,28 @@ export function BuildRail() {
               <span className="toy__art"><img src={drinksPng} alt="" draggable={false} /></span>
               <span>Second bar</span>
             </button>
+            <button
+              className={`toy${hasFood2 ? ' active' : ''}`}
+              aria-pressed={hasFood2}
+              data-testid="toy-food"
+              onClick={() => {
+                if (hasFood2) removeFoods()
+                else {
+                  selectAttraction(false)
+                  addFood()
+                }
+              }}
+            >
+              <span className="toy__art"><img src={applesPng} alt="" draggable={false} /></span>
+              <span>Second food table</span>
+            </button>
           </div>
           <p className="tray__hint">
             {attractionSelected
               ? 'Drag it anywhere in the yard. Rotate from its tag.'
-              : hasSpeaker || hasBar
+              : hasSpeaker || hasBar || hasFood2
                 ? 'Drag a speaker or a table to move it; the same night replays with it there.'
-                : 'The reaper fires when a guest wanders close. A speaker makes a dance floor; a second bar splits the line.'}
+                : 'The reaper fires when a guest wanders close. A speaker makes a dance floor; a second bar or food table splits the line.'}
           </p>
         </div>
       )}
