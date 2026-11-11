@@ -5,9 +5,12 @@
    Its twists are pills you can press: the rule flips onto the setup line. */
 
 /* ---------- the library ---------- */
+/* the list scrolls when the tray is shorter than it: its foot fades so the cut reads as more, not as broken.
+   The padding is the fade's height, so at the end of the scroll the last line clears the fade at full strength */
 .evlib {
   display: grid; grid-template-columns: 272px 376px; grid-template-rows: auto auto 1fr; column-gap: 12px;
   max-height: var(--lib-max, none); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: rgba(255, 227, 207, .2) transparent;
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 28px), transparent); padding-bottom: 28px;
 }
 .evlib__group { display: flex; flex-direction: column; gap: 1px; min-width: 0; --pin: var(--tone-moment); }
 .evlib__group--games { grid-column: 1; grid-row: 1 / span 3; --pin: var(--tone-game); }
@@ -180,8 +183,6 @@
   .evlib__group--games, .evlib__group--moments, .evlib__group--scares, .evlib__hint { grid-column: 1; grid-row: auto; }
   .evlib__hint { white-space: normal; margin: 0 10px 4px; }
   .evlib__group--moments, .evlib__group--scares { margin-top: 6px; }
-  /* the list scrolls on the phone: its foot fades so the cut reads as more, not as broken */
-  .evlib { mask-image: linear-gradient(to bottom, #000 calc(100% - 28px), transparent); padding-bottom: 18px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
