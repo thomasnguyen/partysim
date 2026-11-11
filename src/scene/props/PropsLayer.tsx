@@ -25,9 +25,11 @@ const DROP = 0.3
 const SQUASH = 0.08
 const SETTLE = 0.2
 
-/** floor height under a prop: the room floor, or the tread it stands on when a look put it on the front steps */
+/** floor height under a prop: the room floor, the tread it stands on when a look put it on the front steps, or the lawn */
 const floorAt = (layout: Layout, x: number, y: number) => {
   const D = layout.depth
+  // a back or side lawn toy (a place dressed on its own, shop/looks.ts dressPlace)
+  if (y < 0 || x < 0 || x > layout.width) return YARD_Y
   if (y <= D) return FLOOR_Y
   const f = openingPoint(layout, 'front')
   if (!f || Math.abs(x - f[0]) > STEPS_HALF_W + 0.5 || y > D + STEPS_DEPTH) return YARD_Y

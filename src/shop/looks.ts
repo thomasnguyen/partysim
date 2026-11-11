@@ -307,6 +307,10 @@ class Floor {
     if (!pick) return null
     return this.near(room, kind, pick.p)
   }
+  /** mark a spot as taken (a toy already standing there) */
+  claim(x: number, y: number) {
+    this.used.push({ x, y })
+  }
   /** like near, without claiming the spot */
   private peek(room: Room, kind: PropKind, target: P2) {
     const p = this.near(room, kind, target)
@@ -326,12 +330,15 @@ class Builder {
   floor: Floor
   private layout: Layout
   private look: LookId
-  constructor(layout: Layout, look: LookId) {
+  /** keeps seeds apart when one look dresses several places separately */
+  private tag: string
+  constructor(layout: Layout, look: LookId, tag = '') {
     this.layout = layout
     this.look = look
+    this.tag = tag
     this.floor = new Floor(layout)
   }
-  private seed = (n: number) => hash(`${this.layout.id}:${this.look}:${n}`)
+  private seed = (n: number) => hash(`${this.layout.id}:${this.look}${this.tag}:${n}`)
   put(kind: PropKind, room: Room | undefined, at: P2 | null) {
     if (!room || !at) return
     const n = this.props.length
@@ -439,6 +446,125 @@ const fullHaunt = (layout: Layout, site: Site): LookResult => {
   b.pathLights(site)
   b.fogMachine(site, 3, FOG_CUE_DEFAULT)
   return b.result(3)
+}
+
+/* ---------------- one place at a time ---------------- */
+
+/** an outdoor place: the yard in front of the house (porch steps and front path included) or behind it */
+export type YardSide = 'front' | 'back'
+
+/** toys a yard dressing keeps this far apart, and off anything else standing on the lawn (m) */
+const YARD_GAP = 0.75
+
+/** the room a yard toy is filed under, so an edited plan keeps it: the room the nearest door opens from */
+const yardRoomOf = (layout: Layout, side: YardSide): Room | undefined => {
+  const door = openingPoint(layout, side)
+  const y = side === 'front' ? layout.depth - 0.3 : 0.3
+  const x = door?.[0] ?? layout.width / 2
+  const dist = (r: Room) => Math.hypot(Math.max(r.x - x, 0, x - r.x - r.w), Math.max(r.y - y, 0, y - r.y - r.d))
+  return [...layout.rooms].sort((a, b) => dist(a) - dist(b))[0]
+}
+
+/** where yard toys stand round each door: either side of its steps, then out at the corners of the lawn's nearest patio */
+const yardTargets = (layout: Layout, site: Site, side: YardSide): P2[] => {
+  const door = openingPoint(layout, side) ?? [layout.width / 2, side === 'front' ? layout.depth : 0]
+  const dir = side === 'front' ? 1 : -1
+  const edge = side === 'front' ? layout.depth : 0
+  const step = (k: number, s: number): P2 => [door[0] + s * (STEPS_HALF_W + 0.7 + k * 0.9), edge + dir * (0.9 + k * 0.6)]
+  const out: P2[] = [step(0, -1), step(0, 1), step(1, -1), step(1, 1)]
+  const patio = site.zones.find((z) => z.kind === 'patio' && (side === 'back' ? z.y + z.d <= 0.2 : z.y >= layout.depth - 0.2))
+  if (patio) out.push([patio.x - 0.6, patio.y + patio.d / 2], [patio.x + patio.w + 0.6, patio.y + patio.d / 2])
+  out.push(step(2, -1), step(2, 1))
+  return out
+}
+
+/** a free lawn spot near one of `targets` that the yard decor at `level` leaves clear and no other toy stands on */
+function lawnSpot(layout: Layout, kind: PropKind, targets: P2[], level: DecorLevel, taken: P2[]): P2 | null {
+  for (const t of targets) {
+    for (let ring = 0; ring < 4; ring++) {
+      const a = ring * 2.1
+      const target: P2 = [t[0] + Math.cos(a) * ring * 0.8, t[1] + Math.sin(a) * ring * 0.8]
+      const p = yardSpot(layout, level, target, CLEAR[kind] + 0.12)
+      if (p && !taken.some((q) => Math.hypot(q[0] - p[0], q[1] - p[1]) < YARD_GAP)) return [+p[0].toFixed(2), +p[1].toFixed(2)]
+    }
+  }
+  return null
+}
+
+/** what one look puts in a room on its own: the look's toys at the spots the whole look uses, never on a walk line */
+const ROOM_SET: Record<LookId, (b: Builder, room: Room) => void> = {
+  'pumpkin-patch': (b, r) => {
+    b.corner('pumpkin', r)
+    b.at('candle', r, 0.7, 0.55)
+  },
+  graveyard: (b, r) => {
+    b.at('ghost', r, 0.45, 0.45)
+    b.at('candle', r, 0.72, 0.4)
+  },
+  'full-haunt': (b, r) => {
+    b.at('ghost', r, 0.45, 0.45)
+    b.at('candle', r, 0.72, 0.4)
+    b.corner('pumpkin', r)
+    // fog only where there is floor for it to roll across
+    if (r.w * r.d >= 12) b.at('fog', r, 0.4, 0.62)
+  },
+}
+
+/** what one look puts on the back lawn: toys either side of the back steps and round the patio */
+const BACK_SET: Record<LookId, PropKind[]> = {
+  'pumpkin-patch': ['pumpkin', 'pumpkin', 'pumpkin', 'pumpkin', 'candle', 'candle'],
+  graveyard: ['ghost', 'pumpkin', 'ghost', 'pumpkin'],
+  'full-haunt': ['pumpkin', 'pumpkin', 'ghost', 'ghost', 'pumpkin', 'pumpkin', 'candle', 'candle'],
+}
+
+export interface PlaceDressing {
+  props: PlacedProp[]
+  yardProps: PlacedYardProp[]
+}
+
+/**
+ * One look for one place: a room gets the look's toys on free floor (the same clearances and door walk lines as the
+ * whole look); the front yard gets exactly the look's porch, path lights and fog machine; the back lawn gets the look's
+ * toys either side of the back steps and round the patio, on lawn the yard decor at `level` leaves clear.
+ * `taken` is every other toy standing in the yard, so nothing stacks.
+ */
+export function dressPlace(layout: Layout, site: Site, look: LookId, where: Room | YardSide, level: DecorLevel, taken: P2[] = []): PlaceDressing {
+  const b = new Builder(layout, look, `:${typeof where === 'string' ? where : where.id}`)
+  if (typeof where !== 'string') {
+    ROOM_SET[look](b, where)
+    return { props: b.result(level).props, yardProps: [] }
+  }
+  if (where === 'front') {
+    if (look !== 'graveyard') b.porch()
+    if (look === 'full-haunt') b.pathLights(site)
+    if (look !== 'pumpkin-patch') b.fogMachine(site, 3, FOG_CUE_DEFAULT)
+    return { props: b.result(level).props, yardProps: b.yard }
+  }
+  const room = yardRoomOf(layout, 'back')
+  const targets = yardTargets(layout, site, 'back')
+  const used = [...taken]
+  BACK_SET[look].forEach((kind, i) => {
+    // each toy starts from its own target, so they spread round the steps and the patio instead of queueing at one
+    const p = lawnSpot(layout, kind, [...targets.slice(i % targets.length), ...targets.slice(0, i % targets.length)], level, used)
+    if (p) used.push(p)
+    b.put(kind, room, p)
+  })
+  return { props: b.result(level).props, yardProps: [] }
+}
+
+/** a free spot for one more toy: in a room, clear of its furniture and the toys already there; in a yard, on clear lawn */
+export function freeSpot(layout: Layout, site: Site, kind: PropKind, where: Room | YardSide, level: DecorLevel, taken: P2[]): { at: P2; roomId: string } | null {
+  if (typeof where !== 'string') {
+    const floor = new Floor(layout)
+    for (const [x, y] of taken) floor.claim(x, y)
+    const r = where
+    // the corner the camera sees best, else whatever floor is left
+    const at = floor.corner(r, kind) ?? floor.near(r, kind, [r.x + r.w * 0.5, r.y + r.d * 0.42])
+    return at ? { at, roomId: r.id } : null
+  }
+  const room = yardRoomOf(layout, where)
+  const at = lawnSpot(layout, kind, yardTargets(layout, site, where), level, taken)
+  return at && room ? { at, roomId: room.id } : null
 }
 
 export const LOOKS: Look[] = [

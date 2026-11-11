@@ -103,6 +103,7 @@
         "src/shop/catalog.ts",
         "src/shop/decorPlan.ts",
         "src/shop/looks.ts",
+        "src/shop/places.ts",
         "src/insight/analyze.ts",
         "src/insight/field.ts",
         "src/trailer/timeline.ts",
