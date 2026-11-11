@@ -301,3 +301,10 @@ The night's bottom bar held five jobs at one weight (transport, the rail, add, a
 - **Night colour:** the moon is a paler lavender and the grade reins in only the cold over-saturated end, so the cars and the patio couch stay their own colour; the lawn stays green; the garage gets a warm pool under its bulb; the door's light no longer clips to white. Exposure is unchanged.
 - **Second round (before vs after):** both critics scored it one point up (7 to 8, 6.5 to 7.5). Their fixes taken: fewer and wider pickets in warmer cream, flowers grouped, the wreath in autumn orange, smaller smoke, the garage filled. Not taken: costume variety in the crowd, bats kept out of rooms, a sunset light cascade (each is its own piece of work).
 - Cost on the probe at the 50-guest setting: 60 fps, 1.4 ms render, 421 calls, 291k triangles. Evidence: `docs/local/evidence/scene-glowup/` (`before/`, `after/`, `critics/`).
+
+## 2026-11-11 · Night fog and generated textures (scene-glowup, owner asked for both)
+
+- **The owner liked the pass and asked for fog at night and image-generated textures on the models.**
+- **Fog:** the lawn's mist is now many soft, rounded low banks that drift with the wind (44 on desktop, the phone tier unchanged at 10), in place of a few long streaks that critics read as a glitch. Night only, held under reduced motion, never over the house.
+- **Textures (four, generated 2026-11-11, prompts in `src/assets/textures/prompts.json`):** `floor-boards` is the rooms' floor; `plaster` modulates the walls; `concrete` the garage slab; `paint-strokes`, a neutral grey gouache, is multiplied over every flat-coloured toy part (props, furniture, fence, cars) from object space, so no model needed UVs. The generated tiles are not edge-seamless, so they repeat mirrored.
+- Colours are unchanged: the textures only move lightness, except the floorboards, which keep the plum stain.

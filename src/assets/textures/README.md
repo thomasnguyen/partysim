@@ -14,6 +14,10 @@ All nine untouched generated PNGs are retained in `originals/` at **1254 × 1254
 | `bulb-glow.png` | 256 × 256 | Transparent amber radial halo with a small cream core for string lights. |
 | `ember.png` | 128 × 128 | Transparent single orange ember, with generous empty padding. |
 | `cobweb.png` | 512 × 512 | Pale corner web decal; upper-left anchor, transparent holes and surrounding canvas. |
+| `paint-strokes.png` | 512 × 512 | Neutral grey gouache brush strokes (2026-11-11); multiplied over the flat-coloured toy parts from object space, mirrored repeat. |
+| `plaster.png` | 512 × 512 | Cream trowelled plaster (2026-11-11); its luminance modulates the walls, mirrored repeat. |
+| `floor-boards.png` | 512 × 512 | Plum-stained floorboards (2026-11-11); the rooms' floors, mirrored repeat. |
+| `concrete.png` | 512 × 512 | Warm poured concrete (2026-11-11); its luminance modulates the garage slab, mirrored repeat. |
 | `moon-haze.png` | 1024 × 1024 | Transparent soft lavender/indigo halo behind the night scene. |
 
 ## Integration notes

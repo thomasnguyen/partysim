@@ -13,10 +13,11 @@ import { WALL_DEFAULTS, type Layout, type Room } from '../layout/types'
 import { FLOOR_Y } from '../layout/heights'
 import { alongWall, toWorld } from '../layout/derive'
 import { useArrival, WAVE, waveAt } from './arrival'
-import { mats } from './materials'
+import { mats, painted } from './materials'
 import { fileTexture } from './textures'
 import rugWarmUrl from '../assets/textures/rug-warm.png'
 import rugCoolUrl from '../assets/textures/rug-cool.png'
+import concreteUrl from '../assets/textures/concrete.png'
 import { hash01 } from '../sim/rng'
 
 const feltWarm = new THREE.MeshStandardMaterial({ map: fileTexture(rugWarmUrl), roughness: 0.97, metalness: 0 })
@@ -345,10 +346,11 @@ const PAL = {
   joint: C('#93857f'),
   slab: C('#b9a99f'),
 }
-const kitMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.86, metalness: 0 })
+const kitMat = painted(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.86, metalness: 0 }))
 /** the garage slab: cool grey, and at night a faint cool self-light so the closed garage is not a hole */
 const slabMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, metalness: 0, emissive: '#43507a', emissiveIntensity: 0 })
 slabMat.onBeforeCompile = (sh) => {
+  sh.uniforms.uConcrete = { value: fileTexture(concreteUrl, { mirror: true, color: false }) }
   sh.vertexShader = sh.vertexShader
     .replace('#include <common>', '#include <common>\nvarying vec3 vSlabP;')
     .replace('#include <begin_vertex>', '#include <begin_vertex>\nvSlabP = position;')
@@ -357,6 +359,7 @@ slabMat.onBeforeCompile = (sh) => {
       '#include <common>',
       `#include <common>
       varying vec3 vSlabP;
+      uniform sampler2D uConcrete;
       float sh1(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
       float sn(vec2 p){ vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f);
         return mix(mix(sh1(i), sh1(i + vec2(1.0, 0.0)), f.x), mix(sh1(i + vec2(0.0, 1.0)), sh1(i + vec2(1.0, 1.0)), f.x), f.y); }`,
@@ -368,7 +371,8 @@ slabMat.onBeforeCompile = (sh) => {
       // poured concrete: broad trowel clouds, a fine fleck, and the stain where the car usually sleeps
       float cloud = sn(sp * 0.9) * 0.6 + sn(sp * 2.7 + 4.0) * 0.4;
       float fleck = sh1(floor(sp * 26.0));
-      diffuseColor.rgb *= 0.93 + cloud * 0.13;
+      diffuseColor.rgb *= 0.96 + cloud * 0.07;
+      diffuseColor.rgb *= 1.0 + (texture2D(uConcrete, sp / 2.6).g / 0.651 - 1.0) * 2.4;
       diffuseColor.rgb *= 1.0 - step(0.93, fleck) * 0.1 + step(fleck, 0.05) * 0.07;
       vec2 st = sp - vec2(0.35, 0.5);
       float stain = smoothstep(0.62, 0.1, length(st * vec2(1.0, 1.5)) + (sn(sp * 5.0) - 0.5) * 0.3);

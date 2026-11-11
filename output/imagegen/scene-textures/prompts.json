@@ -1,0 +1,26 @@
+[
+  {
+    "slug": "paint-strokes",
+    "prompt": "Use case: stylized-concept. Generate one square 1024x1024 material texture for a low-poly toy Halloween dollhouse, matte handmade painted wood and clay toy aesthetic. Orthographic straight top-down, full bleed material only. Seamless and tileable on BOTH axes: opposite borders must match in color and features, with strokes and patterns wrapping continuously. Uniform flat illumination, LOW CONTRAST. No cast shadows, no vignette, no border, no objects, no perspective, no photorealism, no text, no logos, no watermark. Generic invented original work. NEUTRAL mid-grey (#808080 average) hand-painted gouache surface: broad soft overlapping brush strokes in mixed directions, gentle chalky mottling, a few slightly lighter dry-brush streaks. Greyscale only, values kept between about 45% and 58% grey. It will be multiplied over flat-coloured toy parts so they look hand-painted.",
+    "date": "2026-11-11",
+    "file": "paint-strokes.png"
+  },
+  {
+    "slug": "plaster",
+    "prompt": "Use case: stylized-concept. Generate one square 1024x1024 material texture for a low-poly toy Halloween dollhouse, matte handmade painted wood and clay toy aesthetic. Orthographic straight top-down, full bleed material only. Seamless and tileable on BOTH axes: opposite borders must match in color and features, with strokes and patterns wrapping continuously. Uniform flat illumination, LOW CONTRAST. No cast shadows, no vignette, no border, no objects, no perspective, no photorealism, no text, no logos, no watermark. Generic invented original work. Hand-trowelled interior plaster in warm cream #f2d3b8: soft arcing trowel sweeps, faint chalky clouds, tiny pits. Very low contrast (about plus/minus 5% lightness), one hue only.",
+    "date": "2026-11-11",
+    "file": "plaster.png"
+  },
+  {
+    "slug": "floor-boards",
+    "prompt": "Use case: stylized-concept. Generate one square 1024x1024 material texture for a low-poly toy Halloween dollhouse, matte handmade painted wood and clay toy aesthetic. Orthographic straight top-down, full bleed material only. Seamless and tileable on BOTH axes: opposite borders must match in color and features, with strokes and patterns wrapping continuously. Uniform flat illumination, LOW CONTRAST. No cast shadows, no vignette, no border, no objects, no perspective, no photorealism, no text, no logos, no watermark. Generic invented original work. Plum-stained wooden floorboards, #5c3350 average with boards varying toward #6b4160 and #4c2a44: exactly 8 horizontal board rows across the image height, boards running left to right, staggered butt joints, a thin darker gap between boards, soft painted wood grain and a few simple oval knots. Stylized like a painted toy, not a photo. All horizontal gaps must wrap perfectly across left/right borders, and top/bottom rows must join seamlessly.",
+    "date": "2026-11-11",
+    "file": "floor-boards.png"
+  },
+  {
+    "slug": "concrete",
+    "prompt": "Use case: stylized-concept. Generate one square 1024x1024 material texture for a low-poly toy Halloween dollhouse, matte handmade painted wood and clay toy aesthetic. Orthographic straight top-down, full bleed material only. Seamless and tileable on BOTH axes: opposite borders must match in color and features, with strokes and patterns wrapping continuously. Uniform flat illumination, LOW CONTRAST. No cast shadows, no vignette, no border, no objects, no perspective, no photorealism, no text, no logos, no watermark. Generic invented original work. Warm poured concrete #b9a99f for a garage floor: broad trowel clouds, fine speckle, two or three faint hairline marks. Very low contrast.",
+    "date": "2026-11-11",
+    "file": "concrete.png"
+  }
+]
