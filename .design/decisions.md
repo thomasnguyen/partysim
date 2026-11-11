@@ -317,6 +317,12 @@ The night's bottom bar held five jobs at one weight (transport, the rail, add, a
 - **"Dress it" is peach glass, not orange.** "Preview my invite" stays the only saturated orange fill. The button names the look and what it adds to the whole list ("Dress it: Graveyard +$135"), computed from the real list, packs included; once dressed it turns quiet: "Put back what was here".
 - **The shop sheet's "By kind / By place" is a two-way pill in the sheet's head**, the chosen half lit in peach glass. By place keeps the sheet's own sticky group bands and rows (rooms, then yards, then the games' supplies), so it reads as the same list regrouped.
 - Vetoes checked: the toy art in the panel's Add row is the generated raster set (the 2026-11-07 veto); no new handmade icons beyond the stroke glyph. Evidence: `docs/local/evidence/decor-rooms/`.
+## 2026-11-11 · The food table (lane food-table)
+
+- **The table** is the drinks station's walnut in a shorter top (1.1 x 0.56 m) with a plum runner, a cream bowl of apples, a tray of orange treats, a pumpkin pie with a slice gone and a stack of plates: one vertex-coloured mesh, toy scale, no bulbs, so the drinks station stays the yard's one lit table. A later visual pass may refine it.
+- **The plate** a guest carries is a cream disc with an orange heap and a green bite, held out in front of the left hand (the cup keeps the right), so it reads over the pawn's round middle from the house camera.
+- **The hungry bubble** is an empty plate and a fork in lavender, like the other gripes.
+- **The caption** over the table is the bar's glass pill: "Food table · N in line · M eating · illustrative"; after a move, plates served before and after.
 
 ## 2026-11-11 · A room's light: bright, cozy, dark (room-lighting, on its lane, not merged)
 

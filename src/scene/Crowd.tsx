@@ -4,6 +4,7 @@
 import { useLayoutEffect, useMemo, useRef } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { groundY, PLINTH_MARGIN, STEPS_DEPTH } from '../sim/elevation'
 import { siteOf, streetYOf } from '../layout/derive'
 import { simFrame } from '../sim/host'
@@ -62,6 +63,22 @@ export const contactTexture = () => {
 }
 
 const cupGeometry = () => flat(new THREE.CylinderGeometry(0.075, 0.055, 0.15, 7))
+/** a paper plate with a heap of food on it, painted in vertex colours (cream rim, pumpkin-orange heap) */
+const plateGeometry = () => {
+  const paint = (g: THREE.BufferGeometry, hex: string) => {
+    const out = flat(g)
+    const c = new THREE.Color(hex)
+    const n = out.attributes.position.count
+    const col = new Float32Array(n * 3)
+    for (let k = 0; k < n; k++) c.toArray(col, k * 3)
+    out.setAttribute('color', new THREE.BufferAttribute(col, 3))
+    return out
+  }
+  const dish = paint(new THREE.CylinderGeometry(0.17, 0.13, 0.03, 14), '#fbf1e2')
+  const heap = paint(new THREE.SphereGeometry(0.09, 8, 5, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 0.8, 1).translate(0.03, 0.015, 0), '#f07a22')
+  const bite = paint(new THREE.SphereGeometry(0.05, 6, 4).translate(-0.07, 0.025, 0.04), '#a9c47a')
+  return mergeGeometries([dish, heap, bite])
+}
 
 const bangTexture = () => {
   const c = document.createElement('canvas')
@@ -95,6 +112,7 @@ const faceM = new THREE.Matrix4()
 const groundM = new THREE.Matrix4()
 const cupLocal = new THREE.Matrix4()
 const cupV = new THREE.Vector3()
+const plateLocal = new THREE.Matrix4()
 const unitQ = new THREE.Quaternion()
 const oneV = new THREE.Vector3(1, 1, 1)
 
@@ -235,7 +253,16 @@ export function Crowd() {
       emoteData,
       emoteAttr,
       emoteMat,
+      plate: plateGeometry(),
+      plateMat: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, metalness: 0, flatShading: true }),
     }
+  }, [])
+  const plateRef = useRef<THREE.InstancedMesh>(null)
+  useLayoutEffect(() => {
+    const m = plateRef.current
+    if (!m) return
+    m.instanceMatrix.setUsage(THREE.DynamicDrawUsage)
+    m.count = 0
   }, [])
 
   // one body and one head mesh per costume, in COSTUMES order
@@ -371,6 +398,8 @@ export function Crowd() {
 
     st.perCostume.fill(0)
     let cups = 0
+    let plates = 0
+    const plate = plateRef.current
     let bangs = 0
     let emotes = 0
     // the orthographic camera: world height per CSS pixel, so bubbles keep a minimum screen size
@@ -620,6 +649,15 @@ export function Crowd() {
         partM.multiplyMatrices(bodyM, cupLocal)
         cup.setMatrixAt(cups++, partM)
       }
+      // a plate from the food table in the left hand; while filling it at the table it is held out in front
+      if (plate && (g.plate[i] || g.state[i] === S.eating)) {
+        const [hx0, hy0, hz0] = pawn.hand
+        const serving = g.state[i] === S.eating
+        // held out in front of the body so the camera sees it over the pawn's round middle
+        plateLocal.makeTranslation(serving ? 0 : -hx0 * 0.8, hy0 + 0.05, hz0 + (serving ? 0.2 : 0.14))
+        partM.multiplyMatrices(bodyM, plateLocal)
+        plate.setMatrixAt(plates++, partM)
+      }
 
       // the emote bubble: pops in from 0.6 with a little overshoot, bobs, fades over its last 300 ms. The winner
       // already wears a tag and a startled guest a bang, so neither gets a bubble on top; a guest not yet grown in has none.
@@ -677,6 +715,10 @@ export function Crowd() {
     }
     cup.count = cups
     cup.instanceMatrix.needsUpdate = true
+    if (plate) {
+      plate.count = plates
+      plate.instanceMatrix.needsUpdate = true
+    }
     bang.count = bangs
     bang.instanceMatrix.needsUpdate = true
     emote.count = emotes
@@ -750,6 +792,7 @@ export function Crowd() {
       <instancedMesh ref={faceRef} args={[parts.face, parts.faceMat.material, MAX_GUESTS]} frustumCulled={false} renderOrder={1} />
       <instancedMesh ref={contactRef} args={[parts.contact, parts.contactMat, MAX_GUESTS]} frustumCulled={false} renderOrder={-1} />
       <instancedMesh ref={cupRef} args={[parts.cup, parts.cupMat, MAX_GUESTS]} frustumCulled={false} />
+      <instancedMesh ref={plateRef} args={[parts.plate, parts.plateMat, MAX_GUESTS]} frustumCulled={false} />
       <instancedMesh ref={bangRef} args={[parts.bang, parts.bangMat, MAX_GUESTS]} frustumCulled={false} renderOrder={6} />
       <instancedMesh ref={emoteRef} args={[parts.emote, parts.emoteMat, MAX_GUESTS]} frustumCulled={false} renderOrder={6} />
       <sprite ref={tagRef} material={fx.tagMat} renderOrder={7} visible={false} center={new THREE.Vector2(0.5, -0.15)} />

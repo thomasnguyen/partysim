@@ -193,3 +193,33 @@ export const DARK_LINGER_MAX = 2
 /** within this of the reaper a dark room is no reason to move on, and a fright there is a little more of a thrill */
 export const DARK_REAPER_R = 3.5
 export const DARK_THRILL = 0.06
+
+/* ---------- the food table: guests get hungry, queue, fill a plate, eat it walking about ---------- */
+/** one food table every house boots with, and a second the host may put out; its top blocks walking */
+export const MAX_FOODS = 2
+/** the drawn top (src/scene/FoodTable.tsx); two circles along its long axis block it on the walk grid */
+export const FOOD_HALF_W = 0.55
+export const FOOD_HALF_D = 0.28
+export const FOOD_LOBE_R = 0.32
+export const FOOD_LOBE_OFF = 0.26
+/** party minutes after arriving before the first hunger, and after a plate before the next */
+export const HUNGER_FIRST_MIN = 20
+export const HUNGER_FIRST_MAX = 80
+export const HUNGER_AGAIN_MIN = 100
+export const HUNGER_AGAIN_MAX = 180
+/** hungry this long and still no plate (a long line, or no table they can reach): the hungry gripe and its drain */
+export const HUNGRY_AFTER = 20
+export const HUNGER_DRAIN = 0.003
+/** party minutes at the table filling a plate (the line waits behind them), then minutes eating it with the plate in hand */
+export const SERVE_MIN = 1.2
+export const SERVE_MAX = 2.6
+export const PLATE_MIN = 8
+export const PLATE_MAX = 16
+export const FOOD_BOOST = 0.1
+/** the default table stands this far (metres) from any doorway, so its line never fills a door */
+export const FOOD_DOOR_CLEAR = 1.3
+/** queue places laid out per food table: the line runs along its front and folds round walls and furniture */
+export const FOOD_QUEUE_CAP = 24
+/** two guests walking into each other each step this far (metres per step) to their own right, so a doorway used both
+ *  ways (in for a plate, out with one) flows instead of jamming */
+export const PASS_STEP = 0.02

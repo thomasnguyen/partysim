@@ -169,6 +169,22 @@ const glyphs: Record<number, (x: Ctx) => void> = {
     }
     x.stroke()
   },
+  [EMOTE.hungry]: (x) => {
+    // an empty plate, and the fork waiting beside it
+    x.strokeStyle = LAVENDER
+    x.beginPath()
+    x.arc(14, 12.5, 7.6, 0, Math.PI * 2)
+    x.moveTo(18.4, 12.5)
+    x.arc(14, 12.5, 4.4, 0, Math.PI * 2)
+    x.moveTo(3.6, 3.5)
+    x.lineTo(3.6, 8.2)
+    x.quadraticCurveTo(3.6, 10.4, 5.1, 10.4)
+    x.quadraticCurveTo(6.6, 10.4, 6.6, 8.2)
+    x.lineTo(6.6, 3.5)
+    x.moveTo(5.1, 3.5)
+    x.lineTo(5.1, 21)
+    x.stroke()
+  },
 }
 
 /** the strip, drawn once */

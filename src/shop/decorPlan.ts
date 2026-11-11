@@ -1,9 +1,10 @@
 // Where the yard decorations go. Pure plan-space placement from the Site zones and layout features, so any
 // layout (samples or an imported house) decorates itself. A coarse occupancy mask keeps every piece off paths,
-// patios' walk lines, steps, the house, trees, the bar, tables, the reaper and the guests' hangouts.
+// patios' walk lines, steps, the house, trees, the bar, the food table and its line, tables, the reaper and the guests' hangouts.
 import type { Layout, Site, SiteZone } from '../layout/types'
 import { fenceRect, frontPathOf, gatesOf, isSidePassage, openingPoint, siteOf, streetYOf, tablesOf } from '../layout/derive'
 import { PLINTH_MARGIN, STEPS_DEPTH, STEPS_HALF_W } from '../sim/elevation'
+import { foodKeepOut } from '../sim/places'
 import { hash01 } from '../sim/rng'
 
 export type P2 = [number, number]
@@ -190,6 +191,8 @@ function planWithMask(layout: Layout, level: DecorLevel): { plan: DecorPlan; mas
     else if (f.kind === 'chimney') m.blockCircle(f.x, f.y, 0.8)
   }
   m.blockCircle(site.drinks.x, site.drinks.y, 1.9)
+  // the house's own food table and its line, when it stands outdoors
+  for (const c of foodKeepOut(layout)) m.blockCircle(c.x, c.y, c.r)
   m.blockCircle(site.attraction.x, site.attraction.y, 1.3)
   m.blockCircle(site.arrival.x, site.arrival.y, 1.2)
   for (const t of tablesOf(site)) m.blockCircle(t.x, t.y, t.kind === 'long' ? 1.6 : 1.0)
