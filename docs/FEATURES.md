@@ -244,11 +244,11 @@ One printable page for party day: the plan with numbered markers, the run of sho
 ## Photo pins and photo preview
 
 Haunted before/after photos of the host's own rooms, pinned on the map, with a drag-to-compare lightbox and the products in the picture.
-- **Get there:** stage 2, camera pins `photo-pin-<kind>` (`front`, `back`, or a room kind) over the imported house.
+- **Get there:** stage 2, camera pins `photo-pin-<kind>` (`front`, `back`, or a room kind) over a house that has previews: the owner's imported house (dev only) or a sample that ships its own (Lantern Court, `lanterncourt`).
 - **Drive it:** click a pin → `photo-preview`; drag in `photo-frame` or arrow keys on `photo-handle` to move the split; `photo-look-<lookId>` switches looks; products `photo-items` / `photo-item-<id>`; `photo-close`, Escape or the scrim to close. Dev: `window.__preview.getState().open('front')`.
-- **States:** a fresh preview (made in the last hour: gold ring); one look vs several.
-- **Code:** `preview/manifest.ts` (`usePreviews`), `preview/store.ts` (`usePreview`, `openPreview`), `ui/PhotoPins.tsx`, `ui/PhotoPreview.tsx`; the files come from `/__local/previews/` (a dev-only Vite plugin in `vite.config.ts`) made by `scripts/haunt-photo.mjs`.
-- **Gotchas:** only shows real data in the owner's dev setup: it needs the dev server, the owner's private files, and the imported house (`layout.source === 'imported'`). Everywhere else, including every build and both samples, nothing renders. Never film it for the public video without permission for the photos.
+- **States:** a fresh preview (made in the last hour: gold ring); one look vs several; owner's house ("Your living room", "from your photo") vs a sample (the layout's own room name, plus `photo-sample-note`, "Generated sample photo · not a real home").
+- **Code:** `preview/manifest.ts` (`usePreviews(base)`, `previewBaseOf(layout)`: `/__local/previews/` for an imported house, `/samples/<layoutId>/previews/` otherwise; one fetch per base per page load), `preview/store.ts` (`usePreview`, `openPreview`), `ui/PhotoPins.tsx`, `ui/PhotoPreview.tsx`; the files come from `/__local/previews/` (a dev-only Vite plugin in `vite.config.ts`) made by `scripts/haunt-photo.mjs`. Sample previews are plain files in `public/samples/<layoutId>/previews/` (a `manifest.json` of the same shape plus `<room>-before.jpg` and `<room>-<lookId>.png`), copied into `dist/` by the build; `scripts/placeholder-previews.mjs <layoutId>` writes solid-colour stand-ins.
+- **Gotchas:** a house with no manifest shows nothing (the cottage and longhouse today). The owner's photos are still private: they need the dev server and the imported house, and must never be filmed for the public video without permission. Sample photos are generated pictures of an invented house and may be filmed. Stage 1's four photo frames still read only the owner's private manifest.
 
 ## Trailer playback and Save trailer
 
