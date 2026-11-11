@@ -186,6 +186,7 @@ export const S = {
   socializing: 4,
   wandering: 5,
   startled: 6,
+  eating: 7,
 } as const
 export type GuestStateName = keyof typeof S
 export const GUEST_STATES = Object.keys(S) as GuestStateName[]
@@ -222,14 +223,16 @@ export interface GuestBuffers {
   dance: Uint8Array
   /** 1 = talking: standing in a conversation circle with at least one other guest there (never while dancing) */
   talk: Uint8Array
+  /** 1 = carrying a plate from the food table, eating as they go */
+  plate: Uint8Array
 }
 
 /** the gripe byte; each value is its key's index, so GRIPES[byte] names it */
-export const GRIPE = { none: 0, thirsty: 1, crowded: 2, bored: 3, loud: 4 } as const
+export const GRIPE = { none: 0, thirsty: 1, crowded: 2, bored: 3, loud: 4, hungry: 5 } as const
 export type GripeName = keyof typeof GRIPE
 export const GRIPES = Object.keys(GRIPE) as GripeName[]
 /** the emote byte: what floats over a guest's head; EMOTES[byte] names it */
-export const EMOTE = { none: 0, love: 1, thirsty: 2, squeezed: 3, bored: 4, thrilled: 5, cheer: 6, talk: 7, loud: 8 } as const
+export const EMOTE = { none: 0, love: 1, thirsty: 2, squeezed: 3, bored: 4, thrilled: 5, cheer: 6, talk: 7, loud: 8, hungry: 9 } as const
 export type EmoteName = keyof typeof EMOTE
 export const EMOTES = Object.keys(EMOTE) as EmoteName[]
 /** mood bands */
@@ -240,13 +243,14 @@ export const MOOD_GRUMPY = 0.4
 /**
  * A beat in one guest's night, as a byte. `arg` by kind: drink = party minutes waited in the line,
  * joined = an index into World.storyLabel, startled = 1 when the fright turned into a thrill, gripe and early = a GRIPE byte,
- * met = the other guest's stable id + MET_IDS * (a World.storyLabel index naming where: "in the kitchen").
+ * met = the other guest's stable id + MET_IDS * (a World.storyLabel index naming where: "in the kitchen"),
+ * ate = party minutes waited in the food line.
  */
-export const STORY = { arrived: 0, drink: 1, joined: 2, startled: 3, gripe: 4, happy: 5, grumpy: 6, won: 7, early: 8, home: 9, fog: 10, danced: 11, met: 12 } as const
+export const STORY = { arrived: 0, drink: 1, joined: 2, startled: 3, gripe: 4, happy: 5, grumpy: 6, won: 7, early: 8, home: 9, fog: 10, danced: 11, met: 12, ate: 13 } as const
 /** a 'met' beat names guests with stable ids below this (a night spawns well under it) */
 export const MET_IDS = 256
-/** what a guest is up to right now (the guest card's thought), as a byte. `arg`: inLine = place in the line, toEvent / atEvent / hunting = a storyLabel index, givingUp = a GRIPE byte */
-export const DOING = { arriving: 0, toBar: 1, inLine: 2, drinking: 3, toEvent: 4, atEvent: 5, hunting: 6, chatting: 7, wandering: 8, startled: 9, leaving: 10, givingUp: 11, dancing: 12 } as const
+/** what a guest is up to right now (the guest card's thought), as a byte. `arg`: inLine = place in the line, toEvent / atEvent / hunting = a storyLabel index, givingUp = a GRIPE byte, foodLine = place in the food line */
+export const DOING = { arriving: 0, toBar: 1, inLine: 2, drinking: 3, toEvent: 4, atEvent: 5, hunting: 6, chatting: 7, wandering: 8, startled: 9, leaving: 10, givingUp: 11, dancing: 12, toFood: 13, foodLine: 14, eating: 15 } as const
 
 /** every guest's beats in one ring buffer, oldest overwritten first; entry k lives at k % cap. Written in step(), read by the HUD at a low rate. */
 export interface StoryLog {
@@ -270,8 +274,9 @@ export interface GuestReadout {
   doing: number
   arg: number
   gripe: number
+  food: number
 }
-export const makeReadout = (): GuestReadout => ({ mood: 0, drink: 1, room: 1, fun: 1, doing: 0, arg: 0, gripe: 0 })
+export const makeReadout = (): GuestReadout => ({ mood: 0, drink: 1, room: 1, fun: 1, doing: 0, arg: 0, gripe: 0, food: 1 })
 
 export interface CostumeWinner {
   /** current slot in GuestBuffers */
@@ -380,6 +385,20 @@ export interface PartySummary {
   metNew: number
   /** guests who have been drowned out by a speaker at least once tonight (a running count; `gripes.loud` is right now) */
   drowned: number
+  /** guests at a food table filling a plate or walking about with one */
+  eating: number
+  /** the longest food line right now (the one filling a plate not counted) */
+  foodLine: number
+  /** plates served tonight, and the party minutes their guests waited in a food line in all */
+  fed: number
+  foodWaited: number
+}
+
+/** a table on the plan: centre, and the side guests are served from (yaw 0 faces +y) */
+export interface TableSpot {
+  x: number
+  y: number
+  yaw: number
 }
 
 /** how long the winner moment lasts, party minutes */
@@ -393,6 +412,8 @@ export interface World {
   readonly guests: GuestBuffers
   readonly attraction: AttractionState
   readonly drinks: { x: number; y: number; yaw: number }
+  /** the food tables in effect: the house's default one, or the ones the host placed (yard props of kind 'food') */
+  readonly foodTables: readonly TableSpot[]
   readonly grid: SimGrid
   /** simulated seconds */
   time: number
@@ -460,4 +481,5 @@ export const makeGuestBuffers = (): GuestBuffers => ({
   emoteFor: new Float32Array(MAX_GUESTS),
   dance: new Uint8Array(MAX_GUESTS),
   talk: new Uint8Array(MAX_GUESTS),
+  plate: new Uint8Array(MAX_GUESTS),
 })

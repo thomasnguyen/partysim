@@ -1,8 +1,8 @@
-// What the host sets up on party day, as numbered markers on the plan: the drinks table, every placed yard prop, the
-// reaper, and each event's gathering spot. Pure data for the setup sheet (ui/SetupSheet.tsx).
+// What the host sets up on party day, as numbered markers on the plan: the drinks table, the food tables (the house's own
+// until the host moves it), every placed yard prop, the reaper, and each event's gathering spot. Pure data for the setup sheet (ui/SetupSheet.tsx).
 import type { Layout, PlacedYardProp, YardPropKind } from '../layout/types'
 import { siteOf } from '../layout/derive'
-import { eventSpotOf } from '../sim/places'
+import { eventSpotOf, foodTablesOf } from '../sim/places'
 import { formatClock } from '../sim/clock'
 import type { PartyEvent } from '../sim/types'
 
@@ -19,6 +19,7 @@ const YARD_MARK: Record<YardPropKind, MarkerLook> = {
   fogmachine: { label: 'Fog machine', glyph: 'M1 4.5q2.5-2 5 0t5 0 M1 8.5q2.5-2 5 0t5 0' },
   speaker: { label: 'Speaker', glyph: 'M2.5 1.5h7v9h-7z M6 4.3v.1 M6 7.6v.1' },
   bar: { label: 'Second drinks table', glyph: 'M1 4h10v2H1z M2.5 6v4.5 M9.5 6v4.5' },
+  food: { label: 'Food table', glyph: 'M1 7h10 M2.5 7v3.5 M9.5 7v3.5 M3 5h6 M4.5 3.5h3' },
 }
 export const MARKS: Record<MarkerKind, MarkerLook> = {
   ...YARD_MARK,
@@ -52,7 +53,10 @@ export function setupMarkers(args: {
   const add = (m: Omit<Marker, 'n'>) => out.push({ ...m, n: out.length + 1 })
   const site = siteOf(layout)
   add({ kind: 'drinks', label: MARKS.drinks.label, note: '', x: site.drinks.x, y: site.drinks.y })
+  // the house's own food table is not a yard prop until the host moves it: the tables in effect, either way
+  for (const t of foodTablesOf(layout, yardProps)) add({ kind: 'food', label: YARD_MARK.food.label, note: '', x: t.x, y: t.y })
   for (const kind of Object.keys(YARD_MARK) as YardPropKind[]) {
+    if (kind === 'food') continue
     for (const p of yardProps.filter((q) => q.kind === kind)) {
       const len = p.length ?? 4
       add({

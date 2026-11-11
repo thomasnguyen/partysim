@@ -6,7 +6,7 @@ import { alongWall, gatesOf, pointInRoom, roomCenter } from '../layout/derive'
 import { makePathFinder } from './astar'
 import { planGathering, type Gathering } from './gathering'
 import { twistOf } from './games'
-import { boothSpotsOf } from './places'
+import { boothSpotsOf, foodLobes, foodTablesOf, layFoodLine } from './places'
 import { mulberry32, range } from './rng'
 import { INVENTED_NAMES, variantForName } from './names'
 import { siteNav } from './siteNav'
@@ -125,6 +125,20 @@ import {
   DARK_LINGER_MIN,
   DARK_REAPER_R,
   DARK_THRILL,
+  FOOD_BOOST,
+  FOOD_QUEUE_CAP,
+  HUNGER_AGAIN_MAX,
+  HUNGER_AGAIN_MIN,
+  HUNGER_DRAIN,
+  HUNGER_FIRST_MAX,
+  HUNGER_FIRST_MIN,
+  HUNGRY_AFTER,
+  MAX_FOODS,
+  PLATE_MAX,
+  PLATE_MIN,
+  SERVE_MAX,
+  SERVE_MIN,
+  PASS_STEP,
 } from './tuning'
 import {
   makeGuestBuffers,
@@ -153,13 +167,16 @@ import {
   type GuestStateName,
   type PartyEvent,
   type PartySummary,
+  type TableSpot,
   type World,
 } from './types'
 
 /** the gripes the summary counts (none excluded), in GRIPES order */
 const VOICED_GRIPES = GRIPES.filter((k): k is Exclude<GripeName, 'none'> => k !== 'none')
 
-const PURPOSE = { drinks: 0, hangout: 1, wander: 2, living: 3, event: 4, leave: 5, dance: 6 } as const
+const PURPOSE = { drinks: 0, hangout: 1, wander: 2, living: 3, event: 4, leave: 5, dance: 6, food: 7 } as const
+/** every table with a line: the drinks tables first (0..MAX_BARS-1), then the food tables */
+const TABLES = MAX_BARS + MAX_FOODS
 /** a cell's light: outdoors, or its room's light (RoomLight) */
 const MOOD = { out: 0, bright: 1, cozy: 2, dark: 3 } as const
 
@@ -250,6 +267,9 @@ const FIELDS = {
   loudFor: { ctor: Float32Array, spawn: 0 },
   hasMet: { ctor: Uint8Array, spawn: 0 },
   hasLoud: { ctor: Uint8Array, spawn: 0 },
+  /** when they next get hungry (an rng draw on arrival, again after each plate), and when the plate in hand is finished */
+  hungerAt: { ctor: Float32Array, spawn: null },
+  plateUntil: { ctor: Float32Array, spawn: 0 },
 } satisfies Record<string, { ctor: FieldCtor; spawn: number | null }>
 
 type Fields = { [K in keyof typeof FIELDS]: InstanceType<(typeof FIELDS)[K]['ctor']> }
@@ -273,6 +293,7 @@ const GUEST_SPAWN: Record<Exclude<keyof GuestBuffers, 'count'>, number | null> =
   emoteFor: 0,
   dance: 0,
   talk: 0,
+  plate: 0,
 }
 
 function allocFields(): Fields {
@@ -312,6 +333,8 @@ export function createWorld(
   const moodRng = mulberry32((seed ^ 0x5bd1e995) >>> 0)
   // friends, circles and the drowned-out draw from a third stream, so who talks to whom never shifts a mood draw
   const socialRng = mulberry32((seed ^ 0x2c1b3c6d) >>> 0)
+  // hunger draws from a third seeded stream, so adding food left the rest of the night's draws where they were
+  const foodRng = mulberry32((seed ^ 0x27d4eb2f) >>> 0)
   const g = makeGuestBuffers()
 
   const livingRoom = layout.rooms.find((r) => r.kind === 'living')
@@ -337,7 +360,7 @@ export function createWorld(
     curious, timid, stuckFor, evRole, evSlot, despawn, arrivedAt, lastDrinkAt, pushers, crowdedFor, thrillLeft,
     sulkFor, grumpy, nextGripeAt, lastGripe, gripeFor, nextDelightAt, emotePend, emoteWait, emotePendFor, noneRole, huntLegs,
     early, inFog, speakerIdx, hasDanced, barIdx, queuedAt, band, toldBand, toldGripe, toldGather,
-    group, groupN, circle, circleAng, loudFor, hasMet, hasLoud,
+    group, groupN, circle, circleAng, loudFor, hasMet, hasLoud, hungerAt, plateUntil,
   } = fields
   /** each guest's waypoints; not a typed array, so moved and cleared by hand beside the table */
   const path: ([number, number][] | null)[] = new Array<[number, number][] | null>(MAX_GUESTS).fill(null)
@@ -384,18 +407,30 @@ export function createWorld(
   const fogX = new Float32Array(MAX_FOGS)
   const fogY = new Float32Array(MAX_FOGS)
   let fogN = 0
-  // drinks tables: the site's own first, then a second one if the host put it out; one line each
-  const barX = new Float32Array(MAX_BARS)
-  const barY = new Float32Array(MAX_BARS)
-  const barYaw = new Float32Array(MAX_BARS)
+  // drinks tables: the site's own first, then a second one if the host put it out; one line each. The food tables
+  // follow at MAX_BARS.. (the house's own, or the host's): the same lines, a guest's barIdx says which table
+  const barX = new Float32Array(TABLES)
+  const barY = new Float32Array(TABLES)
+  const barYaw = new Float32Array(TABLES)
   barX[0] = site.drinks.x
   barY[0] = site.drinks.y
   barYaw[0] = site.drinks.yaw
   let barN = 1
   const queues: number[][] = []
-  for (let b = 0; b < MAX_BARS; b++) queues.push([])
+  for (let b = 0; b < TABLES; b++) queues.push([])
   let served = 0
   let waited = 0
+  let foodN = 0
+  let fed = 0
+  let foodWaited = 0
+  let foodTables: TableSpot[] = []
+  /** 1 = a food table whose line's head a guest can walk to from the street */
+  const tableReach = new Uint8Array(TABLES).fill(1)
+  // a food line's places, worked out once per placement: it folds round walls and furniture inside the table's room
+  const foodQX = new Float32Array(MAX_FOODS * FOOD_QUEUE_CAP)
+  const foodQY = new Float32Array(MAX_FOODS * FOOD_QUEUE_CAP)
+  /** a table that is out: a drinks table below barN, a food table below foodN */
+  const tableOn = (b: number) => (b < MAX_BARS ? b < barN : b - MAX_BARS < foodN)
   const spkX = new Float32Array(MAX_SPEAKERS)
   const spkY = new Float32Array(MAX_SPEAKERS)
   let spkN = 0
@@ -441,6 +476,14 @@ export function createWorld(
         boxes.push({ x: p.x, y: p.y, r: BAR_BOX_R })
       }
     }
+    foodTables = foodTablesOf(layout, props, nav)
+    foodN = foodTables.length
+    for (let f = 0; f < foodN; f++) {
+      barX[MAX_BARS + f] = foodTables[f].x
+      barY[MAX_BARS + f] = foodTables[f].y
+      barYaw[MAX_BARS + f] = foodTables[f].yaw
+      foodLobes(foodTables[f], boxes)
+    }
     // a speaker moved or taken away: whoever was heading for its floor finds it where it is now (or not at all)
     for (let i = 0; i < MAX_GUESTS; i++) if (speakerIdx[i] >= spkN) speakerIdx[i] = -1
     if (!spkN) {
@@ -450,6 +493,17 @@ export function createWorld(
     lightsOn = grid.setLit(runs) > 0
     propBoxes = boxes
     applyFootprints()
+    for (let f = 0; f < foodN; f++) foodLine(f)
+  }
+  /** lay out food table f's line (sim/places.ts layFoodLine) on the live walk grid, round whatever is out now and clear of the reaper's trigger */
+  function foodLine(f: number) {
+    // the trigger circle in front of the reaper (triggerAvoid is not defined yet when the first lines are laid)
+    const cx = attraction.x + Math.sin(attraction.yaw) * attraction.triggerOffset
+    const cy = attraction.y + Math.cos(attraction.yaw) * attraction.triggerOffset
+    const r2 = attraction.triggerRadius * attraction.triggerRadius
+    const shy = (x: number, y: number) => (x - cx) ** 2 + (y - cy) ** 2 <= r2
+    const r = layFoodLine(layout, grid, grid.blocked, reachable, foodTables[f], foodQX, foodQY, f * FOOD_QUEUE_CAP, FOOD_QUEUE_CAP, shy)
+    tableReach[MAX_BARS + f] = r.reach ? 1 : 0
   }
   applyYardProps(initialYardProps)
   if (placeBooths(initialEvents)) applyFootprints()
@@ -1152,8 +1206,14 @@ export function createWorld(
     g.speed[i] = 0
   }
 
-  /** where place `slot` in drinks table `b`'s line stands, into ptX / ptY */
+  /** where place `slot` in drinks table `b`'s line stands, into ptX / ptY; a food table's line was laid out on placement */
   const queuePoint = (b: number, slot: number) => {
+    if (b >= MAX_BARS) {
+      const k = (b - MAX_BARS) * FOOD_QUEUE_CAP + Math.min(slot, FOOD_QUEUE_CAP - 1)
+      ptX = foodQX[k]
+      ptY = foodQY[k]
+      return
+    }
     const fx = Math.sin(barYaw[b])
     const fy = Math.cos(barYaw[b])
     const d = QUEUE_START + slot * QUEUE_SPACING
@@ -1161,16 +1221,18 @@ export function createWorld(
     ptY = barY[b] + fy * d
   }
 
-  /** a guest off for a drink heads for the shorter line (the nearer table on a tie); with one table, its own */
-  const headForBar = (i: number) => {
-    let best = 0
-    if (barN > 1) {
+  /** a guest off for a drink heads for the shorter line (the nearer table on a tie); with one table, its own. The food
+   *  tables are tables b0.. (n of them) with purpose food; one nobody can walk to is skipped */
+  const headForBar = (i: number, b0 = 0, tables = barN, p: number = PURPOSE.drinks) => {
+    let best = b0
+    if (tables > 1) {
       let bestN = Infinity
       let bestD = Infinity
-      for (let b = 0; b < barN; b++) {
+      for (let b = b0; b < b0 + tables; b++) {
+        if (!tableReach[b]) continue
         // a line is everyone in it plus everyone already walking to it, or every guest picks the empty table at once
         let n = queues[b].length
-        for (let k = 0; k < g.count; k++) if (k !== i && purpose[k] === PURPOSE.drinks && barIdx[k] === b && queueSlot[k] < 0) n++
+        for (let k = 0; k < g.count; k++) if (k !== i && purpose[k] === p && barIdx[k] === b && queueSlot[k] < 0) n++
         const d = (g.x[i] - barX[b]) ** 2 + (g.y[i] - barY[b]) ** 2
         if (n < bestN || (n === bestN && d < bestD)) {
           best = b
@@ -1180,9 +1242,27 @@ export function createWorld(
       }
     }
     barIdx[i] = best
-    purpose[i] = PURPOSE.drinks
+    purpose[i] = p
     goalX[i] = barX[best]
     goalY[i] = barY[best]
+  }
+
+  /** hungry and free: off to the food table with the shorter line, when one can be walked to; false when none can */
+  const headForFood = (i: number) => {
+    let any = false
+    for (let f = 0; f < foodN; f++) if (tableReach[MAX_BARS + f]) any = true
+    if (!any) return false
+    // out of their circle (stepTalk would drop them anyway once the purpose changes); socialCall finds it after the plate
+    hangoutIdx[i] = -1
+    circle[i] = -1
+    headForBar(i, MAX_BARS, foodN, PURPOSE.food)
+    // the back of the line as it stands now, not the table: a crowd all walking at one point never arrives
+    queuePoint(barIdx[i], queues[barIdx[i]].length)
+    goalX[i] = ptX
+    goalY[i] = ptY
+    g.state[i] = S.walking
+    requestPath(i, ptX, ptY)
+    return true
   }
 
   /** everyone in table `b`'s line from place `from` back moves to their place and re-paths */
@@ -1201,8 +1281,8 @@ export function createWorld(
   }
 
   const joinQueue = (i: number) => {
-    // the table they set out for was taken away on the way: the site's own
-    if (barIdx[i] >= barN) barIdx[i] = 0
+    // the table they set out for was taken away on the way: the site's own (or the first food table)
+    if (!tableOn(barIdx[i])) barIdx[i] = barIdx[i] >= MAX_BARS ? MAX_BARS : 0
     const b = barIdx[i]
     const queue = queues[b]
     const slot = queue.length
@@ -1227,6 +1307,45 @@ export function createWorld(
     const fx = Math.sin(barYaw[barIdx[i]])
     const fy = Math.cos(barYaw[barIdx[i]])
     g.yaw[i] = Math.atan2(-fx, -fy)
+  }
+
+  /** at the head of a food line: a couple of minutes filling a plate while the line waits */
+  const startEating = (i: number) => {
+    const wait = (world.time - queuedAt[i]) * MINUTES_PER_SECOND
+    tell(i, STORY.ate, Math.min(999, Math.round(wait)))
+    fed++
+    foodWaited += wait
+    g.state[i] = S.eating
+    g.speed[i] = 0
+    dwell[i] = range(foodRng, SERVE_MIN, SERVE_MAX) / MINUTES_PER_SECOND
+    g.yaw[i] = Math.atan2(barX[barIdx[i]] - g.x[i], barY[barIdx[i]] - g.y[i])
+  }
+
+  /** everyone in table `b`'s line moves up a place and re-paths (the head just left) */
+  const moveUp = (b: number) => {
+    const queue = queues[b]
+    queue.shift()
+    for (let s = 0; s < queue.length; s++) {
+      const gi = queue[s]
+      queueSlot[gi] = s
+      queuePoint(b, s)
+      goalX[gi] = ptX
+      goalY[gi] = ptY
+      g.state[gi] = S.queuing
+      requestPath(gi, ptX, ptY)
+    }
+  }
+
+  /** a full plate: a lift, a heart, and they eat it walking about until plateUntil; hungry again much later */
+  const finishEating = (i: number) => {
+    g.plate[i] = 1
+    plateUntil[i] = world.time + range(foodRng, PLATE_MIN, PLATE_MAX) / MINUTES_PER_SECOND
+    hungerAt[i] = world.time + range(foodRng, HUNGER_AGAIN_MIN, HUNGER_AGAIN_MAX) / MINUTES_PER_SECOND
+    lift(i, FOOD_BOOST)
+    emote(i, EMOTE.love, EMOTE_SHORT)
+    queueSlot[i] = -1
+    moveUp(barIdx[i])
+    pickNextGoal(i)
   }
 
   /** within earshot of a speaker, a guest deciding what next may head for its dance floor (only drawn while one plays) */
@@ -1279,6 +1398,7 @@ export function createWorld(
       goHunt(i)
       return
     }
+    if (world.time >= hungerAt[i] && !g.plate[i] && headForFood(i)) return
     if (spkN > 0 && danceCall(i)) return
     if (socialCall(i)) return
     if (cozyCall(i)) return
@@ -1334,32 +1454,24 @@ export function createWorld(
     lastDrinkAt[i] = world.time
     lift(i, DRINK_BOOST)
     emote(i, EMOTE.love, EMOTE_SHORT)
-    const b = barIdx[i]
-    const queue = queues[b]
-    queue.shift()
     queueSlot[i] = -1
     nextDrinkAt[i] = world.time + range(rng, 25, 60)
-    for (let s = 0; s < queue.length; s++) {
-      const gi = queue[s]
-      queueSlot[gi] = s
-      queuePoint(b, s)
-      goalX[gi] = ptX
-      goalY[gi] = ptY
-      g.state[gi] = S.queuing
-      // guests mid-approach may still be on the far side of the table from their new slot;
-      // always replan properly rather than hopping straight at it
-      requestPath(gi, ptX, ptY)
-    }
+    // guests mid-approach may still be on the far side of the table from their new slot: moveUp replans them properly
+    moveUp(barIdx[i])
     pickNextGoal(i)
   }
 
   const arrive = (i: number) => {
     if (g.state[i] === S.queuing) {
-      if (queueSlot[i] === 0) startDrinking(i)
+      if (queueSlot[i] === 0) {
+        if (barIdx[i] >= MAX_BARS) startEating(i)
+        else startDrinking(i)
+      }
       return
     }
     switch (purpose[i]) {
       case PURPOSE.drinks:
+      case PURPOSE.food:
         joinQueue(i)
         break
       case PURPOSE.hangout:
@@ -1439,6 +1551,12 @@ export function createWorld(
       if (dwell[i] <= 0) finishDrinking(i)
       return
     }
+    if (st === S.eating) {
+      g.speed[i] = 0
+      dwell[i] -= dt
+      if (dwell[i] <= 0) finishEating(i)
+      return
+    }
     if (st === S.socializing || st === S.wandering) {
       g.speed[i] = 0
       // idling while an event they belong to is on: go now
@@ -1482,6 +1600,14 @@ export function createWorld(
             nx[back] = g.x[back] + (nx[back] - g.x[back]) * 0.15
             ny[back] = g.y[back] + (ny[back] - g.y[back]) * 0.15
             continue
+          }
+          // walking into each other (a doorway both ways): each steps to their own right, so they slide past instead of
+          // shoving each other back along the line between them
+          if (hi > 1e-5 && hj > 1e-5 && (hix * hjx + hiy * hjy) / (hi * hj) < -0.3) {
+            nx[i] -= (hiy / hi) * PASS_STEP
+            ny[i] += (hix / hi) * PASS_STEP
+            nx[j] -= (hjy / hj) * PASS_STEP
+            ny[j] += (hjx / hj) * PASS_STEP
           }
           const push = Math.min(0.05, (SEP_DIST - d) / 2)
           if (group[i] !== group[j]) {
@@ -1549,6 +1675,7 @@ export function createWorld(
     tell(i, STORY.arrived, g.variant[i])
     // the mood they walk in with is not news; the story tells the bands they move into after
     band[i] = toldBand[i] = g.mood[i] >= MOOD_HAPPY ? 1 : g.mood[i] < MOOD_GRUMPY ? 2 : 0
+    hungerAt[i] = world.time + range(foodRng, HUNGER_FIRST_MIN, HUNGER_FIRST_MAX) / MINUTES_PER_SECOND
 
     const r = rng()
     // with a side gate most guests walk round the house to the backyard (A* finds it); this share goes in
@@ -1710,7 +1837,7 @@ export function createWorld(
       gt.taken[k] = i
       evSlot[i] = k
       const st = g.state[i]
-      if (st === S.drinking || st === S.startled) evRole[i] = 2
+      if (st === S.drinking || st === S.startled || st === S.eating) evRole[i] = 2
       else {
         // the line empties when the game starts
         if (st === S.queuing) leaveQueue(i)
@@ -1832,7 +1959,7 @@ export function createWorld(
     if (i !== last) {
       for (let k = 0; k < perGuest.length; k++) perGuest[k][i] = perGuest[k][last]
       path[i] = path[last]
-      for (let b = 0; b < MAX_BARS; b++) {
+      for (let b = 0; b < TABLES; b++) {
         const queue = queues[b]
         for (let k = 0; k < queue.length; k++) if (queue[k] === last) queue[k] = i
       }
@@ -1844,7 +1971,7 @@ export function createWorld(
   }
 
   /** the bubble each gripe shows */
-  const GRIPE_EMOTE = [EMOTE.none, EMOTE.thirsty, EMOTE.squeezed, EMOTE.bored, EMOTE.loud]
+  const GRIPE_EMOTE = [EMOTE.none, EMOTE.thirsty, EMOTE.squeezed, EMOTE.bored, EMOTE.loud, EMOTE.hungry]
 
   /** they have had enough: home before last call, counted, and the camera sees why on the way out */
   const giveUp = (i: number) => {
@@ -1893,10 +2020,22 @@ export function createWorld(
       let thirst = 0
       let crowd = 0
       let bored = 0
+      let hunger = 0
       let up = 0
       const loud = loudFor[i] > 0 ? LOUD_DRAIN : 0
       const onLit = lightsOn && litAt(g.x[i], g.y[i])
-      if (st === S.queuing && queueSlot[i] >= 0) thirst += QUEUE_DRAIN * (1 + Math.min(queueSlot[i], QUEUE_LONG) / QUEUE_LONG) * (onLit && queueSlot[i] >= QUEUE_DRAWN ? LIT_QUEUE : 1)
+      if (st === S.queuing && queueSlot[i] >= 0) {
+        const wait = QUEUE_DRAIN * (1 + Math.min(queueSlot[i], QUEUE_LONG) / QUEUE_LONG) * (onLit && queueSlot[i] >= QUEUE_DRAWN ? LIT_QUEUE : 1)
+        // the food line wears on them as hunger, the drinks line as thirst
+        if (barIdx[i] >= MAX_BARS) hunger += wait
+        else thirst += wait
+      }
+      // hungry: no plate long after hunger set in (the line is long, or there is no table they can get to)
+      if (g.plate[i] && now >= plateUntil[i]) g.plate[i] = 0
+      // at an event they cannot go and eat: the hunger clock stops until they are free again (paused, not reset, so a
+      // crowd leaving an event does not all get hungry at once)
+      if (purpose[i] === PURPOSE.event) hungerAt[i] += dt
+      if (st !== S.eating && (now - hungerAt[i]) * MINUTES_PER_SECOND > HUNGRY_AFTER) hunger += HUNGER_DRAIN
       // thirsty: wants a drink (heading to the bar or in its line) and still has none long after the last one
       if (g.cup[i] === 0 && (st === S.queuing || purpose[i] === PURPOSE.drinks) && (now - lastDrinkAt[i]) * MINUTES_PER_SECOND > THIRST_AFTER) thirst += THIRST_DRAIN
       if (pushers[i] >= CROWD_PUSHERS) crowdedFor[i] += dt
@@ -1916,7 +2055,7 @@ export function createWorld(
         up += THRILL / THRILL_TIME
         thrillLeft[i] = Math.max(0, thrillLeft[i] - dt)
       }
-      const m = Math.min(1, Math.max(0, g.mood[i] + (up - thirst - crowd - bored - loud) * dt))
+      const m = Math.min(1, Math.max(0, g.mood[i] + (up - thirst - crowd - bored - loud - hunger) * dt))
       g.mood[i] = m
 
       let gripe: number = GRIPE.none
@@ -1933,7 +2072,11 @@ export function createWorld(
         worst = bored
         gripe = GRIPE.bored
       }
-      if (loud > worst) gripe = GRIPE.loud
+      if (loud > worst) {
+        worst = loud
+        gripe = GRIPE.loud
+      }
+      if (hunger > worst) gripe = GRIPE.hungry
       if (gripe && gripe === g.gripe[i]) gripeFor[i] += dt
       else gripeFor[i] = 0
       g.gripe[i] = gripe
@@ -1986,7 +2129,7 @@ export function createWorld(
       }
       if (m < GIVE_UP_MOOD) sulkFor[i] += dt
       else sulkFor[i] = 0
-      if (sulkFor[i] * MINUTES_PER_SECOND > GIVE_UP_AFTER && !winding && g.id[i] !== winnerId && st !== S.drinking && st !== S.startled) giveUp(i)
+      if (sulkFor[i] * MINUTES_PER_SECOND > GIVE_UP_AFTER && !winding && g.id[i] !== winnerId && st !== S.drinking && st !== S.startled && st !== S.eating) giveUp(i)
     }
   }
 
@@ -2202,6 +2345,9 @@ export function createWorld(
     guests: g,
     attraction,
     drinks: { ...site.drinks },
+    get foodTables() {
+      return foodTables
+    },
     grid,
     time: 0,
     get minute() {
@@ -2317,6 +2463,9 @@ export function createWorld(
       attraction.y = y
       attraction.yaw = yaw
       grid.setAttractionFootprint(x, y, attraction.radius)
+      // the food lines step round the reaper where it stands now
+      for (let f = 0; f < foodN; f++) foodLine(f)
+      for (let f = 0; f < foodN; f++) reslot(MAX_BARS + f, 0)
       // a dwelling guest may have been standing where the new footprint lands; nudge them clear
       for (let i = 0; i < g.count; i++) {
         if (grid.isBlocked(g.x[i], g.y[i])) {
@@ -2353,26 +2502,33 @@ export function createWorld(
     },
     setYardProps(props: readonly PlacedYardProp[]) {
       const wasN = barN
-      const wasX = barX[MAX_BARS - 1]
-      const wasY = barY[MAX_BARS - 1]
+      const wasF = foodN
+      let sum = 0
+      for (let b = 1; b < TABLES; b++) sum += barX[b] * 7.1 + barY[b] * 3.3 + barYaw[b]
       applyYardProps(props)
       // a second table taken away: its line joins the back of the first; one moved: its line follows it
-      const moved = barN !== wasN || barX[MAX_BARS - 1] !== wasX || barY[MAX_BARS - 1] !== wasY
-      for (let b = barN; b < MAX_BARS; b++) {
+      let now = 0
+      for (let b = 1; b < TABLES; b++) now += barX[b] * 7.1 + barY[b] * 3.3 + barYaw[b]
+      const moved = barN !== wasN || foodN !== wasF || now !== sum
+      for (let b = 1; b < TABLES; b++) {
+        if (tableOn(b) || b === MAX_BARS) continue
+        const first = b < MAX_BARS ? 0 : MAX_BARS
         const q = queues[b]
         while (q.length) {
           const gi = q.shift()!
-          barIdx[gi] = 0
-          queues[0].push(gi)
-          if (g.state[gi] === S.drinking) g.state[gi] = S.queuing
+          barIdx[gi] = first
+          queues[first].push(gi)
+          if (g.state[gi] === S.drinking || g.state[gi] === S.eating) g.state[gi] = S.queuing
         }
       }
-      if (moved) for (let b = 0; b < barN; b++) reslot(b, 0)
+      if (moved) for (let b = 0; b < TABLES; b++) if (tableOn(b)) reslot(b, 0)
       for (let i = 0; moved && i < g.count; i++) {
-        if (purpose[i] !== PURPOSE.drinks || g.state[i] === S.queuing || g.state[i] === S.drinking) continue
-        if (barIdx[i] >= barN) barIdx[i] = 0
-        goalX[i] = barX[barIdx[i]]
-        goalY[i] = barY[barIdx[i]]
+        const food = purpose[i] === PURPOSE.food
+        if ((purpose[i] !== PURPOSE.drinks && !food) || g.state[i] === S.queuing || g.state[i] === S.drinking || g.state[i] === S.eating) continue
+        if (!tableOn(barIdx[i])) barIdx[i] = food ? MAX_BARS : 0
+        if (food) queuePoint(barIdx[i], queues[barIdx[i]].length)
+        goalX[i] = food ? ptX : barX[barIdx[i]]
+        goalY[i] = food ? ptY : barY[barIdx[i]]
       }
       // a fog machine's box may land on someone standing still; nudge them clear
       nudgeOffBlocked()
@@ -2388,8 +2544,10 @@ export function createWorld(
       let leaving = 0
       let moodSum = 0
       let attending = 0
+      let eatingNow = 0
       for (let i = 0; i < g.count; i++) {
         byState[GUEST_STATES[g.state[i]]]++
+        if (g.plate[i] || g.state[i] === S.eating) eatingNow++
         if (purpose[i] === PURPOSE.leave) leaving++
         const m = g.mood[i]
         moodSum += m
@@ -2436,6 +2594,10 @@ export function createWorld(
         circles: circlesNow,
         metNew: metTotal,
         drowned: drownedTotal,
+        eating: eatingNow,
+        foodLine: Math.max(0, queues[MAX_BARS].length - 1, foodN > 1 ? queues[MAX_BARS + 1].length - 1 : 0),
+        fed,
+        foodWaited,
       }
     },
     story,
@@ -2450,6 +2612,7 @@ export function createWorld(
       // each need runs down over twice the threshold its mood drain starts at, so the half mark is that threshold
       out.drink = g.cup[i] ? 1 : Math.max(0, 1 - ((now - lastDrinkAt[i]) * MINUTES_PER_SECOND) / (2 * THIRST_AFTER))
       out.room = Math.max(0, 1 - crowdedFor[i] / (2 * CROWD_AFTER))
+      out.food = g.plate[i] || st === S.eating ? 1 : Math.max(0, Math.min(1, 1 - ((now - hungerAt[i]) * MINUTES_PER_SECOND) / (2 * HUNGRY_AFTER)))
       const attending = gathering !== null && purpose[i] === PURPOSE.event && st === S.socializing
       const hunting = noneRole[i] === 1 && noneKey !== ''
       out.fun = attending || hunting ? 1 : Math.max(0, 1 - ((now - Math.max(arrivedAt[i], lastEventAt)) * MINUTES_PER_SECOND) / (2 * BORED_AFTER))
@@ -2459,9 +2622,10 @@ export function createWorld(
         out.doing = early[i] ? DOING.givingUp : DOING.leaving
         out.arg = lastGripe[i]
       } else if (st === S.queuing) {
-        out.doing = DOING.inLine
+        out.doing = barIdx[i] >= MAX_BARS ? DOING.foodLine : DOING.inLine
         out.arg = queueSlot[i] + 1
       } else if (st === S.drinking) out.doing = DOING.drinking
+      else if (st === S.eating) out.doing = DOING.eating
       else if (purpose[i] === PURPOSE.event) {
         out.doing = st === S.socializing ? DOING.atEvent : DOING.toEvent
         out.arg = gatherLabel
@@ -2474,6 +2638,7 @@ export function createWorld(
         out.arg = g.dance[i] ? 0 : 1
       } else if (st === S.arriving) out.doing = DOING.arriving
       else if (purpose[i] === PURPOSE.drinks) out.doing = DOING.toBar
+      else if (purpose[i] === PURPOSE.food) out.doing = DOING.toFood
       else if (st === S.socializing) out.doing = DOING.chatting
       else out.doing = DOING.wandering
     },

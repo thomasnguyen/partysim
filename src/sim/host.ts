@@ -90,6 +90,9 @@ export function makeHandle(layout: Layout, seed: number, read: () => HostInputs)
     get drinks() {
       return inner.drinks
     },
+    get foodTables() {
+      return inner.foodTables
+    },
     get grid() {
       return inner.grid
     },

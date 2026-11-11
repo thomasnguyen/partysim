@@ -1,7 +1,8 @@
-// Captions over the music and drinks yard props, anchored through anchorBridge.ts: the dance floor over the speaker,
-// the drinks line over the second table, and after a change the same seed replayed to the same minute with the
-// number before and after. Captions, never hero numbers; every one says illustrative.
-import { useLayoutEffect, useRef } from 'react'
+// Captions over the music, drinks and food yard props, anchored through anchorBridge.ts: the dance floor over the
+// speaker, the drinks line over the second table, the food line over the food table, and after a change the same seed
+// replayed to the same minute with the number before and after. Captions, never hero numbers; every one says illustrative.
+import { useLayoutEffect, useMemo, useRef } from 'react'
+import { foodTablesOf } from '../sim/places'
 import { useToy } from '../state/store'
 import { useMusic, type BeatKind, type PropBeat } from '../state/musicBeat'
 import { useInsight } from '../insight/store'
@@ -60,6 +61,21 @@ const COPY: Record<BeatKind, Copy> = {
     live: (s) => ['Second drinks table', `longest line ${s?.barLine ?? 0} · illustrative`],
     testid: 'bar',
   },
+  food: {
+    count: (t) => `plates served by ${t}`,
+    unit: '',
+    better: 1,
+    verdict: (b) =>
+      !b.done
+        ? 'Replaying the same night with the food here…'
+        : b.after > b.before
+          ? 'Here, more guests get a plate.'
+          : b.after === b.before
+            ? 'Moving the food made no difference this night.'
+            : 'Fewer guests get a plate here.',
+    live: (s) => ['Food table', `${s?.foodLine ?? 0} in line · ${s?.eating ?? 0} eating · illustrative`],
+    testid: 'food',
+  },
 }
 
 /** under the stepper, above the timeline: near the top the caption hangs below its prop instead */
@@ -68,10 +84,13 @@ const FLIP = { top: 96, bottom: 120, height: 0.1, lift: 12 }
 const ANCHORS: Record<BeatKind, Anchor> = {
   dance: { el: null, point: null, height: 1.55, flip: FLIP },
   bar: { el: null, point: null, height: 1.9, flip: FLIP },
+  food: { el: null, point: null, height: 1.5, flip: FLIP },
 }
 
-function PropTag({ kind, prop }: { kind: BeatKind; prop: YardPropKind }) {
-  const spot = useToy((s) => s.yardProps.find((p) => p.kind === prop) ?? null)
+/** the first yard prop of a kind, or null */
+const useFirst = (prop: YardPropKind) => useToy((s) => s.yardProps.find((p) => p.kind === prop) ?? null)
+
+function PropTag({ kind, spot }: { kind: BeatKind; spot: { x: number; y: number } | null }) {
   const sum = useToy((s) => s.party.summary)
   const minute = useToy((s) => s.party.minute)
   const seeking = useToy((s) => s.party.seeking)
@@ -155,5 +174,14 @@ function PropTag({ kind, prop }: { kind: BeatKind; prop: YardPropKind }) {
   )
 }
 
-export const SpeakerTag = () => <PropTag kind="dance" prop="speaker" />
-export const BarTag = () => <PropTag kind="bar" prop="bar" />
+export const SpeakerTag = () => <PropTag kind="dance" spot={useFirst('speaker')} />
+export const BarTag = () => <PropTag kind="bar" spot={useFirst('bar')} />
+/** over the first food table (the house's own until the host moves it) */
+export function FoodTag() {
+  const layout = useToy((s) => s.layout)
+  const props = useToy((s) => s.yardProps)
+  const spot = useMemo(() => foodTablesOf(layout, props)[0] ?? null, [layout, props])
+  // with Flow on, its sentence names the food when the food is the problem: one pill over the back of the house, not two
+  const flow = useInsight((s) => s.show)
+  return <PropTag kind="food" spot={flow ? null : spot} />
+}

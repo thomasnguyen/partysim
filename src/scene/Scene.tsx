@@ -17,6 +17,7 @@ import { GuestPick } from './GuestPick'
 import { Heatmap } from './Heatmap'
 import { EventStage } from './EventStage'
 import { Drinks } from './Drinks'
+import { FoodTables } from './FoodTable'
 import { Yard } from './Yard'
 import { PropsLayer } from './props/PropsLayer'
 import { Post } from './Post'
@@ -163,6 +164,7 @@ export function Scene() {
           <Atmosphere layout={layout} />
           <PropsLayer layout={layout} />
           <Drinks layout={layout} />
+          <FoodTables layout={layout} />
           <Animatronic layout={layout} />
           <Decor layout={layout} />
           <YardProps layout={layout} />

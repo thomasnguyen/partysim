@@ -6,6 +6,7 @@ import * as THREE from 'three'
 import type { Layout, PlacedYardProp } from '../layout/types'
 import { siteOf, toPlan } from '../layout/derive'
 import { YARD_Y } from '../layout/heights'
+import { groundY } from '../sim/elevation'
 import { simFrame } from '../sim/host'
 import { useToy } from '../state/store'
 
@@ -29,8 +30,9 @@ export interface YardDrag {
   over: boolean
 }
 
-/** the pointer handlers for one yard prop; `drop` gets the last good spot when it moved */
-export function useYardDrag(layout: Layout, p: PlacedYardProp, r: number, drop: (x: number, y: number) => void) {
+/** the pointer handlers for one yard prop; `drop` gets the last good spot when it moved. `ok` replaces the lawn-or-patio
+ *  rule (a food table may also stand indoors); the drag plane sits at the ground under the prop where the drag starts */
+export function useYardDrag(layout: Layout, p: PlacedYardProp, r: number, drop: (x: number, y: number) => void, ok?: (x: number, y: number) => boolean) {
   const drag = useRef<YardDrag>({ on: false, x: p.x, y: p.y, rejected: false, over: false })
   const gl = useThree((s) => s.gl)
   const camera = useThree((s) => s.camera)
@@ -49,6 +51,7 @@ export function useYardDrag(layout: Layout, p: PlacedYardProp, r: number, drop: 
     const store = useToy.getState()
     if (store.activeProp || store.cinematic || store.phase !== 'live') return
     e.stopPropagation()
+    dragPlane.constant = -(ok ? groundY(layout, p.x, p.y) : YARD_Y)
     const from = planAt(e.nativeEvent.clientX, e.nativeEvent.clientY)
     if (!from) return
     if (controls) controls.enabled = false
@@ -72,7 +75,7 @@ export function useYardDrag(layout: Layout, p: PlacedYardProp, r: number, drop: 
       const nx = q[0] + ox
       const ny = q[1] + oy
       // a spot it cannot stand on leaves it at the last good one until the pointer finds another
-      d.rejected = !placeable(layout, nx, ny, r)
+      d.rejected = !(ok ? ok(nx, ny) : placeable(layout, nx, ny, r))
       if (!d.rejected) {
         d.x = nx
         d.y = ny

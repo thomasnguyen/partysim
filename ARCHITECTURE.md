@@ -56,7 +56,7 @@ event or the reaper is on screen; tags in `ui/` read it). `ui/` may import pure 
 | `useEditor` | `editor/editorStore.ts` | the plan being edited, undo/redo |
 | `usePreview` | `preview/store.ts` | which haunted photo preview is open |
 | `useInvite` | `ui/inviteLink.ts` | who the invite preview is addressed to |
-| `useMusic` | `state/musicBeat.ts` | the speaker's and the second drinks table's beat (same seed replayed, dance-floor count and guests talking, or drinks wait, before and after); add, move, remove them |
+| `useMusic` | `state/musicBeat.ts` | the speaker's, the second drinks table's and the food tables' beat (same seed replayed, dance-floor count and guests talking, drinks wait, or plates served, before and after); add, move, remove them |
 | `useRoomLight` | `state/roomLightBeat.ts` | a room's light change replayed on the same seed: guests who had talked in the room by the minute, before and after |
 | `useInspect` | `state/inspect.ts` | the guest whose card is open (by stable id), the guest under the pointer, the lens |
 | `usePlaces` | `state/placeDecor.ts` | the yard whose place panel is open, whether every place shows its tag, which places a tap dressed (and their undo) |
@@ -85,6 +85,7 @@ During the trailer, `trailer/TrailerSim.tsx` steps the world instead of `SimDriv
 | Street, gates, fence, front path, side passage, driveway | `layout/derive.ts` |
 | Guest states, gripes, emotes, costumes, event presets, `MAX_GUESTS` | `sim/types.ts` |
 | Clock text ("10:45 pm") | `formatClock` in `sim/clock.ts` |
+| Where the food tables stand and how their line runs (the house's default spot, the lawn spot, the line along the front) | `foodTablesOf`, `lawnFoodSpot`, `layFoodLine` in `sim/places.ts`; hunger and serving numbers in `sim/tuning.ts` |
 | Where an event gathers | `eventSpotOf` in `sim/places.ts` |
 | Game rules, twists, supplies | `GAME_RULES`, `rulesOf`, `twistOf` in `sim/games.ts` |
 | Products and prices | `shop/catalog.ts`; looks in `shop/looks.ts` |

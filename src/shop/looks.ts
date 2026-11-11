@@ -6,6 +6,7 @@ import type { Layout, PlacedProp, PlacedYardProp, PropKind, Room, Site, SiteZone
 import { alongWall, frontPathOf, openingPoint, sidePassageOf } from '../layout/derive'
 import { STEPS_DEPTH, STEPS_HALF_W } from '../sim/elevation'
 import { hash01 as hash } from '../sim/rng'
+import { foodKeepOut } from '../sim/places'
 import { FOG_CUE_DEFAULT } from '../sim/tuning'
 import { yardSpot, type DecorLevel } from './decorPlan'
 
@@ -138,10 +139,11 @@ class Spans {
 
 const around = (x: number, y: number, hx: number, hy: number): Box => ({ x0: x - hx, x1: x + hx, y0: y - hy, y1: y + hy })
 
-/** keep-out boxes for a room: every furniture piece plus the walk line through each door */
+/** keep-out boxes for a room: every furniture piece, the walk line through each door, and the food table and its line */
 export function furnitureBoxes(layout: Layout, room: Room): Box[] {
   const p = new Spans(layout, room)
   const out: Box[] = [...p.doors]
+  for (const c of foodKeepOut(layout)) if (c.x >= room.x && c.x <= room.x + room.w && c.y >= room.y && c.y <= room.y + room.d) out.push(around(c.x, c.y, c.r, c.r))
   // a chimney breast stands in the room's wall
   for (const f of layout.features) if (f.kind === 'chimney') out.push(around(f.x, f.y, 0.75, 0.62))
   const minDim = Math.min(room.w, room.d)

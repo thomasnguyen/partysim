@@ -13,7 +13,7 @@ import { PlacePanel } from './PlacePanel'
 import { PhotoPins } from './PhotoPins'
 import { InsightTag } from './InsightTag'
 import { AttractionTag } from './AttractionTag'
-import { BarTag, SpeakerTag } from './YardTag'
+import { BarTag, FoodTag, SpeakerTag } from './YardTag'
 import { Timeline } from './Timeline'
 import { Vibe } from './Vibe'
 import { EventTag } from './EventTag'
@@ -125,6 +125,7 @@ export function Hud() {
             <AttractionTag />
             <SpeakerTag />
             <BarTag />
+            <FoodTag />
             <EventTag />
             <GuestCard />
             <Vibe />

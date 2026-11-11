@@ -1,18 +1,21 @@
-// The music and drinks yard props: put out a speaker or a second drinks table, take them away, move them. Moving the
-// speaker, or putting out or moving the second table, replays the same seed to the same minute and reads the night's
-// number again (before -> after, both from the simulation): guests who danced, or the average wait for a drink. A speaker
-// move also reads the guests talking at that minute, before and after: where it stands decides where people can talk.
+// The music, drinks and food yard props: put out a speaker or a second drinks table, take them away, move them; move
+// the food table, set out a second one. Moving the speaker, or putting out or moving a table, replays the same seed to
+// the same minute and reads the night's number again (before -> after, both from the simulation): guests who danced,
+// the average wait for a drink, or the plates served. A speaker move also reads the guests talking at that minute,
+// before and after: where it stands decides where people can talk.
 import { create } from 'zustand'
 import { siteOf } from '../layout/derive'
 import type { YardPropKind } from '../layout/types'
 import { simFrame } from '../sim/host'
-import { MAX_SPEAKERS } from '../sim/tuning'
+import { foodNavOf, foodTablesOf, foodYawAt, lawnFoodSpot } from '../sim/places'
+import { MAX_FOODS, MAX_SPEAKERS } from '../sim/tuning'
 import type { PartySummary } from '../sim/types'
 import { exposeDev } from '../dev'
 import { useToy } from './store'
 
-/** what a beat compares: 'dance' = guests who had danced by the minute; 'bar' = the average minutes a guest waited in a drinks line */
-export type BeatKind = 'dance' | 'bar'
+/** what a beat compares: 'dance' = guests who had danced by the minute; 'bar' = the average minutes a guest waited in a
+ *  drinks line; 'food' = plates served by the minute (a wait would flatter food nobody can get to: only the served count) */
+export type BeatKind = 'dance' | 'bar' | 'food'
 
 /** a change's comparison: the number before it, and on the same seed after it, at the same minute */
 export interface PropBeat {
@@ -44,6 +47,8 @@ const read = (kind: BeatKind, s: PartySummary) => {
       return s.danced
     case 'bar':
       return s.served ? Math.round(s.waited / s.served) : 0
+    case 'food':
+      return s.fed
     default: {
       const unhandled: never = kind
       return unhandled
@@ -144,4 +149,56 @@ export const removeBars = () => {
 /** move the second drinks table; past the opening minutes, replay the same seed and read the wait again */
 export const moveBar = (id: string, x: number, y: number) => compare('bar', () => useToy.getState().moveYardProp(id, x, y))
 
-exposeDev('__music', { useMusic, addSpeaker, moveSpeaker, removeSpeakers, addBar, moveBar, removeBars })
+/**
+ * Move a food table (`id` null = the house's own default one, which becomes a placed prop here) and face its line into
+ * the most room; past the opening minutes, replay the same seed and read the food wait again.
+ */
+export function moveFood(id: string | null, x: number, y: number) {
+  const layout = useToy.getState().layout
+  const yaw = foodYawAt(layout, foodNavOf(layout), x, y) ?? 0
+  compare('food', () => {
+    const s = useToy.getState()
+    if (id) s.moveYardProp(id, x, y, yaw)
+    else s.addYardProp('food', x, y, yaw)
+  })
+}
+
+/** a second food table on the back lawn, away from the first, with no replay (the insight's fix replays on its own); its id, or null at MAX_FOODS */
+export function putSecondFood(): string | null {
+  const s = useToy.getState()
+  const placed = ofKind('food')
+  if (placed.length >= MAX_FOODS) return null
+  const tables = foodTablesOf(s.layout, s.yardProps)
+  const spot = lawnFoodSpot(s.layout, foodNavOf(s.layout), tables)
+  // the house's own table stays where it is, now as a placed prop beside the new one
+  if (!placed.length) s.addYardProp('food', tables[0].x, tables[0].y, tables[0].yaw)
+  return s.addYardProp('food', spot.x, spot.y, spot.yaw)
+}
+
+/** the first food table out onto the back lawn, with no replay (the insight's fix replays on its own) */
+export function putFoodOnLawn() {
+  const s = useToy.getState()
+  const placed = ofKind('food')
+  const others = foodTablesOf(s.layout, s.yardProps).slice(1)
+  const spot = lawnFoodSpot(s.layout, foodNavOf(s.layout), others)
+  if (placed.length) s.moveYardProp(placed[0].id, spot.x, spot.y, spot.yaw)
+  else s.addYardProp('food', spot.x, spot.y, spot.yaw)
+}
+
+/** a second food table on the back lawn, away from the first (MAX_FOODS at most), replaying the night with it; its id */
+export function addFood(): string | null {
+  if (ofKind('food').length >= MAX_FOODS) return null
+  let id: string | null = null
+  compare('food', () => {
+    id = putSecondFood()
+  })
+  return id
+}
+
+/** take the second food table away (the first stays where the host left it) */
+export const removeFoods = () => {
+  const s = useToy.getState()
+  for (const p of ofKind('food').slice(1)) s.removeYardProp(p.id)
+}
+
+exposeDev('__music', { useMusic, addSpeaker, moveSpeaker, removeSpeakers, addBar, moveBar, removeBars, moveFood, addFood, removeFoods })
