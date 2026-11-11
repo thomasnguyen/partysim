@@ -19,6 +19,8 @@ import { join } from 'node:path'
 
 // Crew runs this from a LaunchAgent whose PATH may lack Homebrew; git's credential helper needs gh on PATH too
 process.env.PATH = `/opt/homebrew/bin:/usr/local/bin:${process.env.PATH ?? ''}`
+// Crew starts command jobs outside the repo; git and gh both read the repo from the working directory
+process.chdir(join(import.meta.dirname, '..'))
 const sh = (cmd, a, env) => execFileSync(cmd, a, { encoding: 'utf8', env: env ? { ...process.env, ...env } : undefined }).trim()
 const args = process.argv.slice(2)
 const dry = args.includes('--dry')
