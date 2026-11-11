@@ -6,6 +6,7 @@
 import { useLayoutEffect, useMemo, useRef } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
+import { painted } from '../materials'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import type { Layout } from '../../layout/types'
 import { drivewayOf, fenceRect, gatesOf, isCoveredPatio, isSidePassage, siteOf, tablesOf, toWorld } from '../../layout/derive'
@@ -87,7 +88,7 @@ const haloMat = new THREE.ShaderMaterial({
 })
 
 /** the decor statics' material, shared by the arriving car so it takes the same night tint */
-export const decorMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, metalness: 0, flatShading: true, emissive: '#2c2a58', emissiveIntensity: 0 })
+export const decorMat = painted(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, metalness: 0, flatShading: true, emissive: '#2c2a58', emissiveIntensity: 0 }))
 
 /** lanterns: dark iron with glass that glows from a per-vertex mask, flickering per instance */
 const lanternMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, metalness: 0, flatShading: true })

@@ -106,7 +106,7 @@
   },
   {
     "slug": "bulb-glow",
-    "prompt": "Use case: stylized-concept. Asset type: PNG sprite for a low-poly toy Halloween house scene. GENUINELY TRANSPARENT background with real alpha, never a painted checkerboard or opaque dark/white backdrop. No text, logos, brands, people, watermark, frame, scene, or unrelated objects. Generic invented original work. 256x256 square. One perfectly centered soft warm bulb glow, radial amber #ffb56c fading into fully transparent canvas. Tiny brighter cream #ffe3b3 core, broad smooth very soft low-opacity falloff. No actual glass bulb, socket, starburst, rays, flare streaks, ring or hard edge. Core radius 3 percent, glow fades to zero by radius 40 percent, all four edges fully transparent. Intended at 12–24 pixels on string lights.",
+    "prompt": "Use case: stylized-concept. Asset type: PNG sprite for a low-poly toy Halloween house scene. GENUINELY TRANSPARENT background with real alpha, never a painted checkerboard or opaque dark/white backdrop. No text, logos, brands, people, watermark, frame, scene, or unrelated objects. Generic invented original work. 256x256 square. One perfectly centered soft warm bulb glow, radial amber #ffb56c fading into fully transparent canvas. Tiny brighter cream #ffe3b3 core, broad smooth very soft low-opacity falloff. No actual glass bulb, socket, starburst, rays, flare streaks, ring or hard edge. Core radius 3 percent, glow fades to zero by radius 40 percent, all four edges fully transparent. Intended at 12\u201324 pixels on string lights.",
     "model": "OpenAI built-in image_gen (underlying model identifier not exposed)",
     "date": "2026-11-07",
     "file": "bulb-glow.png",
@@ -127,7 +127,7 @@
   },
   {
     "slug": "ember",
-    "prompt": "Use case: stylized-concept. Asset type: PNG sprite for a low-poly toy Halloween house scene. GENUINELY TRANSPARENT background with real alpha, never a painted checkerboard or opaque dark/white backdrop. No text, logos, brands, people, watermark, frame, scene, or unrelated objects. Generic invented original work. 128x128 square. A single small soft orange ember spark centered, tiny rounded slightly elongated teardrop of muted orange #e98548 with brighter apricot core #ffc189 and very faint soft halo. Whole ember occupies central 30 percent. All four edges fully transparent. No flame cluster, fire trail, extra particles, starburst, ring or hard edge. Intended at 4–8 pixels.",
+    "prompt": "Use case: stylized-concept. Asset type: PNG sprite for a low-poly toy Halloween house scene. GENUINELY TRANSPARENT background with real alpha, never a painted checkerboard or opaque dark/white backdrop. No text, logos, brands, people, watermark, frame, scene, or unrelated objects. Generic invented original work. 128x128 square. A single small soft orange ember spark centered, tiny rounded slightly elongated teardrop of muted orange #e98548 with brighter apricot core #ffc189 and very faint soft halo. Whole ember occupies central 30 percent. All four edges fully transparent. No flame cluster, fire trail, extra particles, starburst, ring or hard edge. Intended at 4\u20138 pixels.",
     "model": "OpenAI built-in image_gen (underlying model identifier not exposed)",
     "date": "2026-11-07",
     "file": "ember.png",
@@ -188,6 +188,86 @@
     "preparation": [
       "Downscaled from original to requested runtime dimensions.",
       "Preserved generated alpha where present."
+    ]
+  },
+  {
+    "slug": "paint-strokes",
+    "prompt": "Use case: stylized-concept. Generate one square 1024x1024 material texture for a low-poly toy Halloween dollhouse, matte handmade painted wood and clay toy aesthetic. Orthographic straight top-down, full bleed material only. Seamless and tileable on BOTH axes: opposite borders must match in color and features, with strokes and patterns wrapping continuously. Uniform flat illumination, LOW CONTRAST. No cast shadows, no vignette, no border, no objects, no perspective, no photorealism, no text, no logos, no watermark. Generic invented original work. NEUTRAL mid-grey (#808080 average) hand-painted gouache surface: broad soft overlapping brush strokes in mixed directions, gentle chalky mottling, a few slightly lighter dry-brush streaks. Greyscale only, values kept between about 45% and 58% grey. It will be multiplied over flat-coloured toy parts so they look hand-painted.",
+    "date": "2026-11-11",
+    "file": "paint-strokes.png",
+    "model": "OpenAI built-in image_gen (underlying model identifier not exposed)",
+    "original_file": "originals/paint-strokes.png",
+    "original_dimensions": [
+      1254,
+      1254
+    ],
+    "dimensions": [
+      512,
+      512
+    ],
+    "preparation": [
+      "Downscaled from original to 512 x 512, opaque RGB.",
+      "Edges are not seamless; the scene samples it with mirrored repeat."
+    ]
+  },
+  {
+    "slug": "plaster",
+    "prompt": "Use case: stylized-concept. Generate one square 1024x1024 material texture for a low-poly toy Halloween dollhouse, matte handmade painted wood and clay toy aesthetic. Orthographic straight top-down, full bleed material only. Seamless and tileable on BOTH axes: opposite borders must match in color and features, with strokes and patterns wrapping continuously. Uniform flat illumination, LOW CONTRAST. No cast shadows, no vignette, no border, no objects, no perspective, no photorealism, no text, no logos, no watermark. Generic invented original work. Hand-trowelled interior plaster in warm cream #f2d3b8: soft arcing trowel sweeps, faint chalky clouds, tiny pits. Very low contrast (about plus/minus 5% lightness), one hue only.",
+    "date": "2026-11-11",
+    "file": "plaster.png",
+    "model": "OpenAI built-in image_gen (underlying model identifier not exposed)",
+    "original_file": "originals/plaster.png",
+    "original_dimensions": [
+      1254,
+      1254
+    ],
+    "dimensions": [
+      512,
+      512
+    ],
+    "preparation": [
+      "Downscaled from original to 512 x 512, opaque RGB.",
+      "Edges are not seamless; the scene samples it with mirrored repeat."
+    ]
+  },
+  {
+    "slug": "floor-boards",
+    "prompt": "Use case: stylized-concept. Generate one square 1024x1024 material texture for a low-poly toy Halloween dollhouse, matte handmade painted wood and clay toy aesthetic. Orthographic straight top-down, full bleed material only. Seamless and tileable on BOTH axes: opposite borders must match in color and features, with strokes and patterns wrapping continuously. Uniform flat illumination, LOW CONTRAST. No cast shadows, no vignette, no border, no objects, no perspective, no photorealism, no text, no logos, no watermark. Generic invented original work. Plum-stained wooden floorboards, #5c3350 average with boards varying toward #6b4160 and #4c2a44: exactly 8 horizontal board rows across the image height, boards running left to right, staggered butt joints, a thin darker gap between boards, soft painted wood grain and a few simple oval knots. Stylized like a painted toy, not a photo. All horizontal gaps must wrap perfectly across left/right borders, and top/bottom rows must join seamlessly.",
+    "date": "2026-11-11",
+    "file": "floor-boards.png",
+    "model": "OpenAI built-in image_gen (underlying model identifier not exposed)",
+    "original_file": "originals/floor-boards.png",
+    "original_dimensions": [
+      1254,
+      1254
+    ],
+    "dimensions": [
+      512,
+      512
+    ],
+    "preparation": [
+      "Downscaled from original to 512 x 512, opaque RGB.",
+      "Edges are not seamless; the scene samples it with mirrored repeat."
+    ]
+  },
+  {
+    "slug": "concrete",
+    "prompt": "Use case: stylized-concept. Generate one square 1024x1024 material texture for a low-poly toy Halloween dollhouse, matte handmade painted wood and clay toy aesthetic. Orthographic straight top-down, full bleed material only. Seamless and tileable on BOTH axes: opposite borders must match in color and features, with strokes and patterns wrapping continuously. Uniform flat illumination, LOW CONTRAST. No cast shadows, no vignette, no border, no objects, no perspective, no photorealism, no text, no logos, no watermark. Generic invented original work. Warm poured concrete #b9a99f for a garage floor: broad trowel clouds, fine speckle, two or three faint hairline marks. Very low contrast.",
+    "date": "2026-11-11",
+    "file": "concrete.png",
+    "model": "OpenAI built-in image_gen (underlying model identifier not exposed)",
+    "original_file": "originals/concrete.png",
+    "original_dimensions": [
+      1254,
+      1254
+    ],
+    "dimensions": [
+      512,
+      512
+    ],
+    "preparation": [
+      "Downscaled from original to 512 x 512, opaque RGB.",
+      "Edges are not seamless; the scene samples it with mirrored repeat."
     ]
   }
 ]

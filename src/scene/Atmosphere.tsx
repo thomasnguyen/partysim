@@ -222,7 +222,7 @@ const AIR = {
   uViewH: { value: 900 },
 }
 
-const MIST_MAX = 26
+const MIST_MAX = 44
 const MIST_PHONE = 10
 /** the phone layout line (the same 720 px every stylesheet breaks on); the scene cannot import ui/media */
 const PHONE_W = 720
@@ -243,7 +243,7 @@ const mistMat = new THREE.ShaderMaterial({
       // low banks loosely along the wind: each lies at its own angle and its own length, so they never comb
       float ang = atan(-uWind.y, uWind.x) + (fract(s * 6.1) - 0.5) * 1.6 + uTime * 0.03 * (fract(s * 3.7) - 0.5);
       float sz = aWisp.z * (0.82 + 0.36 * life);
-      vec2 q = position.xy * sz * vec2(1.2 + 0.8 * fract(s * 2.3), 1.0);
+      vec2 q = position.xy * sz * vec2(1.0 + 0.5 * fract(s * 2.3), 1.0);
       q = vec2(q.x * cos(ang) - q.y * sin(ang), q.x * sin(ang) + q.y * cos(ang));
       vec2 at = aWisp.xy + uWind * (life - 0.5) * (1.6 + 1.4 * fract(s * 5.1));
       // -q.y keeps the quad's front face up
@@ -262,7 +262,7 @@ const mistMat = new THREE.ShaderMaterial({
       float a = body * (0.45 + 0.7 * texture2D(uMap, vUv).a) * vA;
       // moon lavender held low: a bank thickens toward --moon at half value, never toward white
       vec3 c = mix(vec3(0.36, 0.32, 0.58), vec3(0.62, 0.58, 0.84), clamp(a * 2.0, 0.0, 1.0));
-      gl_FragColor = vec4(c, a * 0.12);
+      gl_FragColor = vec4(c, a * 0.2);
       #include <colorspace_fragment>
     }`,
 })
@@ -300,7 +300,7 @@ function LawnMist({ layout }: { layout: Layout }) {
     g.setAttribute('uv', quad.attributes.uv)
     const a = new Float32Array(spots.length * 4)
     spots.forEach((p, i) => {
-      a.set([p.x, p.z, 2.4 + p.h * 1.8, hash01(`wisp${i}`)], i * 4)
+      a.set([p.x, p.z, 1.9 + p.h * 1.7, hash01(`wisp${i}`)], i * 4)
     })
     g.setAttribute('aWisp', new THREE.InstancedBufferAttribute(a, 4))
     g.instanceCount = spots.length

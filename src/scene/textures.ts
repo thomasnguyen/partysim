@@ -89,8 +89,8 @@ const arriving = new Set<Promise<void>>()
 /** resolves once every image texture requested so far has loaded (or failed) */
 export const fileTexturesSettled = () => Promise.all([...arriving]).then(() => undefined)
 /** an image texture from a bundled URL, cached; the arrival gate waits for it before the reveal */
-export const fileTexture = (url: string, opts: { repeat?: boolean; color?: boolean } = {}) => {
-  const key = `${url}|${opts.repeat}|${opts.color}`
+export const fileTexture = (url: string, opts: { repeat?: boolean; color?: boolean; mirror?: boolean } = {}) => {
+  const key = `${url}|${opts.repeat}|${opts.color}|${opts.mirror}`
   let t = loaded.get(key)
   if (!t) {
     let done!: () => void
@@ -100,6 +100,8 @@ export const fileTexture = (url: string, opts: { repeat?: boolean; color?: boole
     t = new THREE.TextureLoader().load(url, done, undefined, done)
     t.colorSpace = opts.color === false ? THREE.NoColorSpace : THREE.SRGBColorSpace
     if (opts.repeat) t.wrapS = t.wrapT = THREE.RepeatWrapping
+    // a generated tile whose edges do not quite match repeats mirrored, which is seamless by construction
+    if (opts.mirror) t.wrapS = t.wrapT = THREE.MirroredRepeatWrapping
     t.anisotropy = 4
     loaded.set(key, t)
   }

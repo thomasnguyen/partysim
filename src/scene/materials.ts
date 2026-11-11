@@ -1,8 +1,46 @@
 // Module-level matte materials. Shared by everything; never disposed.
 import * as THREE from 'three'
+import { fileTexture } from './textures'
+import paintUrl from '../assets/textures/paint-strokes.png'
+import plasterUrl from '../assets/textures/plaster.png'
+import boardsUrl from '../assets/textures/floor-boards.png'
 
-const matte = (color: string, roughness = 0.85) =>
-  new THREE.MeshStandardMaterial({ color, roughness, metalness: 0 })
+const flat = (color: string, roughness = 0.85) => new THREE.MeshStandardMaterial({ color, roughness, metalness: 0 })
+/** a flat colour under the hand-painted brush strokes */
+const matte = (color: string, roughness = 0.85) => painted(flat(color, roughness))
+
+/** sample a tiling texture from object space on the three axes, weighted by the face's normal: no UVs needed */
+const TRIPLANAR_GLSL = /* glsl */ `
+  float triplanar(sampler2D map, vec3 p, vec3 n, float tile) {
+    vec3 w = pow(abs(normalize(n)), vec3(4.0));
+    w /= (w.x + w.y + w.z);
+    vec3 q = p / tile;
+    return texture2D(map, q.zy).g * w.x + texture2D(map, q.xz).g * w.y + texture2D(map, q.xy).g * w.z;
+  }
+`
+
+/**
+ * Hand-painted finish for the toy's flat-coloured parts: brush strokes (a generated greyscale texture, mid-grey
+ * on average) multiplied over whatever colour the part already has. One texture for every merged mesh.
+ * `tile` is metres per repeat; `strength` 0..1.
+ */
+export function painted<M extends THREE.MeshStandardMaterial>(m: M, strength = 0.85, tile = 1.6): M {
+  const tex = fileTexture(paintUrl, { mirror: true, color: false })
+  m.onBeforeCompile = (s) => {
+    s.uniforms.uPaint = { value: tex }
+    s.vertexShader = s.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vPaintP;\nvarying vec3 vPaintN;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvPaintP = position;\nvPaintN = normal;')
+    s.fragmentShader = s.fragmentShader
+      .replace('#include <common>', `#include <common>\nvarying vec3 vPaintP;\nvarying vec3 vPaintN;\nuniform sampler2D uPaint;\n${TRIPLANAR_GLSL}`)
+      .replace(
+        '#include <color_fragment>',
+        `#include <color_fragment>\ndiffuseColor.rgb *= mix(1.0, 1.0 + (triplanar(uPaint, vPaintP, vPaintN, ${tile.toFixed(2)}) / 0.518 - 1.0) * 2.6, ${strength.toFixed(2)});`,
+      )
+  }
+  m.customProgramCacheKey = () => `painted:${strength}:${tile}`
+  return m
+}
 
 /** value noise in object space, shared by the plaster and floor patches */
 const NOISE_GLSL = /* glsl */ `
@@ -26,19 +64,20 @@ export function heightGradient(m: THREE.MeshStandardMaterial, bottom: string, h0
   const mul = new THREE.Color(b.r / Math.max(top.r, 1e-4), b.g / Math.max(top.g, 1e-4), b.b / Math.max(top.b, 1e-4))
   m.onBeforeCompile = (s) => {
     s.uniforms.uGradMul = { value: mul }
+    s.uniforms.uPlaster = { value: fileTexture(plasterUrl, { mirror: true, color: false }) }
     s.vertexShader = s.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vPlasterP;\nvarying vec3 vPlasterN;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvPlasterP = position;\nvPlasterN = normal;')
     s.fragmentShader = s.fragmentShader
-      .replace('#include <common>', `#include <common>\nvarying vec3 vPlasterP;\nvarying vec3 vPlasterN;\nuniform vec3 uGradMul;\n${NOISE_GLSL}`)
+      .replace('#include <common>', `#include <common>\nvarying vec3 vPlasterP;\nvarying vec3 vPlasterN;\nuniform vec3 uGradMul;\nuniform sampler2D uPlaster;\n${NOISE_GLSL}\n${TRIPLANAR_GLSL}`)
       .replace(
         '#include <color_fragment>',
         `#include <color_fragment>
         diffuseColor.rgb *= mix(uGradMul, vec3(1.0), smoothstep(${h0.toFixed(3)}, ${h1.toFixed(3)}, vPlasterP.y));
         // trowel marks: a broad mottle and a fine tooth
         float mottle = gnoise(vPlasterP * 1.7) * 0.6 + gnoise(vPlasterP * 5.3 + 7.0) * 0.4;
-        float tooth = gnoise(vPlasterP * 34.0);
-        diffuseColor.rgb *= 1.0 + (mottle - 0.5) * 0.14 + (tooth - 0.5) * 0.04;
+        float trowel = triplanar(uPlaster, vPlasterP, vPlasterN, 2.2);
+        diffuseColor.rgb *= 1.0 + (mottle - 0.5) * 0.07 + (trowel / 0.788 - 1.0) * 2.4;
         // the coping: faces that look up are the wall's cut top, a shade paler and warmer
         float up = smoothstep(0.35, 0.8, vPlasterN.y);
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(1.0, 0.925, 0.84), up * 0.7);
@@ -61,21 +100,15 @@ export type FloorStyle = 'planks' | 'checker' | 'tile'
  */
 export function floorFinish(m: THREE.MeshStandardMaterial, style: FloorStyle) {
   m.onBeforeCompile = (s) => {
+    s.uniforms.uBoards = { value: fileTexture(boardsUrl, { mirror: true }) }
     s.vertexShader = s.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vFloorP;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvFloorP = position;')
     const body =
       style === 'planks'
-        ? `float row = floor(vFloorP.z / 0.2);
-           float along = vFloorP.x / 1.5 + gh(vec3(row, 3.0, 0.0));
-           float board = gh(vec3(row, floor(along), 1.0));
-           float fz = fract(vFloorP.z / 0.2);
-           float fx = fract(along);
-           float gap = max(1.0 - smoothstep(0.0, 0.07, min(fz, 1.0 - fz)), (1.0 - smoothstep(0.0, 0.012, min(fx, 1.0 - fx))) * 0.8);
-           float grain = gnoise(vec3(vFloorP.x * 3.0, vFloorP.z * 46.0, board * 9.0));
-           diffuseColor.rgb *= 0.84 + board * 0.34 + (grain - 0.5) * 0.08;
-           diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.12, 0.98, 0.9), step(0.72, board));
-           diffuseColor.rgb *= 1.0 - gap * 0.45;`
+        ? `// generated floorboards laid in world space; the material's colour is the stain over them
+           vec3 boards = texture2D(uBoards, vFloorP.xz / 1.9).rgb;
+           diffuseColor.rgb = boards * (diffuseColor.rgb / vec3(0.107, 0.033, 0.08)) * 0.9;`
         : `float T = ${style === 'checker' ? '0.46' : '0.24'};
            vec2 cell = floor(vFloorP.xz / T);
            vec2 f = fract(vFloorP.xz / T);
@@ -85,7 +118,7 @@ export function floorFinish(m: THREE.MeshStandardMaterial, style: FloorStyle) {
            diffuseColor.rgb *= mix(${style === 'checker' ? '0.62' : '0.9'}, 1.22, odd) + (tone - 0.5) * 0.06;
            diffuseColor.rgb *= 1.0 - gap * 0.3;`
     s.fragmentShader = s.fragmentShader
-      .replace('#include <common>', `#include <common>\nvarying vec3 vFloorP;\n${NOISE_GLSL}`)
+      .replace('#include <common>', `#include <common>\nvarying vec3 vFloorP;\nuniform sampler2D uBoards;\n${NOISE_GLSL}`)
       .replace('#include <color_fragment>', `#include <color_fragment>\n${body}`)
   }
   m.customProgramCacheKey = () => `floor:${style}`
@@ -93,7 +126,7 @@ export function floorFinish(m: THREE.MeshStandardMaterial, style: FloorStyle) {
 }
 
 export const mats = {
-  wall: heightGradient(matte('#f6d3b8', 0.88), '#c98a74', -0.1, 1.9),
+  wall: heightGradient(flat('#f6d3b8', 0.88), '#c98a74', -0.1, 1.9),
   plinth: matte('#de9f8c', 0.9),
   plinthLow: matte('#b9706f', 0.92),
   trim: matte('#5b3145'),

@@ -4,6 +4,7 @@
 import { useLayoutEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
+import { painted } from './materials'
 import type { Feature, Layout, Site, SiteZone } from '../layout/types'
 import { fenceRect, gatesOf, isSidePassage, siteOf, toWorld } from '../layout/derive'
 import { GROUND, useArrival, WAVE, waveAt } from './arrival'
@@ -426,7 +427,7 @@ turfMat.map = fileTexture(lawnGrainUrl, { repeat: true, color: false })
 const paverMat = new THREE.MeshStandardMaterial({ map: fileTexture(paversUrl, { repeat: true }), color: '#f4e4dc', roughness: 0.92, metalness: 0, emissive: '#3c3462', emissiveIntensity: 0 })
 const deckMat = new THREE.MeshStandardMaterial({ map: fileTexture(deckUrl, { repeat: true }), color: '#ffe9dc', roughness: 0.88, metalness: 0, emissive: '#3c3462', emissiveIntensity: 0 })
 const streetMat = patchAsphalt(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, metalness: 0, emissive: '#34306e', emissiveIntensity: 0 }), new THREE.Color('#5c5670'))
-const fenceMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, metalness: 0, emissive: '#8a80a6', emissiveIntensity: 0 })
+const fenceMat = painted(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, metalness: 0, emissive: '#8a80a6', emissiveIntensity: 0 }))
 const baseMat = new THREE.MeshStandardMaterial({ color: '#8c4c62', roughness: 0.92, metalness: 0 })
 const barkMat = new THREE.MeshStandardMaterial({ color: '#8a4a3c', roughness: 0.9, metalness: 0, flatShading: true, emissive: '#6a3424', emissiveIntensity: 0 })
 /** canopies: per-face vertex colour carries the tone; the crown leans in the wind above the trunk */
