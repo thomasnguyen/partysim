@@ -36,7 +36,7 @@ two allowances: `party/db.ts` exports the `useCollection` React hook, and the tr
 |---|---|---|
 | 1. Plan model (pure) | `layout/` | nothing in `src/` |
 | 2. Simulation (pure) | `sim/` | `layout/` |
-| 3. Domain (pure) | `party/`, `shop/catalog.ts`, `shop/decorPlan.ts` (where decorations go), `insight/analyze.ts` + `field.ts`, `trailer/timeline.ts` + `framing.ts` + `flight.ts`, `editor/compile.ts` + `ops.ts` + `geom.ts` + `readDraft.ts` | layers 1–2 |
+| 3. Domain (pure) | `party/`, `shop/catalog.ts`, `shop/decorPlan.ts` (where decorations go), `shop/places.ts` (decor and the list by place), `insight/analyze.ts` + `field.ts`, `trailer/timeline.ts` + `framing.ts` + `flight.ts`, `editor/compile.ts` + `ops.ts` + `geom.ts` + `readDraft.ts` | layers 1–2 |
 | 4. Stores | `state/store.ts` and the feature stores below | layers 1–3, other stores |
 | 5. Views | `scene/` (inside the Canvas), `ui/` (DOM), `editor/*.tsx`, `trailer/*.tsx` | anything below |
 
@@ -58,6 +58,7 @@ event or the reaper is on screen; tags in `ui/` read it). `ui/` may import pure 
 | `useInvite` | `ui/inviteLink.ts` | who the invite preview is addressed to |
 | `useMusic` | `state/musicBeat.ts` | the speaker's and the second drinks table's beat (same seed replayed, dance-floor count or drinks wait before and after); add, move, remove them |
 | `useInspect` | `state/inspect.ts` | the guest whose card is open (by stable id), the guest under the pointer, the lens |
+| `usePlaces` | `state/placeDecor.ts` | the yard whose place panel is open, whether every place shows its tag, which places a tap dressed (and their undo) |
 
 Read inside `useFrame` with `useX.getState()`, never with a hook. Don't `setState` inside `useFrame`; the one
 exception is `SimDriver`'s summary push, throttled to 4 per second.
@@ -86,6 +87,7 @@ During the trailer, `trailer/TrailerSim.tsx` steps the world instead of `SimDriv
 | Where an event gathers | `eventSpotOf` in `sim/places.ts` |
 | Game rules, twists, supplies | `GAME_RULES`, `rulesOf`, `twistOf` in `sim/games.ts` |
 | Products and prices | `shop/catalog.ts`; looks in `shop/looks.ts` |
+| Which place (room, front yard, back yard) a thing stands in; the list by place | `placeAt`, `shopByPlace` in `shop/places.ts`; one place dressed from a look is `dressPlace` in `shop/looks.ts` |
 | Title cards | `trailer/timeline.ts` |
 | The plan as ink (the stage 1 sheet's lines, widths, dashes) | `layout/ink.ts`; the cut into the night that raises the walls out of them is `scene/PlanInk.tsx`, handed the sheet through `state/planInk.ts` |
 | An event's sheet (what guests read, who runs it, bring, prize, music and lights cues, contest categories, on the invite or not) | `detailOf` in `sim/runOfShow.ts` (the per-preset sheets are its `DETAILS` table); the host's changes in `PartyEvent.detail` |
