@@ -460,6 +460,8 @@ export interface World {
   readonly roomLights: Readonly<Record<string, { light: RoomLight }>>
   /** guests who have talked in a circle in room `roomId` tonight (a running count; UI and insight reads, not the step) */
   talkedIn(roomId: string): number
+  /** where the fire pit stands (null: none); its ring blocks walking and no circle forms on it */
+  setFirePit(at: { x: number; y: number } | null): void
 }
 
 export const makeGuestBuffers = (): GuestBuffers => ({

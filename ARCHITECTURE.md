@@ -87,6 +87,8 @@ During the trailer, `trailer/TrailerSim.tsx` steps the world instead of `SimDriv
 | Clock text ("10:45 pm") | `formatClock` in `sim/clock.ts` |
 | Where the food tables stand and how their line runs (the house's default spot, the lawn spot, the line along the front) | `foodTablesOf`, `lawnFoodSpot`, `layFoodLine` in `sim/places.ts`; hunger and serving numbers in `sim/tuning.ts` |
 | Where an event gathers | `eventSpotOf` in `sim/places.ts` |
+| Where the food table stands by default, its line, what decor leaves clear for it | `sim/places.ts` (`foodTablesOf`, `layFoodLine`, `foodKeepOut`) |
+| Where the fire pit stands | `firePitOf` in `shop/decorPlan.ts` |
 | Game rules, twists, supplies | `GAME_RULES`, `rulesOf`, `twistOf` in `sim/games.ts` |
 | Products and prices | `shop/catalog.ts`; looks in `shop/looks.ts` |
 | Which place (room, front yard, back yard) a thing stands in; the list by place | `placeAt`, `shopByPlace` in `shop/places.ts`; one place dressed from a look is `dressPlace` in `shop/looks.ts` |
@@ -159,7 +161,13 @@ aren't, or where the reason isn't obvious.
 - **Fence gaps.** `layout/derive.ts` `gatesOf` decides where guests can pass; `scene/Yard.tsx` draws the
   fence from `fenceRect`. Both must use the helpers.
 - **Event spot.** The ring, the tag, the camera punch-in and the guests all use `eventSpotOf`. Never compute a
-  gathering point locally. Pass it the yard props: a DJ set stands at the speaker (`resolveEvents` too, in `sim/host.ts`).
+  gathering point locally. Pass it the yard props: a DJ set stands at the speaker, "Food's out" at the food table in
+  effect (`resolveEvents` too, in `sim/host.ts`).
+- **The fire pit.** `firePitOf` in `shop/decorPlan.ts` decides where it stands; `scene/decor/Decor.tsx` draws it there
+  and `scene/SimDriver.tsx` hands the same spot to the world (`HostInputs.firePit`), which blocks it and keeps circles
+  off it. Move it in `firePitOf`, never in the scene alone.
+- **Food tables and decor.** Decor keeps clear of the food tables in effect (`foodKeepOut(layout, yardProps)`); every
+  planner call (`planDecor`, `furnitureBoxes`, `dressPlace`, `freeSpot`) takes the yard props out now.
 - **Side-effect modules.** Some modules subscribe or write storage when first imported (listed in
   `.kiro/steering/structure.md`). Removing an "unused" import of one can switch a feature off silently.
 - **Party record shape.** Doc shapes are typed in `party/seed.ts` and `party/contest.ts`; the Convex

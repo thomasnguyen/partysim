@@ -20,7 +20,8 @@ import { NOTES_MAX } from '../sim/games'
 export interface PartySnapshot {
   house: { sample: string } | { plan: HousePlan }
   night: { date: string; startMin: number; target: number; events: PartyEvent[]; attraction: { x: number; y: number; yaw: number } }
-  decor: { lookId: LookId | null; decorLevel: 0 | 1 | 2 | 3; props: PlacedProp[]; yardProps: PlacedYardProp[]; budget: number }
+  /** `roomSettings`: each room's light by room id (absent in snapshots saved before rooms had lights) */
+  decor: { lookId: LookId | null; decorLevel: 0 | 1 | 2 | 3; props: PlacedProp[]; yardProps: PlacedYardProp[]; budget: number; roomSettings?: Record<string, RoomSettings> }
 }
 
 export type Phase = 'intro' | 'live'
@@ -541,6 +542,8 @@ export const useToy = create<ToyState>((set, get) => ({
       props: snapshot.decor.props,
       yardProps: snapshot.decor.yardProps,
       budget: snapshot.decor.budget,
+      // the rooms' lights as the host left them (a snapshot from before rooms had lights: the house's defaults)
+      roomSettings: snapshot.decor.roomSettings ?? defaultRoomSettings(houseFields.layout ?? s.layout),
     }))
   },
   stage: bootStage(),
@@ -572,7 +575,7 @@ export const roomLight = (s: ToyState, roomId: string): RoomLight => s.roomSetti
 export const snapshotOf = (s: ToyState): PartySnapshot => ({
   house: s.plan ? { plan: s.plan } : { sample: s.house.id },
   night: { date: s.party.date, startMin: s.party.startMin, target: s.party.target, events: s.party.events, attraction: s.party.attraction },
-  decor: { lookId: s.lookId, decorLevel: s.decorLevel, props: s.props, yardProps: s.yardProps, budget: s.budget },
+  decor: { lookId: s.lookId, decorLevel: s.decorLevel, props: s.props, yardProps: s.yardProps, budget: s.budget, roomSettings: s.roomSettings },
 })
 
 /**
