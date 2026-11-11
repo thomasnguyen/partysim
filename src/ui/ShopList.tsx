@@ -3,6 +3,8 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useToy } from '../state/store'
 import { PRICES_CHECKED, about, dollars, lineDetail, type Group, type Line } from '../shop/catalog'
 import { useShopLines } from './shopLines'
+import { useShopByPlace } from './placeLines'
+import { rowCount } from '../shop/places'
 import { OutArrow, X } from './icons'
 import { ShopPicture } from './shopArt'
 import { EventGlyph } from './EventChip'
@@ -109,6 +111,58 @@ function LineRow({ l, i, fresh, late, live }: { l: Line; i: number; fresh: boole
   )
 }
 
+/**
+ * The same list split by place: each room, then the front and back yards, each with its subtotal; what serves the
+ * whole night (the games' supplies) last. A pack shared by several places is split by how many stand in each, and
+ * the subtotals are rounded so they add up to the sheet's total to the dollar. Bare places close the list on one line.
+ */
+function ByPlace() {
+  const { groups } = useShopByPlace()
+  const dressed = groups.filter((g) => g.rows.length)
+  const bare = groups.filter((g) => !g.rows.length && g.place)
+  let i = 0
+  return (
+    <div data-testid="shop-places">
+      {dressed.map((g) => {
+        const tid = g.id.replace(':', '-')
+        return (
+          <section key={g.id} className="shop__group" data-testid={`shop-place-${tid}`}>
+            {/* oxlint-disable-next-line react/immutability -- a render-time stagger index, reset each render */}
+            <h3 style={cssVars({ '--i': i++ })}>
+              <span>{g.name}</span>
+              <i aria-hidden="true" />
+              <small data-testid={`shop-place-subtotal-${tid}`}>{about(g.dollars)}</small>
+            </h3>
+            <ul>
+              {g.rows.map((r) => (
+                // oxlint-disable-next-line react/immutability -- a render-time stagger index, reset each render
+                <li key={r.key} className="shop__line" style={cssVars({ '--i': i++ })} data-testid={`shop-place-line-${tid}-${r.key}`}>
+                  <a href={r.item.url} target="_blank" rel="noopener">
+                    <span className="shop__art">
+                      <ShopPicture to={r.item.mapsTo} />
+                    </span>
+                    <span className="shop__name">{r.item.name}</span>
+                    <span className="shop__cost">{about(r.dollars)}</span>
+                    <span className="shop__detail">{rowCount(r)}</span>
+                    <span className="shop__retailer">
+                      {r.item.retailer} <OutArrow size={9} strokeWidth={1.6} />
+                    </span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )
+      })}
+      {bare.length > 0 && (
+        <p className="shop__bare" style={cssVars({ '--i': i })} data-testid="shop-place-bare">
+          <i aria-hidden="true" /> Nothing yet in {bare.map((g) => g.name.toLowerCase()).join(', ')}
+        </p>
+      )}
+    </div>
+  )
+}
+
 /** the line's price, cloned onto the page and flown into the total; resolves when it lands */
 function flyPrice(from: Element, to: Element): Promise<void> {
   const a = from.getBoundingClientRect()
@@ -148,6 +202,7 @@ export function ShopList() {
   // the games on right now: their supply lines wobble (the picture is the shopping list, and the night is live)
   const playing = useToy(liveGames)
   const sheet = useRef<HTMLElement>(null)
+  const [byPlace, setByPlace] = useState(false)
 
   // keep the sheet mounted for its exit
   const [shown, setShown] = useState(open)
@@ -259,12 +314,22 @@ export function ShopList() {
     <aside ref={sheet} className={`shop${open ? '' : ' is-leaving'}`} aria-label="What to buy" data-testid="shop-sheet">
       <div className="shop__head">
         <h2>What to buy</h2>
+        <div className="shop__view" role="radiogroup" aria-label="Group the list">
+          <button role="radio" aria-checked={!byPlace} onClick={() => setByPlace(false)} data-testid="shop-by-type">
+            By kind
+          </button>
+          <button role="radio" aria-checked={byPlace} onClick={() => setByPlace(true)} data-testid="shop-by-place">
+            By place
+          </button>
+        </div>
         <button className="shop__close" onClick={() => setOpen(false)} aria-label="Close the shopping list" data-testid="shop-close">
           <X />
         </button>
       </div>
       <div className="shop__body">
-        {lines.length === 0 ? (
+        {byPlace && lines.length > 0 ? (
+          <ByPlace />
+        ) : lines.length === 0 ? (
           <p className="shop__empty" data-testid="shop-empty">Drop a toy in a room to start a list.</p>
         ) : (
           GROUPS.map((g) => {

@@ -1,0 +1,105 @@
+/* The place panel (PlacePanel.tsx): one room's or yard's decor on a glass side panel under the Vibe readout, and the
+   place tags over every room and yard while the Decor or Looks tray is open (PlaceTags.tsx). */
+.place {
+  position: absolute; z-index: 7; right: var(--pad); top: calc(var(--pad) + 124px); width: 304px;
+  max-height: calc(100% - 2 * var(--pad) - 250px); display: flex; flex-direction: column; gap: 8px;
+  padding: 12px 10px 10px; border-radius: 20px;
+  background: var(--glass-fill-hover); backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur);
+  box-shadow: var(--shadow-tray);
+  animation: place-in var(--dur-arrive) var(--ease-pop) both; transform-origin: 100% 0;
+}
+/* the shop sheet takes the right edge: the panel stands just left of it, so a change lands on the list in view */
+.place--beside { right: calc(var(--pad) + 384px + 12px); }
+@keyframes place-in { from { opacity: 0; transform: translateY(-8px) scale(.96); } to { opacity: 1; transform: none; } }
+
+.place__head { display: flex; align-items: baseline; gap: 8px; padding: 0 2px 0 8px; }
+.place__name { font-size: 16px; font-weight: 900; color: var(--peach); letter-spacing: -.01em; }
+.place__sub { flex: 1; font-size: 12.5px; font-weight: 700; color: var(--peach-dim); font-variant-numeric: tabular-nums; }
+.place__x {
+  align-self: center; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; color: var(--peach-dim);
+  transition: background var(--dur-quick) var(--ease-glide), color var(--dur-quick) var(--ease-glide);
+}
+.place__x:hover { background: var(--chip); color: var(--peach); }
+
+.place__rows { list-style: none; margin: 0; padding: 0; overflow-y: auto; min-height: 0; scrollbar-width: thin; scrollbar-color: rgba(255, 227, 207, .18) transparent; }
+.place__row {
+  display: grid; grid-template-columns: 36px 1fr auto auto; align-items: center; column-gap: 9px; padding: 5px 4px 5px 6px; border-radius: 12px;
+  animation: place-row var(--dur-arrive) var(--ease-pop) both; animation-delay: calc(var(--i, 0) * 30ms + 60ms);
+}
+.place__row:hover { background: rgba(255, 227, 207, .05); }
+@keyframes place-row { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+/* the toy on the shop's cream paper tag, smaller */
+.place__art {
+  width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; overflow: hidden;
+  background: linear-gradient(150deg, var(--tag-hi, #fbe8d8), var(--tag-mid, #f3dcc8) 55%, var(--tag-lo, #e9c4a7));
+  box-shadow: 0 2px 5px rgba(0, 0, 0, .3), inset 0 1px 0 rgba(255, 255, 255, .5);
+}
+.place__art .shop__pic { width: 100%; height: 100%; scale: 1.08; }
+.place__art .shop__pic.is-wide { scale: 1.3; }
+.place__what { display: flex; flex-direction: column; min-width: 0; line-height: 16px; }
+.place__what b { font-size: 13.5px; font-weight: 800; color: var(--peach); }
+.place__what small { font-size: 11.5px; font-weight: 600; color: var(--peach-faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.place__cost { font-size: 13px; font-weight: 800; color: var(--peach); font-variant-numeric: tabular-nums; animation: place-tick var(--dur-arrive) var(--ease-pop); }
+@keyframes place-tick { from { opacity: .4; transform: translateY(-3px); } to { opacity: 1; transform: none; } }
+.place__step { display: inline-flex; gap: 3px; }
+.place__btn {
+  width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: var(--chip); color: var(--peach);
+  transition: background var(--dur-quick) var(--ease-glide), transform var(--dur-instant) var(--ease-glide), opacity var(--dur-quick) var(--ease-glide);
+}
+.place__btn:hover:not(:disabled) { background: var(--chip-hover); }
+.place__btn:active:not(:disabled) { transform: scale(1.1, .9); }
+.place__btn:disabled { opacity: .28; cursor: default; }
+
+/* a bare place: the same hollow ring its tag wears */
+.place__empty { margin: 2px 8px; display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 650; color: var(--peach-dim); }
+.place__empty i { flex: none; width: 10px; height: 10px; border-radius: 50%; border: 1.5px dashed rgba(207, 186, 255, .75); }
+
+.place__add { display: flex; align-items: center; gap: 4px; padding: 2px 4px 0 8px; }
+.place__label { flex: 1; font-size: 12px; font-weight: 700; color: var(--peach-faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.place__toy {
+  width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center; background: var(--chip);
+  transition: background var(--dur-quick) var(--ease-glide), transform var(--dur-instant) var(--ease-glide);
+}
+.place__toy img { width: 30px; height: 30px; object-fit: contain; transition: transform var(--dur-quick) var(--ease-pop); -webkit-user-drag: none; }
+.place__toy:hover { background: var(--chip-hover); }
+.place__toy:hover img { transform: translateY(-2px) rotate(-4deg); }
+.place__toy:active { transform: scale(1.1, .9); }
+
+/* the dressing: a full-width peach-glass pill, never the orange (the invite's CTA is the one bright thing) */
+.place__dress {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 9px 14px; border-radius: var(--r-pill);
+  background: rgba(255, 227, 207, .13); color: var(--peach); font-weight: 750; font-size: 13.5px;
+  box-shadow: inset 0 0 0 1px rgba(255, 227, 207, .14), inset 0 1px 0 rgba(255, 227, 207, .1);
+  transition: background var(--dur-quick) var(--ease-glide), transform var(--dur-instant) var(--ease-glide);
+}
+.place__dress b { font-weight: 900; }
+.place__dress small { font-size: 12px; font-weight: 750; color: var(--peach-dim); font-variant-numeric: tabular-nums; }
+.place__dress:hover { background: rgba(255, 227, 207, .2); }
+.place__dress:active { transform: scale(.98); }
+.place__dress.on { justify-content: center; background: var(--chip); color: var(--peach-dim); box-shadow: none; }
+.place__dress.on:hover { color: var(--peach); }
+
+/* ---- the place tags (PlaceTags.tsx): smaller than the room tag, the subtotal as a caption ---- */
+/* under every piece of chrome (a tray, the panel, the timeline), over the scene: a tag never covers a control */
+.tag-anchor.tag-anchor--place { z-index: -1; }
+.tag.tag--place { padding: 5px 11px 5px 11px; gap: 6px; font-size: 13px; }
+.tag--place small { font-size: 11.5px; font-weight: 750; color: var(--peach-dim); font-variant-numeric: tabular-nums; }
+.tag--place.open { background: var(--glass-fill-hover); box-shadow: var(--shadow-float), var(--glass-edge), inset 0 0 0 1.5px rgba(255, 227, 207, .4); }
+/* the room tag's name holds the ring too */
+.tag__name { display: inline-flex; align-items: center; gap: 6px; }
+/* undressed: a hollow dashed ring in the grumpy lavender, quiet, never orange */
+.tag__bare { flex: none; width: 9px; height: 9px; border-radius: 50%; border: 1.5px dashed rgba(207, 186, 255, .8); }
+.tag--place.is-bare { color: var(--peach-dim); }
+
+@media (max-width: 720px) {
+  .place, .place--beside {
+    left: var(--pad); right: var(--pad); top: auto; bottom: calc(var(--pad) + 132px); width: auto; max-height: 46vh;
+    animation-name: place-up;
+  }
+  @keyframes place-up { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .place, .place__row, .place__cost { animation: none; }
+  .place__btn:active, .place__toy:active, .place__dress:active, .place__toy:hover img { transform: none; }
+}

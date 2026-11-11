@@ -8,6 +8,8 @@ import { FirstVisit } from './FirstVisit'
 import { Cinematic } from './Cinematic'
 import { SetupSheetHost } from './SetupSheet'
 import { RoomTags } from './RoomTags'
+import { PlaceTags } from './PlaceTags'
+import { PlacePanel } from './PlacePanel'
 import { PhotoPins } from './PhotoPins'
 import { InsightTag } from './InsightTag'
 import { AttractionTag } from './AttractionTag'
@@ -116,6 +118,8 @@ export function Hud() {
               </button>
             </div>
             <RoomTags />
+            <PlaceTags />
+            <PlacePanel />
             <PhotoPins />
             <InsightTag />
             <AttractionTag />
