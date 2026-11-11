@@ -354,3 +354,11 @@ The night's bottom bar held five jobs at one weight (transport, the rail, add, a
 - **A buffet, two plates at once**: the table is 1.7 m long (`FOOD_HALF_W` 0.85, the scene scales its dishes from it); two guests fill plates side by side, the line runs single file past one end at the drinks line's spacing and snakes back a row only after ten places.
 - **"Food's out" is the food table opening**, not a second crowd at the picnic bench: its ring and tag stand over the table, its "N eating" is the food table's own count, and the food table's caption steps aside while it is on, so there is one tag over one table.
 - Vetoes checked: no new art or colour; the existing tag and ring. Evidence: `docs/local/evidence/sim-tune/`.
+
+## 2026-11-11 · Lantern Court, a third sample round a courtyard (new-house, on its lane)
+
+- **The courtyard is paved ground on the plinth, level with the floors**, not a hole down to the lawn: the same flagstone pavers as the paths, so it reads as part of the house the rooms open onto. Its open side steps down to the back lawn across its whole width, in the step treads' own material.
+- **The court's own walls are interior walls** (no outward chamfer), so the U's silhouette stays the outer walls; the rooms open onto it through sliders left open (arches) and tall glass, which is what makes it read as a courtyard house from the overview.
+- **The oak stands on the paving and the fire pit sits in it**, both at floor height; the bar stands at the court's open edge so the party fills the court before it spills onto the lawn.
+- **A galley kitchen gets two counter runs and a clear aisle**, never a table in the middle.
+- Vetoes checked: no new art, icons or colours; existing materials only. Evidence: `docs/local/evidence/new-house/`.
