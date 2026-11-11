@@ -1,5 +1,5 @@
 // The left build rail and its trays: decor, scares, events, looks, shop, crowd flow and the plan editor.
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useToy } from '../state/store'
 import { useInsight } from '../insight/store'
 import type { PropKind } from '../layout/types'
@@ -55,17 +55,32 @@ export function BuildRail() {
   const hasFood2 = useToy((s) => s.yardProps.filter((p) => p.kind === 'food').length > 1)
   const shopOpen = useToy((s) => s.shopOpen)
   const setShopOpen = useToy((s) => s.setShopOpen)
-  const [dropped, setDropped] = useState<string | null>(null)
+  const [dropped, setDropped] = useState<{ text: string; id: string | null } | null>(null)
+  // the toy the hint last named: a later change to the props (an undo, a look) never names it again
+  const shownId = useRef<string | null>(null)
+  const hintTimer = useRef(0)
 
   useEffect(() => {
-    if (!lastPlacedId) return
+    if (!lastPlacedId || lastPlacedId === shownId.current) return
     const p = props.find((x) => x.id === lastPlacedId)
     if (!p) return
+    shownId.current = lastPlacedId
     const room = layout.rooms.find((r) => r.id === p.roomId)
-    setDropped(`Dropped a ${TOYS.find((t) => t.kind === p.kind)?.one ?? p.kind} in the ${room?.name.toLowerCase() ?? 'room'}`)
-    const t = setTimeout(() => setDropped(null), 2200)
-    return () => clearTimeout(t)
+    setDropped({ text: `Dropped a ${TOYS.find((t) => t.kind === p.kind)?.one ?? p.kind} in the ${room?.name.toLowerCase() ?? 'room'}`, id: p.id })
+    window.clearTimeout(hintTimer.current)
+    hintTimer.current = window.setTimeout(() => setDropped(null), 5000)
   }, [lastPlacedId, props, layout])
+  // the hint's timer never outlives the tray
+  useEffect(() => () => window.clearTimeout(hintTimer.current), [])
+
+  // take the last toy back out of its room; the store's prop change plays the remove sound (audio/sfx.ts)
+  const undoDrop = (id: string) => {
+    window.clearTimeout(hintTimer.current)
+    useToy.getState().removeProp(id)
+    setDropped({ text: 'Took it back.', id: null })
+    hintTimer.current = window.setTimeout(() => setDropped(null), 2600)
+  }
+  const undoId = dropped?.id ?? null
 
   // decorating (the Decor or Looks tray open): every room and yard shows its tag, bare ones with a hollow ring
   useEffect(() => {
@@ -142,7 +157,16 @@ export function BuildRail() {
             ))}
           </div>
           <p className="tray__hint" aria-live="polite">
-            {dropped ? <span className="tray__done">{dropped}</span> : activeProp ? <>Tap a room to drop a <b>{TOYS.find((t) => t.kind === activeProp)?.one}</b> · Esc puts it down</> : 'Pick a toy, then tap a room.'}
+            {dropped ? (
+              <span className="tray__done" key={dropped.text}>
+                {dropped.text}
+                {undoId !== null && (
+                  <button type="button" className="tray__undo" data-testid="tray-undo" data-sfx="none" onClick={() => undoDrop(undoId)}>
+                    Undo
+                  </button>
+                )}
+              </span>
+            ) : activeProp ? <>Tap a room to drop a <b>{TOYS.find((t) => t.kind === activeProp)?.one}</b> · Esc puts it down</> : 'Pick a toy, then tap a room.'}
           </p>
         </div>
       )}
