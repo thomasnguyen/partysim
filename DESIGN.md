@@ -1,4 +1,4 @@
-# Hauntplan: design system
+# Partysim: design system
 
 Binding on every visible change. Derived from what shipped (see `.design/decisions.md`), not from intentions.
 `.design/vetoes.md` overrides anything here.
@@ -27,6 +27,7 @@ falls and the camera has drifted in close enough to see it.
 | Surfaces | `--glass` + `--glass-blur` + `--glass-edge` | one recipe for every floating thing |
 | Radii | `--r-pill` / `--r-card` / `--r-tile` | 999 / 16 / 12 px |
 | Type | `--font` | Nunito Variable, rounded, 15 px base; headline 900, labels 700-800, captions 600 at 12-13 px |
+| Wordmark | `--font-brand` | Fredoka 600, for the word "Partysim" only (the loader and the HUD corner); never for UI text |
 
 Scene palette: clay walls `#c98a74` to cream `#f6d3b8`, moss lawn, slate street, indigo night. Bloom and
 vignette rise with the haunt. Guests: six costume variants, flat colour, dot eyes.

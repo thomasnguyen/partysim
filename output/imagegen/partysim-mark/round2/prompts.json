@@ -1,0 +1,107 @@
+{
+  "date": "2026-11-10",
+  "tool": "OpenAI built-in image_gen.imagegen",
+  "entries": [
+    {
+      "file": "a-lit.png",
+      "option": "a",
+      "state": "lit",
+      "prompt": "Edit the supplied lantern-lit.png into a refined Partysim brand mark. Keep the same matte subtly faceted clay-toy material, pumpkin orange, cream and lavender party hat, warm apricot upper-left lighting and faint lavender right fill. Preserve this recognizable pumpkin family and orthographic three-quarter camera. Simplify pumpkin to FIVE chunky visible ribs. Carved openings larger and simpler, so internal candle-orange/gold glow reads as THREE clear shapes at 32px. Hat has THREE broad alternating cream/lavender bands total, no extra thin stripes, and a cream pom-pom. One unified object, centered, fills about 85% of square canvas height, generous transparent margins, nothing clipped. Genuine transparent RGBA, square at least 1024px. No text, letters, ground, shadow disk, exterior glow halo, red or gore. LIT version, internal golden candle glow.\nOPTION A: Cheeky one-eye wink: viewer-left eye stays one broad triangular opening, viewer-right eye becomes a thick happy CLOSED UPWARD ARC shaped carved slit (an upside-down U, cheerful squint), glowing gold. Friendly grin with exactly ONE square tooth, broad smooth mouth opening. Keep original hat size and tilt. The wink and single tooth are the character, avoid any extra face details.\nCRITICAL correction: The ONE square tooth hangs down from the upper lip and is SOLID OPAQUE ORANGE pumpkin skin, with NO golden light on its face and NO outlined floating tooth. It interrupts the glowing mouth opening as a clear dark orange square silhouette. Keep exactly one triangle eye and one happy glowing wink arc.",
+      "date": "2026-11-10",
+      "tool": "OpenAI built-in image_gen.imagegen",
+      "rerolls": 1,
+      "previous_prompts": [
+        "Edit the supplied lantern-lit.png into a refined Partysim brand mark. Keep the same matte subtly faceted clay-toy material, pumpkin orange, cream and lavender party hat, warm apricot upper-left lighting and faint lavender right fill. Preserve this recognizable pumpkin family and orthographic three-quarter camera. Simplify pumpkin to FIVE chunky visible ribs. Carved openings larger and simpler, so internal candle-orange/gold glow reads as THREE clear shapes at 32px. Hat has THREE broad alternating cream/lavender bands total, no extra thin stripes, and a cream pom-pom. One unified object, centered, fills about 85% of square canvas height, generous transparent margins, nothing clipped. Genuine transparent RGBA, square at least 1024px. No text, letters, ground, shadow disk, exterior glow halo, red or gore. LIT version, internal golden candle glow.\nOPTION A: Cheeky one-eye wink: viewer-left eye stays one broad triangular opening, viewer-right eye becomes a thick happy CLOSED UPWARD ARC shaped carved slit (an upside-down U, cheerful squint), glowing gold. Friendly grin with exactly ONE square tooth, broad smooth mouth opening. Keep original hat size and tilt. The wink and single tooth are the character, avoid any extra face details."
+      ],
+      "references": [
+        "../lantern-lit.png"
+      ]
+    },
+    {
+      "file": "a-unlit.png",
+      "option": "a",
+      "state": "unlit",
+      "prompt": "Create the matching UNLIT animation frame. Image 1 is the exact edit target (round 2 lit mark); image 2 is round 1 lantern-lit.png for art-family reference ONLY, do not revert its geometry. Change ONLY interior light and pumpkin lighting. Extinguish candle glow: all carved openings become dark plum-brown recesses, no gold emission. Pumpkin becomes a SLIGHTLY cooler, dimmer orange, still vibrant enough on plum. KEEP HAT COMPLETELY UNCHANGED: same cream and lavender colours, apricot light, brightness, stripes, pom-pom, pixels. Keep geometry, face shapes, tooth, ribs, stem/confetti if present, camera, exact silhouette, canvas dimensions, object position and scale unchanged. No glow halo, floor, shadow disk, background, letters, red or gore. Genuine transparent RGBA, square at least 1024px. Strict lighting-only edit, do not redraw or shift features.\nOption A: preserve one triangle eye, one happy closed wink arc, and ONE opaque orange square tooth.",
+      "date": "2026-11-10",
+      "tool": "OpenAI built-in image_gen.imagegen",
+      "rerolls": 0,
+      "previous_prompts": [],
+      "references": [
+        "a-lit.png",
+        "../lantern-lit.png"
+      ]
+    },
+    {
+      "file": "b-lit.png",
+      "option": "b",
+      "state": "lit",
+      "prompt": "Edit the supplied lantern-lit.png into a refined Partysim brand mark. Keep the same matte subtly faceted clay-toy material, pumpkin orange, cream and lavender party hat, warm apricot upper-left lighting and faint lavender right fill. Preserve this recognizable pumpkin family and orthographic three-quarter camera. Simplify pumpkin to FIVE chunky visible ribs. Carved openings larger and simpler, so internal candle-orange/gold glow reads as THREE clear shapes at 32px. Hat has THREE broad alternating cream/lavender bands total, no extra thin stripes, and a cream pom-pom. One unified object, centered, fills about 85% of square canvas height, generous transparent margins, nothing clipped. Genuine transparent RGBA, square at least 1024px. No text, letters, ground, shadow disk, exterior glow halo, red or gore. LIT version, internal golden candle glow.\nOPTION B: Keep two triangular eyes and original friendly carved grin. Make party hat bigger: its base about 45% of pumpkin width, tip it further BACK so the tall cone and pom-pom form a distinctive carefree party silhouette at 32px. Add a short thick curly GREEN-BROWN pumpkin stem poking out BESIDE the hat, one simple curl attached to pumpkin, not floating. Hat has exactly three thick colour bands. Chunky five ribs, three clear large glowing openings. All teeth are opaque pumpkin orange, part of the pumpkin skin.",
+      "date": "2026-11-10",
+      "tool": "OpenAI built-in image_gen.imagegen",
+      "rerolls": 0,
+      "previous_prompts": [],
+      "references": [
+        "../lantern-lit.png"
+      ]
+    },
+    {
+      "file": "b-unlit.png",
+      "option": "b",
+      "state": "unlit",
+      "prompt": "Create the matching UNLIT animation frame. Image 1 is the exact edit target (round 2 lit mark); image 2 is round 1 lantern-lit.png for art-family reference ONLY, do not revert its geometry. Change ONLY interior light and pumpkin lighting. Extinguish candle glow: all carved openings become dark plum-brown recesses, no gold emission. Pumpkin becomes a SLIGHTLY cooler, dimmer orange, still vibrant enough on plum. KEEP HAT COMPLETELY UNCHANGED: same cream and lavender colours, apricot light, brightness, stripes, pom-pom, pixels. Keep geometry, face shapes, tooth, ribs, stem/confetti if present, camera, exact silhouette, canvas dimensions, object position and scale unchanged. No glow halo, floor, shadow disk, background, letters, red or gore. Genuine transparent RGBA, square at least 1024px. Strict lighting-only edit, do not redraw or shift features.\nOption B: preserve both triangle eyes, original toothy grin, bigger tipped-back three-band hat and curly green-brown stem.",
+      "date": "2026-11-10",
+      "tool": "OpenAI built-in image_gen.imagegen",
+      "rerolls": 0,
+      "previous_prompts": [],
+      "references": [
+        "b-lit.png",
+        "../lantern-lit.png"
+      ]
+    },
+    {
+      "file": "c-lit.png",
+      "option": "c",
+      "state": "lit",
+      "prompt": "Edit the supplied lantern-lit.png into a refined Partysim brand mark. Keep the same matte subtly faceted clay-toy material, pumpkin orange, cream and lavender party hat, warm apricot upper-left lighting and faint lavender right fill. Preserve this recognizable pumpkin family and orthographic three-quarter camera. Simplify pumpkin to FIVE chunky visible ribs. Carved openings larger and simpler, so internal candle-orange/gold glow reads as THREE clear shapes at 32px. Hat has THREE broad alternating cream/lavender bands total, no extra thin stripes, and a cream pom-pom. One unified object, centered, fills about 85% of square canvas height, generous transparent margins, nothing clipped. Genuine transparent RGBA, square at least 1024px. No text, letters, ground, shadow disk, exterior glow halo, red or gore. LIT version, internal golden candle glow.\nOPTION C: Two large triangular eyes. A BIGGER party hat, base about 45% of pumpkin width, tipped further BACK, tall cone and pom-pom clearly part of silhouette at 32px. Short thick curly green-brown stem poking out beside hat. Mouth opens WIDER and taller into a delighted party grin, one large clear curved mouth cavity with a single chunky opaque orange tooth cut from pumpkin skin. EXACTLY THREE tiny clay confetti bits, one cream, one lavender, one gold, RESTING on pumpkin's upper shoulder left of the hat. Bits nest against the skin and stay INSIDE the pumpkin silhouette, none flying or floating. Keep confetti sparse and subordinate. All teeth opaque pumpkin skin, not luminous teeth.",
+      "date": "2026-11-10",
+      "tool": "OpenAI built-in image_gen.imagegen",
+      "rerolls": 0,
+      "previous_prompts": [],
+      "references": [
+        "../lantern-lit.png"
+      ]
+    },
+    {
+      "file": "c-unlit.png",
+      "option": "c",
+      "state": "unlit",
+      "prompt": "Create the matching UNLIT animation frame. Image 1 is the exact edit target (round 2 lit mark); image 2 is round 1 lantern-lit.png for art-family reference ONLY, do not revert its geometry. Change ONLY interior light and pumpkin lighting. Extinguish candle glow: all carved openings become dark plum-brown recesses, no gold emission. Pumpkin becomes a SLIGHTLY cooler, dimmer orange, still vibrant enough on plum. KEEP HAT COMPLETELY UNCHANGED: same cream and lavender colours, apricot light, brightness, stripes, pom-pom, pixels. Keep geometry, face shapes, tooth, ribs, stem/confetti if present, camera, exact silhouette, canvas dimensions, object position and scale unchanged. No glow halo, floor, shadow disk, background, letters, red or gore. Genuine transparent RGBA, square at least 1024px. Strict lighting-only edit, do not redraw or shift features.\nOption C: preserve both triangle eyes, wide delighted grin with one opaque orange tooth, bigger tipped-back three-band hat, curly green-brown stem, and exactly three resting confetti bits unchanged.",
+      "date": "2026-11-10",
+      "tool": "OpenAI built-in image_gen.imagegen",
+      "rerolls": 0,
+      "previous_prompts": [],
+      "references": [
+        "c-lit.png",
+        "../lantern-lit.png"
+      ]
+    }
+  ],
+  "preparation": {
+    "master_size": 1280,
+    "subject_height": 1088,
+    "registration": "Unlit scaled/translated to lit-derived alpha>=128 bounds; shared centered framing; Lanczos resizing; raw generations retained in raw/.",
+    "exports": [
+      256,
+      64
+    ],
+    "contact_sizes": [
+      256,
+      64,
+      40,
+      32,
+      88
+    ],
+    "wordmark_font": "/System/Library/Fonts/Supplemental/Arial Rounded Bold.ttf",
+    "registration_report": "registration.json"
+  }
+}

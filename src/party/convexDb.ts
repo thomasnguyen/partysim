@@ -41,7 +41,7 @@ export function createConvexDb(url: string, partyId: string): PartyDb {
       void client.mutation(api.docs.add, { partyId, collection: c, docId: id, at, by, body }).catch(() => {
         cache.set(c, (cache.get(c) ?? []).filter((d) => d.id !== id))
         fire(c)
-        console.warn(`hauntplan: ${c} add rejected`)
+        console.warn(`partysim: ${c} add rejected`)
       })
       return full as never
     },
@@ -53,7 +53,7 @@ export function createConvexDb(url: string, partyId: string): PartyDb {
       void client.mutation(api.docs.update, { partyId, collection: c, docId: id, patch }).catch(() => {
         cache.set(c, before)
         fire(c)
-        console.warn(`hauntplan: ${c} update rejected`)
+        console.warn(`partysim: ${c} update rejected`)
       })
     },
     remove: (c, id) => {
@@ -64,7 +64,7 @@ export function createConvexDb(url: string, partyId: string): PartyDb {
       void client.mutation(api.docs.remove, { partyId, collection: c, docId: id }).catch(() => {
         cache.set(c, before)
         fire(c)
-        console.warn(`hauntplan: ${c} remove rejected`)
+        console.warn(`partysim: ${c} remove rejected`)
       })
     },
     subscribe: (c, fn) => {

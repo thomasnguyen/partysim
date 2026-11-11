@@ -1,4 +1,4 @@
-/* Hauntplan: haunted toy POC. One open canvas, HTML overlay on a 3D stage. */
+/* Partysim: haunted toy POC. One open canvas, HTML overlay on a 3D stage. */
 :root {
   /* the ground: deep plum-black, a warmer pool toward the house */
   --plum: #2a1526;
@@ -82,6 +82,7 @@
 
   --pad: clamp(18px, 2.6vw, 40px);
   --font: 'Nunito Variable', ui-rounded, 'SF Pro Rounded', system-ui, sans-serif;
+  --font-brand: 'Fredoka', var(--font); /* the wordmark only; index.html's loader sets the same face */
 }
 
 * { box-sizing: border-box; }
@@ -125,13 +126,18 @@ svg { display: block; }
   display: flex; align-items: flex-start; gap: 10px;
   text-decoration: none; color: var(--peach);
 }
-/* the mark's doorway runs 4..37 px of its 40 px box; the two-line stack spans cap-top of "Haunt" to the
-   baseline of "plan" over exactly that run, so the word stands on the same step as the door */
+/* the two-line stack sits beside the little house */
 .wordmark__text {
-  font-weight: 900; font-size: 21px; line-height: 18px; letter-spacing: -0.025em;
-  white-space: pre-line; margin-top: 1px;
+  font-family: var(--font-brand); font-weight: 600; font-size: 22px; line-height: 18px; letter-spacing: -.01em;
+  margin-top: 2px;
   text-shadow: 0 2px 14px rgba(0, 0, 0, .45), 0 1px 0 rgba(0, 0, 0, .25);
 }
+/* two lines, "Party" and a lavender "sim": the loader (index.html) flies each half of its title onto its own line */
+.wordmark__text > span { display: block; }
+.wordmark__sim { color: var(--moon); }
+/* the wordmark is the loader's landing spot, so it sits out the HUD's settle: it waits under the loader and appears the
+   moment the flying brand lands on it (src/ui/boot.ts adds .landed), or when the loader is gone */
+html:has(#boot:not(.landed)) .wordmark { opacity: 0; }
 .wordmark__mark { flex: none; width: 40px; height: 40px; object-fit: contain; filter: drop-shadow(0 4px 8px rgba(0, 0, 0, .45)); -webkit-user-drag: none; transition: transform var(--dur-base) var(--ease-glide); transform-origin: 50% 90%; }
 .wordmark:hover .wordmark__mark { transform: translateY(-2px); }
 .wordmark:active .wordmark__mark { transform: scale(1.06, .94); transition-duration: var(--dur-instant); }
@@ -139,8 +145,10 @@ svg { display: block; }
 /* wordmark, title and subline read as one block on an 8 px rhythm: 40 mark, 16 gap, 26 title, 8 gap, line */
 .hero {
   position: absolute; left: var(--pad); top: calc(var(--pad) + 56px);
-  max-width: 380px;
+  max-width: 380px; transition: opacity var(--dur-arrive) var(--ease-glide);
 }
+/* the title sits just under the wordmark, in the flying brand's path: it waits until the brand has landed */
+html:has(#boot:not(.landed)) .hero { opacity: 0; }
 .hero h1 {
   margin: 0; font-weight: 900; font-size: 27px; line-height: 28px;
   letter-spacing: -0.022em; color: var(--peach);
@@ -150,15 +158,15 @@ svg { display: block; }
 
 /* the one personality move: the house lands first, then the chrome settles in around it as one choreography,
    once per load. Each piece carries --i (Hud.tsx, BuildRail.tsx; a wrapper's --i reaches its children); the order is
-   wordmark, stepper, title, line, rail column, rail tiles one by one, the top-right cluster with the vibe, the plan
+   stepper (the wordmark is the loader's landing spot and arrives with it), title, line, rail column, rail tiles one by one, the top-right cluster with the vibe, the plan
    thumb, then the strip along the bottom. Everything is transforms, opacity and blur.
    Glass animates itself, never through a wrapper: a parent at partial opacity leaves a pill's backdrop blur with
    nothing behind it until the animation ends, so the targets are the pills, not .topright, .stepper, .plan, .vibe, .tl.
    backwards, not both: once a piece has landed, its own hover and press transforms apply again. */
-.hud.settle-pre .wordmark, .hud.settle-pre .hero h1, .hud.settle-pre .hero p,
+.hud.settle-pre .hero h1, .hud.settle-pre .hero p,
 .hud.settle-pre .stepper__pill, .hud.settle-pre .rail__tiles, .hud.settle-pre .rail__tile, .hud.settle-pre .topright > *,
 .hud.settle-pre .plan > *, .hud.settle-pre .vibe > *, .hud.settle-pre .tl > * { opacity: 0; }
-.hud.settle-on .wordmark, .hud.settle-on .hero h1, .hud.settle-on .hero p,
+.hud.settle-on .hero h1, .hud.settle-on .hero p,
 .hud.settle-on .stepper__pill, .hud.settle-on .rail__tiles, .hud.settle-on .rail__tile, .hud.settle-on .topright > *,
 .hud.settle-on .plan > *, .hud.settle-on .vibe > *, .hud.settle-on .tl > * {
   animation: settle var(--dur-arrive) var(--ease-pop) backwards;
@@ -234,7 +242,7 @@ svg { display: block; }
   :root { --pad: 16px; }
   .cta { padding: 10px 14px 10px 16px; font-size: 14px; }
   .wordmark { gap: 8px; }
-  .wordmark__text { font-size: 17px; line-height: 14.5px; margin-top: 1px; }
+  .wordmark__text { font-size: 18px; line-height: 14.5px; margin-top: 2px; }
   .wordmark__mark { width: 32px; height: 32px; }
   /* the stepper takes the slot under the wordmark, so the title and line say what this is just under the rail
      (whose 64 px glass starts at --pad + 96, rail.css), over the empty sky behind the house. It never takes a tap. */

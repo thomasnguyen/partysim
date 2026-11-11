@@ -1,4 +1,4 @@
-# Hauntplan party-game supply icons
+# Partysim party-game supply icons
 
 Eleven transparent PNG icons extending the existing clay-toy icon set for the shop’s **Games** group. Generated on 2026-11-08 with OpenAI built-in image generation via Codex. These are **raster UI art only**.
 

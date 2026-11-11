@@ -30,13 +30,13 @@ The poster is a picture, not a record. It draws no real person's face or photo a
 
 #### Acceptance Criteria
 
-1. WHEN stage 3 (The invite) is shown, THE Hauntplan app SHALL show a "Save poster" button with `data-testid="save-poster"`.
-2. THE Hauntplan app SHALL style "Save poster" as a glass pill with the `.trailer-export` treatment, and SHALL NOT style it as an orange fill.
+1. WHEN stage 3 (The invite) is shown, THE Partysim app SHALL show a "Save poster" button with `data-testid="save-poster"`.
+2. THE Partysim app SHALL style "Save poster" as a glass pill with the `.trailer-export` treatment, and SHALL NOT style it as an orange fill.
 3. THE "Copy invite link" control (`data-testid="invite-copy"`) SHALL remain the only saturated orange fill on stage 3.
-4. WHEN the host presses "Save poster", THE Hauntplan app SHALL grab the night still at the moment of the press, at the canvas's full drawing-buffer resolution, and SHALL NOT use the 900 px JPEG kept in `useInvite.poster`.
-5. WHEN the poster has been composed, THE Hauntplan app SHALL download it as a PNG file named `coming-to-your-house-poster-<first name in lowercase>.png`, or `coming-to-your-house-poster.png` when the addressee is "Anyone".
-6. WHEN the poster download starts, THE Hauntplan app SHALL revoke its object URL after the download is triggered.
-7. IF no 3D canvas is present, THEN THE Hauntplan app SHALL show a short message on the button and SHALL NOT download a file.
+4. WHEN the host presses "Save poster", THE Partysim app SHALL grab the night still at the moment of the press, at the canvas's full drawing-buffer resolution, and SHALL NOT use the 900 px JPEG kept in `useInvite.poster`.
+5. WHEN the poster has been composed, THE Partysim app SHALL download it as a PNG file named `coming-to-your-house-poster-<first name in lowercase>.png`, or `coming-to-your-house-poster.png` when the addressee is "Anyone".
+6. WHEN the poster download starts, THE Partysim app SHALL revoke its object URL after the download is triggered.
+7. IF no 3D canvas is present, THEN THE Partysim app SHALL show a short message on the button and SHALL NOT download a file.
 
 ### Requirement 2: Poster size and format
 
@@ -44,9 +44,9 @@ The poster is a picture, not a record. It draws no real person's face or photo a
 
 #### Acceptance Criteria
 
-1. THE Hauntplan app SHALL produce a PNG whose pixel size is exactly 1080 by 1920.
-2. THE Hauntplan app SHALL compose the poster on a canvas of 1080 by 1920 pixels and SHALL encode it with `canvas.toBlob` as `image/png`.
-3. THE Hauntplan app SHALL NOT draw the poster at a size that depends on the window size, the device pixel ratio or the canvas size.
+1. THE Partysim app SHALL produce a PNG whose pixel size is exactly 1080 by 1920.
+2. THE Partysim app SHALL compose the poster on a canvas of 1080 by 1920 pixels and SHALL encode it with `canvas.toBlob` as `image/png`.
+3. THE Partysim app SHALL NOT draw the poster at a size that depends on the window size, the device pixel ratio or the canvas size.
 
 ### Requirement 3: Composition
 
@@ -117,7 +117,7 @@ The poster is a picture, not a record. It draws no real person's face or photo a
 #### Acceptance Criteria
 
 1. WHEN the title-card text and grain helpers are moved out of `src/trailer/recorder.ts`, THE trailer export SHALL produce the same drawing commands and the same output as before the move.
-2. WHEN the host presses "Save trailer", THE Hauntplan app SHALL record and download the MP4 as it did before this feature.
+2. WHEN the host presses "Save trailer", THE Partysim app SHALL record and download the MP4 as it did before this feature.
 3. THE poster feature SHALL NOT change the trailer's timeline, cards, timing or audio.
 
 ### Requirement 9: Privacy and invented content
