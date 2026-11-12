@@ -5,7 +5,7 @@ inclusion: always
 # Product: PartySim
 
 **Your party invite is a horror movie trailer set in your real house.** A host turns their floor plan
-into a haunted toy house, rehearses the party with fifty tiny guests, places the scares, sees what to buy,
+into a haunted toy house, rehearses the party with eighty tiny guests, places the scares, sees what to buy,
 and sends every guest a link that plays a trailer of the house with their name and the date on it.
 Guests RSVP, claim a potluck slot, vote in polls, enter the costume contest, and post on the wall.
 

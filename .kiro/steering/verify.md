@@ -17,7 +17,7 @@ Run this before calling anything done.
    Anything that moves gets a short recording or a motion strip, not a still.
 4. Look at the screenshot and answer in one line each: what reads first in two seconds, does anything
    look generic, is there one bright thing or two, does any text clip or wrap badly.
-5. For scene or sim work, open `/?perf` at 50 guests and read renderMs and simMs against
+5. For scene or sim work, open `/?perf` at 80 guests and read renderMs and simMs against
    `.kiro/steering/perf.md`.
 6. Click the happy path once by hand: the control a demo would press, the state it should reach.
 7. Log a visual decision in `.design/decisions.md` (date, what, why, evidence path). Add one line to
