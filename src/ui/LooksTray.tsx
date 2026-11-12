@@ -3,6 +3,7 @@ import { useMemo } from 'react'
 import { useToy } from '../state/store'
 import { siteOf } from '../layout/derive'
 import { LOOKS, lookTotal, type LookId } from '../shop/looks'
+import { dollars } from '../shop/catalog'
 import { clearLook, toggleLook } from '../state/lookActions'
 import pumpkinPng from '../assets/icons/pumpkin.png'
 import candlesPng from '../assets/icons/candles.png'
@@ -63,6 +64,7 @@ function Still({ id }: { id: LookId }) {
 export function LooksTray() {
   const layout = useToy((s) => s.layout)
   const lookId = useToy((s) => s.lookId)
+  const budget = useToy((s) => s.budget)
   const totals = useMemo(() => {
     const site = siteOf(layout)
     return Object.fromEntries(LOOKS.map((l) => [l.id, lookTotal(l.build(layout, site), layout, l.id)])) as Record<LookId, number>
@@ -93,6 +95,9 @@ export function LooksTray() {
                   <span className="look__name">{l.name}</span>
                   <span className="look__line">{SHORT[l.id] ?? l.line}</span>
                   <span className="look__price">about ${totals[l.id].toLocaleString('en-US')}</span>
+                  <span className={`look__fit${totals[l.id] > budget ? ' over' : ''}`} data-testid={`look-fit-${l.id}`} title="The look with the reaper, before game supplies">
+                    {totals[l.id] > budget ? `${dollars(totals[l.id] - budget)} over your ${dollars(budget)}` : `fits your ${dollars(budget)}`}
+                  </span>
                 </span>
               </button>
               {on && <span className="look__undo">Tap again to undo</span>}
