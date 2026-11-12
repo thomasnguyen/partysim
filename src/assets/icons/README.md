@@ -50,3 +50,11 @@ Runtime copies are 256 x 256 with alpha kept. Each was rerolled twice; what Astr
 OpenAI built-in image generation via Codex, 2026-11-12, one reroll. The prompt reuses the pumpkin's base prompt verbatim with a bat as the subject; style references were the pumpkin and ghost. Exact prompt: the `bat` entry in `prompts.json`.
 
 - `bat.png`: the party feed's mascot (`src/ui/PartyFeed.tsx`). Runtime copy trimmed to the bat and scaled to 256 x 256 with alpha kept.
+
+# Party feed guests (2026-11-12)
+
+OpenAI built-in image generation via Codex (Astra), 2026-11-12. Every prompt reuses the pumpkin's base prompt verbatim with one costumed guest as the subject; style references were the pumpkin, ghost and bat. Exact prompts: the `guest-*` entries in `prompts.json`; originals (1254 px) in `docs/local/evidence/party-feed/redesign/faces/`.
+
+- `guest-witch.png`, `guest-pumpkin.png`, `guest-ghost.png`, `guest-vampire.png`, `guest-skeleton.png`, `guest-cat.png`: one bust per row of `COSTUMES` (`src/sim/types.ts`), the guest a party feed post comes from (`src/ui/PartyFeed.tsx`). The witch was rerolled once (grooved head, a hat buckle); the rest are first generations.
+
+Runtime copies are 192 x 192 with alpha kept, none trimmed, so the six share one head size and baseline.

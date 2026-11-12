@@ -1,4 +1,4 @@
-// The party feed: the guests post about their night as it happens, under a bat below the Vibe pill. Each post is a
+// The party feed: the guests say how their night is going in paper speech bubbles, under a bat below the Vibe pill. Each post is a
 // real beat from the sim's story log (World.story) in the guest's own voice; the most interesting beat wins each slot,
 // and a guest who just posted waits their turn. A complaint carries how many other guests share that gripe right now.
 // Tap a post to open that guest's card; tap the bat to mute the feed (kept on this device). Polls the world at 4 Hz.
@@ -14,11 +14,20 @@ import { toneOf } from './guestStory'
 import { gripeOf, interest, postOf } from './feedWords'
 import { firstOf } from './guestKit'
 import batPng from '../assets/icons/bat.png'
+import witchPng from '../assets/icons/guest-witch.png'
+import pumpkinPng from '../assets/icons/guest-pumpkin.png'
+import ghostPng from '../assets/icons/guest-ghost.png'
+import vampirePng from '../assets/icons/guest-vampire.png'
+import skeletonPng from '../assets/icons/guest-skeleton.png'
+import catPng from '../assets/icons/guest-cat.png'
 import { cssVars } from './cssVars'
 import { REDUCED, matches } from './media'
 import { DUR_ARRIVE, EASE_GLIDE } from './motion'
 import { exposeDev } from '../dev'
 import './feed.css'
+
+/** the guest a post comes from, one toy bust per row of COSTUMES */
+const FACES = [witchPng, pumpkinPng, ghostPng, vampirePng, skeletonPng, catPng]
 
 /** posts on screen at once */
 const SHOWN = 3
@@ -237,20 +246,18 @@ export function PartyFeed() {
           {feed.posts.map((p, n) => (
             <li key={p.k} data-k={p.k} className={`feed__post${p.leaving ? ' leaving' : ''}${p.tone ? ` ${p.tone}` : ''}`} style={cssVars({ '--n': n })}>
               <button type="button" onClick={() => useInspect.getState().open(p.id)} data-testid="feed-post" title={`Open ${p.name}'s night`}>
-                <span className="feed__disc" style={cssVars({ background: COSTUMES[p.variant]?.body, color: COSTUMES[p.variant]?.ink })} aria-hidden="true">
-                  {p.name.charAt(0).toUpperCase()}
-                </span>
-                <span className="feed__body">
-                  <span className="feed__head">
-                    <b>{p.name}</b>
-                    <time>{p.at}</time>
-                  </span>
+                <span className="feed__bubble">
+                  <b className="feed__name">{p.name}</b>
                   <span className="feed__text">{p.text}</span>
                   {p.agree > 0 && (
                     <span className="feed__agree" title="Other guests with the same complaint right now">
                       +{p.agree} feel the same
                     </span>
                   )}
+                </span>
+                <span className="feed__who">
+                  <img className="feed__face" src={FACES[p.variant % FACES.length]} alt={COSTUMES[p.variant]?.name ?? ''} draggable={false} />
+                  <time>{p.at}</time>
                 </span>
               </button>
             </li>
