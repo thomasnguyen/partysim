@@ -15,6 +15,7 @@ import { InsightTag } from './InsightTag'
 import { AttractionTag } from './AttractionTag'
 import { BarTag, FoodTag, SpeakerTag } from './YardTag'
 import { Timeline } from './Timeline'
+import { NightRecap } from './NightRecap'
 import { Vibe } from './Vibe'
 import { EventTag } from './EventTag'
 import { GuestCard } from './GuestCard'
@@ -129,6 +130,7 @@ export function Hud() {
             <EventTag />
             <GuestCard />
             <Vibe />
+            <NightRecap />
             <Timeline />
             <PlanThumb />
             <FirstVisit />

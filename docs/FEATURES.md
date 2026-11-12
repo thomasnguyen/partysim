@@ -171,6 +171,7 @@ The night's mood as a ring and score, a two-word state ("Good night", "Thirsty c
 - **States:** good, each gripe, flat, sour (over 20 % grumpy: lavender ring), costume winner; hidden during the trailer and the editor; hidden until the first summary arrives.
 - **Code:** `ui/Vibe.tsx` (`WORD`, `ADVICE`), fed by `party.summary.vibe`, `moods`, `gripes`, `topGripe`, `leftEarly`, `talking`, `dancing`, `metNew`.
 - **Gotchas:** the state word waits 1.2 s before changing, so it lags the sim on purpose.
+- **Night recap:** once the night has played out and stopped (`seekParty(405)` gets there at once), `night-recap` sits over the timeline: `recap-word`, the night's tallies as captions, "Illustrative simulation, not a forecast", and `recap-replay` (restarts the night). Code: `ui/NightRecap.tsx`, `ui/nightrecap.css`. Hidden on a phone.
 
 ## Guest card, the story log and the lens
 
