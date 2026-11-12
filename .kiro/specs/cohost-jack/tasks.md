@@ -31,7 +31,7 @@
   - [x] 3.1 `src/assets/icons/jack.png` (fringe cleaned, 320 px) and its `prompts.json` entry
     - Acceptance: no magenta edge at 3x on the plum glass
     - _Requirements: 7.1_
-  - [ ] 3.2 `src/ui/BuildRail.tsx`, `rail.css`: one Decor tile and tray, the Jack_Tile below a divider; test-id callers updated
+  - [x] 3.2 `src/ui/BuildRail.tsx`, `rail.css`: one Decor tile and tray, the Jack_Tile below a divider; test-id callers updated
     - Acceptance: a still of the rail with seven tiles; the Decor tray holds eight toys; `grep -r "rail-scares\|tray-scares"` finds nothing
     - _Requirements: 1.1, 1.2, 1.3, 1.6, 1.7_
   - [ ] 3.3 `src/ui/Cohost.tsx`, `cohost.css`, mounted in `Hud.tsx`: the panel, greeting, Starters, messages, typing, word reveal, input
