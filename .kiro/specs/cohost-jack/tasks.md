@@ -28,7 +28,7 @@
     - **Validates: Requirements 4.2, 4.4, 4.5, 5.5, 6.1**
 
 - [ ] 3. Face: Jack in the rail
-  - [ ] 3.1 `src/assets/icons/jack.png` (fringe cleaned, 320 px) and its `prompts.json` entry
+  - [x] 3.1 `src/assets/icons/jack.png` (fringe cleaned, 320 px) and its `prompts.json` entry
     - Acceptance: no magenta edge at 3x on the plum glass
     - _Requirements: 7.1_
   - [ ] 3.2 `src/ui/BuildRail.tsx`, `rail.css`: one Decor tile and tray, the Jack_Tile below a divider; test-id callers updated
