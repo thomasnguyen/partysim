@@ -449,7 +449,7 @@ function Polls({ w }: { w: Who }) {
   const ids = new Set(polls.map((p) => p.id))
   const total = votes.filter((v) => ids.has(v.pollId)).length
   return (
-    <Section id="polls" label="Vote" status={`${total} ${total === 1 ? 'vote' : 'votes'}`} help="Pick one. The results show once you have.">
+    <Section id="polls" label="Vote" status={`${total} ${total === 1 ? 'vote' : 'votes'}`} help="Pick one. The results show once you have; tap another to change it.">
       {polls.map((p, pi) => {
         const mine = votes.find((v) => v.pollId === p.id && (w.who ? sameName(v.by, w.who) : v.device === device))
         const n = countVotes(p, votes)
@@ -465,6 +465,17 @@ function Polls({ w }: { w: Who }) {
                     <span className="poll__fill" aria-hidden="true" />
                     <span className="poll__label">{o}</span>
                     <b>{sum ? Math.round((n[oi] / sum) * 100) : 0}%</b>
+                    {/* the whole bar moves the vote: one update, so the poll's total never changes */}
+                    <button
+                      type="button"
+                      className="poll__pick"
+                      aria-label={`Vote for ${o}`}
+                      aria-pressed={mine.option === oi}
+                      onClick={() => {
+                        if (oi !== mine.option) partyDb.update<VoteDoc>('votes', mine.id, { option: oi })
+                      }}
+                      data-testid={`poll-${pi}-bar-${oi}`}
+                    />
                   </li>
                 ))}
               </ul>
