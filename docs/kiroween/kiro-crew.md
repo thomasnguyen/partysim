@@ -121,16 +121,16 @@ the Mac must be awake with the user signed in, and the Kiro CLI must be signed i
 |---|---|---|---|
 | 12:30 AM, then every 2 h | check | `npm run check` and the perf probe on committed `main`, in its own detached worktree | none |
 | 1:00 AM | Builder | one roadmap row: grep first, a lane, a spec if missing, then `kirocrew run` on its `tasks.md`; stops at `in review`; 2 h | Builder's model |
-| every hour at :15 | P2 Builder | the first `ready` row of `.kiro/roadmap/p2.md`, following its brief in `.kiro/roadmap/p2/<id>.md`; one lane; before and after shots with `scripts/shots.mjs`; stops at `in review`; 55 min | Builder's model |
+| every hour at :15 | P1/P2 Builder | the first `ready` row of `.kiro/roadmap/p1.md`, then of `.kiro/roadmap/p2.md`, following its brief beside the list (`p1/<id>.md` or `p2/<id>.md`); one lane; before and after shots with `scripts/shots.mjs`; stops at `in review`; 55 min | Haiku 5.5 |
 | every 2 h at :45 | Reviewer | up to three finished, unreviewed lanes: `npm run check`, `compare.png` and a phone compare from `scripts/shots.mjs`, `review.md` verdict; never edits | Sonnet 4.5 |
-| odd hours at :40 | Ferryman | each lane the Reviewer passed becomes a draft PR with its before and after pictures (`scripts/crew-pr.mjs --open`, pictures on the `pr-shots` branch); never merges | none |
+| odd hours at :40 | Ferryman | each lane the Reviewer passed becomes a PR, ready for review, with its before and after pictures (`scripts/crew-pr.mjs --open`, pictures on the `pr-shots` branch); never merges | none |
 | 7:30 AM, 12:30 PM, 5:30 PM | Scout | a brief of what changed since the last one; `No change` when nothing did | Haiku 4.5 |
 | 9:15 AM, and after each deploy | Zombie | walks the live guest page on a phone (free script), then judges the shots into `report.md` | Haiku 4.5, one short turn |
 
 **From a passed lane to a PR.** `npm run crew:pr` lists lanes whose `review.md` says PASS and that have no PR.
-`npm run crew:pr -- --open` pushes each branch and opens a draft PR with the verdict as its body. It costs no
+`npm run crew:pr -- --open` pushes each branch and opens a PR, ready for review, with the verdict as its body. It costs no
 credits and never merges. The repo is public, so opening a PR publishes the branch. From 2026-11-10 the owner chose to have the Ferryman job do it
-every two hours, drafts only; the owner merges.
+every two hours, never merges; the owner merges.
 
 Agent jobs run with tool approval on (`--approval-mode auto`): a headless wake otherwise denies every tool not on
 the allow list, which is why no weekly run produced work. The guard is the lane, not the allow list: every job

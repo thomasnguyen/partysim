@@ -1,7 +1,7 @@
 #!/usr/bin/env node
-// Turns reviewed lanes into draft pull requests with before and after pictures. Costs no credits and never merges.
+// Turns reviewed lanes into pull requests, ready for review, with before and after pictures. Costs no credits and never merges.
 //   node scripts/crew-pr.mjs                 list lanes the Reviewer passed that have no PR yet
-//   node scripts/crew-pr.mjs --open          push each one's branch and open a DRAFT PR from its review.md
+//   node scripts/crew-pr.mjs --open          push each one's branch and open a PR, ready for review, from its review.md
 //   node scripts/crew-pr.mjs <lane> --open   only that lane
 //   node scripts/crew-pr.mjs --needs-review  lanes the Reviewer should take, newest first: a worktree, commits not on main,
 //                                            no review.md newer than the last commit
@@ -97,10 +97,10 @@ for (const branch of lanes) {
     preview(evidence, title, body, pictures)
     continue
   }
-  console.log(sh('gh', ['pr', 'create', '--draft', '--base', 'main', '--head', branch, '--title', title, '--body', body]))
+  console.log(sh('gh', ['pr', 'create', '--base', 'main', '--head', branch, '--title', title, '--body', body]))
 }
 if (!ready) console.log(refresh ? 'Nothing refreshed.' : 'No passed lane is waiting for a PR.')
-else if (!open && !dry) console.log('\nOpen draft PRs with: node scripts/crew-pr.mjs --open')
+else if (!open && !dry) console.log('\nOpen the PRs with: node scripts/crew-pr.mjs --open')
 
 // Add <lane>/<compare>.jpg to the pictures-only `pr-shots` branch without touching any checkout: a private index,
 // write-tree and commit-tree, then one push. Returns each picture's permanent URL (pinned to the commit).
@@ -149,7 +149,7 @@ function preview(evidence, title, body, pictures) {
   writeFileSync(join(out, 'pr.md'), `# ${title}\n\n${body}\n`)
   const esc = (t) => t.replaceAll('&', '&amp;').replaceAll('<', '&lt;')
   writeFileSync(join(out, 'pr.html'), `<body style="font:15px system-ui;max-width:900px;margin:32px auto;background:#0d1117;color:#e6edf3">
-<p style="color:#8b949e">DRAFT PR preview, nothing was published</p><h1>${esc(title)}</h1>
+<p style="color:#8b949e">PR preview, nothing was published</p><h1>${esc(title)}</h1>
 ${pictures.map((p) => `<h3>${esc(p.name)}</h3><img src="${p.url}" style="width:100%;border-radius:8px">`).join('\n')}
 <pre style="white-space:pre-wrap">${esc(body.split('## Review')[1] ?? '')}</pre></body>`)
   console.log(`  preview: ${join(out, 'pr.html')}`)
@@ -181,7 +181,7 @@ function bodyOf(lane, branch, review, pictures) {
     existsSync(join(root, brief)) ? `Brief: [\`${brief}\`](https://github.com/${repo}/blob/main/${brief})\n` : '',
     '## Review\n',
     review.slice(0, 4000),
-    '\nDraft until the owner marks it ready. The owner merges.',
+    '\nReady for review. The owner merges.',
   ].join('\n')
 }
 
