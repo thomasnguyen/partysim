@@ -24,6 +24,8 @@ HousePlan (editor, saved in localStorage)        three fictional samples (layout
 Party record (party/db.ts PartyDb, localStorage today, Convex next) ◀──▶ guest page, Replies, contest, game sign-ups
 Trailer: trailer/timeline.ts (cards, pure) + flight.ts (camera path) ───▶ Cinematic (screen) + recorder (MP4)
 Floor plan picture ─▶ state/readPlan.ts ─▶ convex/planReader.ts (vision model) ─▶ editor/readDraft.ts ─▶ HousePlan + Underlay
+Jack: stores ─▶ state/cohost.ts gathers CohostInputs ─▶ cohost/context.ts (text) ─▶ convex/cohost.ts (text model) or cohost/scripted.ts
+      ─▶ cohost/validate.ts + cards.ts ─▶ useCohost ─▶ ui/Cohost.tsx (panel, nudge); a card's tap runs the same store functions the trays call
 ```
 
 ## Layers
@@ -36,7 +38,7 @@ two allowances: `party/db.ts` exports the `useCollection` React hook, and the tr
 |---|---|---|
 | 1. Plan model (pure) | `layout/` | nothing in `src/` |
 | 2. Simulation (pure) | `sim/` | `layout/` |
-| 3. Domain (pure) | `party/`, `shop/catalog.ts`, `shop/decorPlan.ts` (where decorations go), `shop/places.ts` (decor and the list by place), `insight/analyze.ts` + `field.ts`, `trailer/timeline.ts` + `framing.ts` + `flight.ts`, `editor/compile.ts` + `ops.ts` + `geom.ts` + `readDraft.ts` | layers 1–2 |
+| 3. Domain (pure) | `party/`, `shop/catalog.ts`, `shop/decorPlan.ts` (where decorations go), `shop/places.ts` (decor and the list by place), `insight/analyze.ts` + `field.ts`, `trailer/timeline.ts` + `framing.ts` + `flight.ts`, `editor/compile.ts` + `ops.ts` + `geom.ts` + `readDraft.ts`, `cohost/` (Jack's context text, cards, reply check, script) | layers 1–2 |
 | 4. Stores | `state/store.ts` and the feature stores below | layers 1–3, other stores |
 | 5. Views | `scene/` (inside the Canvas), `ui/` (DOM), `editor/*.tsx`, `trailer/*.tsx` | anything below |
 
@@ -58,6 +60,7 @@ event or the reaper is on screen; tags in `ui/` read it). `ui/` may import pure 
 | `useInvite` | `ui/inviteLink.ts` | who the invite preview is addressed to |
 | `useMusic` | `state/musicBeat.ts` | the speaker's, the second drinks table's and the food tables' beat (same seed replayed, dance-floor count and guests talking, drinks wait, or plates served, before and after); add, move, remove them |
 | `useRoomLight` | `state/roomLightBeat.ts` | a room's light change replayed on the same seed: guests who had talked in the room by the minute, before and after |
+| `useCohost` | `state/cohost.ts` | Jack's panel: open, the last 30 messages, busy, the nudge, the starters; `ask`, `act`, `undo` (the only place his actions run) |
 | `useInspect` | `state/inspect.ts` | the guest whose card is open (by stable id), the guest under the pointer, the lens |
 | `usePlaces` | `state/placeDecor.ts` | the yard whose place panel is open, whether every place shows its tag, which places a tap dressed (and their undo) |
 | `usePlaySpeed` | `state/playSpeed.ts` | how fast the host's night plays (1x, 4x, 8x); `scene/SimDriver.tsx` scales its step budget by it, capped at `FAST_STEP_BUDGET_MS` a frame past 6 steps |
@@ -113,6 +116,7 @@ During the trailer, `trailer/TrailerSim.tsx` steps the world instead of `SimDriv
 | Recorded sounds (crickets, wind, crowd, laughs, the picked one-shots, the trailer's drone and low hit), each with a synthesized fallback until it decodes | `audio/samples.ts` (files in `assets/audio/sfx/`, sources in `assets/audio/LICENSE.md`); each level sits beside its caller (`REC` in `cues.ts` and `foley.ts`, the beds in `beds.ts`) |
 | The DJ at the speaker: faint across the yard, up when the camera is in close (`scene/DjEar.tsx` writes `env.djNear`) or the DJ set is on or selected; the scene's beat follows its audio clock (`env.beatShift`) | `audio/dj.ts`, ticked from `audio/party.ts` |
 | Device-local party settings and device id | `PartyDb.pref` / `deviceId` in `party/db.ts` |
+| Jack the co-host: what he may do (the Action list), the night as text, his cards' numbers, the reply check, the scripted fallback, the model call | `CohostAction` in `cohost/types.ts`; `cohost/context.ts`, `cards.ts`, `validate.ts`, `scripted.ts`; `convex/cohost.ts` + `cohostPrompt.ts` + `cohostQuota.ts`; the panel `ui/Cohost.tsx` |
 | Reading a floor plan picture: the prompt and answer shape; the model call; reading -> HousePlan; file -> underlay | `convex/planReaderPrompt.ts`; `convex/planReader.ts`; `editor/readDraft.ts`; `state/readPlan.ts` (the contract the upload UI codes against) |
 
 If you need one of these, import it. If you are about to type a number, colour or id that already exists
