@@ -14,7 +14,7 @@ export function placeWord(layout: Layout, x: number, y: number): string {
 }
 
 /** why they went home early */
-const REASON: Record<number, string> = {
+export const REASON: Record<number, string> = {
   [GRIPE.thirsty]: 'could not get a drink',
   [GRIPE.crowded]: 'too squashed',
   [GRIPE.bored]: 'nothing going on',
@@ -22,7 +22,7 @@ const REASON: Record<number, string> = {
   [GRIPE.hungry]: 'never got to the food',
 }
 /** what has worn them down, while they are still here */
-const SORE: Record<number, string> = {
+export const SORE: Record<number, string> = {
   [GRIPE.thirsty]: 'still no drink',
   [GRIPE.crowded]: 'too squashed',
   [GRIPE.bored]: 'nothing going on',
@@ -78,7 +78,7 @@ export function thoughtOf(r: GuestReadout, place: string, label: (k: number) => 
 
 /** the guest a 'met' beat names (a stable id) and where they met (a storyLabel index) */
 export const metWho = (arg: number) => arg % MET_IDS
-const metWhere = (arg: number) => Math.floor(arg / MET_IDS)
+export const metWhere = (arg: number) => Math.floor(arg / MET_IDS)
 
 /** one beat of their night as a line. `name` resolves a guest's stable id. */
 export function beatLine(kind: number, arg: number, label: (k: number) => string, name: (id: number) => string = () => 'someone'): string {

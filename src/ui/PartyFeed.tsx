@@ -1,0 +1,269 @@
+// The party feed: the guests say how their night is going in paper speech bubbles, under a bat below the Vibe pill. Each post is a
+// real beat from the sim's story log (World.story) in the guest's own voice; the most interesting beat wins each slot,
+// and a guest who just posted waits their turn. A complaint carries how many other guests share that gripe right now.
+// Tap a post to open that guest's card; tap the bat to mute the feed (kept on this device). Polls the world at 4 Hz.
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useToy } from '../state/store'
+import { useInspect } from '../state/inspect'
+import { simFrame, slotOf } from '../sim/host'
+import { clockLabel } from '../sim/clock'
+import { variantForName } from '../sim/names'
+import { COSTUMES, type World } from '../sim/types'
+import { partyDb } from '../party/db'
+import { toneOf } from './guestStory'
+import { gripeOf, interest, postOf } from './feedWords'
+import { firstOf } from './guestKit'
+import batPng from '../assets/icons/bat.png'
+import witchPng from '../assets/icons/guest-witch.png'
+import pumpkinPng from '../assets/icons/guest-pumpkin.png'
+import ghostPng from '../assets/icons/guest-ghost.png'
+import vampirePng from '../assets/icons/guest-vampire.png'
+import skeletonPng from '../assets/icons/guest-skeleton.png'
+import catPng from '../assets/icons/guest-cat.png'
+import { cssVars } from './cssVars'
+import { REDUCED, matches } from './media'
+import { DUR_ARRIVE, EASE_GLIDE } from './motion'
+import { exposeDev } from '../dev'
+import './feed.css'
+
+/** the guest a post comes from, one toy bust per row of COSTUMES */
+const FACES = [witchPng, pumpkinPng, ghostPng, vampirePng, skeletonPng, catPng]
+
+/** posts on screen at once */
+const SHOWN = 2
+/** real seconds between posts at most, so the feed reads as chatter, not a log */
+const GAP = 4
+/** real seconds a post stays while the party plays (it holds while paused) */
+const LIFE = 11
+/** party minutes after which a beat is old news and never posted */
+const STALE = 4
+
+interface Candidate {
+  k: number
+  t: number
+  id: number
+  kind: number
+  arg: number
+  score: number
+}
+interface Post {
+  k: number
+  id: number
+  name: string
+  variant: number
+  at: string
+  text: string
+  tone: 'up' | 'down' | ''
+  /** other guests with the same gripe when it was posted; 0 hides the count */
+  agree: number
+  age: number
+  leaving: boolean
+}
+
+/** the feed lives outside React so a remount (a stage round trip) keeps its place in the log */
+const feed = {
+  world: null as World | null,
+  minute: 0,
+  cursor: 0,
+  since: GAP,
+  lastKind: -1,
+  /** the last few posters, newest first */
+  recent: [] as number[],
+  /** posts made per beat kind, so a kind's phrasings take turns */
+  said: new Uint16Array(16),
+  pending: [] as Candidate[],
+  posts: [] as Post[],
+  /** posts made since the page loaded: the bat flaps on each */
+  count: 0,
+}
+
+function reset(w: World) {
+  feed.world = w
+  // start a few beats back so a paused or freshly opened night has something to say
+  feed.cursor = Math.max(0, w.story.written - 80)
+  feed.since = GAP
+  feed.lastKind = -1
+  feed.recent.length = 0
+  feed.said.fill(0)
+  feed.pending.length = 0
+  for (const p of feed.posts) p.leaving = true
+}
+
+function post(w: World, c: Candidate) {
+  const { party } = useToy.getState()
+  const i = slotOf(w, c.id)
+  const name = firstOf(w.nameOfId(c.id))
+  const label = (k: number) => w.storyLabel(k)
+  const nameOf = (id: number) => firstOf(w.nameOfId(id))
+  const pick = feed.said[c.kind]++
+  const g = gripeOf(c.kind, c.arg)
+  let agree = 0
+  if (g) for (let j = 0; j < w.guests.count; j++) if (j !== i && w.guests.gripe[j] === g) agree++
+  feed.posts.unshift({
+    k: c.k,
+    id: c.id,
+    name,
+    variant: i >= 0 ? w.guests.variant[i] : variantForName(name),
+    at: clockLabel(c.t, party.startMin),
+    text: postOf(c.kind, c.arg, pick, label, nameOf),
+    tone: toneOf(c.kind, c.arg),
+    agree: agree >= 2 ? agree : 0,
+    age: 0,
+    leaving: false,
+  })
+  feed.lastKind = c.kind
+  feed.recent.unshift(c.id)
+  feed.recent.length = Math.min(feed.recent.length, 4)
+  feed.count++
+  // past the shown few, the oldest steps out
+  feed.posts.filter((p) => !p.leaving).slice(SHOWN).forEach((p) => (p.leaving = true))
+}
+
+/** one poll: read new beats, maybe post the best, age the posts. Returns whether anything on screen changed. */
+function tick(dt: number): boolean {
+  const w = simFrame.world
+  if (!w) return false
+  let changed = false
+  if (w !== feed.world || w.minute < feed.minute - 0.5) {
+    reset(w)
+    changed = true
+  }
+  feed.minute = w.minute
+  const playing = useToy.getState().party.playing
+  const log = w.story
+  for (let k = Math.max(feed.cursor, log.written - log.cap); k < log.written; k++) {
+    const j = k % log.cap
+    const score = interest(log.kind[j], log.arg[j])
+    if (score > 0 && log.t[j] >= w.minute - STALE) feed.pending.push({ k, t: log.t[j], id: log.id[j], kind: log.kind[j], arg: log.arg[j], score })
+  }
+  feed.cursor = log.written
+  feed.pending = feed.pending.filter((c) => c.t >= w.minute - STALE)
+
+  feed.since += dt
+  if (feed.since >= GAP && feed.pending.length) {
+    // the best beat wins; a repeat of the last post's kind, or a guest seen in the last few posts, makes way for someone new
+    let best = 0
+    let bestScore = -Infinity
+    feed.pending.forEach((c, n) => {
+      const s = c.score - (c.kind === feed.lastKind ? 3 : 0) - (feed.recent.includes(c.id) ? 4 : 0) + n * 1e-4
+      if (s > bestScore) {
+        bestScore = s
+        best = n
+      }
+    })
+    post(w, feed.pending[best])
+    feed.pending.splice(best, 1)
+    // keep the queue short and fresh: the strongest dozen
+    feed.pending.sort((a, b) => b.score - a.score || b.k - a.k).length = Math.min(feed.pending.length, 12)
+    feed.since = 0
+    changed = true
+  }
+
+  for (const p of feed.posts) {
+    if (playing) p.age += dt
+    if (!p.leaving && p.age > LIFE) {
+      p.leaving = true
+      changed = true
+    }
+  }
+  return changed
+}
+
+exposeDev('__feed', feed)
+
+export function PartyFeed() {
+  const live = useToy((s) => s.phase === 'live' && !s.cinematic)
+  const [muted, setMuted] = useState(() => partyDb.pref('feed') === 'off')
+  const [, render] = useState(0)
+
+  useEffect(() => {
+    if (!live || muted) return
+    let last = performance.now()
+    const id = window.setInterval(() => {
+      const now = performance.now()
+      const dt = Math.min(1, (now - last) / 1000)
+      last = now
+      if (tick(dt)) render((n) => n + 1)
+    }, 250)
+    return () => window.clearInterval(id)
+  }, [live, muted])
+
+  // a post that stepped out leaves the DOM once its exit has played
+  const leaving = feed.posts.some((p) => p.leaving)
+  useEffect(() => {
+    if (!leaving) return
+    const t = window.setTimeout(() => {
+      feed.posts = feed.posts.filter((p) => !p.leaving)
+      render((n) => n + 1)
+    }, DUR_ARRIVE)
+    return () => window.clearTimeout(t)
+  })
+
+  // FLIP: when a post lands on top (or one leaves), the others glide to their new place instead of jumping
+  const listRef = useRef<HTMLOListElement>(null)
+  const tops = useRef(new Map<string, number>())
+  useLayoutEffect(() => {
+    const items = listRef.current?.children
+    if (!items) return
+    const next = new Map<string, number>()
+    for (const el of items) {
+      const li = el as HTMLElement
+      const k = li.dataset.k ?? ''
+      const top = li.offsetTop
+      next.set(k, top)
+      const was = tops.current.get(k)
+      if (was !== undefined && was !== top && !matches(REDUCED)) li.animate([{ translate: `0 ${was - top}px` }, { translate: '0 0' }], { duration: DUR_ARRIVE, easing: EASE_GLIDE })
+    }
+    tops.current = next
+  })
+
+  if (!live) return null
+
+  const toggle = () => {
+    const next = !muted
+    partyDb.setPref('feed', next ? 'off' : 'on')
+    if (next) feed.posts = []
+    else feed.world = null
+    setMuted(next)
+  }
+
+  return (
+    <section className={`feed${muted ? ' muted' : ''}`} aria-label="Party feed" data-testid="party-feed">
+      <button
+        type="button"
+        className="feed__bat"
+        onClick={toggle}
+        aria-pressed={!muted}
+        title={muted ? 'Party feed is off. Turn it on' : 'Party feed: what the guests are saying. Tap to mute'}
+        data-testid="party-feed-toggle"
+      >
+        {/* keyed by the post count: the bat hops once each time a post lands */}
+        <img key={feed.count} className={`feed__batimg${feed.count ? ' go' : ''}`} src={batPng} alt="" draggable={false} />
+        <span className="feed__label">{muted ? 'Feed off' : 'Party feed'}</span>
+      </button>
+      {!muted && (
+        <ol className="feed__list" ref={listRef}>
+          {feed.posts.map((p, n) => (
+            <li key={p.k} data-k={p.k} className={`feed__post${p.leaving ? ' leaving' : ''}${p.tone ? ` ${p.tone}` : ''}`} style={cssVars({ '--n': n })}>
+              <button type="button" onClick={() => useInspect.getState().open(p.id)} data-testid="feed-post" title={`Open ${p.name}'s night`}>
+                <span className="feed__bubble">
+                  <b className="feed__name">{p.name}</b>
+                  <span className="feed__text">{p.text}</span>
+                  {p.agree > 0 && (
+                    <span className="feed__agree" title="Other guests with the same complaint right now">
+                      +{p.agree} feel the same
+                    </span>
+                  )}
+                </span>
+                <span className="feed__who">
+                  <img className="feed__face" src={FACES[p.variant % FACES.length]} alt={COSTUMES[p.variant]?.name ?? ''} draggable={false} />
+                  <time>{p.at}</time>
+                </span>
+              </button>
+            </li>
+          ))}
+        </ol>
+      )}
+    </section>
+  )
+}

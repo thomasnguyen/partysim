@@ -374,3 +374,26 @@ The night's bottom bar held five jobs at one weight (transport, the rail, add, a
 
 - **"Partysim" becomes "PartySim" wherever a person reads it:** page title, the boot wordmark (its "sim" half now starts with a capital S), the HUD wordmark and its aria-label, "Made with PartySim", the setup sheet caption, and prose in README, AGENTS, ARCHITECTURE, DESIGN, docs and .kiro. Code identifiers, lowercase ids, file names, URLs, `partysim:` prefixes, the calendar PRODID, output/ and .design/variants/ keep their spelling.
 - Vetoes checked: copy and one letter only; no new colour, type or motion.
+
+## 2026-11-11 · The party feed (party-feed, on its lane)
+
+- **The guests talk about the night in a feed under the Vibe pill**, the way a city builder's citizens post about the city: short lowercase posts in each guest's voice, made only from beats the sim really logged, with its own numbers in them (minutes in a line, who met whom, where).
+- **A bat, labelled "Party feed"**, heads the column; its wings flap once when a post lands. An unlabelled round badge did not say what the column was, and a speech-bubble tail floated as a dark diamond off the glass, so both went.
+- **Three posts at most, newest on top**, older ones dimmer, sliding down (FLIP) rather than jumping; a complaint's "+N feel the same" is a lavender caption, never a hero number. The guest's name is gold or lavender by the beat's tone, as on the guest card.
+- **Out of the way when something else needs the column:** it hides while the Vibe readout is open, during the trailer and on phones (the right column there is a 48 px ring).
+- Vetoes checked: generated raster art for illustrative icons; the bat is generated in the pumpkin's clay-toy style (`src/assets/icons/bat.png`, prompt in `prompts.json`). Evidence: `docs/local/evidence/party-feed/`.
+
+## 2026-11-12 · The party feed speaks in paper bubbles (party-feed, on its lane)
+
+- **One idea: the guests speak.** Each post is a paper speech bubble with a tail pointing at a toy bust of that guest in their costume (witch, pumpkin, ghost sheet, vampire, skeleton, cat), standing at the screen's edge. The three glass cards read as a chat UI any app could have; this reads as the toy's own guests talking.
+- **What the host controls is glass; what the guests say is paper.** The bubbles are the Polaroid cream with plum ink and a cardstock lip, so they are lighter than the chrome, not darker. The bat's pill stays glass because it is a control (mute); the bat is larger and perches over its edge.
+- **The paper is the mood**, in the existing mood colours: butter for a warm beat, lavender for a complaint, cream otherwise. The name is a plum tag stuck askew over the bubble's corner, the name gold or lavender as on the guest card. The tag is not the costume's colour: a pumpkin guest would have made a second orange fill.
+- **A post arrives in three steps**: the guest pops up (snap), the bubble opens from its tail (pop), the tag lands (pop); the bat hops. Older posts keep FLIP and dim only slightly, since cream at low opacity turns grey over the night sky. The time moved under the guest, so the bubble holds only the words and the honest "+N feel the same" caption.
+- Vetoes checked: generated raster art for illustrative icons; the six busts are generated in the pumpkin's clay-toy style (`src/assets/icons/guest-*.png`, prompts in `prompts.json`), nothing hand-drawn. No new orange fill. Evidence: `docs/local/evidence/party-feed/redesign/` (`compare.png`, `v3/`).
+
+## 2026-11-12 · The party feed, quieter (owner: "more subtle")
+
+- **Two posts, not three; one every 4 s, gone after 11 s.** The feed is chatter at the edge of the night, not a column competing with the house.
+- **One dusty paper for every bubble**, a little see-through; a warm beat or a complaint is only a faint tint and the name's colour, no longer a butter or lavender fill.
+- **Everything a size down**: column 252 px, text 12.5 px, guests 42 px, the bat 46 px, softer shadows. The arrival is a soft rise and fade (no snap, no slapped tag); the older post steps back a touch smaller.
+- Vetoes checked: no new art or colour. Evidence: `docs/local/evidence/party-feed/subtle/` (compare.png: before, after).

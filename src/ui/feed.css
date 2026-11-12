@@ -1,0 +1,110 @@
+/* The party feed (PartyFeed.tsx): the guests speak in paper speech bubbles under a bat below the Vibe pill. What the
+   host controls is glass; what the guests say is paper. Desktop only. */
+.feed {
+  position: absolute; top: calc(var(--pad) + 120px); right: var(--pad); z-index: 6;
+  width: 252px; display: grid; justify-items: end; gap: 12px;
+  pointer-events: none; transition: opacity var(--dur-base) var(--ease-glide);
+  /* one dusty paper, a little see-through so the night shows; the mood is only a faint tint (and the name's colour) */
+  --feed-paper: color-mix(in srgb, var(--polaroid) 84%, var(--plum) 16%);
+  --feed-paper-up: color-mix(in srgb, var(--feed-paper) 88%, var(--sun-core));
+  --feed-paper-down: color-mix(in srgb, var(--feed-paper) 86%, var(--moon));
+}
+.feed > * { pointer-events: auto; }
+/* the Vibe readout opens over this column: the feed steps aside */
+.vibe.open ~ .feed { opacity: 0; }
+.vibe.open ~ .feed > * { pointer-events: none; }
+
+.feed__bat {
+  height: 32px; padding: 0 13px 0 4px; border: 0; border-radius: var(--r-pill); display: flex; align-items: center; gap: 2px;
+  font: inherit; font-weight: 800; font-size: 12px;
+  background: var(--glass-fill); backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur);
+  box-shadow: var(--glass-edge), 0 6px 16px rgba(0, 0, 0, .3);
+  color: var(--peach); cursor: pointer;
+  transition: background var(--dur-quick) var(--ease-glide), transform var(--dur-quick) var(--ease-glide), opacity var(--dur-base) var(--ease-glide);
+}
+.feed__bat:hover { background: var(--glass-fill-hover); }
+.feed__bat:active { transform: scale(1.08, .92); transition-duration: var(--dur-instant); }
+.feed__label { color: var(--peach-dim); }
+.feed.muted .feed__bat { opacity: .6; }
+.feed.muted .feed__batimg { filter: grayscale(.8); }
+/* the bat is bigger than its pill: it perches on the left end, wings over the edge */
+.feed__batimg {
+  width: 46px; height: 46px; margin: -10px 2px -8px -18px; object-fit: contain; -webkit-user-drag: none;
+  filter: drop-shadow(0 4px 6px rgba(0, 0, 0, .45)); transform-origin: 50% 85%;
+}
+/* a post lands: the bat flutters up and lands with a squash */
+.feed__batimg.go { animation: feed-hop 620ms var(--ease-glide); }
+@keyframes feed-hop {
+  40% { transform: translateY(-3px) rotate(-4deg); }
+}
+
+.feed__list { list-style: none; margin: 0; padding: 0; width: 100%; display: grid; gap: 10px; }
+.feed__post { opacity: .94; transform-origin: 100% 0; transition: opacity var(--dur-arrive) var(--ease-glide), scale var(--dur-arrive) var(--ease-glide); }
+/* the older post steps back: a touch smaller and quieter */
+.feed__post:nth-child(n+2) { opacity: .82; scale: .93; }
+.feed__post:hover { opacity: 1; }
+.feed__post.leaving { animation: feed-out var(--dur-arrive) var(--ease-glide) forwards; pointer-events: none; }
+@keyframes feed-out { to { opacity: 0; transform: translateX(14px) scale(.96); } }
+
+/* one post: the bubble, and the guest it comes from at the screen's edge */
+.feed__post button {
+  width: 100%; display: grid; grid-template-columns: 1fr 36px; gap: 8px; align-items: start;
+  padding: 0; border: 0; background: none; text-align: left; font: inherit; color: var(--pen); cursor: pointer;
+}
+
+/* a quiet arrival: the guest rises into view, then the bubble opens from its tail */
+.feed__post:not(.leaving) .feed__who { animation: feed-who var(--dur-arrive) var(--ease-glide) backwards; }
+.feed__post:not(.leaving) .feed__bubble { animation: feed-say var(--dur-arrive) var(--ease-glide) 90ms backwards; }
+@keyframes feed-who { from { opacity: 0; transform: translateY(6px); } }
+@keyframes feed-say { from { opacity: 0; transform: scale(.9); } }
+
+.feed__bubble {
+  position: relative; justify-self: end; min-width: 96px; max-width: 100%; margin-top: 8px;
+  display: grid; justify-items: start; gap: 5px; padding: 12px 12px 8px;
+  border-radius: 15px; background: var(--feed-paper);
+  /* cardstock: a lit top edge and a darker lip underneath, like the toy's bevels */
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .4), inset 0 -1.5px 0 rgba(74, 38, 64, .12);
+  filter: drop-shadow(0 4px 6px rgba(12, 4, 16, .3));
+  transform-origin: calc(100% + 12px) 22px;
+  transition: transform var(--dur-quick) var(--ease-glide);
+}
+.feed__post.up .feed__bubble { background: var(--feed-paper-up); }
+.feed__post.down .feed__bubble { background: var(--feed-paper-down); }
+/* the tail, toward the guest */
+.feed__bubble::after {
+  content: ''; position: absolute; right: -4px; top: 13px; width: 10px; height: 10px;
+  border-radius: 0 4px 0 0; background: inherit; transform: rotate(45deg) skew(8deg, 8deg);
+}
+.feed__post button:hover .feed__bubble { transform: translateX(-3px); }
+.feed__post button:active .feed__bubble { transform: scale(.97); transition-duration: var(--dur-instant); }
+
+/* the name tag: a plum label stuck over the bubble's corner, the name in the beat's colour as on the guest card */
+.feed__name {
+  position: absolute; left: 8px; top: -8px; padding: 1px 8px 2px; border-radius: var(--r-pill);
+  font-weight: 850; font-size: 10.5px; line-height: 1.25; letter-spacing: .01em; white-space: nowrap;
+  transform: rotate(-2deg); transform-origin: 20% 50%; background: var(--pen); color: var(--polaroid-lit);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .2), 0 1px 3px rgba(42, 21, 38, .25);
+}
+.feed__post.up .feed__name { color: var(--sun-core); }
+.feed__post.down .feed__name { color: var(--moon); }
+.feed__text { font-weight: 700; font-size: 12.5px; line-height: 1.3; color: var(--pen); text-wrap: pretty; overflow-wrap: anywhere; }
+.feed__agree {
+  padding: 2px 8px 3px; border-radius: var(--r-pill);
+  font-weight: 800; font-size: 10.5px; color: var(--pen-dim); background: rgba(74, 38, 64, .1);
+}
+
+.feed__who { display: grid; justify-items: center; gap: 1px; transform-origin: 50% 100%; }
+.feed__face {
+  width: 42px; height: 42px; margin: -2px -3px -2px; object-fit: contain; -webkit-user-drag: none;
+  filter: drop-shadow(0 3px 4px rgba(12, 4, 16, .4));
+  transition: transform var(--dur-quick) var(--ease-glide);
+}
+.feed__post button:hover .feed__face { transform: translateY(-1px); }
+.feed__who time { font-weight: 700; font-size: 9.5px; color: var(--peach-faint); font-variant-numeric: tabular-nums; white-space: nowrap; text-shadow: 0 1px 3px rgba(12, 4, 16, .7); }
+
+@media (max-width: 720px) {
+  .feed { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .feed__post, .feed__post *, .feed__batimg.go { animation: none !important; }
+}
