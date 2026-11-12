@@ -14,7 +14,7 @@ Built for [Kiroween 2026](https://kiroween.devpost.com/).
 
 - **Your house.** Start from one of two fictional samples (Corner Cottage or Long Bungalow), or import a floor plan as JSON. The editor fixes rooms, walls, doors and yard margins.
 - **Room photos.** Drop or upload four photos (front yard, living room, dining room, backyard). The app shows them alongside AI-rendered previews of each room in the chosen decor look.
-- **The night.** Play, pause and scrub through an 8 pm to 2 am timeline. Up to 50 guests arrive, queue for drinks, join events, get scared by the reaper, and leave.
+- **The night.** Play, pause and scrub through an 8 pm to 2 am timeline. Up to 80 guests arrive, queue for drinks, join events, get scared by the reaper, and leave.
 - **Events.** Add games, moments and scares from the library. Each has a pitch, run-by, bring list, prize and music cue. The camera leans into the action when an event starts.
 - **Vibe and insight.** A readout shows the party's overall mood. The insight tag points at the worst problem with a one-tap fix you can replay.
 - **Decor and shop.** Three looks (Graveyard, Apothecary, Carnivale) apply to the whole house. The catalog shows real products with prices; the budget totals against your target.

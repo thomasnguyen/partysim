@@ -20,6 +20,8 @@ import type { crownFx } from './scene/env'
 
 interface PerfSample {
   fps: number
+  /** the renderer's pixel ratio now (the slow-machine step-down moves it) */
+  dpr?: number
   ms: number
   renderMs: number
   simMs: number

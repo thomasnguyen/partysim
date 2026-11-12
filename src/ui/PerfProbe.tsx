@@ -71,7 +71,8 @@ export function PerfProbe() {
       p.calls = last.current.calls
       p.tris = last.current.tris
       p.samples++
-      if (el.current) el.current.textContent = `${p.fps} fps · ${p.ms} ms frame · ${p.renderMs} ms draw · ${p.simMs} ms sim · ${p.calls} calls · ${(p.tris / 1000).toFixed(0)}k tris`
+      p.dpr = gl.getPixelRatio()
+      if (el.current) el.current.textContent = `${p.fps} fps · ${p.ms} ms frame · ${p.renderMs} ms draw · ${p.simMs} ms sim · ${p.calls} calls · ${(p.tris / 1000).toFixed(0)}k tris · ${p.dpr}x`
       frames.current = 0
       t0.current = now
     }
