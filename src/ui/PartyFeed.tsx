@@ -30,11 +30,11 @@ import './feed.css'
 const FACES = [witchPng, pumpkinPng, ghostPng, vampirePng, skeletonPng, catPng]
 
 /** posts on screen at once */
-const SHOWN = 3
+const SHOWN = 2
 /** real seconds between posts at most, so the feed reads as chatter, not a log */
-const GAP = 2.8
+const GAP = 4
 /** real seconds a post stays while the party plays (it holds while paused) */
-const LIFE = 15
+const LIFE = 11
 /** party minutes after which a beat is old news and never posted */
 const STALE = 4
 

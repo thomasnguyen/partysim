@@ -385,3 +385,10 @@ The night's bottom bar held five jobs at one weight (transport, the rail, add, a
 - **The paper is the mood**, in the existing mood colours: butter for a warm beat, lavender for a complaint, cream otherwise. The name is a plum tag stuck askew over the bubble's corner, the name gold or lavender as on the guest card. The tag is not the costume's colour: a pumpkin guest would have made a second orange fill.
 - **A post arrives in three steps**: the guest pops up (snap), the bubble opens from its tail (pop), the tag lands (pop); the bat hops. Older posts keep FLIP and dim only slightly, since cream at low opacity turns grey over the night sky. The time moved under the guest, so the bubble holds only the words and the honest "+N feel the same" caption.
 - Vetoes checked: generated raster art for illustrative icons; the six busts are generated in the pumpkin's clay-toy style (`src/assets/icons/guest-*.png`, prompts in `prompts.json`), nothing hand-drawn. No new orange fill. Evidence: `docs/local/evidence/party-feed/redesign/` (`compare.png`, `v3/`).
+
+## 2026-11-12 · The party feed, quieter (owner: "more subtle")
+
+- **Two posts, not three; one every 4 s, gone after 11 s.** The feed is chatter at the edge of the night, not a column competing with the house.
+- **One dusty paper for every bubble**, a little see-through; a warm beat or a complaint is only a faint tint and the name's colour, no longer a butter or lavender fill.
+- **Everything a size down**: column 252 px, text 12.5 px, guests 42 px, the bat 46 px, softer shadows. The arrival is a soft rise and fade (no snap, no slapped tag); the older post steps back a touch smaller.
+- Vetoes checked: no new art or colour. Evidence: `docs/local/evidence/party-feed/subtle/` (compare.png: before, after).
