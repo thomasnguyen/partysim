@@ -86,6 +86,12 @@ Built by Kiro (Haiku 5.5) from its own specs; checked by eye before review.
 | Crown moment: at the costume winner's highest hop, the confetti hangs, the camera arcs and the crowd raises cups in a ripple, then the night resumes | `in review` | `crown-moment` | At the contest's end on the owner's house, one take at 1440x900 shows the hang, the arc and the ripple in under 4 s; reduced motion holds a still instead; the same seed replays the same night |
 | Movie poster: a 9:16 one-sheet of the house small under a huge moon, the guest's name as billing and the night's events as credits | `in review` | `movie-poster` | "Save poster" in stage 3 downloads a 1080x1920 PNG of the owner's house at night with the guest's name and the events legible at phone size; no real person's face or address on it |
 
+## Phase 9 · A co-host
+
+| Item | Status | Spec | Acceptance |
+|---|---|---|---|
+| Ask Jack: a jack-o'-lantern co-host at the rail's foot answers questions about the night from the rehearsal and does the one thing he suggests in a tap; Decor and Yard become one tray | `in review` | `cohost-jack` | At 1440x900 the nudge names the night's jam; tapping it opens Jack, his reply and card, and the button changes the night (Done); with the backend off he still answers the three starters; no Jack on a phone or during the trailer |
+
 ## Done
 
 - Three-stage host flow; plan editor; two sample houses.

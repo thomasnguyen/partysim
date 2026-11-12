@@ -397,3 +397,11 @@ The night's bottom bar held five jobs at one weight (transport, the rail, add, a
 - **One dusty paper for every bubble**, a little see-through; a warm beat or a complaint is only a faint tint and the name's colour, no longer a butter or lavender fill.
 - **Everything a size down**: column 252 px, text 12.5 px, guests 42 px, the bat 46 px, softer shadows. The arrival is a soft rise and fade (no snap, no slapped tag); the older post steps back a touch smaller.
 - Vetoes checked: no new art or colour. Evidence: `docs/local/evidence/party-feed/subtle/` (compare.png: before, after).
+
+## 2026-11-12 · Ask Jack, the co-host (cohost-jack, on its lane)
+
+- **Built to the approved mock** (`docs/local/mocks/monster-chat/`): Jack is the one rail tile with a face, at the foot under his own divider, a candle flickering inside him (opacity only, his one idle motion). His panel fans out of the rail like a tray, its foot level with the rail's foot so it never reaches the timeline; Jack sits 104 px on its top edge and hops up once as it opens (`--ease-snap`: a landing, one overshoot), and nods while his words land.
+- **What the host says is glass; what Jack says is paper**, the party feed's rule. Starters are three rows with the icon set's glyphs, then pills once a question was asked. An action card lists the real things with their art and one peach pill button; Done is a hairline pill with Undo. No orange fill anywhere in the panel: the one bright thing stays "Preview my invite".
+- **Decor and Yard are one Decor tray**: the room toys, a hairline, the yard things, each half with its own hint, labels on one line (subgrid). The Decor tile wears the candles, since a pumpkin there would sit above Jack.
+- **Craft over the mock:** the generated art's magenta rim light was pulled back toward the pumpkin's orange at the alpha edge; words reveal with a backwards fill, so a missed animation never hides a word; the field the panel focuses on open wears a lit hairline, not the sun ring.
+- Vetoes checked: Jack is generated raster art in the clay-toy style (`src/assets/icons/jack.png`, prompt in `prompts.json`), nothing hand-drawn. Evidence: `docs/local/evidence/cohost-jack/`.

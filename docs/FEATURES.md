@@ -34,6 +34,7 @@ Every test id, URL param and store field here was read in the code; change one i
 | Decor + rooms | `rail-decor` | `toy-pumpkin`, `room-tag`, `room-light-bright|cozy|dark`, `room-light-beat`, `room-clear`, `room-bare` | `ui/BuildRail.tsx`, `ui/RoomTags.tsx`, `scene/House.tsx` |
 | Decor by place | `room-tag`, or `rail-decor` / `rail-looks` then a `place-tag-*` | `place-panel`, `place-dress`, `place-add-<kind>`, `place-more-<productId>`, `place-less-<productId>`, `place-tag-yard-front` | `ui/PlacePanel.tsx`, `ui/PlaceTags.tsx`, `shop/places.ts`, `state/placeDecor.ts` |
 | Looks | `rail-looks` | `look-graveyard`, `look-applied`, `look-clear` | `ui/LooksTray.tsx`, `shop/looks.ts` |
+| Ask Jack (co-host) | `rail-jack`, or `jack-nudge` | `jack-panel`, `jack-input`, `jack-send`, `jack-starter-0..2`, `jack-do`, `jack-undo`, `jack-close` | `ui/Cohost.tsx`, `state/cohost.ts`, `cohost/*`, `convex/cohost.ts` |
 | Shop + budget | `rail-shop` or `budget-pill` | `shop-sheet`, `shop-total`, `shop-line-<id>`, `shop-link-<id>`, `shop-group-games`, `shop-subtotal-games`, `shop-by-place`, `shop-place-subtotal-<place>` | `ui/ShopList.tsx`, `ui/BudgetChip.tsx`, `shop/catalog.ts` |
 | Photo pins + preview | owner's dev setup only | `photo-pin-<kind>`, `photo-preview`, `photo-handle` | `ui/PhotoPins.tsx`, `ui/PhotoPreview.tsx`, `preview/manifest.ts` |
 | Trailer + Save | `preview-invite`, `trailer-export` | `cinematic`, `trailer-save`, `trailer-recording` | `ui/Cinematic.tsx`, `trailer/*` |
@@ -233,6 +234,31 @@ Three one-tap dressings for the house and yard, each priced from the catalog.
 - **States:** none applied; applied (props drop in over about 0.6 s, instant with reduced motion); cleared (bare house, yard decor level 0).
 - **Code:** `shop/looks.ts` (`LOOKS`, `lookTotal`), `state/lookActions.ts` (`applyLook`, `toggleLook`, `clearLook`, `undoLook`), `ui/LooksTray.tsx`, `shop/decorPlan.ts`, `scene/decor/Decor.tsx`. Store: `lookId`, `decorLevel`, `props`, `yardProps`.
 - **Gotchas:** placing or removing anything by hand sets `lookId` back to null. Switching house forgets the undo snapshot.
+
+## Ask Jack: the co-host
+
+A clay jack-o'-lantern at the foot of the rail. The host asks about the night in plain words; Jack answers in two
+sentences from the rehearsal on screen and offers at most one thing he can do in a tap (fix the Flow jam, a second
+drinks or food table, a speaker, a look, events on the timeline). Words from a text model through the ai-proxy, or from
+a script built on the same data when that is off, busy or over its daily cap; the panel shows both the same way.
+- **Get there:** stage 2, desktop: `rail-jack` (labelled Ask Jack, under its own divider) opens `jack-panel` beside the
+  rail; tap it again, `jack-close` or Escape to close. Once the night has a Flow jam with a fix (past 30 party minutes),
+  `jack-nudge` ("Psst. …") appears beside the tile once per page load; tapping it opens Jack on that question.
+  To see it fast: `__toyStore.getState().seekParty(100)` on the owner's house.
+- **Drive it:** `jack-starter-0..2` (three rows with glyphs, pills once a question was asked) or `jack-input` +
+  `jack-send`. A reply with an action shows a card: `jack-do` applies it (the card then reads Done), `jack-undo`
+  reverses an undoable one. Dev: `__cohost.ask(q)`, `__cohost.act(id)`, `__cohost.useCohost.getState().messages`,
+  `__cohost.nightContext()`, `__cohost.parseReply(obj)`, `__cohost.cardOf(action)`.
+- **States:** closed; nudge showing; open on the greeting and starters; typing dots while a reply is pending (sends are
+  ignored); a reply revealed word by word (at most 2 s, Jack nods meanwhile); a card offered, done, undone; a follow-up
+  line with the replay's own before and after counts once a fix's replay finishes.
+- **Code:** `ui/Cohost.tsx` + `ui/cohost.css` (panel, nudge, card), `ui/BuildRail.tsx` (the tile), `state/cohost.ts`
+  (`useCohost`: gather, ask, act, undo, the nudge poll), `cohost/` (pure), `convex/cohost.ts` (the model call and its
+  quota). Art: `assets/icons/jack.png`; a card row's art is any icon stem in `assets/icons`.
+- **Gotchas:** opening a rail tray closes Jack and opening Jack closes the tray (and puts a held toy down). Hidden on
+  phones and during the trailer. Nothing about Jack is saved: a reload starts a new conversation. The panel's height
+  follows the rail's foot (`--rail-bottom`, measured), so it never reaches the timeline. A card's numbers come from the
+  catalog, the store or the replay, never from the model's text.
 
 ## Shop sheet and budget chip
 

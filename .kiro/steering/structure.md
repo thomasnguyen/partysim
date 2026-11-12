@@ -26,12 +26,15 @@ src/
   party/             the party record: db.ts (PartyDb over localStorage), seed.ts, contest.ts
   trailer/           timeline (clock + title cards, pure data), flight (camera path), framing, recorder,
                      store; TrailerSim/TrailerExport drive the export
-  ui/                HUD and stages: Hud, Stages, Setup, Timeline, BuildRail, Vibe, ShopList, LooksTray,
+  ui/                HUD and stages: Hud, Stages, Setup, Timeline, BuildRail (Decor, Events, Looks, Flow, Plan, Shop, Ask Jack),
+                     Cohost (Jack's panel and nudge), Vibe, ShopList, LooksTray,
                      PhotoPins/PhotoPreview, Invite (stage 3 + GuestPage), GuestSheet, GuestHost, Contest,
                      Cinematic (trailer HTML layer), tags (RoomTags, EventTag, InsightTag, AttractionTag),
                      icons.tsx (one 1.6-stroke SVG family), anchorBridge; one .css per feature
   shop/              catalog.ts (verified products), looks.ts (three looks priced from the catalog)
   insight/           analyze.ts + field.ts: what the sim says is wrong and the one-tap fix
+  cohost/            Jack the co-host, pure: types (the Action list), context (the night as text), cards, validate,
+                     scripted (the fallback replies, starters, nudge); his store is state/cohost.ts, his model call convex/cohost.ts
   preview/           manifest for the owner's haunted photo previews (private files)
   local/             houseStorage: saved plan + draft in localStorage, the dev-only local plan fetch
   audio/             sound: engine, beds, party cues, foley (synthesized, with recorded sounds from samples.ts where
@@ -88,6 +91,7 @@ These do something just by being imported; their header says what. Import order 
 so do not tree-shake, lazy-load or re-order them without reading that line.
 
 - `src/state/store.ts`: creating the store seeds the contest in the party record (`bootLeader`) and reads its leader.
+- `src/state/cohost.ts`: polls the Flow insight every few seconds (browser only) until Jack's nudge has been shown once.
 - `src/party/db.ts`: listens for the browser `storage` event (other tabs' writes).
 - `src/trailer/store.ts`: subscribes to the main store; the `cinematic` flag begins and ends the trailer session.
 - `src/state/lookActions.ts`: forgets the look's undo snapshot when the house changes; `window.__looks` in dev.

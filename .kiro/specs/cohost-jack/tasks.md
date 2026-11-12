@@ -27,7 +27,7 @@
     - **Property 3: Undo restores the night**
     - **Validates: Requirements 4.2, 4.4, 4.5, 5.5, 6.1**
 
-- [ ] 3. Face: Jack in the rail
+- [x] 3. Face: Jack in the rail
   - [x] 3.1 `src/assets/icons/jack.png` (fringe cleaned, 320 px) and its `prompts.json` entry
     - Acceptance: no magenta edge at 3x on the plum glass
     - _Requirements: 7.1_
@@ -49,6 +49,6 @@
   - Ensure the build and lint pass, ask the user if questions arise.
   - _Requirements: 3.7, 5.4, 6.4_
 
-- [ ] 5. Docs
+- [x] 5. Docs
   - `docs/FEATURES.md` (Jack: how to reach him, test ids, files, gotchas), `ARCHITECTURE.md` (the `cohost/` layer row, `useCohost` in the stores table), `.kiro/steering/structure.md` (`cohost/`, the rail), `.design/decisions.md`, the roadmap row to `in review`
   - _Requirements: 1.2, 1.3_
