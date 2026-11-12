@@ -24,12 +24,12 @@ import { PRICES_CHECKED, about, dollars, type Line } from './catalog'
 
 const sum = (ls: Line[]) => ls.reduce((a, l) => a + l.cost, 0)
 
-/** "Partysim shopping list · about $212 of $400", then each store with its lines and links; lines whose key is in `have` are left out */
+/** "PartySim shopping list · about $212 of $400", then each store with its lines and links; lines whose key is in `have` are left out */
 export function shopListText(lines: Line[], budget: number, have?: Set<string>): string {
   const left = lines.filter((l) => !have?.has(l.key))
   const stores = new Map<string, Line[]>()
   for (const l of left) stores.set(l.item.retailer, [...(stores.get(l.item.retailer) ?? []), l])
-  const out = [`Partysim shopping list · ${about(sum(left))} of ${dollars(budget)}`]
+  const out = [`PartySim shopping list · ${about(sum(left))} of ${dollars(budget)}`]
   for (const [retailer, ls] of [...stores].sort((a, b) => sum(b[1]) - sum(a[1]))) {
     out.push('', `${retailer} · ${about(sum(ls))}`)
     for (const l of ls) out.push(`- ${l.item.name} x${l.packs} · ${dollars(l.cost)} · ${l.item.url}`)
@@ -105,7 +105,7 @@ Replace with:
   - Unchanged: the lines, the total ("about $N of $N budget"), the meter and "$N left" look the same as before.
 
   Open `after-text.png`:
-  - A white box whose first line starts "Partysim shopping list · about $".
+  - A white box whose first line starts "PartySim shopping list · about $".
   - Below it come a blank line, then a store heading like "<Retailer> · about $N", then lines that start with "- " and end with an https link.
 - **Watch out:**
   - Corrections to the old brief:
@@ -123,7 +123,7 @@ Replace with:
   - `about`, `dollars`, `PRICES_CHECKED` or `Line` is not exported from `src/shop/catalog.ts`;
   - the find texts are not in `ShopList.tsx`, even after `grep -n "shop__fine\|if (!shown) return null" src/ui/ShopList.tsx`;
   - or the change seems to need a new package.
-- **Done when:** clicking `shop-copy` shows "Copied", and the copied text starts with "Partysim shopping list" and has a retailer heading with a subtotal.
+- **Done when:** clicking `shop-copy` shows "Copied", and the copied text starts with "PartySim shopping list" and has a retailer heading with a subtotal.
 - **Report:**
   - row id: shop-take-1
   - lane: lane/shop-take-1

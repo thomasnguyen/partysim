@@ -132,7 +132,7 @@ function GuestCard({ to, date, startMin, events, cover, live }: { to: string; da
         <p className="gcard__fine">{HOSTED ? 'No account. The host sees your replies as you tap.' : 'No account. Your replies stay on this device for now.'}</p>
         {live && (
           <p className="gcard__brand">
-            <img src={markPng} alt="" draggable={false} /> Made with Partysim
+            <img src={markPng} alt="" draggable={false} /> Made with PartySim
           </p>
         )}
       </div>

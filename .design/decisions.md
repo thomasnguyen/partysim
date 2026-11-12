@@ -369,3 +369,8 @@ The night's bottom bar held five jobs at one weight (transport, the rail, add, a
 - **The DJ is quiet unless you go to it**: a muffled thump across the yard; it opens up with the camera zoomed in on the speaker (2.4x the fit view, speaker near the middle), or while the DJ set plays or is selected, and the background music steps back 14 dB under it. Levels measured, not guessed (`docs/local/evidence/sounds/levels.txt`).
 - **The dancers bob at 80 BPM** (was 116), half the DJ loop's 160, on the DJ's audio clock, so the speaker cone, the rings and the dance floor land on the music you hear.
 - Vetoes checked: nothing on sound or the beat.
+
+## 2026-11-12 · The name is spelled PartySim (rename)
+
+- **"Partysim" becomes "PartySim" wherever a person reads it:** page title, the boot wordmark (its "sim" half now starts with a capital S), the HUD wordmark and its aria-label, "Made with PartySim", the setup sheet caption, and prose in README, AGENTS, ARCHITECTURE, DESIGN, docs and .kiro. Code identifiers, lowercase ids, file names, URLs, `partysim:` prefixes, the calendar PRODID, output/ and .design/variants/ keep their spelling.
+- Vetoes checked: copy and one letter only; no new colour, type or motion.

@@ -19,7 +19,7 @@ Out of scope (files other sessions own): the textures and HUD icons fetched at m
 
 ## Glossary
 
-- **Partysim**: the web app in this repository.
+- **PartySim**: the web app in this repository.
 - **Entry_Chunk**: the script `index.html` loads (`src/main.tsx` and its static imports).
 - **App_Chunk**: the chunk holding `src/App.tsx` (the Canvas, the scene, three.js) and `react-dom/client`.
 - **Page_Chunk**: the page on top of the canvas: `Hud` (host) or `GuestPage` (guest, `?invite=1`).
@@ -38,9 +38,9 @@ Out of scope (files other sessions own): the textures and HUD icons fetched at m
 
 #### Acceptance Criteria
 
-1. WHEN the production build loads under Throttle_3G at 390x844, THE Partysim SHALL reach House_Up at least 30% sooner than the 8.74 s baseline (median of 3 runs, at most 6.1 s)
-2. WHEN the production build loads under Throttle_3G, Throttle_4G or no throttle at 390x844 or 1440x900, THE Partysim SHALL reach House_Up no later than the baseline median for the same profile
-3. WHEN the Entry_Chunk runs, THE Partysim SHALL request the owner's house before the App_Chunk has finished downloading
+1. WHEN the production build loads under Throttle_3G at 390x844, THE PartySim SHALL reach House_Up at least 30% sooner than the 8.74 s baseline (median of 3 runs, at most 6.1 s)
+2. WHEN the production build loads under Throttle_3G, Throttle_4G or no throttle at 390x844 or 1440x900, THE PartySim SHALL reach House_Up no later than the baseline median for the same profile
+3. WHEN the Entry_Chunk runs, THE PartySim SHALL request the owner's house before the App_Chunk has finished downloading
 4. THE Entry_Chunk SHALL be at most 60 KB gzipped
 
 ### Requirement 2
@@ -49,9 +49,9 @@ Out of scope (files other sessions own): the textures and HUD icons fetched at m
 
 #### Acceptance Criteria
 
-1. WHEN the URL has `?invite=1`, THE Partysim SHALL NOT request the Hud chunk before House_Up
-2. WHEN the URL has no `?invite=1`, THE Partysim SHALL NOT request the plan editor chunk or the plan reader chunk before House_Up
-3. WHEN House_Up has happened on the host boot, THE Partysim SHALL fetch the plan editor chunk without a click
+1. WHEN the URL has `?invite=1`, THE PartySim SHALL NOT request the Hud chunk before House_Up
+2. WHEN the URL has no `?invite=1`, THE PartySim SHALL NOT request the plan editor chunk or the plan reader chunk before House_Up
+3. WHEN House_Up has happened on the host boot, THE PartySim SHALL fetch the plan editor chunk without a click
 
 ### Requirement 3
 
@@ -59,8 +59,8 @@ Out of scope (files other sessions own): the textures and HUD icons fetched at m
 
 #### Acceptance Criteria
 
-1. THE Partysim SHALL boot the owner's floor plan from Convex at 390x844 and 1440x900, as before
-2. THE Partysim SHALL keep the boot sequence in `src/main.tsx`: the saved night waits at most 2.5 s, a first visit holds the Loader up to 6 s for the owner's house, and the Loader line reads "Reading the plan" then "Warming the lamps"
-3. WHEN the host opens stage 1, the plan editor, the shop sheet, the trailer or stage 3 after House_Up, THE Partysim SHALL show them with no missing piece and no page error
-4. WHEN `/?invite=1&to=Mabel` loads, THE Partysim SHALL show the guest page with the guest's name and no page error
-5. THE Partysim SHALL pass `npm run check`, and `npm run unused` SHALL report nothing new
+1. THE PartySim SHALL boot the owner's floor plan from Convex at 390x844 and 1440x900, as before
+2. THE PartySim SHALL keep the boot sequence in `src/main.tsx`: the saved night waits at most 2.5 s, a first visit holds the Loader up to 6 s for the owner's house, and the Loader line reads "Reading the plan" then "Warming the lamps"
+3. WHEN the host opens stage 1, the plan editor, the shop sheet, the trailer or stage 3 after House_Up, THE PartySim SHALL show them with no missing piece and no page error
+4. WHEN `/?invite=1&to=Mabel` loads, THE PartySim SHALL show the guest page with the guest's name and no page error
+5. THE PartySim SHALL pass `npm run check`, and `npm run unused` SHALL report nothing new

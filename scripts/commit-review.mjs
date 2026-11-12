@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Reviews each commit minutes after it lands, so nothing waits for a nightly run. In the background it runs
-// `npm run check` in that checkout, then sends the commit's diff to the Partysim Reviewer Bot (see
+// `npm run check` in that checkout, then sends the commit's diff to the PartySim Reviewer Bot (see
 // scripts/crew-bots.mjs) with one Crew chat. One report per commit goes to .context/commit-reviews/ in the main
 // checkout (gitignored), and a macOS notification says PASS or FAIL. See docs/kiroween/kiro-crew.md, "Commit review".
 //   npm run crew:review -- --install      add the git post-commit hook (one hook serves every lane)
@@ -86,7 +86,7 @@ const runCheck = () => {
 // 2. The Reviewer reads the diff. It gets the diff inline, so it needs no tools and asks for no approvals.
 let diff = git('show', '--stat', '--patch', '--no-color', sha)
 if (diff.length > MAX_DIFF) diff = `${diff.slice(0, MAX_DIFF)}\n[diff cut at ${MAX_DIFF} characters]`
-const prompt = `Review one commit of Partysim (repository at ${top}). This is a quick per-commit review, not the lane review:
+const prompt = `Review one commit of PartySim (repository at ${top}). This is a quick per-commit review, not the lane review:
 do not open a browser, take screenshots, run commands or edit files.
 Judge the diff below against the always-on steering (.kiro/steering/product.md, tech.md, structure.md), the
 design rules (DESIGN.md, .design/vetoes.md) for any .tsx or .css change, and the layer rule in ARCHITECTURE.md ("Layers":
@@ -127,7 +127,7 @@ writeFileSync(
 const line = `${short}: ${verdict}, ${checkWord}`
 if (process.platform === 'darwin') {
   const q = (s) => s.replaceAll('\\', '\\\\').replaceAll('"', '\\"')
-  spawnSync('osascript', ['-e', `display notification "${q(subject)}" with title "Partysim review" subtitle "${q(line)}"`])
+  spawnSync('osascript', ['-e', `display notification "${q(subject)}" with title "PartySim review" subtitle "${q(line)}"`])
 }
 console.log(`${line}\nreport: ${report}`)
 if (!hookMode) console.log(`\n${review}`)
