@@ -2,9 +2,9 @@
 - **Why:** the host asks the guests their own question, and it shows up under Vote on every guest's invite.
 - **Size:** M · **After:** host-own-1 (merge order only: both rows edit `GuestHost.tsx` and `guest.css`; this brief does not need any host-own-1 code) · **Overlaps lane:** `src/ui/GuestHost.tsx`, `src/ui/guest.css` (host-own-1)
 - **Read first:**
-  - `src/ui/GuestHost.tsx`: the imports at the top (`import { useState, type ReactNode } from 'react'`, `import { useCollection } from '../party/db'`, `import type { CommentDoc, PollDoc, ReplyDoc, SlotDoc, VoteDoc } from '../party/seed'`, `import { cssVars } from './cssVars'`); `export function Pulse() {` and its `const polls = useCollection<PollDoc>('polls')`; inside the See all detail (`<div className="pulse__morein">`), the Polls block that starts `{polls.length > 0 && (` followed by `<div className="pulse__block">` and `<p className="pulse__label">Polls</p>`.
-  - `src/ui/guest.css`: the line `.pulse__fine { margin: 0; font-size: 12px; font-weight: 600; line-height: 1.4; color: var(--peach-faint); }` (one line, about line 466).
-  - `src/ui/icons.tsx`: `export const X = () => (` (about line 24), a 12px close glyph with no props.
+  - `src/ui/GuestHost.tsx`: the imports at the top (`import { useState, type ReactNode } from 'react'`, `import { HOSTED, useCollection } from '../party/db'`, `import type { CommentDoc, PollDoc, ReplyDoc, SlotDoc, VoteDoc } from '../party/seed'`, `import { cssVars } from './cssVars'`); `export function Pulse() {` and its `const polls = useCollection<PollDoc>('polls')`; inside the See all detail (`<div className="pulse__morein">`), the Polls block that starts `{polls.length > 0 && (` followed by `<div className="pulse__block">` and `<p className="pulse__label">Polls</p>`.
+  - `src/ui/guest.css`: the line `.pulse__fine { margin: 0; font-size: 12px; font-weight: 600; line-height: 1.4; color: var(--peach-faint); }` (one line, about line 471).
+  - `src/ui/icons.tsx`: `export const X = () => (` (about line 33), a 12px close glyph with no props.
   - `src/party/seed.ts`: `export interface PollDoc extends Doc {` with `q: string` and `options: string[]`; `export interface VoteDoc extends Doc {` with `pollId: string`, `option: number`, `device: string`.
   - `src/party/db.ts`: `export const partyDb: PartyDb = ...`; on `PartyDb`, `list<T extends Doc = Doc>(c: Collection): T[]`, `add<T extends Doc = Doc>(c: Collection, doc: Omit<T, 'id' | 'at'> & Partial<Pick<T, 'id' | 'at'>>): T`, `remove(c: Collection, id: string): void`.
   - `src/ui/GuestSheet.tsx`: `function Polls({ w }: { w: Who }) {`, which draws the Vote section with `data-testid={`poll-${pi}`}` and keys each option `key={o}`. Read it only. Do not edit it.
@@ -14,9 +14,9 @@
   `node scripts/shots.mjs --tag removed --url "/?stage=invite&p=local" --click pulse-see-all --eval "(() => { const set = (id, v) => { const el = document.querySelector('[data-testid=' + id + ']'); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(el, v); el.dispatchEvent(new Event('input', { bubbles: true })) }; set('pulse-poll-q', 'Costume theme?'); set('pulse-poll-options', 'Witches, Ghosts, Anything') })()" --click pulse-poll-add --click pulse-poll-remove-2 --eval "(() => { document.querySelector('[data-testid=poll-1]')?.scrollIntoView({ block: 'center' }); document.querySelector('[data-testid=pulse-polls-edit]')?.scrollIntoView({ block: 'center' }) })()" --only before`
   (In "before", lines like "eval ... failed" and "click pulse-poll-add failed" are expected. Those test ids do not exist yet.)
 - **Steps:**
-  1. `src/ui/GuestHost.tsx`, the db import. Run `grep -n "from '../party/db'" src/ui/GuestHost.tsx`. If it prints `import { useCollection } from '../party/db'`, replace that line with:
+  1. `src/ui/GuestHost.tsx`, the db import. Run `grep -n "from '../party/db'" src/ui/GuestHost.tsx`. If it prints `import { HOSTED, useCollection } from '../party/db'` (main today), replace that line with:
      ```tsx
-     import { partyDb, useCollection } from '../party/db'
+     import { HOSTED, partyDb, useCollection } from '../party/db'
      ```
      If the line it prints already contains `partyDb` (host-own-1 added it), leave it as it is.
   2. `src/ui/GuestHost.tsx`, the icons import. Run `grep -n "from './icons'" src/ui/GuestHost.tsx`.
@@ -24,7 +24,7 @@
        ```tsx
        import { cssVars } from './cssVars'
        ```
-       and replace it with:
+       and replace it with (once, in the whole file):
        ```tsx
        import { cssVars } from './cssVars'
        import { X } from './icons'

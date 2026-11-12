@@ -1,9 +1,9 @@
 # night-recap-2: the recap's heading is the Vibe word
 - **Why:** the recap opens with the same two-word read the Vibe pill gives ("Good night", "Thirsty crowd").
-- **Size:** S · **After:** night-recap-1 · **Overlaps lane:** none
+- **Size:** S · **After:** night-recap-1 (merged, satisfied) · **Overlaps lane:** none
 - **Read first:**
   - `src/ui/NightRecap.tsx` (made by night-recap-1): the heading `<b className="recap__word" data-testid="recap-word">` whose text is `The night is over`.
-  - `src/ui/Vibe.tsx`: `type AdviceKey = Gripe | 'good' | 'flat'` (line 13); `const WORD: Record<AdviceKey, string> = { good: 'Good night', ...` (line 16); `const clamp01 = (x: number) => Math.max(0, Math.min(1, x))` (line 63); in `Vibe()`, `const adviceNow: AdviceKey = d?.topGripe ?? (vibe >= MOOD_HAPPY ? 'good' : 'flat')` (about line 170) followed by `const adviceKey = useSettled(adviceNow, 1200)`; and `const buzz = !win && adviceKey === 'good' && vibe >= 0.8` / `const word = win ? 'Costume winner' : buzz ? 'Buzzing' : WORD[adviceKey]` (about lines 185-186).
+  - `src/ui/Vibe.tsx`: `type AdviceKey = Gripe | 'good' | 'flat'` (line 13); `const WORD: Record<AdviceKey, string> = { good: 'Good night', ...` (line 16); `const clamp01 = (x: number) => Math.max(0, Math.min(1, x))` (line 67); in `Vibe()`, `const adviceNow: AdviceKey = d?.topGripe ?? (vibe >= MOOD_HAPPY ? 'good' : 'flat')` (about line 174) followed by `const adviceKey = useSettled(adviceNow, 1200)`; and `const buzz = !win && adviceKey === 'good' && vibe >= 0.8` / `const word = win ? 'Costume winner' : buzz ? 'Buzzing' : WORD[adviceKey]` (about lines 189-190).
 - **Before you change code, shoot the before:** `node scripts/shots.mjs --url "/?stage=plan" --eval "__toyStore.getState().seekParty(405)" --eval "new Promise((r) => setTimeout(r, 2000))" --only before`
 - **Steps:**
 1. If `src/ui/NightRecap.tsx` does not exist on your branch, stop (see Stop).
@@ -72,7 +72,7 @@ Replace with:
   - Correction: the old brief's `vibeWordOf = (d) => WORD[adviceKeyOf(d)]` would read "Good night" while the pill reads "Buzzing" (good and vibe at least 0.8) or "Costume winner", which breaks the acceptance. Steps 2-4 move the buzz and winner rules into `isBuzz`/`wordOf` so both places use one copy. The `0.8` and `MOOD_HAPPY` thresholds are moved, not retyped.
   - Correction: `adviceKeyOf` stays private (no `export`). Only `vibeWordOf` is used outside the file, and `npm run unused` (knip) flags an export nobody imports.
   - The expression was pure (it reads only `d` and the `vibe` derived from it, no hook or ref), so the refactor is safe. `useSettled` stays in the component, so the pill still waits 1.2 s. The recap uses the unsettled word, which matches once the night has stopped.
-  - The new consts go after `clamp01` (step 2). Do not put them above line 63.
+  - The new consts go after `clamp01` (step 2). Do not put them above line 67.
   - `src/ui/NightRecap.tsx` importing `./Vibe` is fine (both are views). `sum` is a `PartySummary`, which satisfies `VibeData`.
 - **Do not touch:** the thresholds' values, `WORD`, `ADVICE`, `useSettled`, the `?vibe=` demo code, `src/sim/*`, `src/ui/nightrecap.css`.
 - **Stop and set the row to `blocked` if:** `src/ui/NightRecap.tsx` does not exist on your branch (night-recap-1 not merged); the `adviceNow` or `buzz`/`word` lines differ from the snippets after `grep -n "adviceNow\|const buzz\|const word" src/ui/Vibe.tsx`; or they read anything other than `d`, `vibe`, `win` and `adviceKey`.

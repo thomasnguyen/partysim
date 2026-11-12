@@ -4,6 +4,7 @@
 //   node scripts/crew-nightly.mjs                     show the jobs
 //   node scripts/crew-nightly.mjs --apply             (re)register them; removes the weekly ones
 //   node scripts/crew-nightly.mjs --apply --builder-model glm-5
+//   node scripts/crew-nightly.mjs --apply --only hauntplan:nightly-p2   (re)register one job, leave the others alone
 //   node scripts/crew-nightly.mjs --remove            remove the nightly jobs
 // Every agent wake uses Kiro credits; the check job uses none. Jobs auto-pause after two failures in a row.
 import { execFileSync } from 'node:child_process'
@@ -18,7 +19,7 @@ const flag = (name, fallback) => {
 }
 const root = realpathSync(execFileSync('git', ['rev-parse', '--path-format=absolute', '--git-common-dir'], { encoding: 'utf8' }).trim() + '/..')
 const TZ = 'America/Los_Angeles'
-const builderModel = flag('--builder-model', 'glm-5')
+const builderModel = flag('--builder-model', 'claude-haiku-5.5')
 
 // Kiro wrote these commits, so they say so (lanes.md: credit Kiro only for what Kiro wrote)
 const CREDIT = `End every commit message you write with a blank line and then: Built by Kiro (Frankenstein, ${builderModel}).`
@@ -57,20 +58,20 @@ const JOBS = [
   },
   {
     key: 'hauntplan:nightly-p2',
-    name: 'Frankenstein (builder): one stitch an hour (P2)',
-    // hourly, one backlog row per run; 55 minutes so a run never overlaps the next (Crew has no overlap guard)
+    name: 'Frankenstein (builder): one stitch an hour (P1, then P2)',
+    // hourly, one backlog row per run, p1.md before p2.md; 55 minutes so a run never overlaps the next (Crew has no overlap guard)
     cron: '15 * * * *',
     agent: 'hauntplan-builder',
     model: builderModel,
     timeout: 3300,
     message: [
-      'Read AGENTS.md, .kiro/steering/lanes.md and .kiro/roadmap/p2.md.',
-      'Take the first `ready` row of p2.md that no lane owns (`npm run lane -- --list`). Open its brief, .kiro/roadmap/p2/<row id>.md. If its After line names a row, that row must be merged: `git branch --merged main --list lane/<that id>` prints it; if not, skip to the next row. If no row is left, say so and stop.',
+      'Read AGENTS.md, .kiro/steering/lanes.md, .kiro/roadmap/p1.md and .kiro/roadmap/p2.md.',
+      'Take the first `ready` row of p1.md that no lane owns (`npm run lane -- --list`); if p1.md has none, the first such row of p2.md. Its brief is .kiro/roadmap/p1/<row id>.md or .kiro/roadmap/p2/<row id>.md, beside the list it came from. If its After line names a row, that row must be merged: `git branch --merged main --list lane/<that id>` prints it; if not, skip to the next row. If no row is left in either list, say so and stop.',
       'Follow the brief exactly: its shots commands, its Steps in order, its Check. Touch only the files it lists. Make no design choice the brief does not make. If a Stop and set blocked condition is met, do that.',
       'Grep the code first: if it is already built, set the row to `in review` in a lane with a note and stop.',
       'Make a lane `npm run lane -- <row id>`. No new dependency, and no convex/ files unless the brief says so; if the row needs something the brief does not allow, set it to `blocked` with one line why and stop.',
       'Before changing code, run the brief\'s before shots exactly as written, adding to each: `--focus <data-testid or CSS selector of the thing that changes>` and `--note "<one line: what the viewer should see change>"`; add `--same` to a shot whose point is that nothing changes. They run their own server: never start a dev server yourself.',
-      'When done: `npm run check`, then the brief\'s after shots. Open each compare png under docs/local/evidence/<lane>/ and check what the brief lists. Set the row to `in review` in p2.md in the lane, commit, and report in the brief\'s Report format. For evidence, paste the output of `ls docs/local/evidence/<lane>/`: name only files that list shows, and if a compare png is missing run `node scripts/shots.mjs --compare` (add `--tag <name>` for each tag).',
+      'When done: `npm run check`, then the brief\'s after shots. Open each compare png under docs/local/evidence/<lane>/ and check what the brief lists. Set the row to `in review` in its list (p1.md or p2.md) in the lane, commit, and report in the brief\'s Report format. For evidence, paste the output of `ls docs/local/evidence/<lane>/`: name only files that list shows, and if a compare png is missing run `node scripts/shots.mjs --compare` (add `--tag <name>` for each tag).',
       CREDIT,
       NO_GO,
       'Report in five lines or fewer: the row, the lane, the commit, the evidence path, what you did not verify.',
@@ -85,7 +86,7 @@ const JOBS = [
     timeout: 2700,
     message: [
       'Run `node scripts/crew-pr.mjs --needs-review`. It prints the lanes to review, newest first (worktree at .claude/worktrees/<lane>, branch lane/<lane>). Review the first three it prints, in that order, and no others.',
-      'For each: read its acceptance (the spec, or its row in .kiro/roadmap/p2.md and its brief .kiro/roadmap/p2/<id>.md) and the diff against main, and run `npm run check` inside the lane.',
+      'For each: read its acceptance (the spec, or its row in .kiro/roadmap/p1.md or p2.md and its brief .kiro/roadmap/p1/<id>.md or p2/<id>.md) and the diff against main, and run `npm run check` inside the lane.',
       'Then inside the lane run `node scripts/shots.mjs` (it reuses the Builder\'s saved screen; if there is none, pass --url and --click for the acceptance moment) and `node scripts/shots.mjs --phone --tag phone --url "<same path>"`. Open compare.png and compare-phone.png: the after half must show the acceptance, and nothing else in the frame may be worse than before.',
       'Write the verdict to docs/local/evidence/<lane>/review.md: PASS or FAIL, one line per finding with file:line and the screenshot it shows in (compare.png or compare-phone.png).',
       'Never edit source files and never commit. ' + NO_GO,
@@ -143,8 +144,16 @@ const remove = (key) => {
   }
 }
 
+// --only <key>: touch that one job; a paused job stays paused unless it is the one named
+const only = flag('--only', null)
+if (only && !JOBS.some((j) => j.key === only)) {
+  console.error(`no job ${only}; keys: ${JOBS.map((j) => j.key).join(', ')}`)
+  process.exit(1)
+}
+const picked = only ? JOBS.filter((j) => j.key === only) : JOBS
+
 if (args.includes('--remove')) {
-  JOBS.forEach((j) => remove(j.key))
+  picked.forEach((j) => remove(j.key))
   process.exit(0)
 }
 if (!args.includes('--apply')) {
@@ -153,8 +162,8 @@ if (!args.includes('--apply')) {
   process.exit(0)
 }
 
-;[...OLD, ...JOBS.map((j) => j.key)].forEach(remove)
-for (const j of JOBS) {
+;[...(only ? [] : OLD), ...picked.map((j) => j.key)].forEach(remove)
+for (const j of picked) {
   const base = ['cron', 'add', j.name, j.message ?? '', '--cron', j.cron, '--timezone', TZ, '--managed-by', j.key, '--auto-pause-after', '2']
   const kind = j.command
     ? ['--command', j.command, '--timeout', String(j.timeout - 10), '--timeout-secs', String(j.timeout), '--no-persistent-session', '--minimal-context']

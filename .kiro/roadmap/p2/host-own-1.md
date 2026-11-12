@@ -2,10 +2,10 @@
 - **Why:** the host asks for their own dishes instead of living with the sample ones.
 - **Size:** M · **After:** none · **Overlaps lane:** `src/ui/guest.css` (poll-change-vote and guest-your-night edit other blocks); `docs/FEATURES.md` Stage 3 section (invite-send-kit and invite-where add their own lines in other places); host-own-2 builds on this block
 - **Read first:**
-  - `src/ui/GuestHost.tsx`: the imports (lines 4-11, starting `import { useState, type ReactNode } from 'react'`), `export function Pulse() {` (about line 39), `const [open, setOpen] = useState(false)` (about line 49), `<div className="pulse__more" aria-hidden={!open} inert={!open}>` (about line 141), and inside it the See all Potluck block that ends `Open: {slots.filter((s) => !s.claimedBy).map((s) => s.item).join(', ')}` (about lines 161-173).
+  - `src/ui/GuestHost.tsx`: the imports (lines 4-14, starting `import { useState, type ReactNode } from 'react'`), `export function Pulse() {` (about line 41), `const [open, setOpen] = useState(false)` (about line 51), `<div className="pulse__more" aria-hidden={!open} inert={!open}>` (about line 171), and inside it the See all Potluck block that ends `Open: {slots.filter((s) => !s.claimedBy).map((s) => s.item).join(', ')}` (about lines 207-220).
   - `src/party/seed.ts`. Read it only. `export interface SlotDoc extends Doc { item: string; claimedBy: string | null }` (line 16; `by` comes from `Doc`).
-  - `src/ui/icons.tsx`. Read it only. `export const X = () => (` (about line 24) is the close glyph.
-  - `src/ui/guest.css`: `.gadd { display: flex; gap: 6px; min-width: 0; }` (about line 146) is the shared input-plus-button row; `.pulse__more`/`.pulse__morein` (about lines 450-457) collapse the See all part; `.pulse__fine { ... }` (about line 466).
+  - `src/ui/icons.tsx`. Read it only. `export const X = () => (` (about line 33) is the close glyph.
+  - `src/ui/guest.css`: `.gadd { display: flex; gap: 6px; min-width: 0; }` (about line 146) is the shared input-plus-button row; `.pulse__more`/`.pulse__morein` (about lines 455-462) collapse the See all part; `.pulse__fine { ... }` (about line 471).
 - **Before you change code, shoot the before:** run both of these:
   - `node scripts/shots.mjs --url "/?stage=invite&p=local" --click pulse-see-all --eval "const i = document.querySelector('[data-testid=pulse-slot-input]'); if (i) { Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(i, 'Pumpkin bread'); i.dispatchEvent(new Event('input', { bubbles: true })) }" --click pulse-slot-add --eval "document.querySelector('[data-testid=pulse-potluck-edit]')?.scrollIntoView({ block: 'center' })" --eval "document.querySelector('.inv__screen [data-testid=guest-potluck]')?.scrollIntoView({ block: 'start' })" --only before`
   - `node scripts/shots.mjs --url "/?stage=invite&p=local" --click pulse-see-all --eval "const i = document.querySelector('[data-testid=pulse-slot-input]'); if (i) { Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(i, 'Pumpkin bread'); i.dispatchEvent(new Event('input', { bubbles: true })) }" --click pulse-slot-add --click pulse-slot-remove-6 --eval "document.querySelector('[data-testid=pulse-potluck-edit]')?.scrollIntoView({ block: 'center' })" --eval "document.querySelector('.inv__screen [data-testid=guest-potluck]')?.scrollIntoView({ block: 'start' })" --tag removed --only before`
@@ -13,23 +13,23 @@
   1. `src/ui/GuestHost.tsx`: find:
      ```tsx
      import { useState, type ReactNode } from 'react'
-     import { useCollection } from '../party/db'
+     import { HOSTED, useCollection } from '../party/db'
      ```
      Replace with:
      ```tsx
      import { useState, type FormEvent, type ReactNode } from 'react'
-     import { partyDb, useCollection } from '../party/db'
+     import { HOSTED, partyDb, useCollection } from '../party/db'
      ```
   2. `src/ui/GuestHost.tsx`: find:
      ```tsx
      import { cssVars } from './cssVars'
-     import './guest.css'
+     import { inviteLink } from './inviteLink'
      ```
      Replace with:
      ```tsx
      import { cssVars } from './cssVars'
      import { X } from './icons'
-     import './guest.css'
+     import { inviteLink } from './inviteLink'
      ```
   3. `src/ui/GuestHost.tsx`, in `Pulse`: find:
      ```tsx
@@ -50,50 +50,50 @@
      ```
   4. `src/ui/GuestHost.tsx`: find:
      ```tsx
-                 {slots.length > claimed.length && (
-                   <p className="pulse__fine">
-                     Open: {slots.filter((s) => !s.claimedBy).map((s) => s.item).join(', ')}
-                   </p>
-                 )}
-               </div>
-             )}
+                   {slots.length > claimed.length && (
+                     <p className="pulse__fine">
+                       Open: {slots.filter((s) => !s.claimedBy).map((s) => s.item).join(', ')}
+                     </p>
+                   )}
+                 </div>
+               )}
      ```
      Replace with:
      ```tsx
-                 {slots.length > claimed.length && (
-                   <p className="pulse__fine">
-                     Open: {slots.filter((s) => !s.claimedBy).map((s) => s.item).join(', ')}
-                   </p>
-                 )}
-               </div>
-             )}
-
-             <div className="pulse__block" data-testid="pulse-potluck-edit">
-               <p className="pulse__label">Your potluck</p>
-               {slots.length > 0 && (
-                 <ul className="pulse__rows">
-                   {slots.map((s, i) => (
-                     <li key={s.id} className="pulse__row">
-                       <span className="pulse__item">{s.item}</span>
-                       {s.claimedBy && (
-                         <small className="pulse__by">
-                           <Disc name={s.claimedBy} /> {s.claimedBy}
-                         </small>
-                       )}
-                       <button type="button" className="pulse__x" onClick={() => partyDb.remove('potluck', s.id)} aria-label={`Remove ${s.item}`} data-testid={`pulse-slot-remove-${i}`} data-sfx="remove">
-                         <X />
-                       </button>
-                     </li>
-                   ))}
-                 </ul>
+                   {slots.length > claimed.length && (
+                     <p className="pulse__fine">
+                       Open: {slots.filter((s) => !s.claimedBy).map((s) => s.item).join(', ')}
+                     </p>
+                   )}
+                 </div>
                )}
-               <form className="gadd pulse__add" onSubmit={addSlot}>
-                 <input value={slot} maxLength={60} placeholder="Pumpkin bread" aria-label="A dish to ask for" onChange={(e) => setSlot(e.target.value)} data-testid="pulse-slot-input" />
-                 <button type="submit" disabled={!slot.trim()} data-testid="pulse-slot-add">
-                   Add
-                 </button>
-               </form>
-             </div>
+
+               <div className="pulse__block" data-testid="pulse-potluck-edit">
+                 <p className="pulse__label">Your potluck</p>
+                 {slots.length > 0 && (
+                   <ul className="pulse__rows">
+                     {slots.map((s, i) => (
+                       <li key={s.id} className="pulse__row">
+                         <span className="pulse__item">{s.item}</span>
+                         {s.claimedBy && (
+                           <small className="pulse__by">
+                             <Disc name={s.claimedBy} /> {s.claimedBy}
+                           </small>
+                         )}
+                         <button type="button" className="pulse__x" onClick={() => partyDb.remove('potluck', s.id)} aria-label={`Remove ${s.item}`} data-testid={`pulse-slot-remove-${i}`} data-sfx="remove">
+                           <X />
+                         </button>
+                       </li>
+                     ))}
+                   </ul>
+                 )}
+                 <form className="gadd pulse__add" onSubmit={addSlot}>
+                   <input value={slot} maxLength={60} placeholder="Pumpkin bread" aria-label="A dish to ask for" onChange={(e) => setSlot(e.target.value)} data-testid="pulse-slot-input" />
+                   <button type="submit" disabled={!slot.trim()} data-testid="pulse-slot-add">
+                     Add
+                   </button>
+                 </form>
+               </div>
      ```
   5. `src/ui/guest.css`: find:
      ```css
