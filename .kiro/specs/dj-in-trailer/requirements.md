@@ -16,7 +16,7 @@ Out of scope: the sim (`src/sim/**`), the title cards' text and timing, the gues
 
 ## Glossary
 
-- **Partysim**: the web app in this repository.
+- **PartySim**: the web app in this repository.
 - **Trailer**: the 22 s cinematic (`useToy.cinematic`), its camera flight (`src/trailer/flight.ts`), its cards and its MP4 export.
 - **Trailer_Session**: `session` in `src/trailer/store.ts`: what the take borrows from the party (haunt, minute) and gives back.
 - **Flight**: `planFlight` in `src/trailer/flight.ts`, flown by `src/scene/CameraRig.tsx` in trailer mode.

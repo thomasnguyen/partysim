@@ -2,7 +2,7 @@
 
 ## Introduction
 
-Partysim reads `prefers-reduced-motion` once at boot into `useToy.reducedMotion` (`src/state/store.ts`), and most
+PartySim reads `prefers-reduced-motion` once at boot into `useToy.reducedMotion` (`src/state/store.ts`), and most
 scene moments already branch on it: the sky flip snaps (`EnvDriver` in `src/scene/Scene.tsx`), the DJ booth holds its
 records and its beat glow (`src/scene/DjBooth.tsx`), the speaker's ripples and cone stop (`src/scene/Speaker.tsx`), the
 dance hop stops (`src/scene/Crowd.tsx`), path fog stops drifting (`src/scene/props/Fog.tsx`), the plan-ink cut is
@@ -20,7 +20,7 @@ content; the trailer modules (`src/trailer/**`), owned by another session; the s
 
 ## Glossary
 
-- **Partysim**: the web app in this repository.
+- **PartySim**: the web app in this repository.
 - **Reduced_Motion**: the browser reports `prefers-reduced-motion: reduce` at boot; `useToy.reducedMotion` is true.
 - **Scene**: the three.js world in `src/scene/`.
 - **Moment**: one of the sky flip, the DJ set, the speaker dance floor, RSVP walk-ins, the arrival wave, path fog,
