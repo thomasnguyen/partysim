@@ -24,6 +24,12 @@ export default defineSchema({
     attempts: v.number(),
   }).index('by_day', ['day']),
 
+  // Daily call quota for Jack the co-host (convex/cohostQuota.ts). One row per UTC day.
+  cohostDays: defineTable({
+    day: v.string(), // YYYY-MM-DD UTC
+    calls: v.number(),
+  }).index('by_day', ['day']),
+
   parties: defineTable({
     partyId: v.string(),
     house: v.union(v.object({ sample: v.string() }), v.object({ plan: v.any() })),

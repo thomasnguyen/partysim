@@ -97,7 +97,7 @@ const text = (v: unknown) => (typeof v === 'string' ? v.trim() : typeof v === 'n
 const numberOf = (v: unknown) => (typeof v === 'number' ? v : typeof v === 'string' && v.trim() ? Number(v) : NaN)
 
 /** the JSON object in a reply: code fences, words around it and trailing commas are forgiven */
-function jsonIn(reply: string): unknown {
+export function jsonIn(reply: string): unknown {
   const unfenced = reply.replace(/```(?:json)?/gi, '').trim()
   const a = unfenced.indexOf('{')
   const b = unfenced.lastIndexOf('}')
