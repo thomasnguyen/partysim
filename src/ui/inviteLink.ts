@@ -12,6 +12,8 @@ interface InviteState {
   /** whose invite the preview shows: undefined = the first guest on the list, '' = anyone */
   to: string | undefined
   copied: boolean
+  /** the last copy did not reach the clipboard (no permission, an insecure origin): the button says so instead of "copied" */
+  failed: boolean
   /** the house at night, grabbed from the canvas when stage 3 opens */
   poster: string | null
   setTo: (to: string) => void
@@ -19,8 +21,9 @@ interface InviteState {
 export const useInvite = create<InviteState>((set) => ({
   to: undefined,
   copied: false,
+  failed: false,
   poster: null,
-  setTo: (to) => set({ to, copied: false }),
+  setTo: (to) => set({ to, copied: false, failed: false }),
 }))
 
 const hhmm = (min: number) => `${String(Math.floor(min / 60)).padStart(2, '0')}:${String(min % 60).padStart(2, '0')}`
@@ -47,15 +50,22 @@ export const inviteLink = (to: string) => {
   return `${location.origin}/?${q.toString()}`
 }
 
+/** put text on the clipboard; false when the browser refused (no permission, an insecure origin, no clipboard at all) */
+export const copyText = async (text: string): Promise<boolean> => {
+  try {
+    await navigator.clipboard.writeText(text)
+    return true
+  } catch {
+    return false
+  }
+}
+
 export const copyInvite = async () => {
   const link = inviteLink(addresseeOf(useInvite.getState().to, useToy.getState().party.guestNames))
-  try {
-    await navigator.clipboard.writeText(link)
-  } catch {
-    // no clipboard (an insecure origin): the link is still printed under the phone for a long-press copy
-  }
-  useInvite.setState({ copied: true })
-  window.setTimeout(() => useInvite.setState({ copied: false }), 2600)
+  // only a write the browser confirmed says "copied"; a refused one points at the printed link for a long-press copy
+  const ok = await copyText(link)
+  useInvite.setState({ copied: ok, failed: !ok })
+  window.setTimeout(() => useInvite.setState({ copied: false, failed: false }), 2600)
 }
 
 /** what the guest page reads: the link's params first, else this device's party */

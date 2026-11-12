@@ -10,6 +10,7 @@ import type { PartyEvent } from '../sim/types'
 import { EventGlyph, eventTone } from './EventChip'
 import { Check, Link } from './icons'
 import { cssVars } from './cssVars'
+import { copyText } from './inviteLink'
 import './runofshow.css'
 
 /** the cue column: music, then lights, in words the host calls out */
@@ -34,16 +35,18 @@ export function RunOfShow({ onDone }: { onDone: () => void }) {
   const minute = useToy((s) => s.party.minute)
   const select = useToy((s) => s.selectEvent)
   const [copied, setCopied] = useState(false)
+  const [failed, setFailed] = useState(false)
   const sorted = [...events].sort((a, b) => a.at - b.at)
   const copy = async () => {
     const text = runOfShowText(events, startMin, `${dateLabel(date)} · from ${formatClock(startMin, { minutes: 'nonzero' })}`)
-    try {
-      await navigator.clipboard.writeText(text)
-    } catch {
-      /* no clipboard on an insecure origin: the sheet is still on screen */
-    }
-    setCopied(true)
-    window.setTimeout(() => setCopied(false), 2600)
+    // "Copied" only when the browser took it; a refusal says so (the sheet is still on screen to read off)
+    const ok = await copyText(text)
+    setCopied(ok)
+    setFailed(!ok)
+    window.setTimeout(() => {
+      setCopied(false)
+      setFailed(false)
+    }, 2600)
   }
   // the row the night is inside right now, so the sheet reads like a stage manager's: this is where we are
   const nowId = sorted.filter((e) => minute >= e.at && minute < e.at + e.duration).at(-1)?.id ?? null
@@ -108,9 +111,9 @@ export function RunOfShow({ onDone }: { onDone: () => void }) {
       </ol>
       <div className="tl-fpop__row ros__foot">
         <span className="tl-fpop__hint">Guests see the same night under Tonight on the invite.</span>
-        <button type="button" className={`tl-fpop__ghost ros__copy${copied ? ' is-copied' : ''}`} onClick={() => void copy()} data-testid="ros-copy">
+        <button type="button" className={`tl-fpop__ghost ros__copy${copied ? ' is-copied' : ''}`} onClick={() => void copy()} data-testid="ros-copy" aria-live="polite">
           {copied ? <Check /> : <Link />}
-          {copied ? 'Copied' : 'Copy as text'}
+          {copied ? 'Copied' : failed ? 'Could not copy' : 'Copy as text'}
         </button>
       </div>
     </div>
