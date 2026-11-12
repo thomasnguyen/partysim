@@ -60,6 +60,7 @@ event or the reaper is on screen; tags in `ui/` read it). `ui/` may import pure 
 | `useRoomLight` | `state/roomLightBeat.ts` | a room's light change replayed on the same seed: guests who had talked in the room by the minute, before and after |
 | `useInspect` | `state/inspect.ts` | the guest whose card is open (by stable id), the guest under the pointer, the lens |
 | `usePlaces` | `state/placeDecor.ts` | the yard whose place panel is open, whether every place shows its tag, which places a tap dressed (and their undo) |
+| `usePlaySpeed` | `state/playSpeed.ts` | how fast the host's night plays (1x, 4x, 8x); `scene/SimDriver.tsx` scales its step budget by it, capped at `FAST_STEP_BUDGET_MS` a frame past 6 steps |
 
 Read inside `useFrame` with `useX.getState()`, never with a hook. Don't `setState` inside `useFrame`; the one
 exception is `SimDriver`'s summary push, throttled to 4 per second.

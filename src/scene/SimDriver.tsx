@@ -7,6 +7,7 @@ import type { Layout, PlacedYardProp } from '../layout/types'
 import { firePitOf, planDecor, type DecorLevel } from '../shop/decorPlan'
 import { foodPropsOf } from '../sim/places'
 import { useToy } from '../state/store'
+import { FAST_STEP_BUDGET_MS, usePlaySpeed } from '../state/playSpeed'
 import { makeHandle, simFrame, type HostInputs, type WorldHandle } from '../sim/host'
 import { accumulate } from '../insight/field'
 import { MINUTES_PER_SECOND, PARTY_IDLE_MIN, PARTY_LENGTH_MIN, STEP_DT } from '../sim/types'
@@ -110,17 +111,19 @@ export function SimDriver() {
 
     const live = s.party.playing && !s.party.dragging && s.phase === 'live' && !s.cinematic && !s.editing
     if (live) {
-      acc.current += Math.min(dt, 0.2)
+      const speed = usePlaySpeed.getState().speed
+      acc.current += Math.min(dt, 0.2) * speed
       let steps = 0
       const t0 = performance.now()
-      while (acc.current >= STEP_DT && steps < 6) {
+      // the first 6 steps run as at 1x; past them (4x and 8x only) the frame stops once it has spent its budget
+      while (acc.current >= STEP_DT && steps < 6 * speed && (steps < 6 || performance.now() - t0 < FAST_STEP_BUDGET_MS)) {
         world.step()
         accumulate(world)
         acc.current -= STEP_DT
         steps++
       }
       simFrame.simMs = performance.now() - t0
-      if (steps === 6) acc.current = 0
+      if (steps === 6 * speed || acc.current >= STEP_DT) acc.current = 0
       simFrame.clock += dt
       if (world.minute >= PARTY_LENGTH_MIN && (world.guests.count === 0 || world.minute >= PARTY_IDLE_MIN)) {
         s.pauseParty()
