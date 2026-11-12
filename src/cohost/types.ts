@@ -1,6 +1,6 @@
 // Jack the co-host's contract: what a reply is, what he may do, and the store the panel reads. Spec: .kiro/specs/cohost-jack.
 import type { LookId } from '../shop/looks'
-import type { PresetId } from '../sim/types'
+import type { PartySummary, PresetId } from '../sim/types'
 
 /** everything Jack may do for the host; each id maps to a store function that exists (design.md's table) */
 export type CohostAction =
@@ -78,4 +78,44 @@ export interface CohostState {
   act: (messageId: number) => void
   /** reverse it; the card offers its button again */
   undo: (messageId: number) => void
+}
+
+/**
+ * Everything Jack reads, as plain values: gathered by state/cohost.ts from the stores, so the pure modules here
+ * (context, cards, validate, scripted) never touch a store. Every number a card shows comes from this.
+ */
+export interface CohostInputs {
+  /** ground-floor room names */
+  rooms: string[]
+  /** guests the host expects */
+  target: number
+  /** the party's start, minutes of day */
+  startMin: number
+  /** how long the night runs, minutes */
+  lengthMin: number
+  /** the rehearsal's playhead, party minutes */
+  minute: number
+  /** the timeline as it stands */
+  events: { at: number; duration: number; label: string; preset?: PresetId }[]
+  /** the latest world.summary(), or null before the night has started */
+  summary: PartySummary | null
+  /** the Flow insight */
+  insight: {
+    kind: 'jam' | 'loud' | 'dark'
+    sentence: string
+    place: string | null
+    /** party minute of the worst stretch */
+    minute: number | null
+    /** the one-tap fix when there is one (insight/store.ts fixOf), and whether a fix's replay is running now */
+    fix: { id: string; label: string; button?: string } | null
+    replaying: boolean
+  }
+  /** the bought yard things in the yard now, by kind */
+  yard: { speaker: number; bar: number; food: number; pathlights: number; fogmachine: number }
+  lookId: LookId | null
+  budget: number
+  /** the shopping list's total now (shop/shopList.ts shoppingList, the shop sheet's own number) */
+  shopTotal: number
+  /** each look priced on this house: its own price (lookTotal) and the list's total once it is applied */
+  looks: { id: LookId; name: string; line: string; price: number; totalAfter: number }[]
 }
