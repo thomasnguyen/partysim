@@ -4,9 +4,9 @@
 - **Before anything else:** this task builds on shop-take-1. Run `ls src/shop/listText.ts` in your worktree.
   - If the file is missing, shop-take-1 is not merged into your branch yet.
   - Set the row to `blocked` with the note "waiting on shop-take-1" and stop. Edit nothing.
-  - This is the expected outcome on today's main; it is not a fault in the brief.
+  - shop-take-1 is merged on main, so this is satisfied; the file exists.
 - **Read first:**
-  - `src/shop/listText.ts` (from shop-take-1): `export function shopListText(lines: Line[], budget: number, have?: Set<string>): string`.
+  - `src/shop/listText.ts` (from shop-take-1, merged; it already takes `have`): `export function shopListText(lines: Line[], budget: number, have?: Set<string>): string`.
   - `src/party/db.ts`:
     - In `export interface PartyDb {`, find `pref(key: string): string | null` and `setPref(key: string, value: string): void`. Prefs are device-local in every adapter.
     - `export const partyDb` is the one instance.
@@ -17,7 +17,7 @@
     - `function LineRow({ l, i, fresh, late, live }`. It has exactly one call site, `<LineRow` inside `GROUPS.map`; this was checked today with `grep -n "<LineRow" src/ui/*.tsx`;
     - the shop-take-1 block that starts `// "Copy list": the label says what happened for a moment, then goes back`;
     - `const inside = lines.some((l) => l.group === 'Inside')`;
-    - the `shop__fine` paragraph and the `shop-copy` button.
+    - the `shop__fine` paragraph, the `<SetupSheetButton />` under it (from setup-sheet) and the `shop-copy` button.
   - `src/ui/shop.css`: `.shop__line { animation: ... }` and `.shop__line a { ... }`. The grid is on the `a`, not on the `li`. `.shop__copy:active` is the last rule after shop-take-1.
   - `docs/FEATURES.md`, section `## Shop sheet and budget chip`, the `- **Drive it:**` line.
 - **Before you change code, shoot the before:**
@@ -138,6 +138,7 @@ Replace with:
   9. `src/ui/ShopList.tsx`. Find:
 ```tsx
         <p className="shop__fine">Prices checked {PRICES_CHECKED} · they change</p>
+        <SetupSheetButton />
         <button className="shop__copy" onClick={() => void copyList()} data-testid="shop-copy" data-sfx="copy">
           {copied === 'done' ? 'Copied' : copied === 'fail' ? 'Could not copy' : 'Copy list'}
         </button>
@@ -150,6 +151,7 @@ Replace with:
           </p>
         )}
         <p className="shop__fine">Prices checked {PRICES_CHECKED} · they change</p>
+        <SetupSheetButton />
         <button className="shop__copy" onClick={() => void copyList()} data-testid="shop-copy" data-sfx="copy">
           {copied === 'done' ? 'Copied' : copied === 'fail' ? 'Could not copy' : hasHad ? "Copy what's left" : 'Copy list'}
         </button>

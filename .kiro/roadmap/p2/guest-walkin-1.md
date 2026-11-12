@@ -2,10 +2,10 @@
 - **Why:** when a guest taps Going, their own painted figure with their name on a flag walks up the path of the house behind the invite.
 - **Size:** M · **After:** none · **Overlaps lane:** `src/scene/Scene.tsx` (8 lanes: arrival-wave, evidence-pass, music-dj, plan-ink, pumpkin-eyes, rsvp-walks-in, tc-qwen, trailer-beats), `docs/FEATURES.md` (11 lanes; two one-line edits)
 - **Read first:**
-  - `src/scene/Scene.tsx`: the two lines `/** the guest page draws the house but is no host: RSVP walk-ins play on the host's screen only (as CameraRig.tsx reads it) */` and `const GUEST = typeof location !== 'undefined' && new URLSearchParams(location.search).get('invite') === '1'` (about lines 75-76), and the line `{!GUEST && <RsvpWalkIns layout={layout} />}` (about line 172, 8 spaces of indent). `GUEST` appears only on those two code lines in this file.
+  - `src/scene/Scene.tsx`: the two lines `/** the guest page draws the house but is no host: RSVP walk-ins play on the host's screen only (as CameraRig.tsx reads it) */` and `const GUEST = typeof location !== 'undefined' && new URLSearchParams(location.search).get('invite') === '1'` (about lines 76-78), and the line `{!GUEST && <RsvpWalkIns layout={layout} />}` (about line 176, 8 spaces of indent). `GUEST` appears only on those two code lines in this file.
   - `src/scene/RsvpWalkIns.tsx`, `function useReplyWatch() {` (about line 58). It takes a baseline of the replies at mount (`if (!known) { known = new Map(rows.map((r) => [r.id, r.answer] as const))`), queues a reply that turns to `going` (`if (r.answer !== 'going' || was === 'going') continue`), and skips a new reply older than `FRESH_MS` (10 minutes). In the frame loop, `const hold = s0.cinematic || !route` holds the queue while the trailer plays. Read only.
   - `src/ui/DoorLayer.tsx`: the guest page opens on a door (`data-testid="guest-door"`). Tapping it starts the trailer after `TRAIL_AFTER_MS = 800`. `GuestPage` in `src/ui/Invite.tsx` calls `setDoorShot(true)`, so the camera holds the front door.
-  - `docs/FEATURES.md`, section `## RSVP walk-ins` (about line 242).
+  - `docs/FEATURES.md`, section `## RSVP walk-ins` (about line 294).
   - `.kiro/specs/rsvp-walks-in/requirements.md`, line 20 (`- **Walker:** ...`) and line 48 (`2.6 WHERE the page is a guest's ...`).
 - **Before you change code, shoot the before:**
   `node scripts/shots.mjs --url "/?invite=1&to=Basil&p=local" --click guest-door --eval "__toyStore.getState().setCinematic(false)" --click rsvp-going --eval "new Promise((r) => setTimeout(r, 1000))" --only before`

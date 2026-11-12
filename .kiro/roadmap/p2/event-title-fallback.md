@@ -7,21 +7,21 @@
 - **Before you change code, shoot the before:**
   `node scripts/shots.mjs --url "/?stage=plan&p=local" --click timeline-event-ev-costume --eval "(() => { const el = document.querySelector('[data-testid=timeline-event-label]'); el.focus(); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(el, ''); el.dispatchEvent(new Event('input', { bubbles: true })); el.blur() })()" --click event-details --only before`
 - **Steps:**
-  1. `src/ui/EventPopover.tsx`. Find:
+  1. `src/ui/EventPopover.tsx`. Find this text only, with no leading spaces; the file's own indent stays in place:
      ```tsx
-               onBlur={(e) => !e.target.value.trim() && update(ev.id, { label: 'Event' })}
+onBlur={(e) => !e.target.value.trim() && update(ev.id, { label: 'Event' })}
      ```
      Replace with:
      ```tsx
-               onBlur={(e) => !e.target.value.trim() && update(ev.id, { label: preset ? EVENT_PRESETS[preset].label : 'Event' })}
+onBlur={(e) => !e.target.value.trim() && update(ev.id, { label: preset ? EVENT_PRESETS[preset].label : 'Event' })}
      ```
-  2. `src/ui/EventPopover.tsx`. Find:
+  2. `src/ui/EventPopover.tsx`. Find this text only, with no leading spaces:
      ```tsx
-                     placeholder="a name"
+placeholder="a name"
      ```
      Replace with:
      ```tsx
-                     placeholder="A guest's name"
+placeholder="A guest's name"
      ```
 - **Check:** `npm run check` passes. Then run `node scripts/shots.mjs`. Open `docs/local/evidence/event-title-fallback/compare.png` and check:
   - In the after half, the event editor's name field reads "Costume contest" (the before half reads "Event").
