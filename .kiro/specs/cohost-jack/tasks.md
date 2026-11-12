@@ -7,21 +7,22 @@
   - _Requirements: 3.2, 4.1_
 
 - [ ] 2. Brain: Jack answers from the night
-  - [ ] 2.1 `src/cohost/context.ts`: `nightContext(inputs)`; the layer rule and `ARCHITECTURE.md` gain `cohost/`
+  - [x] 2.1 `src/cohost/context.ts`: `nightContext(inputs)`; the layer rule and `ARCHITECTURE.md` gain `cohost/`
     - Acceptance: `window.__cohost.nightContext()` in the dev console prints the house, the night, the insight and the budget in under 6000 characters
     - _Requirements: 5.1, 5.7_
-  - [ ] 2.2 `src/cohost/cards.ts` and `validate.ts`: `cardOf`, `canApply`, `parseReply`
+  - [x] 2.2 `src/cohost/cards.ts` and `validate.ts`: `cardOf`, `canApply`, `parseReply`
     - _Requirements: 4.1, 4.5, 4.6, 3.3_
-  - [ ] 2.3 `src/cohost/scripted.ts`: `STARTERS`, `scriptedReply`, `nudgeOf`
+  - [x] 2.3 `src/cohost/scripted.ts`: `STARTERS`, `scriptedReply`, `nudgeOf`
     - Acceptance: each Starter returns a Reply with an Action on the boot house
     - _Requirements: 2.1, 2.3, 6.2, 6.3_
-  - [ ] 2.4 `src/state/cohost.ts`: gather inputs, `ask` (backend, then script), `act`, `undo`, the follow-up line from the finished beat, `exposeDev('__cohost', …)`
+  - [x] 2.4 `src/state/cohost.ts`: gather inputs, `ask` (backend, then script), `act`, `undo`, the follow-up line from the finished beat, `exposeDev('__cohost', …)`
     - Acceptance: in the dev console, `__cohost.ask("What's wrong with my night?")` adds two messages; `act` adds the second drinks table or runs the fix; `undo` removes it
     - _Requirements: 3.2, 3.5, 3.6, 4.2, 4.3, 4.4, 4.7, 6.1_
   - [ ] 2.5 `convex/cohostPrompt.ts`, `convex/cohostQuota.ts`, `convex/cohost.ts`, the `cohostDays` table
     - Acceptance: `npx convex run cohost:ask` on the dev deployment returns `status: 'ok'` with a `say` under 60 words; a 301-character question returns `too-long`
+    - Open: built and pushed to dev; `too-long` and `unavailable` checked, `ok` waits on AI_PROXY_URL and AI_PROXY_TOKEN being set on the deployment
     - _Requirements: 3.3, 3.7, 5.1, 5.2, 5.3, 5.4, 5.5, 5.6_
-  - [ ]* 2.6 Check Properties 1, 2, 3, 4, 6 in the dev console
+  - [x]* 2.6 Check Properties 1, 2, 3, 4, 6 in the dev console
     - **Property 1: The model only picks from the list**
     - **Property 3: Undo restores the night**
     - **Validates: Requirements 4.2, 4.4, 4.5, 5.5, 6.1**

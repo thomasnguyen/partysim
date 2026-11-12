@@ -17,6 +17,7 @@ import type { setRoomLight, useRoomLight } from './state/roomLightBeat'
 import type { useTrailer } from './trailer/store'
 import type { inkRun } from './scene/PlanInk'
 import type { crownFx } from './scene/env'
+import type { CohostDev } from './state/cohost'
 
 interface PerfSample {
   fps: number
@@ -91,10 +92,12 @@ declare global {
     __roomLight?: { useRoomLight: typeof useRoomLight; setRoomLight: typeof setRoomLight }
     /** the party feed: posts on screen (newest first) and how many were made (src/ui/PartyFeed.tsx) */
     __feed?: { count: number; posts: { id: number; name: string; text: string; agree: number }[] }
+    /** Jack the co-host: his store, the night as he reads it, and his pure checks run on it (src/state/cohost.ts) */
+    __cohost?: CohostDev
   }
 }
 
-type DevGlobal = '__toyStore' | '__insight' | '__insightDebug' | '__heat' | '__looks' | '__emotes' | '__arrivalClock' | '__rig' | '__audio' | '__audition' | '__preview' | '__inspect' | '__music' | '__trailer' | '__walkIns' | '__walkIn' | '__ink' | '__crown' | '__roomLight' | '__feed'
+type DevGlobal = '__toyStore' | '__insight' | '__insightDebug' | '__heat' | '__looks' | '__emotes' | '__arrivalClock' | '__rig' | '__audio' | '__audition' | '__preview' | '__inspect' | '__music' | '__trailer' | '__walkIns' | '__walkIn' | '__ink' | '__crown' | '__roomLight' | '__feed' | '__cohost'
 
 /** put a debugging handle on window, in dev builds only */
 export function exposeDev<K extends DevGlobal>(name: K, value: Window[K]): void {
