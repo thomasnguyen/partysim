@@ -24,6 +24,7 @@ Every test id, URL param and store field here was read in the code; change one i
 | Timeline | `/` | `party-toggle`, `timeline-track`, `timeline-date`, `timeline-guests` | `ui/Timeline.tsx`, `ui/nightFields.tsx` |
 | Party sim + moods | `/` | `party-tally` | `sim/world.ts`, `scene/SimDriver.tsx`, `scene/Crowd.tsx` |
 | Guest card + lens | click a guest; `vibe` | `guest-card`, `guest-card-thought`, `guest-card-story`, `guest-card-last`, `guest-card-close`, `guest-hover-name`, `vibe-lens-<row>` | `ui/GuestCard.tsx`, `ui/guestStory.ts`, `scene/GuestPick.tsx`, `state/inspect.ts` |
+| Party feed | `/` (stage 2, under the Vibe pill) | `party-feed`, `party-feed-toggle`, `feed-post` | `ui/PartyFeed.tsx`, `ui/feedWords.ts`, `ui/feed.css` |
 | Events | `timeline-add` or `rail-events` | `timeline-event-<id>`, `event-editor`, `event-tag`, `follow-events`, `event-twist-<twistId>` (`event-twist-classic`), `event-twist-roll`, `event-twist-text`, `event-howto`, `event-notes`, `event-notes-left`, `event-tag-twist`, `evlib-card`, `evlib-add`, `evlib-twist-<twistId>`, `event-details`, `event-pitch`, `event-runby-<name>`, `event-bring`, `event-prize`, `event-music`, `event-lights-<cue>`, `event-categories`, `event-secret-on|off`, `event-details-reset` | `ui/EventLibrary.tsx`, `ui/EventPopover.tsx`, `ui/EventTag.tsx` |
 | Run of show | `timeline-show` | `run-of-show`, `ros-<eventId>`, `ros-copy` | `ui/RunOfShow.tsx`, `sim/runOfShow.ts` |
 | Reaper | `rail-scares` → `toy-reaper` | `attraction-controls`, `attraction-rotate-left` | `scene/Animatronic.tsx`, `ui/AttractionTag.tsx` |
@@ -181,6 +182,15 @@ Click any guest to read their night; open the Vibe readout to see every guest's 
 - **Code:** `sim/world.ts` writes the story (`tell`, `STORY` beats: arrived, drink with minutes waited, joined, startled, gripe, happy, grumpy, won, early, home, fog, danced, met: the other guest's id + `MET_IDS` times a story label for where); `World.nameOfId(id)` and `World.cameWith(i)` (UI only, allocates) name the company into `World.story`, a ring of typed arrays; `World.inspect(i, out)` fills `GuestReadout` (needs read off the same numbers the mood model drains from, so a bar's half mark is where that need starts to cost mood). No rng draws: a story never changes the night. `scene/GuestPick.tsx` draws the invisible hit capsules (one instanced mesh, `visible={false}`, raycast only), the selection, hover and lens rings and the lens pins. `ui/anchorBridge.ts` anchors gained `follow` (a moving point) and `flip` (above or below, kept inside the bars).
 - **Gotchas:** the card follows a guest by stable id, so it survives slot shuffles and seeks; it closes when the guest has gone home, and waits (hidden) when the guest has not arrived yet. One popover at a time: opening the event editor, a room or the reaper closes the card, and clicking a guest closes them. The lens is off unless the Vibe readout is open.
 
+## Party feed
+
+The guests post about their night as it happens, under a bat below the Vibe pill: "28 minutes in the drinks line. 28.", "the reaper got me and i screamed and i LOVED it", "just met Gus in the kitchen". Every post is a real beat from the story log, in the guest's voice; a complaint carries "+7 feel the same", the other guests with that gripe at that moment.
+- **Get there:** stage 2, desktop. The feed starts a few beats back, so a paused night already has something to say.
+- **Drive it:** `feed-post` opens that guest's card (nothing happens if they have gone home); `party-feed-toggle` mutes and unmutes it (kept on this device). Dev: `__feed.posts` (newest first: id, name, text, agree), `__feed.count`.
+- **States:** up to three posts, newest on top and older ones dimmer; a post leaves after 15 s of party play and holds while paused; one post at most every 2.8 s, and the most interesting new beat wins the slot (a win, an early exit, a scare, a long line beat a "made it"); a guest who posted in the last four waits. Warm beats name the guest in gold, sour ones in lavender, as on the card. Hidden on phones, during the trailer and while the Vibe readout is open.
+- **Code:** `ui/feedWords.ts` (`interest`, `postOf`, `gripeOf`: pure text over `STORY` bytes, sharing `REASON`, `SORE` and the met helpers with `ui/guestStory.ts`); `ui/PartyFeed.tsx` reads `World.story` at 4 Hz from a cursor, outside React state so a remount keeps its place.
+- **Gotchas:** a new world or a scrub back resets it. Phrasings rotate per kind, so two posts about the same thing are worded differently. The "feel the same" count is a caption from the sim at that moment, never a prediction.
+
 ## Flow heatmap, insight tag and the one-tap fix
 
 Toggle a heatmap of where guests bunch up; a pill over the worst jam says what is wrong and, when it can, offers a one-tap fix.
@@ -318,7 +328,7 @@ A frame-time chip and `window.__perf` numbers for any build, including a product
 ## Dev globals for scripts
 
 Handles a script can use on `npm run dev` (all no-ops in a build except `__sceneReady` and `__perf`).
-- `__toyStore`: the main store (`getState()`, `setState`, every action above). `__insight`, `__insightDebug`, `__heat`: the Flow insight. `__looks`: `applyLook`, `clearLook`, `undoLook`, `LOOKS`, `lookTotal`. `__emotes()`: guests with a bubble up. `__arrivalClock`: set `ready = false` to freeze the arrival for exact shots. `__rig`: the host camera's refs. `__walkIns()`, `__walkIn(name)`: RSVP walk-ins. `__ink`: the plan-ink cut (`paused` holds it, `t` moves it, `sheetOff` lifts the sheet). `__roomLight`: `setRoomLight(roomId, light)` with the same-seed replay, and `useRoomLight` (its `beat`).
+- `__toyStore`: the main store (`getState()`, `setState`, every action above). `__insight`, `__insightDebug`, `__heat`: the Flow insight. `__looks`: `applyLook`, `clearLook`, `undoLook`, `LOOKS`, `lookTotal`. `__emotes()`: guests with a bubble up. `__arrivalClock`: set `ready = false` to freeze the arrival for exact shots. `__rig`: the host camera's refs. `__walkIns()`, `__walkIn(name)`: RSVP walk-ins. `__ink`: the plan-ink cut (`paused` holds it, `t` moves it, `sheetOff` lifts the sheet). `__roomLight`: `setRoomLight(roomId, light)` with the same-seed replay, and `useRoomLight` (its `beat`). `__feed`: the party feed's posts and count.
 - Set outside `src/dev.ts`: `window.__preview` (`preview/store.ts`, dev only) and `window.__vibeDemo` (read by `ui/Vibe.tsx` with `?vibe=`).
 - **Reset to a clean demo:** clear the keys below, reload, wait for `room-tag`. Reduced motion is read once at boot, so emulate it before the page loads.
 - **Reduced motion, what holds still** (spec `.kiro/specs/reduced-motion/`): the camera cuts instead of moving (close-up, event punch-in, trailer hero hold, no plan-ink cut); the flip snaps; no hop (dance floor, DJ set, sync twist, walk-ins' stride, winner); no records spinning, ripples, fog drift or beat glow; no flash (trailer lightning, the jack-o'-lanterns' stare and its hot glow, twist pops, power-cut dip, flicker stutter); no bats; the arrival car stands parked at the gate with its lights on from 8 pm. Guests still walk; darkness, lit booths and gathered crowds stay. Film both modes with `docs/local/evidence/reduced-motion/film.mjs` (Playwright `reducedMotion` per context).
@@ -336,5 +346,6 @@ Handles a script can use on `npm run dev` (all no-ops in a build except `__scene
 | `hauntplan.party.<partyId>.crown` | the host's crown switch (`'0'` = off) | contest crown |
 | `hauntplan.party.<partyId>.device` | this browser's id for one vote per device | poll and contest votes |
 | `cth.audio.muted` | `'1'` muted, `'0'` not | sound toggle |
+| `hauntplan.party.<partyId>.feed` | `'off'` mutes the party feed | `party-feed-toggle` |
 
 Nothing else persists: events, date, start, guest list, budget, props, looks and the reaper's spot reset on reload.

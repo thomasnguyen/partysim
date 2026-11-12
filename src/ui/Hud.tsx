@@ -16,6 +16,7 @@ import { AttractionTag } from './AttractionTag'
 import { BarTag, FoodTag, SpeakerTag } from './YardTag'
 import { Timeline } from './Timeline'
 import { Vibe } from './Vibe'
+import { PartyFeed } from './PartyFeed'
 import { EventTag } from './EventTag'
 import { GuestCard } from './GuestCard'
 import { Arrow } from './icons'
@@ -129,6 +130,8 @@ export function Hud() {
             <EventTag />
             <GuestCard />
             <Vibe />
+            {/* after the Vibe: an open readout hides the feed (feed.css, a sibling selector) */}
+            <PartyFeed />
             <Timeline />
             <PlanThumb />
             <FirstVisit />

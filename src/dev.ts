@@ -87,10 +87,12 @@ declare global {
     __walkIn?: (name: string, look?: number) => void
     /** a room's light, set with the same-seed replay beat (src/state/roomLightBeat.ts) */
     __roomLight?: { useRoomLight: typeof useRoomLight; setRoomLight: typeof setRoomLight }
+    /** the party feed: posts on screen (newest first) and how many were made (src/ui/PartyFeed.tsx) */
+    __feed?: { count: number; posts: { id: number; name: string; text: string; agree: number }[] }
   }
 }
 
-type DevGlobal = '__toyStore' | '__insight' | '__insightDebug' | '__heat' | '__looks' | '__emotes' | '__arrivalClock' | '__rig' | '__audio' | '__audition' | '__preview' | '__inspect' | '__music' | '__trailer' | '__walkIns' | '__walkIn' | '__ink' | '__crown' | '__roomLight'
+type DevGlobal = '__toyStore' | '__insight' | '__insightDebug' | '__heat' | '__looks' | '__emotes' | '__arrivalClock' | '__rig' | '__audio' | '__audition' | '__preview' | '__inspect' | '__music' | '__trailer' | '__walkIns' | '__walkIn' | '__ink' | '__crown' | '__roomLight' | '__feed'
 
 /** put a debugging handle on window, in dev builds only */
 export function exposeDev<K extends DevGlobal>(name: K, value: Window[K]): void {

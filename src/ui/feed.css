@@ -1,0 +1,78 @@
+/* The party feed (PartyFeed.tsx): a bat under the Vibe pill, the guests' posts dropping from it. Desktop only. */
+.feed {
+  position: absolute; top: calc(var(--pad) + 122px); right: var(--pad); z-index: 6;
+  width: 284px; display: grid; justify-items: end; gap: 10px;
+  pointer-events: none; transition: opacity var(--dur-base) var(--ease-glide);
+}
+.feed > * { pointer-events: auto; }
+/* the Vibe readout opens over this column: the feed steps aside */
+.vibe.open ~ .feed { opacity: 0; }
+.vibe.open ~ .feed > * { pointer-events: none; }
+
+.feed__bat {
+  height: 40px; padding: 0 15px 0 5px; border: 0; border-radius: var(--r-pill); display: flex; align-items: center; gap: 4px;
+  font: inherit; font-weight: 800; font-size: 12.5px;
+  background: var(--glass-fill); backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur);
+  box-shadow: var(--glass-edge), 0 8px 22px rgba(0, 0, 0, .35);
+  color: var(--peach); cursor: pointer;
+  transition: background var(--dur-quick) var(--ease-glide), transform var(--dur-quick) var(--ease-glide), opacity var(--dur-base) var(--ease-glide);
+}
+.feed__bat:hover { background: var(--glass-fill-hover); }
+.feed__bat:active { transform: scale(1.08, .92); transition-duration: var(--dur-instant); }
+.feed__label { color: var(--peach-dim); }
+.feed.muted .feed__bat { opacity: .6; }
+.feed.muted .feed__batimg { filter: grayscale(.8); }
+.feed__batimg {
+  width: 48px; height: 48px; margin: -8px 0 -6px -8px; object-fit: contain; -webkit-user-drag: none;
+  filter: drop-shadow(0 3px 5px rgba(0, 0, 0, .4)); transform-origin: 50% 85%;
+}
+/* a post lands: the bat flutters up and lands with a squash */
+.feed__batimg.go { animation: feed-hop 620ms var(--ease-glide); }
+@keyframes feed-hop {
+  30% { transform: translateY(-5px) rotate(-6deg) scale(1.06); }
+  62% { transform: translateY(0) scale(1.1, .9); }
+}
+
+.feed__list { list-style: none; margin: 0; padding: 0; width: 100%; display: grid; gap: 8px; }
+.feed__post { transform-origin: 90% 0; transition: opacity var(--dur-arrive) var(--ease-glide); }
+.feed__post:nth-child(2) { opacity: .84; }
+.feed__post:nth-child(n+3) { opacity: .64; }
+.feed__post:hover { opacity: 1; }
+.feed__post:not(.leaving) { animation: feed-in var(--dur-arrive) var(--ease-pop) backwards; }
+.feed__post.leaving { animation: feed-out var(--dur-arrive) var(--ease-glide) forwards; pointer-events: none; }
+@keyframes feed-in { from { opacity: 0; transform: translateY(-12px) scale(.92); } }
+@keyframes feed-out { to { opacity: 0; transform: translateX(14px) scale(.96); } }
+
+.feed__post button {
+  width: 100%; display: grid; grid-template-columns: 26px 1fr; gap: 9px; align-items: start;
+  padding: 9px 13px 10px 9px; border: 0; border-radius: var(--r-card); text-align: left; font: inherit; color: var(--peach);
+  background: var(--glass-fill); backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur);
+  box-shadow: var(--glass-edge), 0 10px 26px rgba(0, 0, 0, .32);
+  cursor: pointer; transition: background var(--dur-quick) var(--ease-glide), transform var(--dur-quick) var(--ease-glide);
+}
+.feed__post button:hover { background: var(--glass-fill-hover); transform: translateX(-2px); }
+.feed__post button:active { transform: scale(.985); transition-duration: var(--dur-instant); }
+
+.feed__disc {
+  width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center;
+  font-weight: 900; font-size: 12px; line-height: 1;
+  box-shadow: inset 0 -2px 0 rgba(0, 0, 0, .18), 0 0 0 2px rgba(255, 227, 207, .1);
+}
+.feed__body { display: grid; gap: 2px; min-width: 0; }
+.feed__head { display: flex; align-items: baseline; gap: 7px; }
+.feed__head b { font-weight: 850; font-size: 12.5px; letter-spacing: -.005em; }
+.feed__post.up .feed__head b { color: var(--sun); }
+.feed__post.down .feed__head b { color: var(--moon); }
+.feed__head time { font-weight: 700; font-size: 11px; color: var(--peach-faint); font-variant-numeric: tabular-nums; }
+.feed__text { font-weight: 650; font-size: 13px; line-height: 1.32; color: var(--peach-dim); text-wrap: pretty; overflow-wrap: anywhere; }
+.feed__agree {
+  justify-self: start; margin-top: 5px; padding: 2px 8px 3px; border-radius: var(--r-pill);
+  font-weight: 800; font-size: 11px; color: var(--moon); background: rgba(207, 186, 255, .12);
+}
+
+@media (max-width: 720px) {
+  .feed { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .feed__post, .feed__batimg.go { animation: none !important; }
+}

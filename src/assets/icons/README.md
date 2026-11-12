@@ -44,3 +44,9 @@ Runtime copies are 256 x 256 with alpha kept. Each was rerolled twice; what Astr
 # Speaker (2026-11-10)
 
 `speaker.png`: OpenAI built-in image generation via Codex, the pumpkin's base prompt verbatim with a speaker subject (entry `speaker` in `prompts.json`), `mic.png` as the style reference, no rerolls. Original (1254 px) in `output/imagegen/speaker-icon/`; resized to 256 px. No brand or product likeness.
+
+# Party feed bat (2026-11-12)
+
+OpenAI built-in image generation via Codex, 2026-11-12, one reroll. The prompt reuses the pumpkin's base prompt verbatim with a bat as the subject; style references were the pumpkin and ghost. Exact prompt: the `bat` entry in `prompts.json`.
+
+- `bat.png`: the party feed's mascot (`src/ui/PartyFeed.tsx`). Runtime copy trimmed to the bat and scaled to 256 x 256 with alpha kept.

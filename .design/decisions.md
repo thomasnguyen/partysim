@@ -369,3 +369,11 @@ The night's bottom bar held five jobs at one weight (transport, the rail, add, a
 - **The DJ is quiet unless you go to it**: a muffled thump across the yard; it opens up with the camera zoomed in on the speaker (2.4x the fit view, speaker near the middle), or while the DJ set plays or is selected, and the background music steps back 14 dB under it. Levels measured, not guessed (`docs/local/evidence/sounds/levels.txt`).
 - **The dancers bob at 80 BPM** (was 116), half the DJ loop's 160, on the DJ's audio clock, so the speaker cone, the rings and the dance floor land on the music you hear.
 - Vetoes checked: nothing on sound or the beat.
+
+## 2026-11-11 · The party feed (party-feed, on its lane)
+
+- **The guests talk about the night in a feed under the Vibe pill**, the way a city builder's citizens post about the city: short lowercase posts in each guest's voice, made only from beats the sim really logged, with its own numbers in them (minutes in a line, who met whom, where).
+- **A bat, labelled "Party feed"**, heads the column; its wings flap once when a post lands. An unlabelled round badge did not say what the column was, and a speech-bubble tail floated as a dark diamond off the glass, so both went.
+- **Three posts at most, newest on top**, older ones dimmer, sliding down (FLIP) rather than jumping; a complaint's "+N feel the same" is a lavender caption, never a hero number. The guest's name is gold or lavender by the beat's tone, as on the guest card.
+- **Out of the way when something else needs the column:** it hides while the Vibe readout is open, during the trailer and on phones (the right column there is a 48 px ring).
+- Vetoes checked: generated raster art for illustrative icons; the bat is generated in the pumpkin's clay-toy style (`src/assets/icons/bat.png`, prompt in `prompts.json`). Evidence: `docs/local/evidence/party-feed/`.
