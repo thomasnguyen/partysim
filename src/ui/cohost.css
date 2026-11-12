@@ -1,0 +1,173 @@
+/* Jack the co-host (Cohost.tsx): his nudge and his panel beside the rail's foot. What the host says is glass; what
+   Jack says is paper, like the party feed's guests. No orange fill anywhere: the button is a peach pill. */
+
+/* the wrapper only carries --rail-bottom (where the rail's glass ends) to the two pieces; it takes no space or taps */
+.jack { display: contents; }
+
+/* ---------- the nudge: Jack speaks first, about this night ---------- */
+.jack-nudge {
+  position: absolute; z-index: 7; left: calc(var(--pad) + 96px); bottom: calc(var(--rail-bottom) + 14px);
+  max-width: 300px; padding: 10px 15px 10px 13px; border-radius: 16px 16px 16px 5px;
+  background: linear-gradient(180deg, var(--paper-hi), var(--cream)); color: var(--ink);
+  font-weight: 750; font-size: 13.5px; line-height: 1.32; text-align: left;
+  box-shadow: var(--shadow-float), inset 0 -1px 0 rgba(74, 38, 64, .12);
+  transform-origin: 0 100%;
+  animation: jack-arrive var(--dur-stage) var(--ease-pop) calc(var(--dur-stage) + 200ms) backwards;
+  transition: transform var(--dur-quick) var(--ease-glide), box-shadow var(--dur-quick) var(--ease-glide);
+}
+/* the tail points at Jack's tile */
+.jack-nudge::before {
+  content: ''; position: absolute; left: -5px; bottom: 9px; width: 12px; height: 12px; border-radius: 2px;
+  background: var(--cream); transform: rotate(45deg);
+}
+.jack-nudge small { display: block; margin-top: 2px; font-size: 12px; font-weight: 850; color: var(--pen); text-decoration: underline; text-decoration-color: rgba(74, 38, 64, .3); text-underline-offset: 3px; }
+.jack-nudge:hover { transform: translateY(-2px); box-shadow: 0 14px 30px rgba(0, 0, 0, .42), inset 0 -1px 0 rgba(74, 38, 64, .12); }
+.jack-nudge:active { transform: scale(.98); transition-duration: var(--dur-instant); }
+@keyframes jack-arrive { from { opacity: 0; transform: translateY(8px) scale(.92); } to { opacity: 1; transform: none; } }
+
+/* ---------- the panel fans out of the rail like its trays ---------- */
+.jack-panel {
+  position: absolute; z-index: 9; left: calc(var(--pad) + 96px); top: calc(var(--pad) + 199px); bottom: var(--rail-bottom);
+  width: 372px; display: flex; flex-direction: column; border-radius: 22px;
+  background:
+    radial-gradient(120% 60% at 18% 0%, rgba(255, 150, 70, .14), rgba(255, 150, 70, 0) 70%),
+    var(--sheen), var(--grain) var(--glass-pop);
+  backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur);
+  box-shadow: var(--shadow-tray);
+  transform-origin: 0 92%;
+  opacity: 0; transform: translateX(-14px) scale(.92); pointer-events: none;
+  transition: opacity var(--dur-base) var(--ease-glide), transform var(--dur-base) var(--ease-glide);
+}
+.jack-panel.open { opacity: 1; transform: none; pointer-events: auto; animation: jack-in var(--dur-arrive) var(--ease-pop) backwards; }
+@keyframes jack-in { from { opacity: 0; transform: translateX(-14px) scale(.92); } to { opacity: 1; transform: none; } }
+
+/* Jack sits on the panel's top edge, bigger than any icon: a character, not a control. He hops up once as it opens */
+.jack-panel__host { position: absolute; left: 18px; top: -46px; width: 104px; height: 104px; pointer-events: none; transform-origin: 50% 90%; }
+.jack-panel__host img { position: relative; width: 104px; height: 104px; object-fit: contain; filter: drop-shadow(0 8px 10px rgba(0, 0, 0, .45)); transform-origin: 50% 85%; }
+.jack-panel__candle {
+  position: absolute; inset: -14px; border-radius: 50%; pointer-events: none;
+  background: radial-gradient(closest-side, rgba(255, 201, 63, .4), rgba(255, 138, 61, .12) 58%, rgba(255, 138, 61, 0));
+  animation: candle calc(var(--dur-hero) * 4) linear infinite;
+}
+.jack-panel.open .jack-panel__host { animation: jack-hop var(--dur-stage) var(--ease-snap) var(--dur-instant) backwards; }
+@keyframes jack-hop {
+  from { opacity: 0; transform: translateY(26px) scale(.6); }
+  60% { transform: translateY(-6px) scale(1.06, .95); }
+  to { opacity: 1; transform: none; }
+}
+/* he nods while his words land */
+.jack-panel__host.talk img { animation: jack-nod calc(var(--dur-stage) + var(--dur-instant)) var(--ease-glide) infinite; }
+@keyframes jack-nod { 50% { transform: rotate(-3deg) translateY(-2px); } }
+
+.jack-panel__head { display: flex; align-items: center; min-height: 66px; padding: 14px 12px 10px 134px; }
+.jack-panel__head b { display: block; font-weight: 900; font-size: 19px; letter-spacing: -.01em; line-height: 1.2; }
+.jack-panel__head span { display: block; font-size: 12.5px; font-weight: 700; color: var(--peach-faint); }
+.jack-panel__close {
+  width: 30px; height: 30px; margin-left: auto; align-self: flex-start; border-radius: 50%;
+  display: grid; place-items: center; color: var(--peach-dim);
+  transition: background var(--dur-quick) var(--ease-glide), color var(--dur-quick) var(--ease-glide);
+}
+.jack-panel__close:hover { background: var(--chip); color: var(--peach); }
+
+/* ---------- the conversation ---------- */
+.jack-log {
+  flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none;
+  display: flex; flex-direction: column; gap: 10px; padding: 8px 16px;
+  mask-image: linear-gradient(180deg, transparent 0, #000 14px);
+}
+.jack-log > :first-child { margin-top: auto; }
+.jack-msg {
+  margin: 0; max-width: 86%; padding: 10px 13px; font-size: 14px; line-height: 1.4; font-weight: 650;
+  animation: popin var(--dur-arrive) var(--ease-pop) backwards;
+}
+.jack-msg--host {
+  align-self: flex-end; border-radius: 16px 16px 5px 16px; transform-origin: 100% 100%;
+  background: var(--chip-hover); box-shadow: var(--glass-edge);
+}
+/* Jack's words are paper */
+.jack-msg--jack {
+  align-self: flex-start; border-radius: 16px 16px 16px 5px; transform-origin: 0 100%;
+  background: linear-gradient(180deg, var(--paper-hi), var(--cream)); color: var(--ink);
+  box-shadow: 0 4px 10px rgba(0, 0, 0, .25), inset 0 -1px 0 rgba(74, 38, 64, .12);
+}
+/* one word at a time; the word is visible without the animation (backwards fill, never a gate) */
+.jack-w { display: inline-block; animation: jack-word var(--dur-base) var(--ease-glide) backwards; }
+@keyframes jack-word { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+.jack-dots { display: inline-flex; gap: 4px; padding: 5px 2px 3px; }
+.jack-dots i { width: 6px; height: 6px; border-radius: 50%; background: var(--pen); opacity: .35; animation: jack-dot var(--dur-hero) var(--ease-glide) infinite; }
+.jack-dots i:nth-child(2) { animation-delay: 150ms; }
+.jack-dots i:nth-child(3) { animation-delay: 300ms; }
+@keyframes jack-dot { 30% { opacity: 1; transform: translateY(-3px); } 60% { opacity: .35; transform: none; } }
+
+/* ---------- what a reply can do: the real things, with their art, and one button ---------- */
+.jack-card {
+  align-self: flex-start; width: 92%; padding: 6px 6px 8px; border-radius: var(--r-card);
+  background: rgba(255, 227, 207, .07); box-shadow: var(--glass-edge); transform-origin: 0 0;
+  animation: popin var(--dur-arrive) var(--ease-pop) var(--d, 0ms) backwards;
+}
+.jack-card__row {
+  display: flex; align-items: center; gap: 10px; padding: 6px 8px; font-size: 13.5px; font-weight: 800;
+  animation: popin var(--dur-arrive) var(--ease-pop) backwards; animation-delay: calc(var(--d, 0ms) + var(--i) * 60ms + 140ms);
+}
+.jack-card__row img { flex: none; width: 34px; height: 34px; object-fit: contain; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .35)); }
+.jack-card__row div { flex: 1; min-width: 0; }
+.jack-card__row small { display: block; font-size: 12px; font-weight: 650; color: var(--peach-faint); }
+.jack-card__amt { color: var(--peach); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.jack-card__when { flex: none; width: 62px; color: var(--sun-core); font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.jack-card__go {
+  display: block; width: calc(100% - 8px); margin: 6px 4px 0; padding: 10px 12px; border-radius: var(--r-pill);
+  background: var(--peach); color: var(--ink); font-weight: 900; font-size: 13.5px;
+  box-shadow: 0 3px 0 rgba(0, 0, 0, .25), inset 0 1px 0 rgba(255, 255, 255, .6);
+  transition: transform var(--dur-quick) var(--ease-glide), box-shadow var(--dur-quick) var(--ease-glide);
+}
+.jack-card__go:hover { transform: translateY(-1px); box-shadow: 0 4px 0 rgba(0, 0, 0, .25), inset 0 1px 0 rgba(255, 255, 255, .6); }
+.jack-card__go:active { transform: translateY(2px); box-shadow: 0 1px 0 rgba(0, 0, 0, .25); transition-duration: var(--dur-instant); }
+.jack-card__done {
+  display: flex; align-items: center; justify-content: center; gap: 5px; margin: 6px 4px 0; padding: 9px 12px; border-radius: var(--r-pill);
+  box-shadow: inset 0 0 0 1px rgba(255, 227, 207, .2); color: var(--peach-dim); font-weight: 800; font-size: 13.5px;
+  animation: popin var(--dur-base) var(--ease-pop) backwards;
+}
+.jack-card__done svg { color: var(--peach); }
+.jack-card__done button { color: var(--peach); text-decoration: underline; text-underline-offset: 3px; font-weight: 850; }
+
+/* ---------- three things to ask: rows with a glyph, pills once the host has asked one ---------- */
+.jack-starters { display: flex; flex-direction: column; gap: 6px; padding: 4px 16px 10px; }
+.jack-starters button {
+  display: flex; align-items: center; gap: 10px; padding: 8px 12px 8px 8px; border-radius: 14px;
+  background: var(--chip); color: var(--peach); font-size: 13.5px; font-weight: 800; text-align: left;
+  transition: background var(--dur-quick) var(--ease-glide), transform var(--dur-quick) var(--ease-glide);
+  animation: popin var(--dur-arrive) var(--ease-pop) backwards; animation-delay: calc(var(--i) * 50ms + 120ms);
+}
+.jack-starters img { flex: none; width: 26px; height: 26px; object-fit: contain; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .3)); }
+.jack-starters:not(.small) button::after { content: '→'; margin-left: auto; color: var(--peach-faint); transition: transform var(--dur-quick) var(--ease-glide), color var(--dur-quick) var(--ease-glide); }
+.jack-starters button:hover { background: var(--chip-hover); transform: translateX(2px); }
+.jack-starters button:hover::after { transform: translateX(3px); color: var(--peach); }
+.jack-starters.small { flex-flow: row wrap; }
+.jack-starters.small button { padding: 6px 12px; border-radius: var(--r-pill); font-size: 13px; color: var(--peach-dim); }
+.jack-starters.small button:hover { transform: translateY(-1px); color: var(--peach); }
+
+.jack-ask { display: flex; gap: 8px; padding: 10px 12px 12px; box-shadow: inset 0 1px 0 rgba(255, 227, 207, .08); }
+.jack-ask input {
+  flex: 1; min-width: 0; padding: 10px 15px; border: 0; border-radius: var(--r-pill);
+  font: inherit; font-size: 14px; font-weight: 650; color: var(--peach);
+  background: rgba(10, 3, 8, .35); box-shadow: inset 0 0 0 1px rgba(255, 227, 207, .1); outline-offset: 2px;
+}
+.jack-ask input::placeholder { color: var(--peach-faint); }
+/* the panel focuses the field as it opens: a lit hairline, not the sun ring the keyboard focus wears elsewhere */
+.jack-ask input:focus-visible { outline: none; box-shadow: inset 0 0 0 1px rgba(255, 227, 207, .34), 0 0 0 3px rgba(255, 227, 207, .06); }
+.jack-ask button {
+  flex: none; width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; background: var(--chip-hover);
+  transition: background var(--dur-quick) var(--ease-glide), transform var(--dur-quick) var(--ease-glide), opacity var(--dur-quick) var(--ease-glide);
+}
+.jack-ask button:hover:not(:disabled) { background: rgba(255, 227, 207, .28); transform: translateX(1px); }
+.jack-ask button:disabled { opacity: .45; cursor: default; }
+
+/* desktop only, like the party feed */
+@media (max-width: 720px) { .jack { display: none; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .jack-panel.open .jack-panel__host, .jack-panel__host.talk img, .jack-panel__candle, .jack-w, .jack-dots i { animation: none; }
+  .jack-panel__candle { opacity: .75; }
+  .jack-panel, .jack-panel.open { transform: none; }
+  .jack-nudge:hover, .jack-starters button:hover, .jack-card__go:hover, .jack-card__go:active { transform: none; }
+}

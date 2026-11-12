@@ -34,13 +34,13 @@
   - [x] 3.2 `src/ui/BuildRail.tsx`, `rail.css`: one Decor tile and tray, the Jack_Tile below a divider; test-id callers updated
     - Acceptance: a still of the rail with seven tiles; the Decor tray holds eight toys; `grep -r "rail-scares\|tray-scares"` finds nothing
     - _Requirements: 1.1, 1.2, 1.3, 1.6, 1.7_
-  - [ ] 3.3 `src/ui/Cohost.tsx`, `cohost.css`, mounted in `Hud.tsx`: the panel, greeting, Starters, messages, typing, word reveal, input
+  - [x] 3.3 `src/ui/Cohost.tsx`, `cohost.css`, mounted in `Hud.tsx`: the panel, greeting, Starters, messages, typing, word reveal, input
     - Acceptance: stills of the open panel on the Starters and on a Reply, matching the mock's layout
     - _Requirements: 1.4, 1.5, 3.1, 3.2, 3.4, 3.6, 6.4, 7.2, 7.4, 7.5_
-  - [ ] 3.4 The Action_Card (rows, button, Done and Undo) and the Nudge
+  - [x] 3.4 The Action_Card (rows, button, Done and Undo) and the Nudge
     - Acceptance: a clip of Nudge tap, Reply, button, the table landing in the yard, Done
     - _Requirements: 2.1, 2.2, 2.4, 4.1, 4.3, 4.4_
-  - [ ] 3.5 Reduced motion, phone width, the trailer
+  - [x] 3.5 Reduced motion, phone width, the trailer
     - Acceptance: a reduced-motion still; a 390 x 844 still with no Jack; the trailer playing with no Jack
     - _Requirements: 1.1, 1.6, 7.3_
 

@@ -1,8 +1,9 @@
-// The host's HUD over the house: the wordmark and hero, the stages, the rail, the tags, the timeline and the trailer layer.
+// The host's HUD over the house: the wordmark and hero, the stages, the rail and Jack, the tags, the timeline and the trailer layer.
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { useToy } from '../state/store'
 import { SoundToggle } from './SoundToggle'
 import { BuildRail } from './BuildRail'
+import { Cohost } from './Cohost'
 import { PlanThumb } from './PlanThumb'
 import { FirstVisit } from './FirstVisit'
 import { Cinematic } from './Cinematic'
@@ -112,6 +113,8 @@ export function Hud() {
               <p style={cssVars({ '--i': 3 })}>Haunt it first. Then invite them.</p>
             </div>
             <BuildRail />
+            {/* Jack's nudge and panel line up with his tile at the rail's foot */}
+            <Cohost />
             <div className="topright" style={cssVars({ '--i': 5 })}>
               <SoundToggle />
               <TrailerExport />
