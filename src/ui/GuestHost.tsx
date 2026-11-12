@@ -6,8 +6,10 @@ import { HOSTED, useCollection } from '../party/db'
 import type { CommentDoc, PollDoc, ReplyDoc, SlotDoc, VoteDoc } from '../party/seed'
 import { useToy } from '../state/store'
 import { ContestTop3, CrownSwitch, useContestBoard } from './Contest'
-import { Disc, countVotes, gamesOf, timeAgo, useFresh, useReady, useSignups } from './guestKit'
+import { Disc, countVotes, firstOf, gamesOf, sameName, timeAgo, useFresh, useReady, useSignups } from './guestKit'
 import { cssVars } from './cssVars'
+import { inviteLink } from './inviteLink'
+import { dateLabel, formatClock } from '../sim/clock'
 import './guest.css'
 
 const KINDS = [
@@ -48,6 +50,28 @@ export function Pulse() {
   const board = useContestBoard()
   const [open, setOpen] = useState(false)
   const going = replies.filter((r) => r.answer === 'going').length
+
+  // who on the host's list has not answered, and who said maybe: the two a reminder is for
+  const names = useToy((s) => s.party.guestNames).map(firstOf)
+  const date = useToy((s) => s.party.date)
+  const startMin = useToy((s) => s.party.startMin)
+  const [nudged, setNudged] = useState<{ who: string; ok: boolean } | null>(null)
+  // both sides as first names: a reply saved as "Mabel Hollow" still answers for "Mabel" on the list
+  const waiting = names.filter((n) => n && !replies.some((r) => sameName(firstOf(r.by), n)))
+  const maybes = replies.filter((r) => r.answer === 'maybe').map((r) => firstOf(r.by))
+  const nudgeRows = [...waiting.map((who) => ({ who, why: 'no reply' })), ...maybes.map((who) => ({ who, why: 'maybe' }))]
+  // clipboard only: nothing is sent anywhere. "Copied" only when the write really landed
+  const nudge = async (who: string) => {
+    const text = `${who}, the house gets haunted ${dateLabel(date)} from ${formatClock(startMin, { minutes: 'nonzero' })}. Are you in? ${inviteLink(who)}`
+    let ok = true
+    try {
+      await navigator.clipboard.writeText(text)
+    } catch {
+      ok = false
+    }
+    setNudged({ who, ok })
+    window.setTimeout(() => setNudged((c) => (c?.who === who ? null : c)), 2600)
+  }
 
   const wall = [...comments].sort((a, b) => a.at.localeCompare(b.at))
   const last = wall[wall.length - 1]
@@ -116,6 +140,12 @@ export function Pulse() {
         })}
       </div>
 
+      {names.length > 0 && (
+        <p className="pulse__fine" data-testid="pulse-waiting">
+          {waiting.length ? `Waiting on ${waiting.length} · ${waiting.slice(0, 3).join(', ')}` : 'Everyone on the list has answered'}
+        </p>
+      )}
+
       <ul className="pulse__lines">
         {lines.map((l, i) => (
           <li key={l.id} className={`pulse__line${l.extra ? ' has-extra' : ''}`} style={cssVars({ '--i': i })} data-testid={`pulse-${l.id}`}>
@@ -157,6 +187,23 @@ export function Pulse() {
               )
             })}
           </div>
+
+          {(nudgeRows.length > 0 || names.length === 0) && (
+            <div className="pulse__block" data-testid="pulse-nudge">
+              <p className="pulse__label">Still to hear from</p>
+              {nudgeRows.map((row, i) => (
+                <p key={`${row.why}-${row.who}-${i}`} className="pulse__nudgerow">
+                  <Disc name={row.who} />
+                  <b>{row.who}</b>
+                  <small>{row.why}</small>
+                  <button type="button" className="pulse__nudge" data-testid={`nudge-copy-${row.who.toLowerCase()}`} data-sfx="copy" onClick={() => void nudge(row.who)}>
+                    {nudged?.who === row.who ? (nudged.ok ? 'Copied' : 'Could not copy') : 'Copy nudge'}
+                  </button>
+                </p>
+              ))}
+              {names.length === 0 && <p className="pulse__hint">Add your guest list in stage 1 to see who hasn't answered.</p>}
+            </div>
+          )}
 
           {slots.length > 0 && (
             <div className="pulse__block">

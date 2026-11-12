@@ -469,6 +469,14 @@
 .pulse__line2 { margin: 0; font-size: 12.5px; font-weight: 650; line-height: 1.4; color: var(--peach-dim); }
 .pulse__line2 span { display: block; font-weight: 800; color: var(--peach); }
 .pulse__fine { margin: 0; font-size: 12px; font-weight: 600; line-height: 1.4; color: var(--peach-faint); }
+/* still to hear from: a disc, the name, why (no reply / maybe), and a quiet copy chip at the row's end */
+.pulse__nudgerow { display: flex; align-items: center; gap: 7px; margin: 0; font-size: 12.5px; font-weight: 750; }
+.pulse__nudgerow .disc { width: 18px; height: 18px; font-size: 9.5px; box-shadow: none; }
+.pulse__nudgerow b { font-weight: 800; color: var(--peach); }
+.pulse__nudgerow small { font-size: 12px; font-weight: 700; color: var(--peach-dim); }
+.pulse__nudge { margin-left: auto; background: var(--chip); color: var(--peach); border: 0; border-radius: var(--r-pill); padding: 5px 11px; font: inherit; font-size: 12.5px; font-weight: 800; cursor: pointer; transition: background var(--dur-quick) var(--ease-glide); }
+.pulse__nudge:hover { background: var(--chip-hover); }
+.pulse__hint { margin: 0; font-size: 12px; font-weight: 600; line-height: 1.4; color: var(--peach-faint); }
 .pulse__wall { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 9px; }
 .pulse__wall li { display: flex; gap: 8px; align-items: flex-start; border-radius: 10px; }
 .pulse__wall li.is-fresh { padding: 5px; margin: -5px; }
