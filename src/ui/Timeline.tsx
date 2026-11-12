@@ -1,6 +1,7 @@
 // The night's bottom bar: transport, the six-hour rail with its event pins and the event actions; under it, the plan (date, guests) and the tally.
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useToy } from '../state/store'
+import { usePlaySpeed } from '../state/playSpeed'
 import { MAX_GUESTS, PARTY_LENGTH_MIN } from '../sim/types'
 import { Calendar, Camera, Dice, Guests, Pause, Play, Plus, Restart, Sheet } from './icons'
 import { EventGlyph, EventPin, eventTone } from './EventChip'
@@ -39,6 +40,8 @@ export function Timeline() {
   const selectEvent = useToy((s) => s.selectEvent)
   const moveEvent = useToy((s) => s.moveEvent)
   const setFollow = useToy((s) => s.setFollow)
+  const speed = usePlaySpeed((s) => s.speed)
+  const cycle = usePlaySpeed((s) => s.cycle)
 
   const phone = useMedia(PHONE)
   const rootRef = useRef<HTMLDivElement>(null)
@@ -196,6 +199,9 @@ export function Timeline() {
         <div className="tl__side">
           <button className="tl__ico" onClick={restart} data-testid="party-restart" title={`Restart at ${formatClock(party.startMin)}, same guests`} aria-label="Restart the night">
             <Restart />
+          </button>
+          <button className={`tl__ico tl__speed${speed > 1 ? ' on' : ''}`} onClick={cycle} data-testid="party-speed" aria-label="Night speed" title="How fast the night plays: 1x, 4x, 8x">
+            {speed}x
           </button>
         </div>
 
