@@ -172,6 +172,7 @@ export function StageCta() {
   const stage = useToy((s) => s.stage)
   const setStage = useToy((s) => s.setStage)
   const copied = useInvite((s) => s.copied)
+  const failed = useInvite((s) => s.failed)
   if (stage === 'setup')
     return (
       <button className="cta" onClick={() => setStage('plan')} data-testid="setup-next">
@@ -183,11 +184,13 @@ export function StageCta() {
       <>
         <SetupSheetButton />
         <PosterButton />
-        <button className={`cta stage-copy${copied ? ' done' : ''}`} onClick={() => void copyInvite()} data-testid="invite-copy">
+        <button className={`cta stage-copy${copied ? ' done' : ''}`} onClick={() => void copyInvite()} data-testid="invite-copy" aria-live="polite">
           {copied ? (
             <>
               Link copied <Check size={16} strokeWidth={1.75} />
             </>
+          ) : failed ? (
+            'Hold the link below to copy'
           ) : (
             <>
               Copy invite link <Link />
