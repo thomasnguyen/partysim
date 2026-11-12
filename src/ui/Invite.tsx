@@ -8,9 +8,15 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useToy } from '../state/store'
 import { useTrailer } from '../trailer/store'
 import { dateLine, eventsLine } from '../trailer/timeline'
+<<<<<<< HEAD
 import { nightsAway, parseDate } from '../sim/clock'
+=======
+import { parseDate } from '../sim/clock'
+import { PARTY_LENGTH_MIN } from '../sim/types'
+import { icsFor } from '../party/ics'
+>>>>>>> origin/lane/guest-calendar
 import { Cinematic } from './Cinematic'
-import { Play } from './icons'
+import { Calendar, Play } from './icons'
 import markPng from '../assets/brand/mark.png'
 import { HOSTED, partyDb, useCollection } from '../party/db'
 import { ensureSeed, type ReplyDoc } from '../party/seed'
@@ -79,9 +85,31 @@ function GuestCard({ to, date, startMin, events, cover, live }: { to: string; da
   // with a name: the name in cream, the date in hot orange under it; without one the date alone takes the cream line.
   // --chars lets the CSS shrink a long name to the line rather than clip it
   const name = to ? `${to.toUpperCase()}.` : shoutDate(date)
+<<<<<<< HEAD
   // how close the night is, read before anything else; the date itself is the line under the name
   const away = nightsAway(date)
   const kicker = away > 1 ? `You're invited · ${away} nights away` : away === 1 ? "You're invited · tomorrow night" : away === 0 ? "Tonight. You're invited" : 'You were invited'
+=======
+  // the night into the guest's calendar: a .ics made on the phone, with a reminder the day before and no address
+  const saveToCalendar = () => {
+    const ics = icsFor({
+      date,
+      startMin,
+      lengthMin: PARTY_LENGTH_MIN,
+      title: 'Halloween party',
+      description: [events, inviteLink(to)].filter(Boolean).join('\n'),
+      uid: `${date}-${startMin}@hauntplan`,
+    })
+    const url = URL.createObjectURL(new Blob([ics], { type: 'text/calendar' }))
+    const a = document.createElement('a')
+    a.href = url
+    a.download = 'halloween-party.ics'
+    document.body.append(a)
+    a.click()
+    a.remove()
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000)
+  }
+>>>>>>> origin/lane/guest-calendar
   return (
     <article ref={card} className={`gcard${live ? ' gcard--live' : ''}`} data-testid="guest-card">
       <div className="gcard__cover">
@@ -107,6 +135,9 @@ function GuestCard({ to, date, startMin, events, cover, live }: { to: string; da
         <p className="gcard__when" style={cssVars({ '--i': 1 })}>
           {dateLine(date, startMin)}
         </p>
+        <button type="button" className="gcard__cal" onClick={saveToCalendar} data-testid="guest-calendar" style={cssVars({ '--i': 1 })}>
+          <Calendar /> Add to calendar
+        </button>
         {events && (
           <p className="gcard__events" style={cssVars({ '--i': 2 })}>
             {events}
