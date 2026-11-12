@@ -8,6 +8,9 @@
  * @module
  */
 
+import type * as cohost from "../cohost.js";
+import type * as cohostPrompt from "../cohostPrompt.js";
+import type * as cohostQuota from "../cohostQuota.js";
 import type * as docs from "../docs.js";
 import type * as homeHouse from "../homeHouse.js";
 import type * as parties from "../parties.js";
@@ -23,6 +26,9 @@ import type {
 } from "convex/server";
 
 declare const fullApi: ApiFromModules<{
+  cohost: typeof cohost;
+  cohostPrompt: typeof cohostPrompt;
+  cohostQuota: typeof cohostQuota;
   docs: typeof docs;
   homeHouse: typeof homeHouse;
   parties: typeof parties;
