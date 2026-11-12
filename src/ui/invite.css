@@ -178,7 +178,6 @@
 .gcard__body h2 { margin: 0; font-size: 23px; font-weight: 900; letter-spacing: -.02em; line-height: 1.1; }
 .gcard__when { margin: -4px 0 0; font-size: 14.5px; font-weight: 800; color: var(--pumpkin); }
 .gcard__events { margin: -4px 0 2px; font-size: 13.5px; font-weight: 650; line-height: 1.35; color: var(--peach-dim); }
-<<<<<<< HEAD
 .gcard__cal {
   display: inline-flex; align-items: center; gap: 6px; align-self: flex-start;
   padding: 6px 12px; border: 0; border-radius: var(--r-pill); background: var(--chip); color: var(--peach);
@@ -186,8 +185,6 @@
 }
 .gcard__cal:active { transform: scale(.97); }
 .gcard__cal svg { width: 16px; height: 16px; }
-.gcard__body > h2, .gcard__when, .gcard__cal, .gcard__events, .gcard__body > .gstick {
-=======
 /* the host's Where line under the date, with its Map link */
 .gcard__where { margin: -4px 0 0; font-size: 13px; font-weight: 700; line-height: 1.35; color: var(--peach-dim); overflow-wrap: anywhere; }
 .gcard__where a { color: var(--peach); text-decoration: underline; text-underline-offset: 2px; }
@@ -199,8 +196,7 @@
 .inv__where::placeholder { color: var(--peach-faint); }
 .inv__where:focus-visible { outline: none; box-shadow: inset 0 0 0 1.5px rgba(255, 201, 63, .6); }
 .inv__note { margin: -4px 0 0; font-size: 12px; font-weight: 600; line-height: 1.4; color: var(--peach-faint); }
-.gcard__body > h2, .gcard__when, .gcard__where, .gcard__events, .gcard__body > .gstick {
->>>>>>> origin/lane/invite-where
+.gcard__body > h2, .gcard__when, .gcard__cal, .gcard__where, .gcard__events, .gcard__body > .gstick {
   animation: g-rise var(--dur-arrive) var(--ease-glide) backwards; animation-delay: calc(var(--dur-stage) + var(--i, 0) * 2 * var(--stagger));
 }
 .gcard__rsvp { flex: 1; min-width: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
@@ -318,11 +314,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .inv__phone, .inv__side, .inv__phone.has-poster .inv__glass::after, .gcard__cover > img, .gcard__rsvp button.on,
-<<<<<<< HEAD
-  .gcard__kicker, .gcard__name, .gcard__date, .gcard__rule, .gcard__play, .gcard__body > h2, .gcard__when, .gcard__cal, .gcard__events, .gcard__body > .gstick { animation: none; }
-=======
-  .gcard__kicker, .gcard__name, .gcard__date, .gcard__rule, .gcard__play, .gcard__body > h2, .gcard__when, .gcard__where, .gcard__events, .gcard__body > .gstick { animation: none; }
->>>>>>> origin/lane/invite-where
+  .gcard__kicker, .gcard__name, .gcard__date, .gcard__rule, .gcard__play, .gcard__body > h2, .gcard__when, .gcard__cal, .gcard__where, .gcard__events, .gcard__body > .gstick { animation: none; }
   .gcard--live .gcard__title, .gcard--live .gcard__body, .gcard__playdot, .gcard__playdot svg { animation: none; transition: none; }
 }
 
