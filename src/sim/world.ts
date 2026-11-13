@@ -2,7 +2,7 @@
 // three.js. src/sim/types.ts is the contract it implements; the numbers are in ./tuning, the walkable site in
 // ./siteNav, where an event's crowd stands in ./gathering.
 import type { Hangout, Layout, PlacedYardProp, RoomLight } from '../layout/types'
-import { alongWall, courtsOf, gatesOf, pointInRoom, roomCenter, zoneName } from '../layout/derive'
+import { alongWall, courtsOf, gatesOf, pointInRoom, roomCenter, roomPhrase, zoneName } from '../layout/derive'
 import { makePathFinder } from './astar'
 import { planGathering, type Gathering } from './gathering'
 import { twistOf } from './games'
@@ -911,7 +911,7 @@ export function createWorld(
   let groupSize = 1
   let groupLeft = 0
   // where a meeting happened, as story labels: each room, then the yard's parts (made once, so telling allocates nothing)
-  const roomLabel = layout.rooms.map((r) => labelOf(`in the ${r.name.toLowerCase()}`))
+  const roomLabel = layout.rooms.map((r) => labelOf(`in the ${roomPhrase(r.name)}`))
   const LABEL_BAR = labelOf('by the drinks table')
   const LABEL_BACK = labelOf('in the backyard')
   const LABEL_FRONT = labelOf('in the front yard')
