@@ -8,6 +8,19 @@
 .door:disabled { cursor: default; }
 .door.is-opening { opacity: 0; }
 .door:focus-visible { outline: 2px solid var(--peach); outline-offset: -8px; }
+.door::before {
+  content: ""; position: absolute; inset: 50%; width: 140px; height: 140px; margin: -70px 0 0 -70px;
+  border: 2px solid var(--orange); border-radius: 50%;
+  opacity: 0.6; animation: door-pulse var(--dur-base) var(--ease-glide) 0.5s infinite;
+}
+.door:disabled::before { animation: none; opacity: 0.6; transform: scale(1.1); }
+@media (prefers-reduced-motion: reduce) {
+  .door::before { animation: none; opacity: 0.6; transform: scale(1.1); }
+}
+@keyframes door-pulse {
+  0%, 100% { transform: scale(1); opacity: 0.6; }
+  50% { transform: scale(1.2); opacity: 0.3; }
+}
 .door__name {
   max-width: 100%; font-size: clamp(40px, 13vw, 88px); font-weight: 900; line-height: 1; color: var(--clay);
   overflow-wrap: anywhere; text-shadow: 0 2px 18px rgba(0, 0, 0, .45);
