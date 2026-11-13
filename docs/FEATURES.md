@@ -311,6 +311,7 @@ Synthesized sound: night ambience, crowd murmur, doorbell on arrivals, screams o
 
 The guest page inside a phone frame, who it is addressed to, the link that carries the night, and a live read of every reply.
 - **Get there:** `/?stage=invite` or the stepper's `stage-invite`.
+- **Send kit:** under the link, `invite-copy-message` copies a ready-to-send message with the link and `invite-copy-all` copies one "Name: link" line per guest-list name; each reads "Copied" or "Could not copy" for 2.6 s. `invite-more` says how many names the five chips leave out.
 - **Drive it:** the phone holds `guest-card` (same controls as the guest page). Pick the guest: `invite-for-<firstname lowercase>` (first five guest-list names) or `invite-for-anyone`. Link text `invite-link`; `invite-copy` copies it ("Link copied" for 2.6 s). Pulse `pulse`: `replies-going|maybe|cant`, `pulse-potluck`, `pulse-poll-<pollDocId>`, `pulse-contest` (with `contest-crown`), `pulse-wall`; `pulse-see-all` expands (`contest-host` standings, `replies-comments`).
 - **States:** no guest list (only "Anyone", the card shows the date alone); a named guest ("MABEL." over the date); a fresh reply bumps its count; poster grabbed from the canvas after about 1.4 s.
 - **Where:** `invite-where` in the side column (saved on this device as the `where` pref, sent in the link as `wh`; anyone holding the link can read it). The guest page shows it under the date as `guest-where` with a `guest-map` link.
