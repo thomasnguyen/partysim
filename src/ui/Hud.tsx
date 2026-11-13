@@ -152,7 +152,7 @@ export function Hud() {
             <GuestCard />
             <Vibe />
             <StockDashboard />
-            {/* after the Vibe: an open readout hides the feed (feed.css, a sibling selector) */}
+            {/* after the Vibe and the PlacePanel: an open readout or place panel hides the feed (feed.css, a sibling selector) */}
             <PartyFeed />
             <NightRecap />
             <Timeline />
