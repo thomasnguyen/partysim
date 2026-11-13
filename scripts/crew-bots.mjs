@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Sets up this project's Kiro Crew Bots: five named assistants on this repository's workspace, each with its
+// Sets up this project's Kiro Crew Bots: eight named assistants on this repository's workspace, each with its
 // own memory and its own model. See docs/kiroween/kiro-crew.md, "Bots".
 //   npm run crew:bots              show what would be created
 //   npm run crew:bots -- --apply   create the missing ones; a Bot that exists is left alone
@@ -60,6 +60,36 @@ const BOTS = [
     agent: 'zombie',
     permission: 'Reads (writes only its evidence folder)',
     say: 'haunt the invite · haunt <url>',
+  },
+  {
+    name: 'hauntplan-witch',
+    label: 'Witch (design lead)',
+    model: null, // the Crew default (auto): it directs designers and critics, so it gets the strongest pick
+    job: 'Owns the look: sets the direction for a screen, has the Mummy build variants and the Ghost judge them, applies the winner and logs it.',
+    goal: `Job: take one screen or visible moment from a direction to a shipped, logged design.\nWon't: override .design/vetoes.md, push, merge, deploy, or touch north_star.md.\nDone: the winning variant is applied in a lane, \`npm run check\` passes, a 1440x900 screenshot is under docs/local/evidence/<lane>/, and .design/decisions.md has the entry.`,
+    agent: 'design-lead',
+    permission: 'Default (reads and writes in a lane)',
+    say: 'Witch, design <screen> · set the direction',
+  },
+  {
+    name: 'hauntplan-mummy',
+    label: 'Mummy (designer)',
+    model: null,
+    job: 'Builds one complete design variant on one angle, in its own folder. Never edits app source.',
+    goal: `Job: build one complete design variant on the angle given.\nWon't: edit app source, write outside .design/variants/<name>/, or ask the owner.\nDone: the variant folder holds a CSS override or standalone HTML with real copy, and the reply names the path and the angle in one line.`,
+    agent: 'designer',
+    permission: 'Default (writes only .design/variants/)',
+    say: 'Mummy, wrap up a variant of <screen> as <angle>',
+  },
+  {
+    name: 'hauntplan-ghost',
+    label: 'Ghost (design critic)',
+    model: 'claude-sonnet-4.5', // a different model from the builders, so its eye is its own
+    job: 'Judges design variants it did not build, from their screenshots, and returns a pick. Never edits.',
+    goal: `Job: judge the named variants from their screenshots against DESIGN.md and the eye-candy bar.\nWon't: edit anything or ask the owner.\nDone: a pick, a ranking, what works and fails per variant, one idea to steal and one fix before shipping.`,
+    agent: 'design-critic',
+    permission: 'Reads',
+    say: 'Ghost, judge <variant folders> · which one ships?',
   },
 ]
 
