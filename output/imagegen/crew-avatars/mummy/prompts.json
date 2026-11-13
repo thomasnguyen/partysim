@@ -1,0 +1,58 @@
+{
+  "date": "2026-11-12",
+  "tool": "built-in image_gen",
+  "references": [
+    {
+      "file": "ref-dracula.png",
+      "role": "style master"
+    },
+    {
+      "file": "ref-reaper.png",
+      "role": "supporting set reference"
+    },
+    {
+      "file": "ref-frankenstein.png",
+      "role": "supporting set reference"
+    }
+  ],
+  "images": [
+    {
+      "file": "mummy-a.png",
+      "prompt": "Create a single original Mummy character avatar for PartySim, a Halloween party app, as a member of the same friendly monster helper-bot crew shown in the reference images.\n\nREFERENCE ROLES: ref-dracula.png is the definitive style master. Match its sculptural 3D clay-toy rendering, matte soft clay surface, subtly faceted bevelled geometry, camera, lighting, character scale, and bust framing exactly. ref-reaper.png and ref-frankenstein.png are supporting set references only. Make a new Mummy, not a combination of their facial features or costumes. Do not copy their props.\n\nOUTPUT: One square 1024 x 1024 PNG with a genuinely transparent background: alpha 0 outside the character, including open spaces in the silhouette. No backdrop, no fake checkerboard, no ground plane, no shadow ellipse, no border, no badge, no text or watermark.\n\nCOMPOSITION: A centred head-and-shoulders bust, flat-cut at the chest like Dracula, three-quarter view turned slightly toward image right with the friendly face readable. Match Dracula's roughly 85% canvas-height occupancy, top and bottom margins, head size, and shoulder width. Complete silhouette comfortably inside the canvas. Broad simple sculptural forms and a strong silhouette that remains readable as a round profile picture at 64 px. No full body, no pedestal.\n\nCHARACTER: The crew's DESIGNER, who builds one design variant at a time. Chunky soft cream/ivory bandage wraps cover his head, neck, shoulders and chest. Signature colour is pale CREAM #ffe3cf, clearly light cream even at 64 px, with gentle warm peach shading. Clean thick clay ribbon wraps, with broad bevelled edges, subtle planar facets and the same tactile matte clay grain as Dracula; never smooth shiny plastic and never gauze threads. One single round candle-gold eye peeks between the wraps; the other eye is completely covered. A small happy smile shows through a separate shallow gap. The visible surface beneath both openings is warm pale peach, never black or a dark cavity. Use only a fine muted plum smile line and small pupil for facial definition. No rot, decay, damage, fraying, skull cavities or dark gaps. One loose cream bandage end curls upward from the shoulder and its end gently coils around one tiny chunky pencil as if sketching. The pencil is candle gold with cream wood and a muted plum graphite tip, with no red eraser. It must unmistakably be a ribbon holding the pencil, not a human hand. Keep that single pencil close to the bust within the avatar silhouette; no extra props.\n\nSTYLE AND LIGHT: Exactly the cosy sculptural 3D clay toy art direction of ref-dracula.png: restrained bevelled faceting on every large form, matte soft clay, warm apricot key light from upper left and faint lavender fill from the right. Any deepest form shadows or tiny dark accents use plum #2a1526 / #4a2640, never pure black, without making the pale wraps dirty or the openings dark. Keep the overall cream dominance. Friendly, a little smug, gentle, eager, crafty and cosy-spooky; never grim or scary. No red anywhere, no blood, no gore. Original character, not a likeness of any famous film or game character.\n\nTAKE A: A relaxed upright pose with a small asymmetric knowing smile, one round attentive gold eye, and the brow wrap subtly lifted with quiet confidence. The loose bandage makes one simple upward curl beside the shoulder, holding the tiny pencil at a gentle diagonal as if ready to sketch.",
+      "date": "2026-11-12",
+      "rerolls": 1,
+      "selected_generation": 1,
+      "total_generations": 2,
+      "reroll_prompt": "Edit this existing Mummy avatar only to clean the transparent cutout edges. Keep the character design, exact pose and expression, cream palette, gold eye and pencil, warm apricot upper-left light, lavender right fill, sculptural matte faceted clay texture, proportions and framing unchanged. Preserve the chest cut and curling ribbon holding the pencil. Remove ALL stray red, yellow, white or colored pixels and flecks around the outside of the character silhouette, including underneath the flat chest edge, between the pencil and head, and around the loose ribbon. Remove any color contamination and halos from the edge. The result must have a precise, smooth antialiased silhouette on genuinely transparent alpha 0 background, including all spaces between forms. No exterior pixels, no cast shadow, no ground, no background, no white fringe, no red anywhere, no border, no text. The full character must remain unchanged and fill about 85% of a square 1024 x 1024 canvas. Output the same single avatar as a clean transparent PNG.",
+      "reroll_selected": false,
+      "reroll_result": "Cleanup reroll increased edge artifacts; original generation retained.",
+      "verification": "1024x1024 RGBA PNG; actual alpha-0 background; visually inspected at 64px.",
+      "remaining_limitation": "Fine colored edge speckles remain in the built-in output.",
+      "transparent_background": true,
+      "output_size": [
+        1024,
+        1024
+      ],
+      "postprocessing": "Resampled built-in output from 1254x1254 to 1024x1024 using macOS sips, preserving alpha."
+    },
+    {
+      "file": "mummy-b.png",
+      "prompt": "Create a single original Mummy character avatar for PartySim, a Halloween party app, as a member of the same friendly monster helper-bot crew shown in the reference images.\n\nREFERENCE ROLES: ref-dracula.png is the definitive style master. Match its sculptural 3D clay-toy rendering, matte soft clay surface, subtly faceted bevelled geometry, camera, lighting, character scale, and bust framing exactly. ref-reaper.png and ref-frankenstein.png are supporting set references only. Make a new Mummy, not a combination of their facial features or costumes. Do not copy their props.\n\nOUTPUT: One square 1024 x 1024 PNG with a genuinely transparent background: alpha 0 outside the character, including open spaces in the silhouette. No backdrop, no fake checkerboard, no ground plane, no shadow ellipse, no border, no badge, no text or watermark.\n\nCOMPOSITION: A centred head-and-shoulders bust, flat-cut at the chest like Dracula, three-quarter view turned slightly toward image right with the friendly face readable. Match Dracula's roughly 85% canvas-height occupancy, top and bottom margins, head size, and shoulder width. Complete silhouette comfortably inside the canvas. Broad simple sculptural forms and a strong silhouette that remains readable as a round profile picture at 64 px. No full body, no pedestal.\n\nCHARACTER: The crew's DESIGNER, who builds one design variant at a time. Chunky soft cream/ivory bandage wraps cover his head, neck, shoulders and chest. Signature colour is pale CREAM #ffe3cf, clearly light cream even at 64 px, with gentle warm peach shading. Clean thick clay ribbon wraps, with broad bevelled edges, subtle planar facets and the same tactile matte clay grain as Dracula; never smooth shiny plastic and never gauze threads. One single round candle-gold eye peeks between the wraps; the other eye is completely covered. A small happy smile shows through a separate shallow gap. The visible surface beneath both openings is warm pale peach, never black or a dark cavity. Use only a fine muted plum smile line and small pupil for facial definition. No rot, decay, damage, fraying, skull cavities or dark gaps. One loose cream bandage end curls upward from the shoulder and its end gently coils around one tiny chunky pencil as if sketching. The pencil is candle gold with cream wood and a muted plum graphite tip, with no red eraser. It must unmistakably be a ribbon holding the pencil, not a human hand. Keep that single pencil close to the bust within the avatar silhouette; no extra props.\n\nSTYLE AND LIGHT: Exactly the cosy sculptural 3D clay toy art direction of ref-dracula.png: restrained bevelled faceting on every large form, matte soft clay, warm apricot key light from upper left and faint lavender fill from the right. Any deepest form shadows or tiny dark accents use plum #2a1526 / #4a2640, never pure black, without making the pale wraps dirty or the openings dark. Keep the overall cream dominance. Friendly, a little smug, gentle, eager, crafty and cosy-spooky; never grim or scary. No red anywhere, no blood, no gore. Original character, not a likeness of any famous film or game character.\n\nTAKE B: A slightly inquisitive head tilt with a small cheerful curved smile and one round bright attentive gold eye, eager about a new design idea. The loose bandage makes one simple upward curl beside the shoulder, lifting the tiny pencil slightly more upright near the cheek in a thoughtful sketching pose. Same colours, proportions, style and framing as take A.",
+      "date": "2026-11-12",
+      "rerolls": 1,
+      "selected_generation": 1,
+      "total_generations": 2,
+      "reroll_prompt": "Polish this existing Mummy avatar into a pristine production-ready cutout PNG. Retain the same character design, head tilt, single gold eye, small happy smile, cream wraps, one bandage end curling up to hold the gold pencil, broad matte bevelled clay forms, chest crop, warm upper-left light and subtle lavender right fill. Re-render the silhouette boundary with perfectly clean and precise edges. The space outside the character, below the chest, between the head and pencil, and between the neck and curling ribbon must be completely empty alpha 0. No stray pixels, no speckles, no edge halos, no fringe. Preserve actual transparent background. Maintain a square 1024x1024 canvas, centred bust occupying approximately 85% of the canvas. Pale ivory #ffe3cf wraps, soft peach shading, candle gold pencil and iris, small muted plum features. No red. No ground, cast shadow, text, border, badge, or additional object.",
+      "reroll_selected": false,
+      "reroll_result": "Cleanup reroll increased edge artifacts; original generation retained.",
+      "verification": "1024x1024 RGBA PNG; actual alpha-0 background; visually inspected at 64px.",
+      "remaining_limitation": "Fine colored edge speckles remain in the built-in output.",
+      "transparent_background": true,
+      "output_size": [
+        1024,
+        1024
+      ],
+      "postprocessing": "Resampled built-in output from 1254x1254 to 1024x1024 using macOS sips, preserving alpha."
+    }
+  ]
+}
