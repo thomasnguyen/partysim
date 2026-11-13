@@ -23,6 +23,11 @@ function verdict(b: Beat) {
     if (b.after === b.before) return `${cap(b.fix)} made no difference in ${b.place} this night.`
     return `${cap(b.fix)} left fewer guests talking in ${b.place} this night.`
   }
+  if (b.measure === 'fed') {
+    if (b.after > b.before) return `With ${b.fix}, more plates go out this night.`
+    if (b.after === b.before) return `${cap(b.fix)} served no more plates this night.`
+    return `${cap(b.fix)} served fewer plates this night.`
+  }
   if (b.measure === 'loud') {
     if (b.after < b.before) return `With ${b.fix}, fewer guests are drowned out at ${b.place}.`
     if (b.after === b.before) return `${cap(b.fix)} made no difference at ${b.place} this night.`
@@ -87,7 +92,7 @@ export function InsightTag() {
   }, [visible, pin])
 
   if (!visible || !pin) return null
-  const better = !!beat?.done && (beat.measure === 'talk' ? beat.after > beat.before : beat.after < beat.before)
+  const better = !!beat?.done && (beat.measure === 'talk' || beat.measure === 'fed' ? beat.after > beat.before : beat.after < beat.before)
   const hotJam = beat ? !better : severity >= 0.6
   const f = fixOf(action)
   return (
@@ -97,7 +102,7 @@ export function InsightTag() {
           <div className="insight-tag__pill" data-testid="decision-beat" data-done={beat.done}>
             <span key={String(beat.done)} className="insight-tag__line">{verdict(beat)}</span>
             <span className="insight-tag__count" data-testid="decision-count">
-              {beat.measure === 'loud' ? "couldn't hear by" : beat.measure === 'talk' ? 'talked in here by' : 'stuck here by'} {clockLabel(beat.minute, startMin)}
+              {beat.measure === 'loud' ? "couldn't hear by" : beat.measure === 'talk' ? 'talked in here by' : beat.measure === 'fed' ? 'plates served by' : 'stuck here by'} {clockLabel(beat.minute, startMin)}
               <b className="insight-tag__was">{beat.before}</b>
               <i aria-hidden="true">→</i>
               <b key={beat.after} className={`insight-tag__now${beat.done ? (better ? ' better' : ' same') : ''}`}>{beat.after}</b>
