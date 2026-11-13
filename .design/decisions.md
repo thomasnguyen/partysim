@@ -413,3 +413,13 @@ The night's bottom bar held five jobs at one weight (transport, the rail, add, a
 - **Cents, not dollars:** the sheet shows prices to the cent ($75.98). The shop sheet's whole-dollar format stays for its own totals.
 - **Link label:** each cell's link reads the retailer name, as requirement 3.4 asks, under a column header that also carries the retailer name.
 - Evidence: `docs/local/evidence/retailer-inventory-dashboard/` (dashboard on the day of the checks, the same sheet on 2026-11-11, a stale and over-budget scratch state, the shop chip).
+
+## 2026-11-13 The first seconds on the night (lane/first-seconds, a trial)
+
+- **What a first visit sees:** the house rising, the pitch top left and "Preview my invite" alone, for 6.5 s after the house is up. Then the planner settles in with the load's own choreography. Any press, scroll or key shows it at once; moving the pointer does not. Once per page load; `?stage=` and `?intro=off` skip it.
+- **The pitch replaces the mood line:** "Your party invite is a horror movie trailer." / "Set in your real house, with each guest's name on it." It stays after the reveal, on one line at laptop width so the block keeps its height above the rail.
+- **One caption under the button:** "Plays the 22-second trailer". It goes with the reveal. The button grows once (1.05, 640 ms) at 3.2 s; it never loops.
+- **Held back as well:** mute and Save trailer, so the button stands alone in the corner.
+- **Variant `?intro=choice`:** no timer; a "Plan the party" text link under the caption (or any press) shows the planner.
+- Rejected: an automatic day-to-night flip during the hold (pushes toward a darker look), a looping pulse, moving the headline.
+- Evidence: `docs/local/evidence/first-seconds/`.
