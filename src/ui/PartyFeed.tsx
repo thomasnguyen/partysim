@@ -47,6 +47,7 @@ interface Candidate {
   score: number
 }
 interface Post {
+  /** the bubble's list key: feed.count when it was posted, unique for the page (a story log index repeats once the house changes) */
   k: number
   id: number
   name: string
@@ -100,7 +101,7 @@ function post(w: World, c: Candidate) {
   let agree = 0
   if (g) for (let j = 0; j < w.guests.count; j++) if (j !== i && w.guests.gripe[j] === g) agree++
   feed.posts.unshift({
-    k: c.k,
+    k: feed.count,
     id: c.id,
     name,
     variant: i >= 0 ? w.guests.variant[i] : variantForName(name),
