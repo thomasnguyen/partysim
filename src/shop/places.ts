@@ -218,7 +218,7 @@ export function shopByPlace(s: ShopState, reaper: P2, lines: Line[] = linesFor(s
   const placeDollars = apportion(placeCents, total)
   const groups: PlaceGroup[] = []
   ids.forEach((id, gi) => {
-    const entries = [...(cents.get(id)?.values() ?? [])].sort((a, b) => CATALOG.indexOf(a.line.item) - CATALOG.indexOf(b.line.item))
+    const entries = [...(cents.get(id)?.values() ?? [])].sort((a, b) => CATALOG.findIndex((p) => p.id === a.line.item.id) - CATALOG.findIndex((p) => p.id === b.line.item.id))
     if (id === NIGHT && !entries.length) return
     const rowDollars = apportion(
       entries.map((e) => e.cents),

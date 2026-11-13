@@ -47,7 +47,7 @@ export interface Product {
   mapsTo: MapsTo
   group: Group
   /** how a placed count reads: [one, many] */
-  noun: [string, string]
+  noun: readonly [string, string]
   /** a game supply: how many of `noun` one game uses when its rules don't say it in those words (default 1) */
   perGame?: number
 }
@@ -55,7 +55,7 @@ export interface Product {
 const CHECKED = '2026-11-07'
 const CHECKED_GAMES = '2026-11-08'
 
-export const CATALOG: Product[] = [
+export const CATALOG = [
   // ---- inside ----
   {
     id: 'jack-o-lanterns', name: "LED jack-o'-lanterns, set of 3", retailer: 'Home Depot',
@@ -189,7 +189,9 @@ export const CATALOG: Product[] = [
     url: 'https://www.target.com/p/sharpie-5pk-permanent-markers-fine-tip-multicolored/-/A-78025450',
     price: 4.89, checked: CHECKED_GAMES, unit: '5 markers', qtyPer: 1, mapsTo: 'supply:markers', group: 'Games', noun: ['pack', 'packs'],
   },
-]
+] as const satisfies readonly Product[]
+
+export type ProductId = (typeof CATALOG)[number]['id']
 
 export const PRICES_CHECKED = 'Nov 7–8, 2026'
 

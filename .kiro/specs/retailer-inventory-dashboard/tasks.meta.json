@@ -1,0 +1,203 @@
+{
+  "pbtResults": {},
+  "executionHistory": {
+    "1.1 Make the catalog ids a type": [
+      {
+        "executionId": "61d1c5b5-2292-43a9-b9a5-e31662dfe321",
+        "chatSessionId": "sess_187b89db-2cf2-4465-b276-9edf9a2d45db",
+        "timestamp": 1794448962825
+      },
+      {
+        "executionId": "61d1c5b5-2292-43a9-b9a5-e31662dfe321",
+        "chatSessionId": "sess_187b89db-2cf2-4465-b276-9edf9a2d45db",
+        "timestamp": 1794448973099
+      },
+      {
+        "executionId": "61d1c5b5-2292-43a9-b9a5-e31662dfe321",
+        "chatSessionId": "sess_187b89db-2cf2-4465-b276-9edf9a2d45db",
+        "timestamp": 1794449029373
+      }
+    ],
+    "1.2 Create the stock file types and header": [
+      {
+        "executionId": "61d1c5b5-2292-43a9-b9a5-e31662dfe321",
+        "chatSessionId": "sess_187b89db-2cf2-4465-b276-9edf9a2d45db",
+        "timestamp": 1794448962866
+      },
+      {
+        "executionId": "61d1c5b5-2292-43a9-b9a5-e31662dfe321",
+        "chatSessionId": "sess_187b89db-2cf2-4465-b276-9edf9a2d45db",
+        "timestamp": 1794449040331
+      },
+      {
+        "executionId": "61d1c5b5-2292-43a9-b9a5-e31662dfe321",
+        "chatSessionId": "sess_187b89db-2cf2-4465-b276-9edf9a2d45db",
+        "timestamp": 1794449692959
+      }
+    ],
+    "1.3 Seed STOCK with the nine catalog rows": [
+      {
+        "executionId": "61d1c5b5-2292-43a9-b9a5-e31662dfe321",
+        "chatSessionId": "sess_187b89db-2cf2-4465-b276-9edf9a2d45db",
+        "timestamp": 1794448962899
+      },
+      {
+        "executionId": "61d1c5b5-2292-43a9-b9a5-e31662dfe321",
+        "chatSessionId": "sess_187b89db-2cf2-4465-b276-9edf9a2d45db",
+        "timestamp": 1794449699937
+      },
+      {
+        "executionId": "61d1c5b5-2292-43a9-b9a5-e31662dfe321",
+        "chatSessionId": "sess_187b89db-2cf2-4465-b276-9edf9a2d45db",
+        "timestamp": 1794449734818
+      }
+    ],
+    "1.4 Write the owner's instructions doc": [
+      {
+        "executionId": "61d1c5b5-2292-43a9-b9a5-e31662dfe321",
+        "chatSessionId": "sess_187b89db-2cf2-4465-b276-9edf9a2d45db",
+        "timestamp": 1794448962929
+      },
+      {
+        "executionId": "61d1c5b5-2292-43a9-b9a5-e31662dfe321",
+        "chatSessionId": "sess_187b89db-2cf2-4465-b276-9edf9a2d45db",
+        "timestamp": 1794449740033
+      }
+    ],
+    "2.1 Date helpers and constants in stockCheck.ts": [
+      {
+        "executionId": "61d1c5b5-2292-43a9-b9a5-e31662dfe321",
+        "chatSessionId": "sess_187b89db-2cf2-4465-b276-9edf9a2d45db",
+        "timestamp": 1794448962957
+      },
+      {
+        "executionId": "61d1c5b5-2292-43a9-b9a5-e31662dfe321",
+        "chatSessionId": "sess_187b89db-2cf2-4465-b276-9edf9a2d45db",
+        "timestamp": 1794449699976
+      },
+      {
+        "executionId": "61d1c5b5-2292-43a9-b9a5-e31662dfe321",
+        "chatSessionId": "sess_187b89db-2cf2-4465-b276-9edf9a2d45db",
+        "timestamp": 1794449734432
+      }
+    ],
+    "2.2 Build stockRows": [
+      {
+        "executionId": "61d1c5b5-2292-43a9-b9a5-e31662dfe321",
+        "chatSessionId": "sess_187b89db-2cf2-4465-b276-9edf9a2d45db",
+        "timestamp": 1794448962989
+      },
+      {
+        "executionId": "61d1c5b5-2292-43a9-b9a5-e31662dfe321",
+        "chatSessionId": "sess_187b89db-2cf2-4465-b276-9edf9a2d45db",
+        "timestamp": 1794449740075
+      }
+    ],
+    "2.3 Build stockSummary": [
+      {
+        "executionId": "61d1c5b5-2292-43a9-b9a5-e31662dfe321",
+        "chatSessionId": "sess_187b89db-2cf2-4465-b276-9edf9a2d45db",
+        "timestamp": 1794448963017
+      }
+    ],
+    "3.1 Add the stock view store": [
+      {
+        "executionId": "61d1c5b5-2292-43a9-b9a5-e31662dfe321",
+        "chatSessionId": "sess_187b89db-2cf2-4465-b276-9edf9a2d45db",
+        "timestamp": 1794448963046
+      },
+      {
+        "executionId": "61d1c5b5-2292-43a9-b9a5-e31662dfe321",
+        "chatSessionId": "sess_187b89db-2cf2-4465-b276-9edf9a2d45db",
+        "timestamp": 1794448973363
+      },
+      {
+        "executionId": "61d1c5b5-2292-43a9-b9a5-e31662dfe321",
+        "chatSessionId": "sess_187b89db-2cf2-4465-b276-9edf9a2d45db",
+        "timestamp": 1794449029430
+      }
+    ],
+    "3.2 Add the stock rows hook": [
+      {
+        "executionId": "61d1c5b5-2292-43a9-b9a5-e31662dfe321",
+        "chatSessionId": "sess_187b89db-2cf2-4465-b276-9edf9a2d45db",
+        "timestamp": 1794448963078
+      }
+    ],
+    "4.1 Build the sheet shell and its base CSS": [
+      {
+        "executionId": "61d1c5b5-2292-43a9-b9a5-e31662dfe321",
+        "chatSessionId": "sess_187b89db-2cf2-4465-b276-9edf9a2d45db",
+        "timestamp": 1794448963124
+      }
+    ],
+    "4.2 Render the product rows and retailer cells": [
+      {
+        "executionId": "61d1c5b5-2292-43a9-b9a5-e31662dfe321",
+        "chatSessionId": "sess_187b89db-2cf2-4465-b276-9edf9a2d45db",
+        "timestamp": 1794448963155
+      }
+    ],
+    "4.3 Add the foot totals": [
+      {
+        "executionId": "61d1c5b5-2292-43a9-b9a5-e31662dfe321",
+        "chatSessionId": "sess_187b89db-2cf2-4465-b276-9edf9a2d45db",
+        "timestamp": 1794448963186
+      }
+    ],
+    "5.1 Add the \"Check stock\" chip to the shop sheet": [
+      {
+        "executionId": "61d1c5b5-2292-43a9-b9a5-e31662dfe321",
+        "chatSessionId": "sess_187b89db-2cf2-4465-b276-9edf9a2d45db",
+        "timestamp": 1794448963213
+      },
+      {
+        "executionId": "61d1c5b5-2292-43a9-b9a5-e31662dfe321",
+        "chatSessionId": "sess_187b89db-2cf2-4465-b276-9edf9a2d45db",
+        "timestamp": 1794449740117
+      }
+    ],
+    "5.2 Mount the dashboard in the HUD plan stage": [
+      {
+        "executionId": "61d1c5b5-2292-43a9-b9a5-e31662dfe321",
+        "chatSessionId": "sess_187b89db-2cf2-4465-b276-9edf9a2d45db",
+        "timestamp": 1794448963240
+      }
+    ],
+    "5.3 Log the file and logic in ARCHITECTURE.md": [
+      {
+        "executionId": "61d1c5b5-2292-43a9-b9a5-e31662dfe321",
+        "chatSessionId": "sess_187b89db-2cf2-4465-b276-9edf9a2d45db",
+        "timestamp": 1794448963267
+      }
+    ],
+    "6. Checkpoint - Ensure all checks pass, ask the user if questions arise.": [
+      {
+        "executionId": "61d1c5b5-2292-43a9-b9a5-e31662dfe321",
+        "chatSessionId": "sess_187b89db-2cf2-4465-b276-9edf9a2d45db",
+        "timestamp": 1794448963299
+      }
+    ],
+    "7.1 Run the checks and capture the screenshots": [
+      {
+        "executionId": "61d1c5b5-2292-43a9-b9a5-e31662dfe321",
+        "chatSessionId": "sess_187b89db-2cf2-4465-b276-9edf9a2d45db",
+        "timestamp": 1794448963331
+      }
+    ],
+    "7.2 Check the build rejects bad stock entries": [
+      {
+        "executionId": "61d1c5b5-2292-43a9-b9a5-e31662dfe321",
+        "chatSessionId": "sess_187b89db-2cf2-4465-b276-9edf9a2d45db",
+        "timestamp": 1794448963365
+      }
+    ],
+    "7.3 Check the states that the seed cannot show, and log the work": [
+      {
+        "executionId": "61d1c5b5-2292-43a9-b9a5-e31662dfe321",
+        "chatSessionId": "sess_187b89db-2cf2-4465-b276-9edf9a2d45db",
+        "timestamp": 1794448963391
+      }
+    ]
+  }
+}
