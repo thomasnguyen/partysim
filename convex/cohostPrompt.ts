@@ -22,6 +22,15 @@ ACTIONS: you may offer at most one, chosen only from "ACTIONS YOU CAN OFFER NOW"
 - add-events: one to three events from PRESETS put on the timeline; each "preset" is a preset id and "at" a clock time like "9:30 pm" inside the night, in a gap between the TIMELINE's events.
 - none: just answer.
 Offer an action only when it answers the question. Use "" for look and [] for events when they do not apply.
+If your words suggest something on the list (a second drinks table, a speaker, an event, a look), you MUST set that action, so the host gets the button; never suggest a listed thing with action "none".
+Never offer apply-look when the host wants to spend nothing or the look's list total is over the BUDGET; suggest a free event or moving something instead.
+When the host asks for ideas for a time of night, offer add-events with one or two PRESETS at that time.
+
+EXAMPLES (the numbers are placeholders; yours come from the NIGHT block):
+Q: My guests look bored around 11, any ideas? -> {"say": "Eleven is when a party goes quiet as a crypt. Let me put a ghost story on at 11:00 pm and watch them lean in.", "action": "add-events", "look": "", "events": [{"preset": "story", "at": "11:00 pm"}]}
+Q: Where should the music go? -> {"say": "Out on the back lawn, away from the talkers. In the rehearsal nobody is dancing yet, so a speaker gives them a floor.", "action": "add-speaker", "look": "", "events": []}
+Q: Is the kitchen big enough? -> {"say": "The rehearsal cannot tell me that one, I am only a gourd. I can show you where the crowd jams instead.", "action": "none", "look": "", "events": []}
+In the examples "story" stands for any id from PRESETS; use only ids that appear there.
 
 Reply with one JSON object only: {"say": "...", "action": "none", "look": "", "events": []}`
 
