@@ -23,6 +23,7 @@ import { cssVars } from './cssVars'
 import { hasRestoredNight } from '../state/partySync'
 import { Pulse } from './GuestHost'
 import { DoorLayer } from './DoorLayer'
+import { GuestPoster } from './PosterButton'
 import { useDoor } from '../state/door'
 import './invite.css'
 
@@ -161,6 +162,7 @@ function GuestCard({ to, date, startMin, events, cover, live, where }: { to: str
         {w.asking === 'rsvp' && w.ask}
         {whoOpen && <WhoList me={w.who} />}
         <GuestSections w={w} startMin={startMin} />
+        <GuestPoster name={to} />
         <p className="gcard__fine">{HOSTED ? 'No account. The host sees your replies as you tap.' : 'No account. Your replies stay on this device for now.'}</p>
         {live && (
           <p className="gcard__brand">
