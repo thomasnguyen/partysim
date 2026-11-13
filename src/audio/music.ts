@@ -18,13 +18,12 @@ const LOOP_SECONDS = 2_761_044 / 44_100
 const db = (d: number) => Math.pow(10, d / 20)
 
 /**
- * Measured, not guessed (docs/local/evidence/music/levels.txt; the file itself is -23 LUFS). By day the music is
- * the room: about -28 LUFS against a -38 LUFS bed, about 5 dB under the doorbell at its loudest (9 once ducked).
- * At full night it steps down to about -33 LUFS, a decibel under the wind and crickets (-32) and well under the
- * full-house murmur (-28), so the night reads as the night and the party talks over the band.
+ * Measured (docs/local/evidence/music/levels.txt; the file itself is -23 LUFS), then raised 4 dB by ear on Nov 12:
+ * by day about -24 LUFS, the room's main sound; at full night about -29 LUFS, level with the wind and crickets
+ * (raised 4 dB in engine.ts) and the full-house murmur (lowered 3 dB), so the band carries the night.
  */
-const DAY = db(-5)
-const NIGHT = db(-10)
+const DAY = db(-1)
+const NIGHT = db(-6)
 /** the first fade in after the gesture: slow enough that it arrives, not blares */
 const FADE_IN = 3
 /** with the camera in close on the speaker, the background music is this many dB under, so two songs never fight */

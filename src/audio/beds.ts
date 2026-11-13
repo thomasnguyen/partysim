@@ -197,7 +197,7 @@ export interface Murmur {
 
 /**
  * The recorded crowd under `level` (which still carries how full the house is): this trim puts a full house at about
- * -29 LUFS through the chain, where the synthesized murmur sat, so the party talks over the band at night.
+ * -29 LUFS through the chain, where the synthesized murmur sat (the crowd bus in engine.ts takes it 3 dB under that).
  */
 const CROWD_TRIM = 6.5
 /** a laugh is a 1.6 to 2.4 s slice of the group laughing, at this level */
