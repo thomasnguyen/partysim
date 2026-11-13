@@ -1,0 +1,128 @@
+{
+  "date": "2026-11-12",
+  "generator": "Built-in image_gen.imagegen",
+  "rerolls_definition": "Additional image-generation attempts after the first attempt for that variant, including targeted correction edits.",
+  "style_references": [
+    "ref-reaper.png",
+    "ref-mark.png"
+  ],
+  "export": {
+    "format": "PNG RGBA",
+    "avatar_size": [
+      1024,
+      1024
+    ],
+    "generated_source_size": [
+      1254,
+      1254
+    ],
+    "process": "Size export only: fit the generated character bounds (alpha >= 16) proportionally within 870 x 870 pixels, centred on a transparent 1024 x 1024 canvas. Preserve generated alpha and antialiased edges. No artistic repainting."
+  },
+  "assets": [
+    {
+      "file": "dracula-a.png",
+      "date": "2026-11-12",
+      "rerolls": 1,
+      "prompt": "Use case: identity-preserve.\nEdit the attached Dracula avatar to produce the final dracula-a.png. Preserve this exact original friendly Dracula identity, facial proportions, welcoming one-fang smile, raised eyebrow, three-quarter pose, slicked-back widow's peak, stiff high plum cape collar, tiny gold clasp, cream cravat, warm apricot upper-left key light, faint lavender right fill, broad bevelled clay facets and matte soft-clay texture.\n\nCorrect the cutout: remove every stray colored pixel or fringe along the silhouette, especially the red flecks above the hair and around the bottom and the pink flecks near the ear. The silhouette must be clean with natural antialiasing only. No red in any part of the image. Shorten the one fang slightly and give its tip a soft blunt clay rounding.\n\nOutput one square 1024x1024 RGBA image. The entire head-and-shoulders bust is centred and fits within approximately 85% of the canvas height and width, leaving a clear transparent margin on all four sides. The source's subject scale is the intended scale. Make the character itself solid and opaque, with only edge antialiasing partially transparent. Everything outside the character must be actual alpha 0, not a painted background. Preserve genuine transparency.\nPalette: deep plum #2a1526 and #4a2640 cape and hair, peach cream #ffe3cf skin tinted subtly lavender, candle gold #ffc93f clasp, tiny pumpkin orange #ff7a33 lining accents, lavender #cfbaff fill. No red, blood, red eyes, ground plane, shadow ellipse, pedestal, border, badge, text, watermark or extra objects. Friendly sculptural 3D clay-toy, never glossy smooth plastic. Keep the broad simple forms readable at 64 px in a circle and charming at 512 px.",
+      "prompt_history": [
+        {
+          "attempt": 1,
+          "prompt": "Use case: stylized-concept.\nCreate ONE production avatar image, dracula-a.png, square 1024x1024, for PartySim's friendly monster crew. Dracula is the charming front desk helper, a slightly smug theatrical maitre d', original character with no famous film actor likeness.\n\nStyle references: use the two images already shown in this conversation, ref-reaper.png (the little plum clay skeleton reaper) and ref-mark.png (the faceted candlelit crooked house). Match their sculptural 3D clay-toy art style precisely: matte soft clay, substantial hand-shaped forms, subtly faceted planar surfaces and gently bevelled edges. No glossy plastic, no perfectly smooth inflated surfaces, no photoreal skin. Match the references' restrained detail, cosy-spooky warmth, and miniature sculptural solidity.\n\nSubject: a head-and-shoulders Dracula bust, three-quarter view turned gently toward the viewer, centred, occupying approximately 85% of the 1024 square. Large friendly cream/peach face with pale lavender tint, a broad slicked-back plum hair mass and unmistakable crisp widow's peak. One eyebrow raised, relaxed welcoming eyes, tiny asymmetric welcoming smile revealing ONE small blunt cream fang. High stiff sculptural cape collar frames his face, bold simple angular folds, broad shoulders with a gently rounded bust termination. The high collar and widow's peak form a strong instantly readable silhouette. No hands or props in this variant. Keep the important facial features and collar tips within a centred circular profile crop; clear at 64 px, charming at 512 px.\n\nPalette: cape deep plum #2a1526 and #4a2640, cream/peach #ffe3cf skin with pale lavender tint, lavender #cfbaff reflected light. A tiny candle-gold #ffc93f cape fastening and only a small pumpkin-orange #ff7a33 lining accent. NO RED anywhere: no red lining, red eyes, red lips or blood.\nLighting: soft warm apricot key light from upper left, faint lavender fill from right, broad soft sculptural shading and gentle contact occlusion only on the character.\nBackground: genuinely transparent RGBA, alpha 0 everywhere outside the character, clean antialiased cutout edges. No environment, no ground plane, no pedestal, no cast shadow or shadow ellipse, no painted checkerboard, no border, no badge, no text, no watermark.\nRender only this single character bust, no contact sheet or duplicate views.",
+          "transparent_background": true,
+          "reference_delivery": "ref-reaper.png and ref-mark.png were opened and visible in the conversation."
+        },
+        {
+          "attempt": 2,
+          "prompt": "Use case: identity-preserve.\nEdit the attached Dracula avatar to produce the final dracula-a.png. Preserve this exact original friendly Dracula identity, facial proportions, welcoming one-fang smile, raised eyebrow, three-quarter pose, slicked-back widow's peak, stiff high plum cape collar, tiny gold clasp, cream cravat, warm apricot upper-left key light, faint lavender right fill, broad bevelled clay facets and matte soft-clay texture.\n\nCorrect the cutout: remove every stray colored pixel or fringe along the silhouette, especially the red flecks above the hair and around the bottom and the pink flecks near the ear. The silhouette must be clean with natural antialiasing only. No red in any part of the image. Shorten the one fang slightly and give its tip a soft blunt clay rounding.\n\nOutput one square 1024x1024 RGBA image. The entire head-and-shoulders bust is centred and fits within approximately 85% of the canvas height and width, leaving a clear transparent margin on all four sides. The source's subject scale is the intended scale. Make the character itself solid and opaque, with only edge antialiasing partially transparent. Everything outside the character must be actual alpha 0, not a painted background. Preserve genuine transparency.\nPalette: deep plum #2a1526 and #4a2640 cape and hair, peach cream #ffe3cf skin tinted subtly lavender, candle gold #ffc93f clasp, tiny pumpkin orange #ff7a33 lining accents, lavender #cfbaff fill. No red, blood, red eyes, ground plane, shadow ellipse, pedestal, border, badge, text, watermark or extra objects. Friendly sculptural 3D clay-toy, never glossy smooth plastic. Keep the broad simple forms readable at 64 px in a circle and charming at 512 px.",
+          "transparent_background": true,
+          "referenced_image_paths": [
+            "dracula-a.png"
+          ],
+          "reference_note": "This edit used the first generated A, exported at 1024 x 1024. The delivered file replaces that first attempt.",
+          "purpose": "Refine silhouette edges and shorten/round the fang."
+        }
+      ]
+    },
+    {
+      "file": "dracula-b.png",
+      "date": "2026-11-12",
+      "rerolls": 0,
+      "prompt": "Use case: identity-preserve.\nCreate ONE square 1024x1024 transparent PNG variant of the attached Dracula avatar for PartySim.\nInput image 1, dracula-a.png: exact character identity and composition to preserve.\nInput image 2, ref-reaper.png, and input image 3, ref-mark.png: style references only. Match their sculptural 3D clay-toy finish, matte soft clay, broad subtly faceted forms, bevelled geometry, warm apricot upper-left key light, faint lavender right fill and cosy-spooky mood. Never glossy smooth plastic.\n\nKeep the exact same Dracula face, ears, hair silhouette, slicked widow's peak, raised eyebrow, tiny welcoming slightly smug smile with one short BLUNT cream fang, high stiff plum cape collar, cream cravat, small gold clasp, head size, three-quarter pose and shoulder framing as image 1. Original charming theatrical maitre d', no famous film actor likeness.\nHead-and-shoulders bust centred within approximately 85% of the canvas; leave transparent margins on all four sides. Broad simple forms and strong collar-and-hair silhouette must read in a round 64 px profile picture and charm at 512 px. Props must be subordinate to the face and remain inside the bust silhouette as much as possible.\n\nPalette: cape and hair plum #2a1526 and #4a2640; cream/peach #ffe3cf skin tinted pale lavender; candle gold #ffc93f; lavender #cfbaff fill. Pumpkin orange #ff7a33 only as tiny cape-lining accents. No red anywhere, no red eyes, red lining, blood, scary or graphic detail.\nOutput a solid opaque character with clean naturally antialiased cutout edges on genuine transparent background, alpha 0 outside it. No ground plane, shadow ellipse, cast shadow on a background, pedestal, border, badge, text, watermark, checkerboard or scene. No colored stray edge pixels. Single image, single character bust, no sheet or duplicate views.\n\nVariant B, dracula-b.png: Add a small blank cream notepad with a plum backing held upright at the upper chest just below his chin, and a simple small lavender feather quill with a tiny candle-gold nib held near his chin, as if politely taking an order. Two simple sculpted clay hands emerge only at the lower part of the bust to hold the objects naturally. The quill tip hovers above the blank notepad; his face remains completely unobstructed. No writing or glyphs on the notepad. Preserve his welcoming eye contact and little smile. No bat. Change only the requested hands and notepad/quill props; preserve character, lighting, materials and palette.",
+      "transparent_background": true,
+      "referenced_image_paths": [
+        "dracula-a.png",
+        "ref-reaper.png",
+        "ref-mark.png"
+      ]
+    },
+    {
+      "file": "dracula-c.png",
+      "date": "2026-11-12",
+      "rerolls": 0,
+      "prompt": "Use case: identity-preserve.\nCreate ONE square 1024x1024 transparent PNG variant of the attached Dracula avatar for PartySim.\nInput image 1, dracula-a.png: exact character identity and composition to preserve.\nInput image 2, ref-reaper.png, and input image 3, ref-mark.png: style references only. Match their sculptural 3D clay-toy finish, matte soft clay, broad subtly faceted forms, bevelled geometry, warm apricot upper-left key light, faint lavender right fill and cosy-spooky mood. Never glossy smooth plastic.\n\nKeep the exact same Dracula face, ears, hair silhouette, slicked widow's peak, raised eyebrow, tiny welcoming slightly smug smile with one short BLUNT cream fang, high stiff plum cape collar, cream cravat, small gold clasp, head size, three-quarter pose and shoulder framing as image 1. Original charming theatrical maitre d', no famous film actor likeness.\nHead-and-shoulders bust centred within approximately 85% of the canvas; leave transparent margins on all four sides. Broad simple forms and strong collar-and-hair silhouette must read in a round 64 px profile picture and charm at 512 px. Props must be subordinate to the face and remain inside the bust silhouette as much as possible.\n\nPalette: cape and hair plum #2a1526 and #4a2640; cream/peach #ffe3cf skin tinted pale lavender; candle gold #ffc93f; lavender #cfbaff fill. Pumpkin orange #ff7a33 only as tiny cape-lining accents. No red anywhere, no red eyes, red lining, blood, scary or graphic detail.\nOutput a solid opaque character with clean naturally antialiased cutout edges on genuine transparent background, alpha 0 outside it. No ground plane, shadow ellipse, cast shadow on a background, pedestal, border, badge, text, watermark, checkerboard or scene. No colored stray edge pixels. Single image, single character bust, no sheet or duplicate views.\n\nVariant C, dracula-c.png: Add ONE small friendly sculptural plum clay bat perched on his shoulder with its feet clearly resting on the cape shoulder, large simple rounded ears, tiny cream face details and little folded wings. Keep the bat tucked beside the collar, small enough that Dracula remains dominant, yet readable in the circular thumbnail. Give Dracula's eyes a subtle warm candle-gold glow #ffc93f, with relaxed friendly lids and visible darker pupils so his expression stays welcoming. The glow is contained in the eyes, no dramatic beams or fiery effects. No hands, notepad or quill. Change only the bat and warm gold eyes; preserve the exact character, lighting, pose, materials and palette.",
+      "transparent_background": true,
+      "referenced_image_paths": [
+        "dracula-a.png",
+        "ref-reaper.png",
+        "ref-mark.png"
+      ]
+    },
+    {
+      "file": "contact.png",
+      "date": "2026-11-12",
+      "rerolls": 0,
+      "prompt": "Then make contact.png: the three side by side on a #2a1526 background, each also shown as a 64 px circle crop underneath, so the owner can compare at both sizes.",
+      "prompt_role": "Exact user composition instruction; this sheet is assembled from the delivered PNGs without an image-generation call.",
+      "method": "Deterministic composition using @napi-rs/canvas",
+      "size": [
+        1664,
+        704
+      ],
+      "background": "#2a1526",
+      "inputs": [
+        "dracula-a.png",
+        "dracula-b.png",
+        "dracula-c.png"
+      ],
+      "large_views": {
+        "size": [
+          512,
+          512
+        ],
+        "positions": [
+          [
+            32,
+            24
+          ],
+          [
+            576,
+            24
+          ],
+          [
+            1120,
+            24
+          ]
+        ]
+      },
+      "circle_crops": {
+        "diameter": 64,
+        "positions": [
+          [
+            256,
+            588
+          ],
+          [
+            800,
+            588
+          ],
+          [
+            1344,
+            588
+          ]
+        ],
+        "fill": "#4a2640",
+        "crop": "Entire square avatar scaled to 64 x 64, clipped to a 64 px diameter circle."
+      }
+    }
+  ]
+}
