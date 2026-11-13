@@ -1,13 +1,13 @@
 // The guest card's words: a guest's thought from what they are doing, and each beat of their night as a line.
 // Pure text over the sim's DOING and STORY bytes; the card (GuestCard.tsx) reads the world and calls these.
-import { roomAt } from '../layout/derive'
+import { roomAt, roomPhrase } from '../layout/derive'
 import type { Layout } from '../layout/types'
 import { COSTUMES, DOING, GRIPE, MET_IDS, MOOD_HAPPY, STORY, type GuestReadout } from '../sim/types'
 
 /** where a plan point is, as the end of a sentence: "in the kitchen", "in the backyard" */
 export function placeWord(layout: Layout, x: number, y: number): string {
   const room = roomAt(layout, x, y)
-  if (room) return `in the ${room.name.toLowerCase()}`
+  if (room) return `in the ${roomPhrase(room.name)}`
   if (y < 0) return 'in the backyard'
   if (y > layout.depth) return 'in the front yard'
   return 'by the side of the house'

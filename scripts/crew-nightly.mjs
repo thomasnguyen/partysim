@@ -58,15 +58,16 @@ const JOBS = [
   },
   {
     key: 'hauntplan:nightly-p2',
-    name: 'Frankenstein (builder): one stitch an hour (P1, then P2)',
-    // hourly, one backlog row per run, p1.md before p2.md; 55 minutes so a run never overlaps the next (Crew has no overlap guard)
-    cron: '15 * * * *',
+    name: 'Frankenstein (builder): a stitch every 15 min (P1, then P2)',
+    // every 15 minutes, one backlog row per run, p1.md before p2.md (a run takes 3 to 10 minutes; a late run that
+    // overlaps the next is safe, because each picks a row no lane owns yet); 55 minutes so a run never overlaps the next (Crew has no overlap guard)
+    cron: '5,20,35,50 * * * *',
     agent: 'hauntplan-builder',
     model: builderModel,
-    timeout: 3300,
+    timeout: 1500,
     message: [
-      'Read AGENTS.md, .kiro/steering/lanes.md, .kiro/roadmap/p1.md and .kiro/roadmap/p2.md.',
-      'Take the first `ready` row of p1.md that no lane owns (`npm run lane -- --list`); if p1.md has none, the first such row of p2.md. Its brief is .kiro/roadmap/p1/<row id>.md or .kiro/roadmap/p2/<row id>.md, beside the list it came from. If its After line names a row, that row must be merged: `git branch --merged main --list lane/<that id>` prints it; if not, skip to the next row. If no row is left in either list, say so and stop.',
+      'Read AGENTS.md and .kiro/steering/lanes.md. Run `git fetch -q origin`, then read the two lists as they are on GitHub, which is newer than this checkout: `git show origin/main:.kiro/roadmap/p1.md` and `git show origin/main:.kiro/roadmap/p2.md`.',
+      'Take the first `ready` row of p1.md that no lane owns (`npm run lane -- --list`); if p1.md has none, the first such row of p2.md. Its brief is .kiro/roadmap/p1/<row id>.md or .kiro/roadmap/p2/<row id>.md, beside the list it came from (read it with `git show origin/main:<path>` too). If its After line names a row, that row must be on main: its line in origin/main\'s list says `in review` or `done`; if not, skip to the next row. If no row is left in either list, say so and stop.',
       'Follow the brief exactly: its shots commands, its Steps in order, its Check. Touch only the files it lists. Make no design choice the brief does not make. If a Stop and set blocked condition is met, do that.',
       'Grep the code first: if it is already built, set the row to `in review` in a lane with a note and stop.',
       'Make a lane `npm run lane -- <row id>`. No new dependency, and no convex/ files unless the brief says so; if the row needs something the brief does not allow, set it to `blocked` with one line why and stop.',
@@ -80,15 +81,15 @@ const JOBS = [
   {
     key: 'hauntplan:nightly-reviewer',
     name: 'Grim Reaper (reviewer): judgment',
-    // every two hours keeps up with the hourly builder (three lanes a run)
-    cron: '45 */2 * * *',
+    // every 30 minutes keeps up with the builder (three lanes a run)
+    cron: '25,55 * * * *',
     agent: 'hauntplan-reviewer',
-    timeout: 2700,
+    timeout: 1500,
     message: [
       'Run `node scripts/crew-pr.mjs --needs-review`. It prints the lanes to review, newest first (worktree at .claude/worktrees/<lane>, branch lane/<lane>). Review the first three it prints, in that order, and no others.',
       'For each: read its acceptance (the spec, or its row in .kiro/roadmap/p1.md or p2.md and its brief .kiro/roadmap/p1/<id>.md or p2/<id>.md) and the diff against main, and run `npm run check` inside the lane.',
       'Then inside the lane run `node scripts/shots.mjs` (it reuses the Builder\'s saved screen; if there is none, pass --url and --click for the acceptance moment) and `node scripts/shots.mjs --phone --tag phone --url "<same path>"`. Open compare.png and compare-phone.png: the after half must show the acceptance, and nothing else in the frame may be worse than before.',
-      'Write the verdict to docs/local/evidence/<lane>/review.md: PASS or FAIL, one line per finding with file:line and the screenshot it shows in (compare.png or compare-phone.png).',
+      'Write the verdict to docs/local/evidence/<lane>/review.md: its first line is PASS or FAIL, never HOLD (the owner wants a PR for every lane that passes; publishing is the Ferryman\'s job, not yours), then one line per finding with file:line and the screenshot it shows in (compare.png or compare-phone.png).',
       'Never edit source files and never commit. ' + NO_GO,
       'If you cannot run commands (no shell), start your reply with BLOCKED and stop: do not guess a verdict.',
       'If no lane needs review, say so and stop.',
@@ -96,10 +97,10 @@ const JOBS = [
   },
   {
     key: 'hauntplan:ferryman',
-    name: 'Ferryman (PRs, every 2h)',
-    // after the Reviewer (even hours at :45, done within 45 min): carries each PASS lane across as a PR, ready for review, with
+    name: 'Ferryman (PRs, every 30 min)',
+    // 15 minutes after the Reviewer (:25 and :55, done within 10 min): carries each PASS lane across as a PR, ready for review, with
     // before and after pictures. Shell only, no credits, never merges; pushes go through the pre-push leak guard.
-    cron: '40 1-23/2 * * *',
+    cron: '10,40 * * * *',
     command: `node ${root}/scripts/crew-pr.mjs --open`,
     timeout: 600,
   },

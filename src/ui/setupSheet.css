@@ -96,4 +96,12 @@
   .sheet__legend li { border-color: #bbb; }
   .sheet__box { border-color: #000; }
   .sheet__table td, .sheet__shop li { border-color: #999; }
+  /* one sheet of paper with every yard prop placed: tighter rows, and the shopping list in two columns */
+  .sheet h2 { margin: 10px 0 4px; }
+  .sheet__mapwrap { margin-top: 8px; }
+  .sheet__legend li { padding: 2px 0; }
+  .sheet__table td { padding: 2px 6px 2px 0; }
+  .sheet__shop { columns: 2; column-gap: 24px; }
+  .sheet__shop li { padding: 2px 0; }
+  .sheet__foot { margin-top: 8px; }
 }

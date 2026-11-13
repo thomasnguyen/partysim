@@ -47,6 +47,7 @@ interface Candidate {
   score: number
 }
 interface Post {
+  /** the bubble's list key: feed.count when it was posted, unique for the page (a story log index repeats once the house changes) */
   k: number
   id: number
   name: string
@@ -100,7 +101,7 @@ function post(w: World, c: Candidate) {
   let agree = 0
   if (g) for (let j = 0; j < w.guests.count; j++) if (j !== i && w.guests.gripe[j] === g) agree++
   feed.posts.unshift({
-    k: c.k,
+    k: feed.count,
     id: c.id,
     name,
     variant: i >= 0 ? w.guests.variant[i] : variantForName(name),
@@ -127,9 +128,14 @@ function tick(dt: number): boolean {
   if (w !== feed.world || w.minute < feed.minute - 0.5) {
     reset(w)
     changed = true
+  } else if (w.minute > feed.minute + STALE && feed.posts.some((p) => !p.leaving)) {
+    // a jump forward (a seek, a replay): every post on screen is old news, and the freshest beat may post at once
+    for (const p of feed.posts) p.leaving = true
+    feed.since = GAP
+    changed = true
   }
   feed.minute = w.minute
-  const playing = useToy.getState().party.playing
+  const { playing, seeking } = useToy.getState().party
   const log = w.story
   for (let k = Math.max(feed.cursor, log.written - log.cap); k < log.written; k++) {
     const j = k % log.cap
@@ -140,7 +146,8 @@ function tick(dt: number): boolean {
   feed.pending = feed.pending.filter((c) => c.t >= w.minute - STALE)
 
   feed.since += dt
-  if (feed.since >= GAP && feed.pending.length) {
+  // never mid-seek: the world is still on its way to the minute the host asked for
+  if (feed.since >= GAP && feed.pending.length && !seeking) {
     // the best beat wins; a repeat of the last post's kind, or a guest seen in the last few posts, makes way for someone new
     let best = 0
     let bestScore = -Infinity

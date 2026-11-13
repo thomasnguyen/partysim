@@ -18,11 +18,12 @@ import { HOSTED, partyDb, useCollection } from '../party/db'
 import { ensureSeed, type ReplyDoc } from '../party/seed'
 import { GuestSections, JumpStrip, WhoChip, WhoList } from './GuestSheet'
 import { firstOf, myVariant, sameName, useWho, type Who } from './guestKit'
-import { inviteLink, readLink, useAddressee, useInvite } from './inviteLink'
+import { allInviteLinks, copyText, inviteLink, inviteMessage, readLink, useAddressee, useInvite } from './inviteLink'
 import { cssVars } from './cssVars'
 import { hasRestoredNight } from '../state/partySync'
 import { Pulse } from './GuestHost'
 import { DoorLayer } from './DoorLayer'
+import { GuestPoster } from './PosterButton'
 import { useDoor } from '../state/door'
 import './invite.css'
 
@@ -161,6 +162,7 @@ function GuestCard({ to, date, startMin, events, cover, live, where }: { to: str
         {w.asking === 'rsvp' && w.ask}
         {whoOpen && <WhoList me={w.who} />}
         <GuestSections w={w} startMin={startMin} />
+        <GuestPoster name={to} />
         <p className="gcard__fine">{HOSTED ? 'No account. The host sees your replies as you tap.' : 'No account. Your replies stay on this device for now.'}</p>
         {live && (
           <p className="gcard__brand">
@@ -218,6 +220,15 @@ export function InviteStage() {
     return () => window.clearTimeout(timer)
   }, [])
 
+  // the two quiet copies under the link: each says "Copied" only when the browser took it
+  const [sent, setSent] = useState<{ what: 'message' | 'all'; ok: boolean } | null>(null)
+  const copyOut = async (what: 'message' | 'all') => {
+    const ok = await copyText(what === 'message' ? inviteMessage(to) : allInviteLinks())
+    setSent({ what, ok })
+    window.setTimeout(() => setSent((s) => (s?.what === what ? null : s)), 2600)
+  }
+  const says = (what: 'message' | 'all', idle: string) => (sent?.what === what ? (sent.ok ? 'Copied' : 'Could not copy') : idle)
+
   const chips = names.slice(0, 5).map(firstOf)
   return (
     <div className="stage-screen invite" data-testid="invite-screen">
@@ -267,6 +278,21 @@ export function InviteStage() {
             {copied && <b>Copied · </b>}
             {inviteLink(to).replace(/^https?:\/\//, '')}
           </p>
+          {names.length > 5 && (
+            <p className="inv__more" data-testid="invite-more">
+              +{names.length - 5} more on the list
+            </p>
+          )}
+          <div className="inv__send">
+            <button type="button" className="inv__ghost" onClick={() => void copyOut('message')} data-testid="invite-copy-message" data-sfx="copy" aria-live="polite">
+              {says('message', 'Copy message')}
+            </button>
+            {names.length > 0 && (
+              <button type="button" className="inv__ghost" onClick={() => void copyOut('all')} data-testid="invite-copy-all" data-sfx="copy" aria-live="polite">
+                {says('all', `Copy all ${names.length} links`)}
+              </button>
+            )}
+          </div>
         </aside>
         <Pulse />
       </div>
@@ -292,6 +318,15 @@ export function GuestPage() {
     useToy.getState().setDoorShot(true)
     return () => useToy.getState().setDoorShot(false)
   }, [])
+
+  // the tab names the guest, so the phone's tab list and a bookmark say whose invite it is; the host's title comes back on leave
+  useEffect(() => {
+    const was = document.title
+    document.title = link.to ? `${link.to}, you're invited · PartySim` : "You're invited · PartySim"
+    return () => {
+      document.title = was
+    }
+  }, [link])
 
   // the house at night with the party going, the camera holding still
   useEffect(() => {

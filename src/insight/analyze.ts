@@ -2,7 +2,7 @@
 // what to change. Looks only at NARROW walkable places (doors, gates, corridors past furniture), names the
 // nearest landmark, and picks an action the host can actually take. O(cells); runs every couple of seconds.
 import type { Layout, Site, SiteZone } from '../layout/types'
-import { courtAt, courtsOf, frontPathOf, gatesOf, openingPoint, siteOf, streetYOf, tablesOf, ZONE_ID, zoneName } from '../layout/derive'
+import { courtAt, courtsOf, frontPathOf, gatesOf, openingPoint, roomPhrase, siteOf, streetYOf, tablesOf, ZONE_ID, zoneName } from '../layout/derive'
 import { GRIPE, type SimGrid, type World } from '../sim/types'
 import { SPEAKER_LOUD } from '../sim/tuning'
 import { formatClock } from '../sim/clock'
@@ -151,12 +151,12 @@ function buildPlaces(layout: Layout, site: Site) {
   for (const z of courtsOf(site)) places.push(rectPlace('patio', `the ${zoneName(z).toLowerCase()}`, z, 1.2, true))
   places.push(pointPlace('bar', 'the bar', site.drinks.x, site.drinks.y, 0.1))
   for (const t of tablesOf(site)) if (t.kind === 'long') places.push(pointPlace('long-table', 'the long table', t.x, t.y, 0.3))
-  for (const r of layout.rooms) places.push(rectPlace('room', `the ${r.name.toLowerCase()}`, r, 1.6, true))
+  for (const r of layout.rooms) places.push(rectPlace('room', `the ${roomPhrase(r.name)}`, r, 1.6, true))
 
   // a bar out in a court is outdoors, not in the house
   const inHouse = site.drinks.x >= 0 && site.drinks.x <= layout.width && site.drinks.y >= 0 && site.drinks.y <= layout.depth && !courtAt(layout, site.drinks.x, site.drinks.y)
-  const barRoom = inHouse ? (layout.rooms.find((r) => rectDist(r, site.drinks.x, site.drinks.y) === 0)?.name.toLowerCase() ?? null) : null
-  return { places, sideGate: gates.length > 0, front: !!front, barInside: inHouse, barRoom, gates, streetY }
+  const barRoom = inHouse ? (layout.rooms.find((r) => rectDist(r, site.drinks.x, site.drinks.y) === 0)?.name ?? null) : null
+  return { places, sideGate: gates.length > 0, front: !!front, barInside: inHouse, barRoom: barRoom === null ? null : roomPhrase(barRoom), gates, streetY }
 }
 
 /** narrow walkable cells: free run across (the shorter of the row and column runs) <= NARROW, plus fence gates */
@@ -245,7 +245,7 @@ function foodPlaces(c: Context, world: World): Place[] {
   for (const t of world.foodTables) {
     out.push(pointPlace('food', 'the food table', t.x, t.y, 0.1))
     const r = c.layout.rooms.find((q) => rectDist(q, t.x, t.y) === 0)
-    if (r) c.foodRooms.push(`the ${r.name.toLowerCase()}`)
+    if (r) c.foodRooms.push(`the ${roomPhrase(r.name)}`)
     else c.foodOut = true
   }
   c.foodSpare = world.foodTables.length < MAX_FOODS
@@ -531,7 +531,7 @@ function darkInner(world: World): InsightResult | null {
   if (!best) return null
   const x = best.x + best.w / 2
   const y = best.y + best.d / 2
-  const name = best.name.toLowerCase()
+  const name = roomPhrase(best.name)
   lastDebug.cell = { x, y }
   return {
     kind: 'dark',

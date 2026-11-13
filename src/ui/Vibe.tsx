@@ -66,6 +66,15 @@ const lerp = (a: number[], b: number[], t: number) => `rgb(${a.map((x, i) => Mat
 const mix = (t: number) => (t < 0.5 ? lerp(MOON, PEACH, t * 2) : lerp(PEACH, SUN, (t - 0.5) * 2))
 const clamp01 = (x: number) => Math.max(0, Math.min(1, x))
 
+/** the read on the night before the pill holds it steady: the top gripe, else a good or a flat night by the mood */
+const adviceKeyOf = (d: VibeData | null): AdviceKey => d?.topGripe ?? (clamp01(d?.vibe ?? 0.7) >= MOOD_HAPPY ? 'good' : 'flat')
+/** buzzing: a good night with the ring at least 80 % full, and no costume winner on the pill */
+const isBuzz = (d: VibeData, key: AdviceKey) => !d.costumeWinner && key === 'good' && clamp01(d.vibe) >= 0.8
+/** the pill's two words for a settled read */
+const wordOf = (d: VibeData, key: AdviceKey) => (d.costumeWinner ? 'Costume winner' : isBuzz(d, key) ? 'Buzzing' : WORD[key])
+/** the two words the pill shows once the night has held still (the night recap's heading) */
+export const vibeWordOf = (d: VibeData) => wordOf(d, adviceKeyOf(d))
+
 const R = 15.5
 const C = 2 * Math.PI * R
 const PIE_R = 9
@@ -159,6 +168,23 @@ export function Vibe() {
     return () => window.removeEventListener('pointerdown', down)
   }, [pinned])
   useEffect(() => () => window.clearTimeout(leaveTimer.current), [])
+  // Escape closes the readout before anything else hears it, like Jack's panel (Cohost.tsx): it sits on top, so the
+  // press that closes it closes nothing under it (a toy in hand, a guest card, a place panel). If the
+  // focus was in the readout, it goes back to the pill instead of dropping to the page.
+  useEffect(() => {
+    if (!open || hidden) return
+    const key = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return
+      e.stopImmediatePropagation()
+      window.clearTimeout(leaveTimer.current)
+      const inside = !!rootRef.current?.contains(document.activeElement)
+      setPinned(false)
+      setOpen(false)
+      if (inside) rootRef.current?.querySelector<HTMLElement>('[data-testid="vibe"]')?.focus({ preventScroll: true })
+    }
+    window.addEventListener('keydown', key, true)
+    return () => window.removeEventListener('keydown', key, true)
+  }, [open, hidden])
   // while the readout is open the crowd wears its moods (the lens, scene/GuestPick.tsx); a row narrows it to its guests
   const [pin, setPin] = useState<Lens | null>(null)
   useEffect(() => {
@@ -171,7 +197,7 @@ export function Vibe() {
   const vibe = clamp01(d?.vibe ?? 0.7)
   const moods = d?.moods ?? { happy: 0, okay: 0, grumpy: 0 }
   const gripes = d?.gripes ?? { thirsty: 0, crowded: 0, bored: 0, loud: 0, hungry: 0 }
-  const adviceNow: AdviceKey = d?.topGripe ?? (vibe >= MOOD_HAPPY ? 'good' : 'flat')
+  const adviceNow = adviceKeyOf(d)
   const adviceKey = useSettled(adviceNow, 1200)
 
   if (!d || hidden) return null
@@ -186,8 +212,8 @@ export function Vibe() {
   const win = !!d.costumeWinner
   const advice = ADVICE[adviceKey]
   const guests = crowd(moods)
-  const buzz = !win && adviceKey === 'good' && vibe >= 0.8
-  const word = win ? 'Costume winner' : buzz ? 'Buzzing' : WORD[adviceKey]
+  const buzz = isBuzz(d, adviceKey)
+  const word = wordOf(d, adviceKey)
 
   const act = () => {
     if (!advice.preset) return

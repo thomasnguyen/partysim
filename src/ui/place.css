@@ -82,6 +82,8 @@
 /* ---- the place tags (PlaceTags.tsx): smaller than the room tag, the subtotal as a caption ---- */
 /* under every piece of chrome (a tray, the panel, the timeline), over the scene: a tag never covers a control */
 .tag-anchor.tag-anchor--place { z-index: -1; }
+/* hidden under the open Looks tray (AnchorFrame.tsx sets data-covered): no tap reaches a tag nobody can see */
+.tag-anchor--place[data-covered='1'] > * { pointer-events: none; }
 .tag.tag--place { padding: 5px 11px 5px 11px; gap: 6px; font-size: 13px; }
 .tag--place small { font-size: 11.5px; font-weight: 750; color: var(--peach-dim); font-variant-numeric: tabular-nums; }
 .tag--place.open { background: var(--glass-fill-hover); box-shadow: var(--shadow-float), var(--glass-edge), inset 0 0 0 1.5px rgba(255, 227, 207, .4); }
