@@ -2,6 +2,7 @@
 // the HUD's reveal), so never rename one. Dev-only handles go through exposeDev, a no-op in a production build.
 import type { useToy } from './state/store'
 import type { useInsight } from './insight/store'
+import type { useDoor } from './state/door'
 import type { InsightDebug } from './insight/analyze'
 import type { HeatField } from './insight/field'
 import type { Look, lookTotal } from './shop/looks'
@@ -48,6 +49,7 @@ declare global {
     /* ---- dev only, through exposeDev ---- */
     __toyStore?: typeof useToy
     __insight?: typeof useInsight
+    __door?: typeof useDoor
     __insightDebug?: InsightDebug
     __heat?: HeatField
     __looks?: { applyLook: typeof applyLook; clearLook: typeof clearLook; undoLook: typeof undoLook; LOOKS: Look[]; lookTotal: typeof lookTotal }
@@ -97,7 +99,7 @@ declare global {
   }
 }
 
-type DevGlobal = '__toyStore' | '__insight' | '__insightDebug' | '__heat' | '__looks' | '__emotes' | '__arrivalClock' | '__rig' | '__audio' | '__audition' | '__preview' | '__inspect' | '__music' | '__trailer' | '__walkIns' | '__walkIn' | '__ink' | '__crown' | '__roomLight' | '__feed' | '__cohost'
+type DevGlobal = '__toyStore' | '__insight' | '__insightDebug' | '__heat' | '__looks' | '__emotes' | '__arrivalClock' | '__rig' | '__audio' | '__audition' | '__preview' | '__inspect' | '__music' | '__trailer' | '__walkIns' | '__walkIn' | '__ink' | '__crown' | '__roomLight' | '__feed' | '__cohost' | '__door'
 
 /** put a debugging handle on window, in dev builds only */
 export function exposeDev<K extends DevGlobal>(name: K, value: Window[K]): void {
