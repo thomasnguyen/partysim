@@ -1,5 +1,6 @@
 // The guest's front door: closed until the tap, swinging for SWING_MS, then open. Lives in state/ so the scene can read it.
 import { create } from 'zustand'
+import { exposeDev } from '../dev'
 
 export type DoorPhase = 'closed' | 'opening' | 'open'
 
@@ -27,3 +28,5 @@ export const useDoor = create<DoorState>((set, get) => ({
     if (get().phase === 'opening') set({ phase: 'open' })
   },
 }))
+
+exposeDev('__door', useDoor)
