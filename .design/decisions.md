@@ -424,3 +424,4 @@ The night's bottom bar held five jobs at one weight (transport, the rail, add, a
 - Rejected: an automatic day-to-night flip during the hold (pushes toward a darker look), a looping pulse, moving the headline.
 - Evidence: `docs/local/evidence/first-seconds/`.
 - 2026-11-12 Kiro (guest-poster, brief call): the guest's "Save the poster" pill sits at the foot of the guest card, above the "No account" line, in the calendar pill's quiet `--chip` with peach text. No orange, so "Preview my invite" stays the one bright fill. Vetoes checked: none apply.
+- host-own-1 (potluck, host side): the host's "Your potluck" list reuses the guest's `.gadd` add row and the Pulse rows, with a quiet 22 px remove glyph in `--peach-dim`. No new colour, no orange, no card. Checked against vetoes.md: nothing vetoed.

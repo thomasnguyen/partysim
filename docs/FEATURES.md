@@ -315,6 +315,7 @@ The guest page inside a phone frame, who it is addressed to, the link that carri
 - **States:** no guest list (only "Anyone", the card shows the date alone); a named guest ("MABEL." over the date); a fresh reply bumps its count; poster grabbed from the canvas after about 1.4 s.
 - **Where:** `invite-where` in the side column (saved on this device as the `where` pref, sent in the link as `wh`; anyone holding the link can read it). The guest page shows it under the date as `guest-where` with a `guest-map` link.
 - **Code:** `ui/Invite.tsx` (`InviteStage`, `GuestCard`), `ui/inviteLink.ts` (`useInvite`, `inviteLink`, `copyInvite`), `ui/GuestHost.tsx` (`Pulse`), `party/seed.ts` (`ensureSeed`: nine invented replies, six potluck slots, two polls, four comments).
+- **Host's potluck:** inside `pulse-see-all`, `pulse-potluck-edit` lists every slot with `pulse-slot-remove-<i>`, and `pulse-slot-input` + `pulse-slot-add` ask for a new one; it lands unclaimed under Bring on the guest page. Removing a claimed slot drops that guest's claim.
 - **Gotchas:** an early party is fast-forwarded to 10:30 pm (minute 150) on entering and put back on leaving. Tapping RSVP in the phone preview writes a real reply as that guest. Pulse updates live from another tab in the same browser only; there is no server yet.
 
 ## RSVP walk-ins

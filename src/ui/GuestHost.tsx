@@ -1,13 +1,14 @@
 // Stage 3's "Pulse" beside the phone: the same party record the guest page writes,
 // read live (a second tab on this browser updates it through the db's storage events). Closed, it is one line per
 // feature and fits at 1440x900; "See all" opens the detail in place.
-import { useState, type ReactNode } from 'react'
-import { HOSTED, useCollection } from '../party/db'
+import { useState, type FormEvent, type ReactNode } from 'react'
+import { HOSTED, partyDb, useCollection } from '../party/db'
 import type { CommentDoc, PollDoc, ReplyDoc, SlotDoc, VoteDoc } from '../party/seed'
 import { useToy } from '../state/store'
 import { ContestTop3, CrownSwitch, useContestBoard } from './Contest'
 import { Disc, countVotes, firstOf, gamesOf, sameName, timeAgo, useFresh, useReady, useSignups } from './guestKit'
 import { cssVars } from './cssVars'
+import { X } from './icons'
 import { inviteLink } from './inviteLink'
 import { dateLabel, formatClock } from '../sim/clock'
 import './guest.css'
@@ -49,6 +50,15 @@ export function Pulse() {
   const signups = useSignups()
   const board = useContestBoard()
   const [open, setOpen] = useState(false)
+  // the host's own potluck: a slot they ask for lands unclaimed under Bring on every guest's page
+  const [slot, setSlot] = useState('')
+  const addSlot = (e: FormEvent) => {
+    e.preventDefault()
+    const item = slot.trim().slice(0, 60)
+    if (!item) return
+    partyDb.add<SlotDoc>('potluck', { by: 'host', item, claimedBy: null })
+    setSlot('')
+  }
   const going = replies.filter((r) => r.answer === 'going').length
 
   // who on the host's list has not answered, and who said maybe: the two a reminder is for
@@ -218,6 +228,33 @@ export function Pulse() {
               )}
             </div>
           )}
+
+          <div className="pulse__block" data-testid="pulse-potluck-edit">
+            <p className="pulse__label">Your potluck</p>
+            {slots.length > 0 && (
+              <ul className="pulse__rows">
+                {slots.map((s, i) => (
+                  <li key={s.id} className="pulse__row">
+                    <span className="pulse__item">{s.item}</span>
+                    {s.claimedBy && (
+                      <small className="pulse__by">
+                        <Disc name={s.claimedBy} /> {s.claimedBy}
+                      </small>
+                    )}
+                    <button type="button" className="pulse__x" onClick={() => partyDb.remove('potluck', s.id)} aria-label={`Remove ${s.item}`} data-testid={`pulse-slot-remove-${i}`} data-sfx="remove">
+                      <X />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <form className="gadd pulse__add" onSubmit={addSlot}>
+              <input value={slot} maxLength={60} placeholder="Pumpkin bread" aria-label="A dish to ask for" onChange={(e) => setSlot(e.target.value)} data-testid="pulse-slot-input" />
+              <button type="submit" disabled={!slot.trim()} data-testid="pulse-slot-add">
+                Add
+              </button>
+            </form>
+          </div>
 
           {games.some((g) => signups.forEvent(g.ev.id).length > 0) && (
             <div className="pulse__block" data-testid="pulse-play">
