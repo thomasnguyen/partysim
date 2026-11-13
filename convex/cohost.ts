@@ -6,7 +6,14 @@ import { v } from 'convex/values'
 import { action } from './_generated/server'
 import { internal } from './_generated/api'
 import { COHOST_SCHEMA, COHOST_SYSTEM, cohostAsk } from './cohostPrompt'
-import { jsonIn, PROXY_DEFAULT_MODEL } from './planReaderProxy'
+import { jsonIn } from './planReaderProxy'
+
+/**
+ * Llama 3.3 70B fp8-fast: on the dev deployment (2026-11-12, four questions, the boot house's night) it answered in
+ * 1.8 to 2.9 s with one 6.9 s outlier, against 6.8 to 8.5 s for Llama 4 Scout, and kept to Jack's voice better.
+ * It costs more neurons a call, which is why cohostQuota.DAY_CAP is low.
+ */
+const COHOST_DEFAULT_MODEL = '@cf/meta/llama-3.3-70b-instruct-fp8-fast'
 
 const QUESTION_MAX = 300
 const CONTEXT_MAX = 6000
@@ -30,7 +37,7 @@ export const ask = action({
     if (question.trim().length > QUESTION_MAX || context.length > CONTEXT_MAX) return { status: 'too-long' }
     if (!question.trim() || !context) return { status: 'failed' }
     if (!url || !token) return { status: 'unavailable' }
-    const model = process.env.COHOST_MODEL || PROXY_DEFAULT_MODEL
+    const model = process.env.COHOST_MODEL || COHOST_DEFAULT_MODEL
 
     const granted: boolean = await ctx.runMutation(internal.cohostQuota.reserve, { now: Date.now() })
     if (!granted) return { status: 'busy' }
@@ -43,7 +50,7 @@ export const ask = action({
     const body = {
       model,
       messages,
-      max_tokens: 300,
+      max_tokens: 200,
       temperature: 0.6,
       response_format: { type: 'json_schema', json_schema: { name: 'jack_reply', schema: COHOST_SCHEMA } },
     }

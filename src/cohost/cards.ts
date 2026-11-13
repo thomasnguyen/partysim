@@ -35,11 +35,14 @@ const EVENT_ART: Partial<Record<string, string>> = {
   ghost: 'animatronic',
 }
 
+/** how far an asked-for event may slide to clear the timeline (minutes) */
+const SLIDE_MAX = 90
 const overlaps = (list: { at: number; duration: number }[], at: number, duration: number) => list.some((e) => at < e.at + e.duration && e.at < at + duration)
 
 /**
  * The events that fit the night as asked: a known preset, inside the night, clear of the timeline and of each
- * other (so the store keeps each at the time the card shows). Times round to 5 minutes. The rest are dropped.
+ * other (so the store keeps each at the time the card shows). Times round to 5 minutes. An event that lands on
+ * another slides to the nearest free slot within SLIDE_MAX minutes, later first; only then is it dropped.
  */
 export function fitEvents(want: { preset: PresetId; at: number }[], i: CohostInputs): { preset: PresetId; at: number }[] {
   const taken = i.events.map((e) => ({ at: e.at, duration: e.duration }))
@@ -47,9 +50,12 @@ export function fitEvents(want: { preset: PresetId; at: number }[], i: CohostInp
   for (const w of want) {
     if (out.length >= EVENTS_MAX) break
     if (!JACK_PRESETS.includes(w.preset) || !Number.isFinite(w.at)) continue
-    const at = Math.round(w.at / 5) * 5
+    const asked = Math.round(w.at / 5) * 5
     const duration = EVENT_PRESETS[w.preset].duration
-    if (at < 0 || at + duration > i.lengthMin || overlaps(taken, at, duration)) continue
+    const free = (t: number) => t >= 0 && t + duration <= i.lengthMin && !overlaps(taken, t, duration)
+    let at = NaN
+    for (let d = 0; d <= SLIDE_MAX && Number.isNaN(at); d += 5) at = free(asked + d) ? asked + d : free(asked - d) ? asked - d : NaN
+    if (Number.isNaN(at)) continue
     taken.push({ at, duration })
     out.push({ preset: w.preset, at })
   }

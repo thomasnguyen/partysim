@@ -171,3 +171,6 @@
   .jack-panel, .jack-panel.open { transform: none; }
   .jack-nudge:hover, .jack-starters button:hover, .jack-card__go:hover, .jack-card__go:active { transform: none; }
 }
+
+/* a rail tray is open: the nudge steps back so it never sits over the tray's room tags */
+body:has(.rail .tray) .jack-nudge { visibility: hidden; pointer-events: none; }

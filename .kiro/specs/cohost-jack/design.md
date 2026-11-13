@@ -73,10 +73,10 @@ module that calls Convex for Jack (`ConvexHttpClient` or the client the app alre
 **`convex/cohost.ts`**: `ask = action({ args: { question: v.string(), context: v.string(), history: v.array(v.object({ from: v.union(v.literal('host'), v.literal('jack')), text: v.string() })) } })`
 returning `CohostAnswer`. `convex/cohostPrompt.ts`: the system prompt (Jack's voice, the Action list, "use only
 numbers that appear in the context", "the rehearsal is illustrative") and the JSON schema. `convex/cohostQuota.ts`:
-`reserve`, copied in shape from `planReaderQuota.ts`, table `cohostDays`, `DAY_CAP = 300`. Model:
-`process.env.COHOST_MODEL`, default the proxy's known-good text model (`PROXY_DEFAULT_MODEL` from
-`planReaderProxy.ts`) unless the Workers AI docs name a better free text model with JSON mode; `temperature` 0.6,
-`max_tokens` 300, one try, 12 s abort. Reuse the proxy's request shape; do not edit `planReaderProxy.ts` beyond
+`reserve`, copied in shape from `planReaderQuota.ts`, table `cohostDays`, `DAY_CAP = 80`. Model:
+`process.env.COHOST_MODEL`, default `@cf/meta/llama-3.3-70b-instruct-fp8-fast` (measured 2 to 3 s a reply against 7 to 8 s
+for Llama 4 Scout on 2026-11-12; it costs more neurons, hence the cap of 80); `temperature` 0.6,
+`max_tokens` 200, one try, 12 s abort. Reuse the proxy's request shape; do not edit `planReaderProxy.ts` beyond
 exporting what is needed.
 
 **`src/ui/Cohost.tsx` + `cohost.css`**: the Jack_Panel and the Nudge, mounted from `Hud.tsx` in stage `plan`,
@@ -146,7 +146,7 @@ known look and preset ids and event times inside the night, or a Reply with no A
 ### Property 5: The backend is bounded
 
 *For any* request, `cohost:ask` makes at most one model call, none when an input is over its limit or the day's
-300 are spent, and returns within 13 s.
+80 are spent, and returns within 13 s.
 
 **Validates: Requirements 5.3, 5.4, 5.5**
 
@@ -161,6 +161,9 @@ catalog names and prices only: no address, no photo URL, no party-record name.
 
 - Backend off, over the cap, slow or malformed: the client falls back to `scriptedReply`; the panel shows no error.
 - A model Action that cannot apply now is dropped before the message is stored; the words still show.
+- An event asked for on top of another slides to the nearest free slot within 90 minutes and Jack's sentence is
+  corrected to that time; words that plainly offer a listed thing with no Action get that Action (`inferAction`).
+- A replay that barely moved its count, or made it worse, is reported as that (`verdict` in `state/cohost.ts`).
 - An Action that fails at the tap (`addBar()` returns null): the card returns to its button and Jack says he could not.
 - A replay that never finishes (the host restarts the night): the follow-up line is posted without counts after 6 s.
 - The schema change (`cohostDays`) needs `npx convex dev` on the dev deployment and a production deploy by the

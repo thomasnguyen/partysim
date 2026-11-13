@@ -4,7 +4,7 @@
 import { v } from 'convex/values'
 import { internalMutation } from './_generated/server'
 
-export const DAY_CAP = 300
+export const DAY_CAP = 80
 
 const utcDay = (now: number) => new Date(now).toISOString().slice(0, 10)
 

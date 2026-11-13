@@ -97,7 +97,7 @@ mock this spec was drawn from is `docs/local/mocks/monster-chat/index.html` (pri
 1. WHEN the host sends a question, THE Hauntplan SHALL call the Cohost_Backend with the question, the Night_Context and at most the last 6 messages.
 2. THE Cohost_Backend SHALL call the model only through `AI_PROXY_URL` with `AI_PROXY_TOKEN` read from the deployment's environment.
 3. THE Cohost_Backend SHALL refuse a question longer than 300 characters or a Night_Context longer than 6000 characters without calling the model.
-4. THE Cohost_Backend SHALL allow at most 300 model calls per UTC day across the deployment.
+4. THE Cohost_Backend SHALL allow at most 80 model calls per UTC day across the deployment.
 5. IF the proxy is not configured, the daily limit is reached, the call takes longer than 12 s, or the answer does not parse, THEN THE Cohost_Backend SHALL answer with a status other than `ok` and no model text.
 6. THE Cohost_Backend SHALL log failures by status and model name only, never the token, the question or the Night_Context.
 7. THE Night_Context SHALL hold no address, no photo, and no guest's real name from the party record.

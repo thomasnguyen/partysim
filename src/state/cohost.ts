@@ -142,16 +142,29 @@ const trim = (list: CohostMessage[]) => {
 }
 const say = (text: string) => useCohost.setState((s) => ({ messages: trim([...s.messages, { id: nextId++, from: 'jack', text }]) }))
 
+/** how a replay went: Jack is proud only of a count that really moved, and says so plainly when it did not */
+function verdict(before: number, after: number, lowerIsBetter: boolean): 'better' | 'flat' | 'worse' {
+  const gain = lowerIsBetter ? before - after : after - before
+  const share = gain / Math.max(before, after, 1)
+  if (gain >= 2 && share >= 0.25) return 'better'
+  return gain < 0 && share <= -0.1 ? 'worse' : 'flat'
+}
+const FLAT = 'Barely a dent, and I will not pretend otherwise.'
+const WORSE = 'That made it worse, and I will not pretend otherwise.'
+const PROUD = 'A rehearsal, not a promise.'
+const tail = (v: 'better' | 'flat' | 'worse', undo: string) => (v === 'better' ? PROUD : `${v === 'flat' ? FLAT : WORSE} ${undo}`)
+
 /** the follow-up line from a finished same-seed replay, quoting its own before and after */
 function insightLine(b: Beat): string {
   const at = clockAt(useToy.getState().party, b.minute)
+  const next = 'Ask me what else to try.'
   switch (b.measure) {
     case 'stuck':
-      return `Same night, replayed to ${at}: ${b.before} guests got stuck at ${b.place} before, ${b.after} with ${b.fix}. A rehearsal, not a promise.`
+      return `Same night, replayed to ${at}: ${b.before} guests got stuck at ${b.place} before, ${b.after} with ${b.fix}. ${tail(verdict(b.before, b.after, true), next)}`
     case 'loud':
-      return `Same night, replayed to ${at}: ${b.before} guests were drowned out before, ${b.after} with ${b.fix}.`
+      return `Same night, replayed to ${at}: ${b.before} guests were drowned out before, ${b.after} with ${b.fix}. ${tail(verdict(b.before, b.after, true), next)}`
     case 'talk':
-      return `Same night, replayed to ${at}: ${b.before} guests had talked in ${b.place} before, ${b.after} with ${b.fix}.`
+      return `Same night, replayed to ${at}: ${b.before} guests had talked in ${b.place} before, ${b.after} with ${b.fix}. ${tail(verdict(b.before, b.after, false), next)}`
     default: {
       const unhandled: never = b.measure
       return unhandled
@@ -161,13 +174,14 @@ function insightLine(b: Beat): string {
 
 function musicLine(b: PropBeat): string {
   const at = clockAt(useToy.getState().party, b.minute)
+  const undo = 'Undo is right there.'
   switch (b.kind) {
     case 'bar':
-      return `Same night, replayed to ${at}: the average wait for a drink went from ${b.before} to ${b.after} min. A rehearsal, not a promise.`
+      return `Same night, replayed to ${at}: the average wait for a drink went from ${b.before} to ${b.after} min. ${tail(verdict(b.before, b.after, true), undo)}`
     case 'food':
-      return `Same night, replayed to ${at}: ${b.before} plates served before, ${b.after} with the second table.`
+      return `Same night, replayed to ${at}: ${b.before} plates served before, ${b.after} with the second table. ${tail(verdict(b.before, b.after, false), undo)}`
     case 'dance':
-      return `Same night, replayed to ${at}: ${b.before} guests had danced before, ${b.after} now.`
+      return `Same night, replayed to ${at}: ${b.before} guests had danced before, ${b.after} now. ${tail(verdict(b.before, b.after, false), undo)}`
     default: {
       const unhandled: never = b.kind
       return unhandled
