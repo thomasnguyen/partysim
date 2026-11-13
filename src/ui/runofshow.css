@@ -72,3 +72,31 @@
 @media (prefers-reduced-motion: reduce) {
   .ros__row, .ros__copy.is-copied { animation: none; }
 }
+/* on paper (Print): only this sheet, dark ink on white, the night's date on top, no buttons. The sheet's ancestors lose
+   their position, transform and backdrop-filter in print, or the printed sheet would stay pinned inside the timeline bar.
+   Their selectors carry .hud because timeline.css loads after this file and would win a tie */
+.ros__printhead { display: none; }
+.ros__print { flex: none; }
+@media print {
+  html, body, #root { height: auto; overflow: visible; background: #fff; }
+  body * { visibility: hidden; }
+  .ros, .ros * { visibility: visible; }
+  body .hud, .hud .tl, .hud .tl__bar, .hud .tl__acts, .hud .tl__foot, .hud .tl-fwrap { position: static; transform: none; filter: none; backdrop-filter: none; -webkit-backdrop-filter: none; animation: none; }
+  .tl-fpop.ros {
+    position: absolute; left: 0; top: 0; right: auto; bottom: auto; display: block; width: 100%; max-height: none; overflow: visible; padding: 0;
+    background: #fff; color: var(--pen); box-shadow: none; animation: none;
+  }
+  .tl-fpop.ros * { color: var(--pen); background: none; box-shadow: none; animation: none; }
+  .tl-fpop.ros > * + * { margin-top: 10pt; }
+  .ros .ros__printhead { display: block; margin: 0 0 12pt; font-size: 16pt; font-weight: 800; }
+  .ros .ros__list { --rail: 96px; overflow: visible; max-height: none; }
+  .ros .ros__list::before { display: none; }
+  .ros .ros__dot::before { background: var(--pen); box-shadow: none; }
+  .ros .ros__row { break-inside: avoid; }
+  .ros .ros__row.is-done { opacity: 1; }
+  .tl-fpop.ros .ros__row time { font-size: 14pt; font-weight: 800; color: var(--pen); }
+  .tl-fpop.ros .ros__row .ros__glyph { color: var(--pen); background: none; box-shadow: none; }
+  .tl-fpop.ros .ros__row .ros__text small, .tl-fpop.ros .ros__row .ros__text b em { color: var(--pen); }
+  .ros .ros__text .ros__cues { white-space: normal; text-wrap: pretty; }
+  .ros .ros__foot, .ros .ros__fold, .ros .ros__prep { display: none; }
+}

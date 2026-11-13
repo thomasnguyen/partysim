@@ -80,6 +80,9 @@ export function RunOfShow({ onDone }: { onDone: () => void }) {
   }
   return (
     <div className="tl-fpop ros" role="dialog" aria-label="Run of show" data-testid="run-of-show">
+      <p className="ros__printhead">
+        {dateLabel(date)} · doors open {formatClock(startMin, { minutes: 'nonzero' })}
+      </p>
       <div className="tl-fpop__title">
         Run of show
         <small>
@@ -163,6 +166,9 @@ export function RunOfShow({ onDone }: { onDone: () => void }) {
       </ol>
       <div className="tl-fpop__row ros__foot">
         <span className="tl-fpop__hint">Guests see the same night under Tonight on the invite.</span>
+        <button type="button" className="tl-fpop__ghost ros__print" onClick={() => window.print()} data-testid="ros-print">
+          Print
+        </button>
         <button type="button" className={`tl-fpop__ghost ros__copy${copied ? ' is-copied' : ''}`} onClick={() => void copy()} data-testid="ros-copy" aria-live="polite">
           {copied ? <Check /> : <Link />}
           {copied ? 'Copied' : failed ? 'Could not copy' : 'Copy as text'}
