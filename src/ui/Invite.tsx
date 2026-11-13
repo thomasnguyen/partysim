@@ -293,6 +293,15 @@ export function GuestPage() {
     return () => useToy.getState().setDoorShot(false)
   }, [])
 
+  // the tab names the guest, so the phone's tab list and a bookmark say whose invite it is; the host's title comes back on leave
+  useEffect(() => {
+    const was = document.title
+    document.title = link.to ? `${link.to}, you're invited · PartySim` : "You're invited · PartySim"
+    return () => {
+      document.title = was
+    }
+  }, [link])
+
   // the house at night with the party going, the camera holding still
   useEffect(() => {
     const s = useToy.getState()
