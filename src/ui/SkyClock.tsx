@@ -2,8 +2,8 @@
 import { useEffect } from 'react'
 import { useToy } from '../state/store'
 import { clockLabel, dateLabel } from '../sim/clock'
-import sunPng from '../assets/icons/sun.png'
-import moonPng from '../assets/icons/moon.png'
+import sunPng from '../assets/icons/sun.webp'
+import moonPng from '../assets/icons/moon.webp'
 import { cssVars } from './cssVars'
 
 const smoothstep = (t: number) => t * t * (3 - 2 * t)
