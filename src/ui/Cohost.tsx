@@ -46,6 +46,16 @@ function useRailBottom() {
   return bottom
 }
 
+/** close Jack; if the focus was in his panel (or already dropped to the page), hand it back to his tile in the rail, so
+    the keyboard picks up where it opened him instead of at the top of the page. The panel goes inert as it closes */
+function closeJack() {
+  const focused = document.activeElement
+  const panel = document.querySelector('[data-testid="jack-panel"]')
+  const inPanel = !focused || focused === document.body || !!panel?.contains(focused)
+  useCohost.getState().setOpen(false)
+  if (inPanel) document.querySelector<HTMLElement>('[data-testid="rail-jack"]')?.focus({ preventScroll: true })
+}
+
 /** Jack's panel and his nudge: stage 2, desktop, never during the trailer */
 export function Cohost() {
   const cinematic = useToy((s) => s.cinematic)
@@ -62,7 +72,7 @@ export function Cohost() {
     const key = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return
       e.stopImmediatePropagation()
-      useCohost.getState().setOpen(false)
+      closeJack()
     }
     window.addEventListener('keydown', key, true)
     return () => window.removeEventListener('keydown', key, true)
@@ -143,7 +153,7 @@ function Panel({ open }: { open: boolean }) {
           <b>Jack</b>
           <span>Your co-host</span>
         </div>
-        <button type="button" className="jack-panel__close" aria-label="Close Jack" data-testid="jack-close" onClick={() => useCohost.getState().setOpen(false)}>
+        <button type="button" className="jack-panel__close" aria-label="Close Jack" data-testid="jack-close" onClick={closeJack}>
           <X />
         </button>
       </header>
