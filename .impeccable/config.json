@@ -30,6 +30,15 @@
         ],
         "createdAt": "2026-11-11T07:20:13.499Z",
         "reason": "design-lead round 2 picked variant C: the glows are the moon and candle light the intro is built on"
+      },
+      {
+        "rule": "pulsing-dot",
+        "value": "*",
+        "files": [
+          "docs/local/mocks/monster-chat/index.html"
+        ],
+        "createdAt": "2026-11-12T18:52:46.995Z",
+        "reason": "agent decided: the only pulsing dots are the chat typing indicator (shown only while a reply is pending) and a two-pass arrival ring on a tag a tap just placed; neither is a decorative status dot"
       }
     ]
   }
