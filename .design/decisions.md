@@ -423,3 +423,4 @@ The night's bottom bar held five jobs at one weight (transport, the rail, add, a
 - **Variant `?intro=choice`:** no timer; a "Plan the party" text link under the caption (or any press) shows the planner.
 - Rejected: an automatic day-to-night flip during the hold (pushes toward a darker look), a looping pulse, moving the headline.
 - Evidence: `docs/local/evidence/first-seconds/`.
+- 2026-11-12 Kiro (guest-poster, brief call): the guest's "Save the poster" pill sits at the foot of the guest card, above the "No account" line, in the calendar pill's quiet `--chip` with peach text. No orange, so "Preview my invite" stays the one bright fill. Vetoes checked: none apply.
