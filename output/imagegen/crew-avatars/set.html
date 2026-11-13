@@ -1,0 +1,24 @@
+<!doctype html><html><head><style>
+body{margin:0;background:#2a1526;font-family:-apple-system,"SF Pro Rounded",Helvetica,sans-serif;color:#ffe3cf}
+.row{display:flex;flex-wrap:wrap;gap:40px;justify-content:center;padding:40px 40px 0;max-width:1300px;margin:auto}
+.m{display:flex;flex-direction:column;align-items:center;gap:14px;width:220px}
+.c{border-radius:50%;overflow:hidden;display:grid;place-items:center}
+.c img{width:100%;height:100%;object-fit:cover;transform:translateY(6%) scale(1.06)}
+.big{width:200px;height:200px}.small{width:64px;height:64px}.tiny{width:32px;height:32px}
+.n{font-weight:800;font-size:17px}.r{font-size:13px;opacity:.7;margin-top:-8px}
+.sizes{display:flex;gap:16px;align-items:center}
+</style></head><body><div class="row" id="row"></div>
+<script>
+const crew=[["dracula","Dracula","front desk","radial-gradient(circle at 40% 35%,#ffb27a,#e2612a 70%)"],
+["frankenstein","Frankenstein","builder","radial-gradient(circle at 40% 35%,#c4dca0,#7fa35e 70%)"],
+["reaper","Grim Reaper","reviewer","radial-gradient(circle at 40% 35%,#e8deff,#a58ee0 70%)"],
+["raven","Raven","scout","radial-gradient(circle at 40% 35%,#8fa6e8,#4a5cb0 70%)"],
+["zombie","Zombie","guest tester","radial-gradient(circle at 40% 35%,#ffe08a,#e0a830 70%)"],
+["witch","Witch","design lead","radial-gradient(circle at 40% 35%,#ffc4da,#e0709a 70%)"],
+["mummy","Mummy","designer","radial-gradient(circle at 40% 35%,#f0c9a8,#c98a74 70%)"],
+["ghost","Ghost","design critic","radial-gradient(circle at 40% 35%,#d4f5ec,#5fb8a8 70%)"]];
+const pick=new URLSearchParams(location.search);
+for(const [id,name,role,bg] of crew){const f=`${id}/${pick.get(id)||id+'-b'}.png`;
+row.insertAdjacentHTML('beforeend',`<div class="m"><div class="c big" style="background:${bg}"><img src="${f}"></div>
+<div class="n">${name}</div><div class="r">${role}</div><div class="sizes"><div class="c small" style="background:${bg}"><img src="${f}"></div><div class="c tiny" style="background:${bg}"><img src="${f}"></div></div></div>`)}
+</script></body></html>
