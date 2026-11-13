@@ -9,7 +9,7 @@ import { useToy } from '../state/store'
 import { analyze as analyzeField, EVEN, lastDebug, STUCK_RADIUS, type Hot, type InsightAction, type InsightActionId, type InsightResult } from './analyze'
 import { heat, stuckNear } from './field'
 import type { LensId } from './lenses'
-import { putFoodOnLawn, putSecondFood } from '../state/musicBeat'
+import { drinkWait, putFoodOnLawn, putSecondBar, putSecondFood } from '../state/musicBeat'
 
 /** a one-tap fix the sim can replay: what it is called, and how it changes the night (false when it cannot) */
 interface Fix {
@@ -72,6 +72,13 @@ const FIXES: Partial<Record<InsightActionId, Fix>> = {
     count: (w) => w.summary().fed,
     measure: 'fed',
   },
+  'add-bar': {
+    label: 'a second drinks table',
+    apply: () => putSecondBar() !== null,
+    // the average wait for a drink from the start of the night to the minute: the number the second table's own tag shows
+    count: (w) => drinkWait(w.summary()),
+    measure: 'wait',
+  },
 }
 
 export const fixOf = (a: InsightAction): Fix | null => (a.id ? (FIXES[a.id] ?? null) : null)
@@ -87,7 +94,7 @@ export interface Beat {
   /** the fix in words ("path lights") */
   fix: string
   /** what the counts are: guests stuck at the jam, guests drowned out by the music, or guests who talked in a room (more is better) */
-  measure: 'stuck' | 'loud' | 'talk' | 'fed'
+  measure: 'stuck' | 'loud' | 'talk' | 'fed' | 'wait'
   /** guests stuck near the spot by `minute`, before the fix */
   before: number
   /** the replay's count so far; final once `done` */

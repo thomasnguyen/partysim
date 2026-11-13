@@ -167,6 +167,8 @@ function insightLine(b: Beat): string {
       return `Same night, replayed to ${at}: ${b.before} guests had talked in ${b.place} before, ${b.after} with ${b.fix}. ${tail(verdict(b.before, b.after, false), next)}`
     case 'fed':
       return `Same night, replayed to ${at}: ${b.before} plates served before, ${b.after} with ${b.fix}. ${tail(verdict(b.before, b.after, false), next)}`
+    case 'wait':
+      return `Same night, replayed to ${at}: the average wait for a drink went from ${b.before} to ${b.after} min with ${b.fix}. ${tail(verdict(b.before, b.after, true), next)}`
     default: {
       const unhandled: never = b.measure
       return unhandled
