@@ -91,6 +91,16 @@
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 .inv__link b { color: var(--pumpkin); font-weight: 800; }
+/* the send kit under the link (Invite.tsx): two quiet chips, never a second orange fill */
+.inv__send { display: flex; flex-wrap: wrap; gap: 6px; }
+.inv__ghost {
+  height: 32px; padding: 0 14px; border-radius: var(--r-pill); background: var(--chip); color: var(--peach);
+  font-size: 13px; font-weight: 800;
+  transition: background var(--dur-quick) var(--ease-glide), transform var(--dur-instant) var(--ease-glide);
+}
+.inv__ghost:hover { background: var(--chip-hover); }
+.inv__ghost:active { transform: scale(.96); }
+.inv__more { margin: -2px 0 0; font-size: 12px; font-weight: 700; color: var(--peach-dim); }
 .stage-copy { gap: 9px; }
 /* the poster pill keeps its label at every width: the trailer pill's glyph-only fold does not apply to it */
 .topright > .poster-save { width: auto; padding: 0 16px 0 14px; font-size: 14.5px; justify-content: flex-start; }
