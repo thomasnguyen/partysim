@@ -15,6 +15,15 @@ export const previewBaseOf = (layout: Pick<Layout, 'id' | 'source'>): string =>
   layout.source === 'imported' ? LOCAL_BASE : `/samples/${layout.id}/previews/`
 /** the owner's photos are of their own home; a sample's are generated pictures of an invented one */
 export const isOwnPreview = (base: string) => base === LOCAL_BASE
+/**
+ * The samples that ship a manifest in public/samples/<id>/previews/. Add the id here when scripts/placeholder-previews.mjs or
+ * scripts/haunt-photo.mjs writes one for another sample; asking any other sample's folder is a 404 on the live site.
+ */
+const SAMPLES_WITH_PREVIEWS: readonly string[] = ['lanterncourt']
+/** whether a manifest can exist at this base: the owner's folder only on the dev server (vite.config.ts serves /__local, a build
+ * never does), a sample's folder only when it ships one */
+const mayHavePreviews = (base: string) =>
+  isOwnPreview(base) ? import.meta.env.DEV : SAMPLES_WITH_PREVIEWS.some((id) => base === `/samples/${id}/previews/`)
 
 const LOOK_ORDER: LookId[] = LOOKS.map((l) => l.id)
 
@@ -125,6 +134,12 @@ const loadedBy = new Map<string, Previews | null>()
 /** One fetch per house per page load; null when that house has no manifest (a build, another machine, most samples). */
 function loadPreviews(base: string): Promise<Previews | null> {
   let p = cache.get(base)
+  // never ask where no manifest can be: on the live site the answer is a 404 in the console
+  if (!p && !mayHavePreviews(base)) {
+    p = Promise.resolve(null)
+    loadedBy.set(base, null)
+    cache.set(base, p)
+  }
   if (!p) {
     p = fetch(base + 'manifest.json', { cache: 'no-store' })
       .then((r) => (r.ok && !/html/.test(r.headers.get('content-type') ?? '') ? r.json() : null))
