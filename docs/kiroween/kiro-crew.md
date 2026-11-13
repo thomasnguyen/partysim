@@ -43,7 +43,7 @@ in `.kiro/roadmap/`.
 ## Bots
 
 A Bot is a named assistant Crew keeps: a workspace folder, a memory store of its own, an agent template and a
-default model. `npm run crew:bots` shows this project's five; `npm run crew:bots -- --apply` creates the missing
+default model. `npm run crew:bots` shows this project's eight; `npm run crew:bots -- --apply` creates the missing
 ones with `kirocrew agent create`, on the workspace Crew already has for this folder.
 
 | Bot | Model | Permission | Job | Won't | Done when |
@@ -53,8 +53,11 @@ ones with `kirocrew agent create`, on the workspace Crew already has for this fo
 | Raven (scout) | `claude-haiku-4.5` | Reads | read-only answers, ten lines or fewer | edit, run commands, answer without a file reference | each fact has a `file:line` |
 | Dracula (front desk) | `glm-5` | Default, writes only specs and the roadmap | the one Bot the owner talks to: a request becomes a spec and a `ready` row, then Frankenstein's job is triggered | write source, mark `done`, push, merge, deploy, touch `north_star.md` | the spec and row are committed (those paths only) and the Builder run id is in the reply |
 | Zombie (guest tester) | `claude-haiku-4.5` | writes only `docs/local/evidence/zombie/` | walks the live guest page on a phone like a first-time guest (`scripts/zombie-guest.mjs`) and judges each step | edit source or the roadmap, use a party id without `zombie`, push, deploy | `report.md` beside the run says SURVIVED or STUMBLED, each finding with its screenshot |
+| Witch (design lead) | the Crew default (`auto`) | Default, in a lane | owns the look of one screen: sets the direction, has the Mummy build variants and the Ghost judge them, applies the winner, logs it in `.design/decisions.md` | override `.design/vetoes.md`, push, merge, deploy, touch `north_star.md` | `npm run check` passes, a 1440x900 screenshot is under `docs/local/evidence/<lane>/`, and the decision is logged |
+| Mummy (designer) | the Crew default (`auto`) | writes only `.design/variants/` | builds one complete design variant on the angle it is given | edit app source, write outside its variant folder | the variant folder holds a CSS override or standalone HTML with real copy |
+| Ghost (design critic) | `claude-sonnet-4.5` | Reads | judges variants it did not build, from their screenshots, and returns a pick | edit anything | a pick, a ranking, what works and fails per variant, one idea to steal, one fix |
 
-Heartbeat is off on all five. Check-ins are off, except a Weekly report on Builder.
+Heartbeat is off on all eight. Check-ins are off, except a Weekly report on Builder.
 
 **Ask a Bot on demand** (type this in its thread):
 
@@ -65,6 +68,9 @@ Heartbeat is off on all five. Check-ins are off, except a Weekly report on Build
 | Raven | `where is <thing>` or `list every place that <does x>` or `summarise <file>` |
 | Dracula | `the house needs <thing>` (a voice note works) or `what happened tonight?` |
 | Zombie | `haunt the invite` or `haunt <url>` |
+| Witch | `design <screen>` or `set the direction` |
+| Mummy | `wrap up a variant of <screen> as <angle>` |
+| Ghost | `judge <variant folders>` or `which one ships?` |
 
 - **Dracula is the front door.** The owner talks to one Bot; the others do the work. Bots cannot message each
   other, so Dracula hands work on through files and the schedule: it writes `.kiro/specs/<name>/` and a `ready`
