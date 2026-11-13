@@ -8,7 +8,7 @@
   - `vite.config.ts` (read only): `const dir = resolve(process.env.LOCAL_PREVIEWS ?? resolve(__dirname, 'docs/local/previews'))` (line 39). The new script points `LOCAL_PREVIEWS` at an empty folder so no private photo can load.
   - `src/App.tsx` (read only): the `Canvas` has `gl={{ antialias: true, preserveDrawingBuffer: true }}` inside `<div className=... data-canvas-root>`, so the canvas can be read with `toDataURL` with no HUD in it.
   - `src/state/store.ts` (read only): `seekParty: (minute) => {` (line 393) and `exposeDev('__toyStore', useToy)` (line 603, dev only). `useToy.plan` is null in a fresh browser until the owner's house loads (`bootLocalPlan`, line 586).
-  - `docs/FEATURES.md` line 310, the Guest page "Gotchas" bullet, which ends `The page seeks the party to 10:30 pm about 2 s after the scene is ready.`
+  - `docs/FEATURES.md` line 336, the Guest page "Gotchas" bullet, which ends `The page seeks the party to 10:30 pm about 2 s after the scene is ready.`
 - **Before you change code, shoot the before:** nothing on screen changes. Record the head instead: `npm run build && grep -c 'og:' dist/index.html` prints `0`.
 - **Steps:**
 1. Create `scripts/og-image.mjs` with exactly this content (a new file):
@@ -133,7 +133,7 @@ Replace with:
     <meta name="twitter:description" content="Your party invite is a horror movie trailer set in your real house." />
     <meta name="twitter:image" content="https://hauntplan-kiro.netlify.app/og.jpg" />
 ```
-3. `docs/FEATURES.md`. Find (the end of line 310):
+3. `docs/FEATURES.md`. Find (the end of line 336):
 ```md
 The page seeks the party to 10:30 pm about 2 s after the scene is ready.
 ```

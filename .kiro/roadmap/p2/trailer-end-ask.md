@@ -12,84 +12,84 @@
   - `node scripts/shots.mjs --url "/?invite=1&to=Priya&p=local" --phone --click guest-door --eval "__toyStore.getState().setCinematic(false)" --click rsvp-going --tag answered --only before`
 - **Steps:**
   1. `src/ui/Invite.tsx`: find:
-     ```tsx
-     import { cssVars } from './cssVars'
-     import { hasRestoredNight } from '../state/partySync'
-     ```
+```tsx
+import { cssVars } from './cssVars'
+import { hasRestoredNight } from '../state/partySync'
+```
      Replace with:
-     ```tsx
-     import { cssVars } from './cssVars'
-     import { REDUCED, matches } from './media'
-     import { hasRestoredNight } from '../state/partySync'
-     ```
+```tsx
+import { cssVars } from './cssVars'
+import { REDUCED, matches } from './media'
+import { hasRestoredNight } from '../state/partySync'
+```
   2. `src/ui/Invite.tsx`, in `GuestCard`: find:
-     ```tsx
-         io.observe(el)
-         return () => io.disconnect()
-       }, [])
-     ```
+```tsx
+    io.observe(el)
+    return () => io.disconnect()
+  }, [])
+```
      Replace with:
-     ```tsx
-         io.observe(el)
-         return () => io.disconnect()
-       }, [])
-       // the trailer has just ended on the guest's own page and they have not answered: bring the RSVP row to the middle and
-       // ring it once. Only the live page; the host's phone preview never plays the trailer into itself
-       const cinematic = useToy((s) => s.cinematic)
-       const wasCinematic = useRef(cinematic)
-       const [asking, setAsking] = useState(false)
-       const answered = reply.answer !== null
-       useEffect(() => {
-         const was = wasCinematic.current
-         wasCinematic.current = cinematic
-         if (!live || !was || cinematic || answered) return
-         pin.current?.scrollIntoView({ block: 'center', behavior: matches(REDUCED) ? 'auto' : 'smooth' })
-         setAsking(true)
-         const t = window.setTimeout(() => setAsking(false), 2400)
-         return () => window.clearTimeout(t)
-       }, [cinematic, live, answered])
-     ```
+```tsx
+    io.observe(el)
+    return () => io.disconnect()
+  }, [])
+  // the trailer has just ended on the guest's own page and they have not answered: bring the RSVP row to the middle and
+  // ring it once. Only the live page; the host's phone preview never plays the trailer into itself
+  const cinematic = useToy((s) => s.cinematic)
+  const wasCinematic = useRef(cinematic)
+  const [asking, setAsking] = useState(false)
+  const answered = reply.answer !== null
+  useEffect(() => {
+    const was = wasCinematic.current
+    wasCinematic.current = cinematic
+    if (!live || !was || cinematic || answered) return
+    pin.current?.scrollIntoView({ block: 'center', behavior: matches(REDUCED) ? 'auto' : 'smooth' })
+    setAsking(true)
+    const t = window.setTimeout(() => setAsking(false), 2400)
+    return () => window.clearTimeout(t)
+  }, [cinematic, live, answered])
+```
   3. `src/ui/Invite.tsx`: find:
-     ```tsx
-             <div ref={stick} className={`gstick${stuck ? ' is-stuck' : ''}`} style={cssVars({ '--i': 3 })} data-testid="guest-rsvp">
-               <div className="gstick__row">
-                 <div className="gcard__rsvp" role="radiogroup" aria-label="Are you coming?">
-     ```
+```tsx
+        <div ref={stick} className={`gstick${stuck ? ' is-stuck' : ''}`} style={cssVars({ '--i': 3 })} data-testid="guest-rsvp">
+          <div className="gstick__row">
+            <div className="gcard__rsvp" role="radiogroup" aria-label="Are you coming?">
+```
      Replace with:
-     ```tsx
-             <div ref={stick} className={`gstick${stuck ? ' is-stuck' : ''}`} style={cssVars({ '--i': 3 })} data-testid="guest-rsvp">
-               {!answered && (
-                 <p className="gcard__ask" data-testid="rsvp-ask">
-                   Are you coming?
-                 </p>
-               )}
-               <div className="gstick__row">
-                 <div className={`gcard__rsvp${asking && !answered ? ' is-asking' : ''}`} role="radiogroup" aria-label="Are you coming?">
-     ```
+```tsx
+        <div ref={stick} className={`gstick${stuck ? ' is-stuck' : ''}`} style={cssVars({ '--i': 3 })} data-testid="guest-rsvp">
+          {!answered && (
+            <p className="gcard__ask" data-testid="rsvp-ask">
+              Are you coming?
+            </p>
+          )}
+          <div className="gstick__row">
+            <div className={`gcard__rsvp${asking && !answered ? ' is-asking' : ''}`} role="radiogroup" aria-label="Are you coming?">
+```
   4. `src/ui/invite.css`: find:
-     ```css
-     .gcard__rsvp { flex: 1; min-width: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
-     ```
+```css
+.gcard__rsvp { flex: 1; min-width: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+```
      Replace with:
-     ```css
-     .gcard__rsvp { position: relative; flex: 1; min-width: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
-     ```
+```css
+.gcard__rsvp { position: relative; flex: 1; min-width: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+```
   5. `src/ui/invite.css`: find:
-     ```css
-     @container (max-width: 300px) { .gcard__rsvp button { font-size: 13px; } }
-     ```
+```css
+@container (max-width: 300px) { .gcard__rsvp button { font-size: 13px; } }
+```
      Replace with:
-     ```css
-     @container (max-width: 300px) { .gcard__rsvp button { font-size: 13px; } }
-     /* after the trailer (Invite.tsx GuestCard): the one question over the answers, and a gold ring that lands once round them */
-     .gcard__ask { margin: 0 0 -2px; font-size: 13px; font-weight: 800; color: var(--peach); }
-     .gcard__rsvp.is-asking::after {
-       content: ''; position: absolute; inset: -5px; border-radius: var(--r-pill); box-shadow: 0 0 0 2px var(--sun); pointer-events: none;
-       animation: ask-ring var(--dur-hero) var(--ease-glide) 1 both;
-     }
-     @keyframes ask-ring { from { opacity: 0; transform: scale(1.06); } to { opacity: 1; transform: none; } }
-     @media (prefers-reduced-motion: reduce) { .gcard__rsvp.is-asking::after { animation: none; } }
-     ```
+```css
+@container (max-width: 300px) { .gcard__rsvp button { font-size: 13px; } }
+/* after the trailer (Invite.tsx GuestCard): the one question over the answers, and a gold ring that lands once round them */
+.gcard__ask { margin: 0 0 -2px; font-size: 13px; font-weight: 800; color: var(--peach); }
+.gcard__rsvp.is-asking::after {
+  content: ''; position: absolute; inset: -5px; border-radius: var(--r-pill); box-shadow: 0 0 0 2px var(--sun); pointer-events: none;
+  animation: ask-ring var(--dur-hero) var(--ease-glide) 1 both;
+}
+@keyframes ask-ring { from { opacity: 0; transform: scale(1.06); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .gcard__rsvp.is-asking::after { animation: none; } }
+```
 - **Check:** `npm run check` passes, then run `node scripts/shots.mjs`, `node scripts/shots.mjs --tag real` and `node scripts/shots.mjs --tag answered`. Open docs/local/evidence/trailer-end-ask/compare.png and check:
   - In the after half, "Are you coming?" sits just above Going / Maybe / Can't.
   - In the after half, a thin gold pill-shaped ring surrounds all three answer buttons, and the row is in view.

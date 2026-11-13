@@ -1,7 +1,7 @@
 # place-panel-gap: the party feed steps aside while a place panel is open
 - **Why:** opening a room's decor panel leaves the party feed under it: the "Party feed" pill's edge peeks out above the panel's top-right corner and a post's time ("…m") pokes out at its right edge. It reads as stray scraps under the Vibe pill on the screen where the host dresses a room.
 - **Size:** S · **After:** none · **Overlaps lane:** none
-- **Seen on 2026-11-12 (main 8321a9e):** the fragments the 2026-11-11 sweep named ("6 i" left of Vibe, "ive" right of it) are gone, and the Vibe-to-panel gap is now 16 px (Vibe bottom 145, panel top 161), so leave the gap alone. What still peeks out is the party feed (added in 8321a9e): `.feed` (z-index 6, `top: calc(var(--pad) + 120px)`) sits right under `.place` (z-index 7, `top: calc(var(--pad) + 124px)`).
+- **Seen on 2026-11-12 (main 8321a9e; re-shot on 2087c35 and the feed pill's edge still peeks above the panel's top-right corner, so the fix stands):** the fragments the 2026-11-11 sweep named ("6 i" left of Vibe, "ive" right of it) are gone, and the Vibe-to-panel gap is now 16 px (Vibe bottom 145, panel top 161), so leave the gap alone. What still peeks out is the party feed (added in 8321a9e): `.feed` (z-index 6, `top: calc(var(--pad) + 120px)`) sits right under `.place` (z-index 7, `top: calc(var(--pad) + 124px)`).
 - **Read first:**
   - `src/ui/feed.css` lines 12-15:
     ```css
@@ -11,7 +11,7 @@
     .vibe.open ~ .feed > * { pointer-events: none; }
     ```
     `.feed` already has `transition: opacity var(--dur-base) var(--ease-glide);` (line 6), so hiding it is a fade with no new motion.
-  - `src/ui/Hud.tsx` lines 124-135: `<PlacePanel />` (line 124) comes before `<Vibe />` (line 133) and `<PartyFeed />` (line 135) under the same parent, so a sibling selector from `.place` reaches `.feed`. Line 134 is the comment `{/* after the Vibe: an open readout hides the feed (feed.css, a sibling selector) */}`.
+  - `src/ui/Hud.tsx` lines 128-140: `<PlacePanel />` (line 128) comes before `<Vibe />` (line 137) and `<PartyFeed />` (line 140) under the same parent, so a sibling selector from `.place` reaches `.feed`. Line 139 is the comment `{/* after the Vibe: an open readout hides the feed (feed.css, a sibling selector) */}`.
   - `src/ui/PlacePanel.tsx` line 147 (read only): `<aside className={\`place${shopOpen ? ' place--beside' : ''}\`} ... data-testid="place-panel" ...>`. It renders only while a panel is open (it returns `null` otherwise), and `.place` is used by no other element (`grep -rn "className=[{\`\"']*place[ \`\"'$]" src/ui` finds only this line).
   - `src/ui/place.css` lines 3-4 (read only): `.place { position: absolute; z-index: 7; right: var(--pad); top: calc(var(--pad) + 124px); width: 304px; ...`
 - **Before you change code, shoot the before:** `node scripts/shots.mjs --url "/?stage=plan" --click room-tag --focus place-panel --note "no feed pill or post time peeks round the place panel" --only before`

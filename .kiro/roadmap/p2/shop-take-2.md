@@ -17,8 +17,8 @@
     - `function LineRow({ l, i, fresh, late, live }`. It has exactly one call site, `<LineRow` inside `GROUPS.map`; this was checked today with `grep -n "<LineRow" src/ui/*.tsx`;
     - the shop-take-1 block that starts `// "Copy list": the label says what happened for a moment, then goes back`;
     - `const inside = lines.some((l) => l.group === 'Inside')`;
-    - the `shop__fine` paragraph, the `<SetupSheetButton />` under it (from setup-sheet) and the `shop-copy` button.
-  - `src/ui/shop.css`: `.shop__line { animation: ... }` and `.shop__line a { ... }`. The grid is on the `a`, not on the `li`. `.shop__copy:active` is the last rule after shop-take-1.
+    - the `shop__fine` paragraph, the `<SetupSheetButton />` under it (from setup-sheet) and the `shop__actions` div that holds the `shop-copy` button and the `stock-open` (Check stock) button; step 9 edits only the `<div className="shop__actions">` line and the first button, and leaves the `stock-open` button below it untouched.
+  - `src/ui/shop.css`: `.shop__line { animation: ... }` and `.shop__line a { ... }`. The grid is on the `a`, not on the `li`. `.shop__copy:active` is the last rule after shop-take-1 (a `.shop__actions` rule sits just above it).
   - `docs/FEATURES.md`, section `## Shop sheet and budget chip`, the `- **Drive it:**` line.
 - **Before you change code, shoot the before:**
   - `node scripts/shots.mjs --url "/?stage=plan" --click rail-shop --eval "document.querySelector('[data-testid^=\"shop-have-\"]')?.click()" --only before`
@@ -139,9 +139,10 @@ Replace with:
 ```tsx
         <p className="shop__fine">Prices checked {PRICES_CHECKED} · they change</p>
         <SetupSheetButton />
-        <button className="shop__copy" onClick={() => void copyList()} data-testid="shop-copy" data-sfx="copy">
-          {copied === 'done' ? 'Copied' : copied === 'fail' ? 'Could not copy' : 'Copy list'}
-        </button>
+        <div className="shop__actions">
+          <button className="shop__copy" onClick={() => void copyList()} data-testid="shop-copy" data-sfx="copy">
+            {copied === 'done' ? 'Copied' : copied === 'fail' ? 'Could not copy' : 'Copy list'}
+          </button>
 ```
 Replace with:
 ```tsx
@@ -152,9 +153,10 @@ Replace with:
         )}
         <p className="shop__fine">Prices checked {PRICES_CHECKED} · they change</p>
         <SetupSheetButton />
-        <button className="shop__copy" onClick={() => void copyList()} data-testid="shop-copy" data-sfx="copy">
-          {copied === 'done' ? 'Copied' : copied === 'fail' ? 'Could not copy' : hasHad ? "Copy what's left" : 'Copy list'}
-        </button>
+        <div className="shop__actions">
+          <button className="shop__copy" onClick={() => void copyList()} data-testid="shop-copy" data-sfx="copy">
+            {copied === 'done' ? 'Copied' : copied === 'fail' ? 'Could not copy' : hasHad ? "Copy what's left" : 'Copy list'}
+          </button>
 ```
   10. `src/ui/shop.css`: append this at the very end of the file, after the `.shop__copy:active` rule:
 ```css
