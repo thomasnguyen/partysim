@@ -3,6 +3,8 @@
 .tag-anchor > * { pointer-events: auto; }
 /* a tag with controls stands above the photo pins (their anchors are DOM-later siblings) and under the timeline bar */
 .tag-anchor:has(> .tag) { z-index: 1; }
+/* held off its point at the band's edge (the room tag's flip in RoomTags.tsx): no tether or dot pointing at nothing */
+.tag-anchor[data-held='1'] > .tag::before, .tag-anchor[data-held='1'] > .tag::after { display: none; }
 /* the pill stands a little above its point on a hairline tether with a dot on the spot itself, so it reads as pinned to
    the place, not floating near it. --tag-lift is the tether's length; .evtag sets its own (eventtag.css) */
 .tag {
