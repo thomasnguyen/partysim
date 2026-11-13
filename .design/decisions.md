@@ -413,3 +413,5 @@ The night's bottom bar held five jobs at one weight (transport, the rail, add, a
 - **Cents, not dollars:** the sheet shows prices to the cent ($75.98). The shop sheet's whole-dollar format stays for its own totals.
 - **Link label:** each cell's link reads the retailer name, as requirement 3.4 asks, under a column header that also carries the retailer name.
 - Evidence: `docs/local/evidence/retailer-inventory-dashboard/` (dashboard on the day of the checks, the same sheet on 2026-11-11, a stale and over-budget scratch state, the shop chip).
+
+- 2026-11-13 looks-tray-tags: a place tag that would sit under the open Looks tray hides whole (opacity 0, no pointer events) instead of peeking out at the tray's edge. It returns when the tray closes. Decided by the brief; the Decor tray is unchanged. Source: p1/looks-tray-tags.md.

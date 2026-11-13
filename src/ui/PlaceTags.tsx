@@ -15,7 +15,7 @@ import './place.css'
 const anchors = new Map<string, Anchor>()
 const anchorOf = (id: string) => {
   let a = anchors.get(id)
-  if (!a) anchors.set(id, (a = { el: null, point: null, height: 1.15 }))
+  if (!a) anchors.set(id, (a = { el: null, point: null, height: 1.15, under: true }))
   return a
 }
 
