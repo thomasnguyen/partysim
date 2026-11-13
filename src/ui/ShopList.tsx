@@ -6,7 +6,8 @@ import { useShopLines } from './shopLines'
 import { useShopByPlace } from './placeLines'
 import { rowCount } from '../shop/places'
 import { shopListText } from '../shop/listText'
-import { OutArrow, X } from './icons'
+import { Check, OutArrow, X } from './icons'
+import { partyDb } from '../party/db'
 import { ShopPicture } from './shopArt'
 import { EventGlyph } from './EventChip'
 import { cssVars } from './cssVars'
@@ -16,6 +17,17 @@ import { useStockView } from './stockView'
 import './shop.css'
 
 const GROUPS: Group[] = ['Inside', 'Yard', 'Scares', 'Games']
+
+/** the lines the host already owns, by product key, kept on this device (a bad saved value reads as none) */
+const HAVE_PREF = 'shop-have'
+const readHave = (): Set<string> => {
+  try {
+    const v: unknown = JSON.parse(partyDb.pref(HAVE_PREF) ?? '[]')
+    return new Set(Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : [])
+  } catch {
+    return new Set()
+  }
+}
 
 /** how long a fresh line stays marked (shop.css: the ring's length) */
 const FRESH_MS = 1100
@@ -74,17 +86,20 @@ const liveGames = (s: ReturnType<typeof useToy.getState>) =>
     .map((e) => e.id)
     .join(' ')
 
-function LineRow({ l, i, fresh, late, live }: { l: Line; i: number; fresh: boolean; late: boolean; live: boolean }) {
+function LineRow({ l, i, fresh, late, live, had, onHave }: { l: Line; i: number; fresh: boolean; late: boolean; live: boolean; had: boolean; onHave: () => void }) {
   const setHighlightProduct = useToy((s) => s.setHighlightProduct)
   return (
     <li
-      className={`shop__line${fresh ? ' shop__line--fresh' : ''}${late ? ' shop__line--late' : ''}${live ? ' shop__line--live' : ''}`}
+      className={`shop__line${fresh ? ' shop__line--fresh' : ''}${late ? ' shop__line--late' : ''}${live ? ' shop__line--live' : ''}${had ? ' is-had' : ''}`}
       style={cssVars({ '--i': i })}
       data-testid={`shop-line-${l.key}`}
       data-flip={l.key}
       onPointerEnter={() => setHighlightProduct(l.item.id)}
       onPointerLeave={() => setHighlightProduct(null)}
     >
+      <button className="shop__have" onClick={onHave} aria-pressed={had} aria-label="Have it" title="Have it" data-testid={`shop-have-${l.key}`} data-sfx="toggle">
+        <Check size={12} strokeWidth={2.4} />
+      </button>
       <a href={l.item.url} target="_blank" rel="noopener" data-testid={`shop-link-${l.key}`}>
         <span className="shop__art">
           <ShopPicture to={l.item.mapsTo} />
@@ -305,6 +320,16 @@ export function ShopList() {
     }
   }, [focusProductId, open, setFocusProduct])
 
+  // "Have it": ticked lines stay on this device and drop out of what is left to buy
+  const [have, setHave] = useState<Set<string>>(readHave)
+  const toggleHave = (key: string) => {
+    const next = new Set(have)
+    if (next.has(key)) next.delete(key)
+    else next.add(key)
+    setHave(next)
+    partyDb.setPref(HAVE_PREF, JSON.stringify([...next]))
+  }
+
   // "Copy list": the label says what happened for a moment, then goes back
   const [copied, setCopied] = useState<'done' | 'fail' | null>(null)
   useEffect(() => {
@@ -314,7 +339,7 @@ export function ShopList() {
   }, [copied])
   const copyList = async () => {
     try {
-      await navigator.clipboard.writeText(shopListText(lines, budget))
+      await navigator.clipboard.writeText(shopListText(lines, budget, have))
       setCopied('done')
     } catch {
       setCopied('fail')
@@ -328,6 +353,8 @@ export function ShopList() {
   const fill = Math.min(1, shownTotal / peak)
   const mark = Math.min(1, budget / peak)
   const inside = lines.some((l) => l.group === 'Inside')
+  const hasHad = lines.some((l) => have.has(l.key))
+  const owned = lines.filter((l) => have.has(l.key)).reduce((a, l) => a + l.cost, 0)
   let i = 0
   return (
     <aside ref={sheet} className={`shop${open ? '' : ' is-leaving'}`} aria-label="What to buy" data-testid="shop-sheet">
@@ -372,6 +399,8 @@ export function ShopList() {
                         fresh={fresh.has(l.key)}
                         late={late.has(l.key)}
                         live={!!l.serves && l.serves.events.some((id) => playing.split(' ').includes(id))}
+                        had={have.has(l.key)}
+                        onHave={() => toggleHave(l.key)}
                       />
                     ))
                   ) : (
@@ -414,11 +443,16 @@ export function ShopList() {
             {dollars(budget - shownTotal)} left
           </div>
         )}
+        {hasHad && (
+          <p className="shop__left" data-testid="shop-to-buy">
+            {about(total - owned)} still to buy · {dollars(owned)} already have
+          </p>
+        )}
         <p className="shop__fine">Prices checked {PRICES_CHECKED} · they change</p>
         <SetupSheetButton />
         <div className="shop__actions">
           <button className="shop__copy" onClick={() => void copyList()} data-testid="shop-copy" data-sfx="copy">
-            {copied === 'done' ? 'Copied' : copied === 'fail' ? 'Could not copy' : 'Copy list'}
+            {copied === 'done' ? 'Copied' : copied === 'fail' ? 'Could not copy' : hasHad ? "Copy what's left" : 'Copy list'}
           </button>
           <button
             className="shop__copy"
