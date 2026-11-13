@@ -27,6 +27,10 @@ const revealOf = (words: number) => Math.min(WORD_MS, REVEAL_MS / Math.max(1, wo
 /** messages already revealed once: reopening the panel shows them whole */
 const revealed = new Set<number>()
 
+/** the log's foot fades only while there is more below it (cohost.css .jack-log.more). A class, not state, so
+    scrolling never re-renders the panel; 2 px of slack for fractional scroll positions */
+const markMore = (log: HTMLElement) => log.classList.toggle('more', log.scrollHeight - log.scrollTop - log.clientHeight > 2)
+
 /** where the rail's glass ends, from the bottom of the viewport: the panel and the nudge line up with Jack's tile */
 function useRailBottom() {
   const [bottom, setBottom] = useState(0)
@@ -134,6 +138,11 @@ function Panel({ open }: { open: boolean }) {
     if (open) inputRef.current?.focus({ preventScroll: true })
   }, [open])
 
+  // after every render (a new line, the starters hiding while Jack types, the panel opening), once the scroll is set
+  useLayoutEffect(() => {
+    if (logRef.current) markMore(logRef.current)
+  })
+
   const send = (e: FormEvent) => {
     e.preventDefault()
     const q = text.trim()
@@ -157,7 +166,7 @@ function Panel({ open }: { open: boolean }) {
           <X />
         </button>
       </header>
-      <div className="jack-log" ref={logRef} aria-live="polite">
+      <div className="jack-log" ref={logRef} aria-live="polite" onScroll={(e) => markMore(e.currentTarget)}>
         {messages.map((m) => (m.from === 'host' ? <p key={m.id} className="jack-msg jack-msg--host">{m.text}</p> : <JackLine key={m.id} m={m} onTalk={talk} />))}
       </div>
       {!busy && starters.length > 0 && (
