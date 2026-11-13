@@ -127,11 +127,15 @@ function Panel({ open }: { open: boolean }) {
   }
   useEffect(() => () => window.clearTimeout(talkTimer.current), [])
 
-  // the newest message is always in view
+  // the newest message is always in view; a Jack line too tall for the log (a long reply, or one with a card) opens at
+  // its first line instead of its card's foot. offsetTop, not the bounding box: popin's transform is still running
   const last = messages.at(-1)
   useLayoutEffect(() => {
     const log = logRef.current
-    if (log) log.scrollTop = log.scrollHeight
+    if (!log) return
+    log.scrollTop = log.scrollHeight
+    const line = Array.from(log.querySelectorAll<HTMLElement>('.jack-msg--jack')).at(-1)
+    if (line && line.offsetTop - 8 < log.scrollTop) log.scrollTop = line.offsetTop - 8
   }, [messages.length, last?.text, last?.state, open])
 
   useEffect(() => {
