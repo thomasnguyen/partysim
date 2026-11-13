@@ -1,5 +1,10 @@
 /* The guest card over a guest (GuestCard.tsx) and the name chip over the guest under the pointer. Positioned by AnchorFrame. */
 .guestcard-anchor { z-index: 2; }
+/* the party feed (feed.css) shares the right-hand column: while a guest's card is open the feed steps aside, as it does
+   for the Vibe readout, so a card opened in the backyard never sits under its paper bubbles. GuestCard comes before
+   PartyFeed in Hud.tsx, so a sibling selector reaches it */
+.guestcard-anchor ~ .feed { opacity: 0; }
+.guestcard-anchor ~ .feed > * { pointer-events: none; }
 .guestcard {
   --lift: 16px;
   position: relative; width: 272px; padding: 12px 12px 10px 14px;
