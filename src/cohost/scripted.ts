@@ -91,6 +91,12 @@ function starterOf(question: string): number {
   return -1
 }
 
+/** Jack's own questions (the three starters, the nudge's): the script answers these best, at once and off the quota */
+export const byHeart = (question: string, nudge: CohostNudge | null): boolean => {
+  const q = question.trim().toLowerCase().replace(/[’']/g, "'")
+  return STARTERS.some((s) => s.toLowerCase() === q) || (!!nudge && nudge.question.toLowerCase() === q)
+}
+
 export function scriptedReply(question: string, i: CohostInputs): CohostReply {
   switch (starterOf(question)) {
     case 0:

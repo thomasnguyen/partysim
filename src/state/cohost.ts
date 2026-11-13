@@ -8,7 +8,7 @@ import { api } from '../../convex/_generated/api'
 import type { CohostAnswer } from '../../convex/cohost'
 import { cardOf, canApply, clockAt } from '../cohost/cards'
 import { CONTEXT_MAX, nightContext } from '../cohost/context'
-import { nudgeOf, scriptedReply, STARTERS } from '../cohost/scripted'
+import { byHeart, nudgeOf, scriptedReply, STARTERS } from '../cohost/scripted'
 import type { CohostAction, CohostInputs, CohostMessage, CohostReply, CohostState } from '../cohost/types'
 import { parseReply } from '../cohost/validate'
 import { exposeDev } from '../dev'
@@ -337,7 +337,8 @@ export const useCohost = create<CohostState>((set, get) => ({
       freshInsight()
       inputs = gather()
       const t0 = performance.now()
-      const answer = await askBackend(q, nightContext(inputs), history)
+      // his own questions never go to the model: the script reads the same night and answers them with an action
+      const answer = byHeart(q, nudgeOf(inputs)) ? null : await askBackend(q, nightContext(inputs), history)
       // the night may have moved while the model thought: check the action against it as it is now
       inputs = gather()
       if (answer?.status === 'ok') reply = parseReply({ say: answer.say, action: answer.action }, inputs)

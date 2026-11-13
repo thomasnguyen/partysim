@@ -6,7 +6,7 @@
   - Acceptance: `npm run check` passes with the stub imported nowhere yet
   - _Requirements: 3.2, 4.1_
 
-- [ ] 2. Brain: Jack answers from the night
+- [x] 2. Brain: Jack answers from the night
   - [x] 2.1 `src/cohost/context.ts`: `nightContext(inputs)`; the layer rule and `ARCHITECTURE.md` gain `cohost/`
     - Acceptance: `window.__cohost.nightContext()` in the dev console prints the house, the night, the insight and the budget in under 6000 characters
     - _Requirements: 5.1, 5.7_
@@ -18,9 +18,9 @@
   - [x] 2.4 `src/state/cohost.ts`: gather inputs, `ask` (backend, then script), `act`, `undo`, the follow-up line from the finished beat, `exposeDev('__cohost', …)`
     - Acceptance: in the dev console, `__cohost.ask("What's wrong with my night?")` adds two messages; `act` adds the second drinks table or runs the fix; `undo` removes it
     - _Requirements: 3.2, 3.5, 3.6, 4.2, 4.3, 4.4, 4.7, 6.1_
-  - [ ] 2.5 `convex/cohostPrompt.ts`, `convex/cohostQuota.ts`, `convex/cohost.ts`, the `cohostDays` table
+  - [x] 2.5 `convex/cohostPrompt.ts`, `convex/cohostQuota.ts`, `convex/cohost.ts`, the `cohostDays` table
     - Acceptance: `npx convex run cohost:ask` on the dev deployment returns `status: 'ok'` with a `say` under 60 words; a 301-character question returns `too-long`
-    - Open: built and pushed to dev; `too-long` and `unavailable` checked, `ok` waits on AI_PROXY_URL and AI_PROXY_TOKEN being set on the deployment
+    - Checked 2026-11-12 on the dev deployment with the proxy set: `ok` in 6 to 8 s, replies of 18 to 31 words; `too-long` for 301 characters.
     - _Requirements: 3.3, 3.7, 5.1, 5.2, 5.3, 5.4, 5.5, 5.6_
   - [x]* 2.6 Check Properties 1, 2, 3, 4, 6 in the dev console
     - **Property 1: The model only picks from the list**
@@ -44,7 +44,7 @@
     - Acceptance: a reduced-motion still; a 390 x 844 still with no Jack; the trailer playing with no Jack
     - _Requirements: 1.1, 1.6, 7.3_
 
-- [ ] 4. Checkpoint - both lanes together
+- [x] 4. Checkpoint - both lanes together
   - `npm run check` and `npm run unused` pass; ask the three Starters and five free questions against the dev deployment and save `docs/local/evidence/cohost-jack/replies.md`; film open, ask, do
   - Ensure the build and lint pass, ask the user if questions arise.
   - _Requirements: 3.7, 5.4, 6.4_
