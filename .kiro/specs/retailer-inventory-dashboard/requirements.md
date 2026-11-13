@@ -6,13 +6,13 @@ The shop sheet (`src/shop/catalog.ts`, `src/shop/looks.ts`) lists the products a
 price and a buy link. Stock and price at a retailer change, so the owner checks the buy pages by hand and records each
 check in one data file, `src/shop/stock.ts`.
 
-This feature adds a read-only host dashboard that shows, for each product on the shop sheet, the Home Depot and Spirit
+This feature adds a read-only host dashboard that shows, for each product on the shop sheet, the Home Depot, Lowe's, and Spirit
 Halloween entries from that file: price, stock, the date it was checked, a stale flag, and a buy link. It also shows a
 running total of the chosen prices against the budget.
 
 Scope for this version:
 
-- Retailers: Home Depot and Spirit Halloween only. Lowe's is out of scope entirely.
+- Retailers: Home Depot, Lowe's, and Spirit Halloween. Lowe's is a hand-checked retailer: no API, no partnership, no scraping.
 - Values come from hand checks only. No retailer API, no scraping, no partner program.
 - Data is hard-coded in the repo. No database table, no localStorage, no sign-in, no paid data vendor, no scheduled refresh.
 - The owner edits `src/shop/stock.ts` by hand. The app never writes to it.
@@ -24,7 +24,7 @@ Every value is a hand-entered, dated record. The dashboard never presents a valu
 - **Stock_File**: `src/shop/stock.ts`, the one data file the owner edits by hand. It holds a list of Stock_Entries.
 - **Stock_Entry**: one row of the Stock_File. It has the fields listed in Requirement 1.
 - **Catalog_Product**: one row of `CATALOG` in `src/shop/catalog.ts`, identified by its `id`.
-- **Retailer**: one of two values: `home-depot` (Home Depot) or `spirit-halloween` (Spirit Halloween).
+- **Retailer**: one of three values: `home-depot` (Home Depot), `lowes` (Lowe's), or `spirit-halloween` (Spirit Halloween).
 - **Stock_Status**: the stock value of a Stock_Entry: `in` (shown as "in stock"), `out` (shown as "out of stock"), or
   `unknown` (shown as "unknown").
 - **Stale_Threshold**: a named constant of 24 hours. It is the one place the staleness age is set.
@@ -48,7 +48,7 @@ Every value is a hand-entered, dated record. The dashboard never presents a valu
 1. THE Stock_File SHALL hold its Stock_Entries as one list in the TypeScript file `src/shop/stock.ts`.
 2. THE Stock_Entry SHALL have these fields:
    - `productId`: text that matches an `id` in `CATALOG`
-   - `retailer`: `'home-depot'` or `'spirit-halloween'`
+   - `retailer`: `'home-depot'`, `'lowes'`, or `'spirit-halloween'`
    - `url`: text, the product page on that retailer's site
    - `price`: a positive number of US dollars
    - `stock`: `'in'`, `'out'`, or `'unknown'`
@@ -58,6 +58,7 @@ Every value is a hand-entered, dated record. The dashboard never presents a valu
 4. WHERE a Stock_Entry has a `store` value, THE Host_Dashboard SHALL show that label beside the retailer name.
 5. THE Stock_File SHALL change only when the owner edits it by hand.
 6. THE Stock_Entry SHALL store only the fields in criterion 2, with no account, customer, or personal data.
+7. WHILE a Lowe's check is recorded as `not opened` in `stock-checks.md`, THE Stock_File SHALL hold no `lowes` Stock_Entry for that product until the owner re-checks that page.
 
 ### Requirement 2: Stale marking
 
@@ -77,7 +78,7 @@ Every value is a hand-entered, dated record. The dashboard never presents a valu
 #### Acceptance Criteria
 
 1. THE Host_Dashboard SHALL list one row for each product the shop sheet lists, with the same quantity and pack count the shop sheet computes.
-2. THE Host_Dashboard SHALL show, for each row and each Retailer, the price, the Stock_Status, the `checkedOn` date, the `store` label if any, and the stale marker if any.
+2. THE Host_Dashboard SHALL show three retailer columns, Home Depot, Lowe's, and Spirit Halloween, and for each row and each column the price, the Stock_Status, the `checkedOn` date, the `store` label if any, and the stale marker if any.
 3. IF a Catalog_Product has no Stock_Entry for a Retailer, THEN THE Host_Dashboard SHALL show that retailer as `no check yet` and SHALL NOT show a price or a Stock_Status for it.
 4. WHERE a Stock_Entry exists, THE Host_Dashboard SHALL link the Retailer name to the entry's `url` in a new tab with `rel="noopener noreferrer"`.
 5. WHILE the viewport width is 1440 pixels, THE Host_Dashboard SHALL show every row without horizontal scrolling.
@@ -126,14 +127,13 @@ Every value is a hand-entered, dated record. The dashboard never presents a valu
 
 ## Out of scope for this version
 
-- Lowe's, in any form.
 - Retailer APIs, partner programs, and any scraping of retailer pages.
 - Paid data vendors.
 - A database table, localStorage storage, or any sign-in.
 - Scheduled or automatic refresh.
 - Snapshot history. The Stock_File holds one entry per product and retailer.
 - A form in the app for recording checks. The owner edits the file.
-- Target and Amazon, and any retailer other than the two in Requirement 1.
+- Target and Amazon, and any retailer other than the three in Requirement 1.
 - Any guest-facing stock view.
 
 ## Open questions
