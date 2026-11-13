@@ -18,7 +18,7 @@ import { HOSTED, partyDb, useCollection } from '../party/db'
 import { ensureSeed, type ReplyDoc } from '../party/seed'
 import { GuestSections, JumpStrip, WhoChip, WhoList } from './GuestSheet'
 import { firstOf, myVariant, sameName, useWho, type Who } from './guestKit'
-import { inviteLink, readLink, useAddressee, useInvite } from './inviteLink'
+import { allInviteLinks, copyText, inviteLink, inviteMessage, readLink, useAddressee, useInvite } from './inviteLink'
 import { cssVars } from './cssVars'
 import { hasRestoredNight } from '../state/partySync'
 import { Pulse } from './GuestHost'
@@ -220,6 +220,15 @@ export function InviteStage() {
     return () => window.clearTimeout(timer)
   }, [])
 
+  // the two quiet copies under the link: each says "Copied" only when the browser took it
+  const [sent, setSent] = useState<{ what: 'message' | 'all'; ok: boolean } | null>(null)
+  const copyOut = async (what: 'message' | 'all') => {
+    const ok = await copyText(what === 'message' ? inviteMessage(to) : allInviteLinks())
+    setSent({ what, ok })
+    window.setTimeout(() => setSent((s) => (s?.what === what ? null : s)), 2600)
+  }
+  const says = (what: 'message' | 'all', idle: string) => (sent?.what === what ? (sent.ok ? 'Copied' : 'Could not copy') : idle)
+
   const chips = names.slice(0, 5).map(firstOf)
   return (
     <div className="stage-screen invite" data-testid="invite-screen">
@@ -269,6 +278,21 @@ export function InviteStage() {
             {copied && <b>Copied · </b>}
             {inviteLink(to).replace(/^https?:\/\//, '')}
           </p>
+          {names.length > 5 && (
+            <p className="inv__more" data-testid="invite-more">
+              +{names.length - 5} more on the list
+            </p>
+          )}
+          <div className="inv__send">
+            <button type="button" className="inv__ghost" onClick={() => void copyOut('message')} data-testid="invite-copy-message" data-sfx="copy" aria-live="polite">
+              {says('message', 'Copy message')}
+            </button>
+            {names.length > 0 && (
+              <button type="button" className="inv__ghost" onClick={() => void copyOut('all')} data-testid="invite-copy-all" data-sfx="copy" aria-live="polite">
+                {says('all', `Copy all ${names.length} links`)}
+              </button>
+            )}
+          </div>
         </aside>
         <Pulse />
       </div>
