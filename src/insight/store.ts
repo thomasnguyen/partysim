@@ -68,7 +68,9 @@ const FIXES: Partial<Record<InsightActionId, Fix>> = {
   'add-food': {
     label: 'a second food table',
     apply: () => putSecondFood() !== null,
-    measure: 'stuck',
+    // plates served from the start of the night to the minute: a second table does not clear the first one's spot, it feeds more
+    count: (w) => w.summary().fed,
+    measure: 'fed',
   },
 }
 
@@ -85,7 +87,7 @@ export interface Beat {
   /** the fix in words ("path lights") */
   fix: string
   /** what the counts are: guests stuck at the jam, guests drowned out by the music, or guests who talked in a room (more is better) */
-  measure: 'stuck' | 'loud' | 'talk'
+  measure: 'stuck' | 'loud' | 'talk' | 'fed'
   /** guests stuck near the spot by `minute`, before the fix */
   before: number
   /** the replay's count so far; final once `done` */

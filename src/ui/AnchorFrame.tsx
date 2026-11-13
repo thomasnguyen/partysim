@@ -5,7 +5,7 @@ import * as THREE from 'three'
 import { useToy } from '../state/store'
 import { toWorld } from '../layout/derive'
 import { groundY } from '../sim/elevation'
-import { anchors } from './anchorBridge'
+import { anchors, cover } from './anchorBridge'
 
 const v = new THREE.Vector3()
 /** the captions already placed this frame (left, top, right, bottom per row), so a later one can stand clear of them */
@@ -89,8 +89,12 @@ export function RoomAnchor() {
           placed[o + 3] = py
         }
       }
+      // a place tag under the open Looks tray hides rather than peek out from its edge; the pill stands 12 px (--tag-lift)
+      // above its point
+      const covered = a.under === true && pill !== null && cover[2] > cover[0] && px + half > cover[0] && px - half < cover[2] && py > cover[1] && py - 12 - pill.offsetHeight < cover[3]
+      if ((el.dataset.covered === '1') !== covered) el.dataset.covered = covered ? '1' : ''
       el.style.transform = `translate(${px.toFixed(1)}px, ${py.toFixed(1)}px)`
-      el.style.opacity = '1'
+      el.style.opacity = covered ? '0' : '1'
     }
   })
   return null

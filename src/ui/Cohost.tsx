@@ -19,6 +19,14 @@ const iconOf = (stem: string) => ICONS[`../assets/icons/${stem}.webp`] ?? ICONS[
 const starterArt = (q: string, i: number) =>
   /wrong|fix|problem/i.test(q) ? 'trails' : /buy|left|budget|spend|\$/i.test(q) ? 'bag' : /plan|night|timeline/i.test(q) ? 'ticket' : (['trails', 'bag', 'ticket'][i % 3] ?? 'trails')
 
+/** a starter's pill once the host has asked something: short enough that all three share one row. The pill still
+    asks the whole question (byHeart in cohost/scripted.ts matches it exactly); a starter not listed keeps its words */
+const STARTER_PILL: Record<string, string> = {
+  "What's wrong with my night?": "What's wrong",
+  'What can I buy with what is left?': 'What to buy',
+  'Plan the night for me': 'Plan my night',
+}
+
 /** a reply's words land one after another, never longer than this in all */
 const REVEAL_MS = 1700
 const WORD_MS = 36
@@ -26,6 +34,10 @@ const revealOf = (words: number) => Math.min(WORD_MS, REVEAL_MS / Math.max(1, wo
 
 /** messages already revealed once: reopening the panel shows them whole */
 const revealed = new Set<number>()
+
+/** the log's foot fades only while there is more below it (cohost.css .jack-log.more). A class, not state, so
+    scrolling never re-renders the panel; 2 px of slack for fractional scroll positions */
+const markMore = (log: HTMLElement) => log.classList.toggle('more', log.scrollHeight - log.scrollTop - log.clientHeight > 2)
 
 /** where the rail's glass ends, from the bottom of the viewport: the panel and the nudge line up with Jack's tile */
 function useRailBottom() {
@@ -46,6 +58,16 @@ function useRailBottom() {
   return bottom
 }
 
+/** close Jack; if the focus was in his panel (or already dropped to the page), hand it back to his tile in the rail, so
+    the keyboard picks up where it opened him instead of at the top of the page. The panel goes inert as it closes */
+function closeJack() {
+  const focused = document.activeElement
+  const panel = document.querySelector('[data-testid="jack-panel"]')
+  const inPanel = !focused || focused === document.body || !!panel?.contains(focused)
+  useCohost.getState().setOpen(false)
+  if (inPanel) document.querySelector<HTMLElement>('[data-testid="rail-jack"]')?.focus({ preventScroll: true })
+}
+
 /** Jack's panel and his nudge: stage 2, desktop, never during the trailer */
 export function Cohost() {
   const cinematic = useToy((s) => s.cinematic)
@@ -62,7 +84,7 @@ export function Cohost() {
     const key = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return
       e.stopImmediatePropagation()
-      useCohost.getState().setOpen(false)
+      closeJack()
     }
     window.addEventListener('keydown', key, true)
     return () => window.removeEventListener('keydown', key, true)
@@ -113,16 +135,25 @@ function Panel({ open }: { open: boolean }) {
   }
   useEffect(() => () => window.clearTimeout(talkTimer.current), [])
 
-  // the newest message is always in view
+  // the newest message is always in view; a Jack line too tall for the log (a long reply, or one with a card) opens at
+  // its first line instead of its card's foot. offsetTop, not the bounding box: popin's transform is still running
   const last = messages.at(-1)
   useLayoutEffect(() => {
     const log = logRef.current
-    if (log) log.scrollTop = log.scrollHeight
+    if (!log) return
+    log.scrollTop = log.scrollHeight
+    const line = Array.from(log.querySelectorAll<HTMLElement>('.jack-msg--jack')).at(-1)
+    if (line && line.offsetTop - 8 < log.scrollTop) log.scrollTop = line.offsetTop - 8
   }, [messages.length, last?.text, last?.state, open])
 
   useEffect(() => {
     if (open) inputRef.current?.focus({ preventScroll: true })
   }, [open])
+
+  // after every render (a new line, the starters hiding while Jack types, the panel opening), once the scroll is set
+  useLayoutEffect(() => {
+    if (logRef.current) markMore(logRef.current)
+  })
 
   const send = (e: FormEvent) => {
     e.preventDefault()
@@ -143,11 +174,11 @@ function Panel({ open }: { open: boolean }) {
           <b>Jack</b>
           <span>Your co-host</span>
         </div>
-        <button type="button" className="jack-panel__close" aria-label="Close Jack" data-testid="jack-close" onClick={() => useCohost.getState().setOpen(false)}>
+        <button type="button" className="jack-panel__close" aria-label="Close Jack" data-testid="jack-close" onClick={closeJack}>
           <X />
         </button>
       </header>
-      <div className="jack-log" ref={logRef} aria-live="polite">
+      <div className="jack-log" ref={logRef} aria-live="polite" onScroll={(e) => markMore(e.currentTarget)}>
         {messages.map((m) => (m.from === 'host' ? <p key={m.id} className="jack-msg jack-msg--host">{m.text}</p> : <JackLine key={m.id} m={m} onTalk={talk} />))}
       </div>
       {!busy && starters.length > 0 && (
@@ -155,7 +186,7 @@ function Panel({ open }: { open: boolean }) {
           {starters.map((q, i) => (
             <button key={q} type="button" data-testid={`jack-starter-${i}`} style={cssVars({ '--i': i })} onClick={() => void useCohost.getState().ask(q)}>
               {!asked && <img src={iconOf(starterArt(q, i))} alt="" draggable={false} />}
-              <span>{q}</span>
+              <span>{asked ? (STARTER_PILL[q] ?? q) : q}</span>
             </button>
           ))}
         </div>

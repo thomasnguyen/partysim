@@ -4,7 +4,7 @@
  */
 import { create } from 'zustand'
 import { useToy } from '../state/store'
-import { eventsLine } from '../trailer/timeline'
+import { dateLine, eventsLine } from '../trailer/timeline'
 import { firstOf } from './guestKit'
 import { partyDb } from '../party/db'
 
@@ -79,6 +79,20 @@ export const copyInvite = async () => {
   useInvite.setState({ copied: ok, failed: !ok })
   window.setTimeout(() => useInvite.setState({ copied: false, failed: false }), 2600)
 }
+
+/** the invitation as a message for a chat: who, when, the two headline events, then their own link */
+export const inviteMessage = (to: string): string => {
+  const p = useToy.getState().party
+  const events = eventsLine(p.events, p.startMin)
+  return `${to ? `${to}, you're` : "You're"} invited. ${dateLine(p.date, p.startMin)}.${events ? ` ${events}.` : ''}\n${inviteLink(to)}`
+}
+
+/** one line per guest on the list, each with their own link: "Mabel: https://…" */
+export const allInviteLinks = (): string =>
+  useToy
+    .getState()
+    .party.guestNames.map((n) => `${firstOf(n)}: ${inviteLink(firstOf(n))}`)
+    .join('\n')
 
 /** what the guest page reads: the link's params first, else this device's party */
 export const isGuestBoot = () => typeof location !== 'undefined' && new URLSearchParams(location.search).get('invite') === '1'

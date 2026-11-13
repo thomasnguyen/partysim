@@ -10,9 +10,10 @@
   --feed-paper-down: color-mix(in srgb, var(--feed-paper) 86%, var(--moon));
 }
 .feed > * { pointer-events: auto; }
-/* the Vibe readout opens over this column: the feed steps aside */
-.vibe.open ~ .feed { opacity: 0; }
-.vibe.open ~ .feed > * { pointer-events: none; }
+/* the Vibe readout, or a place's decor panel (PlacePanel.tsx), opens over this column: the feed steps aside instead of
+   peeking out round the panel's corner. Both are earlier siblings of the feed in Hud.tsx */
+.vibe.open ~ .feed, .place ~ .feed { opacity: 0; }
+.vibe.open ~ .feed > *, .place ~ .feed > * { pointer-events: none; }
 
 .feed__bat {
   height: 32px; padding: 0 13px 0 4px; border: 0; border-radius: var(--r-pill); display: flex; align-items: center; gap: 2px;

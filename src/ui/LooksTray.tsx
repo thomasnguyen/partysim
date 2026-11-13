@@ -1,5 +1,5 @@
 // The three one-tap looks (shop/looks.ts) as cards in the rail's Looks tray.
-import { useMemo } from 'react'
+import { useLayoutEffect, useMemo, useRef } from 'react'
 import { useToy } from '../state/store'
 import { siteOf } from '../layout/derive'
 import { LOOKS, lookTotal, type LookId } from '../shop/looks'
@@ -11,6 +11,7 @@ import ghostPng from '../assets/icons/ghost.webp'
 import fogPng from '../assets/icons/fog.webp'
 import animatronicPng from '../assets/icons/animatronic.webp'
 import { Check } from './icons'
+import { cover } from './anchorBridge'
 import { cssVars } from './cssVars'
 import './looks.css'
 
@@ -65,13 +66,34 @@ export function LooksTray() {
   const layout = useToy((s) => s.layout)
   const lookId = useToy((s) => s.lookId)
   const budget = useToy((s) => s.budget)
+  // the tray's box for AnchorFrame, so a place tag under it hides instead of peeking out at its edge. Read from the
+  // layout offsets, not getBoundingClientRect, which would catch the tray part way through its trayin scale
+  const ref = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    const tray = ref.current?.parentElement
+    if (!tray) return
+    const measure = () => {
+      const host = tray.offsetParent?.getBoundingClientRect()
+      if (!host) return
+      cover[0] = host.left + tray.offsetLeft
+      cover[1] = host.top + tray.offsetTop
+      cover[2] = cover[0] + tray.offsetWidth
+      cover[3] = cover[1] + tray.offsetHeight
+    }
+    measure()
+    window.addEventListener('resize', measure)
+    return () => {
+      window.removeEventListener('resize', measure)
+      cover.fill(0)
+    }
+  }, [])
   const totals = useMemo(() => {
     const site = siteOf(layout)
     return Object.fromEntries(LOOKS.map((l) => [l.id, lookTotal(l.build(layout, site), layout, l.id)])) as Record<LookId, number>
   }, [layout])
 
   return (
-    <div className="looks" data-testid="looks-tray">
+    <div className="looks" data-testid="looks-tray" ref={ref}>
       <div className="looks__cards">
         {LOOKS.map((l, i) => {
           const on = lookId === l.id
