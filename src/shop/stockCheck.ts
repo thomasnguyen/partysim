@@ -2,7 +2,7 @@
 import type { IsoDay, Retailer, StockEntry, StockMap } from './stock'
 
 /** a price check older than this many calendar days is stale: yesterday still counts as fresh */
-export const CHECK_FRESH_DAYS = 1
+const CHECK_FRESH_DAYS = 1
 
 /** the order the dashboard shows retailers in, and the tie-break for the counted cell */
 export const RETAILERS: readonly Retailer[] = ['home-depot', 'lowes', 'spirit-halloween']
@@ -27,7 +27,7 @@ export function localDay(now: Date): IsoDay {
 }
 
 /** whole calendar days from `from` to `to` (negative if `to` is earlier). Computed on UTC midnights, so DST never shifts it. */
-export function daysBetween(from: IsoDay, to: IsoDay): number {
+function daysBetween(from: IsoDay, to: IsoDay): number {
   return Math.round((utcMidnight(to) - utcMidnight(from)) / DAY_MS)
 }
 
