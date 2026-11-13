@@ -16,6 +16,10 @@
  */
 const MAX_VOICES = 9
 
+/** the ambience (wind, crickets, birds) sits this many dB over its measured level, the crowd this many under */
+const BED_DB = 4
+const CROWD_DB = -3
+
 /** an engine on any context: what the cues take, so the same cue plays live or renders offline */
 export type AnyEngine = Engine<BaseAudioContext>
 
@@ -92,8 +96,8 @@ export const buildEngine = <C extends BaseAudioContext>(ctx: C): Engine<C> => {
     g.gain.value = v
     return g
   }
-  const bed = gain(1)
-  const crowd = gain(1)
+  const bed = gain(Math.pow(10, BED_DB / 20))
+  const crowd = gain(Math.pow(10, CROWD_DB / 20))
   const sfx = gain(1)
   const ui = gain(1)
   const stinger = gain(1)
