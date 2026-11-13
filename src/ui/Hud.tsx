@@ -1,6 +1,9 @@
 // The host's HUD over the house: the wordmark and hero, the stages, the rail and Jack, the tags, the timeline and the trailer layer.
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { useToy } from '../state/store'
+import { usePlaces } from '../state/placeDecor'
+import { useInspect } from '../state/inspect'
+import { useCohost } from '../state/cohost'
 import { SoundToggle } from './SoundToggle'
 import { BuildRail } from './BuildRail'
 import { Cohost } from './Cohost'
@@ -35,6 +38,8 @@ const Editor = lazy(() => import('../editor/Editor').then((m) => ({ default: m.E
 
 /** the title settles in once per page load, not every time the hero remounts */
 let settled = false
+/** the rail tiles that open a tray beside the rail (BuildRail.tsx); the open one has aria-expanded="true" */
+const TRAY_TILES = ['decor', 'events', 'looks'].map((g) => `[data-testid="rail-${g}"][aria-expanded="true"]`).join(', ')
 /** the whole settle choreography (index.css): the last rail tile lands near 900 ms, the strip near 800, and the CTA's
  *  sheen pass runs --settle-cta (820 ms) + --dur-hero, ending near 1720. This must stay at least that long. */
 const SETTLE_MS = DUR_HERO * 2
@@ -91,6 +96,25 @@ export function Hud() {
     }
     window.addEventListener('keydown', key)
     return () => window.removeEventListener('keydown', key)
+  }, [])
+
+  // Escape closes the open rail tray (Decor, Events or Looks) last of all: only when no toy is in hand and nothing else
+  // is open. It listens in the capture phase, so it reads the state before the other Escape handlers close their things.
+  // The tray's open state lives in BuildRail, so this presses the open tile: the same toggle a click runs.
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return
+      const tile = document.querySelector<HTMLButtonElement>(TRAY_TILES)
+      if (!tile) return
+      const s = useToy.getState()
+      if (s.editing || s.cinematic || s.activeProp || s.party.attractionSelected || s.selectedRoomId || s.closeUpRoomId || s.shopOpen || s.party.selectedEventId) return
+      if (usePlaces.getState().open || useInspect.getState().id !== null || useCohost.getState().open) return
+      // the Vibe readout closes on its own Escape first (Vibe.tsx); its open state is local, so read the DOM
+      if (document.querySelector('[data-testid="vibe-popover"]')) return
+      tile.click()
+    }
+    window.addEventListener('keydown', key, true)
+    return () => window.removeEventListener('keydown', key, true)
   }, [])
 
   return (
