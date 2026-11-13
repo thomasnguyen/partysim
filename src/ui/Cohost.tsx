@@ -19,6 +19,14 @@ const iconOf = (stem: string) => ICONS[`../assets/icons/${stem}.png`] ?? ICONS['
 const starterArt = (q: string, i: number) =>
   /wrong|fix|problem/i.test(q) ? 'trails' : /buy|left|budget|spend|\$/i.test(q) ? 'bag' : /plan|night|timeline/i.test(q) ? 'ticket' : (['trails', 'bag', 'ticket'][i % 3] ?? 'trails')
 
+/** a starter's pill once the host has asked something: short enough that all three share one row. The pill still
+    asks the whole question (byHeart in cohost/scripted.ts matches it exactly); a starter not listed keeps its words */
+const STARTER_PILL: Record<string, string> = {
+  "What's wrong with my night?": "What's wrong",
+  'What can I buy with what is left?': 'What to buy',
+  'Plan the night for me': 'Plan my night',
+}
+
 /** a reply's words land one after another, never longer than this in all */
 const REVEAL_MS = 1700
 const WORD_MS = 36
@@ -155,7 +163,7 @@ function Panel({ open }: { open: boolean }) {
           {starters.map((q, i) => (
             <button key={q} type="button" data-testid={`jack-starter-${i}`} style={cssVars({ '--i': i })} onClick={() => void useCohost.getState().ask(q)}>
               {!asked && <img src={iconOf(starterArt(q, i))} alt="" draggable={false} />}
-              <span>{q}</span>
+              <span>{asked ? (STARTER_PILL[q] ?? q) : q}</span>
             </button>
           ))}
         </div>
