@@ -145,7 +145,8 @@ html:has(#boot:not(.landed)) .wordmark { opacity: 0; }
 /* wordmark, title and subline read as one block on an 8 px rhythm: 40 mark, 16 gap, 26 title, 8 gap, line */
 .hero {
   position: absolute; left: var(--pad); top: calc(var(--pad) + 56px);
-  max-width: 380px; transition: opacity var(--dur-arrive) var(--ease-glide);
+  /* the pitch is one line on a laptop, so the block keeps its old height above the rail */
+  max-width: 640px; transition: opacity var(--dur-arrive) var(--ease-glide);
 }
 /* the title sits just under the wordmark, in the flying brand's path: it waits until the brand has landed */
 html:has(#boot:not(.landed)) .hero { opacity: 0; }
@@ -194,6 +195,37 @@ html:has(#boot:not(.landed)) .hero { opacity: 0; }
   from { opacity: 0; transform: translateY(10px) scale(.9); }
   to { opacity: 1; transform: none; }
 }
+
+/* A stranger's first seconds (ui/firstSeconds.ts): the house, the pitch and the one button hold the screen alone.
+   visibility, not opacity, so the settle keyframes (which win over opacity) cannot show what is held back. */
+.hud.first-hold > :not(.wordmark, .hero, .topright),
+.hud.first-hold .topright > :not(.cta, .first-cap) { visibility: hidden; }
+/* the button breathes once, after the pitch has had time to be read; the list keeps its settle entrance */
+.hud.first-hold:not(.settle-pre) .topright > .cta {
+  animation: settle-glass var(--dur-arrive) var(--ease-pop) calc(5 * 60ms) backwards, cta-nudge 640ms var(--ease-glide) 3.2s;
+}
+@keyframes cta-nudge { 50% { transform: scale(1.05); } }
+/* the reveal replays the settle for the planner only: what was already there stays put */
+.hud.first-reveal .hero h1, .hud.first-reveal .hero p,
+.hud.first-reveal .topright > .cta, .hud.first-reveal .cta::after { animation: none; }
+/* what the settle does not choreograph (tags, the feed, Jack) arrives after it */
+.hud.first-reveal > :not(.wordmark, .hero, .topright, .stepper, .rail, .vibe, .tl, .plan) {
+  animation: settle-still var(--dur-arrive) var(--ease-glide) 480ms backwards;
+}
+.first-cap {
+  position: absolute; top: calc(100% + 10px); right: 2px;
+  display: flex; flex-direction: column; align-items: flex-end; gap: 6px;
+  font-size: 13px; line-height: 16px; font-weight: 700; color: var(--peach-dim);
+  text-shadow: 0 1px 12px rgba(0, 0, 0, .45); white-space: nowrap;
+  transition: opacity var(--dur-base) var(--ease-glide);
+}
+.hud.first-reveal .first-cap { opacity: 0; }
+.first-cap__plan {
+  font: inherit; color: var(--peach); background: none; border: 0; padding: 4px 0; cursor: pointer;
+  text-decoration: underline; text-decoration-color: rgba(255, 230, 210, .35); text-underline-offset: 4px;
+  transition: text-decoration-color var(--dur-quick) var(--ease-glide);
+}
+.first-cap__plan:hover { text-decoration-color: currentColor; }
 
 /* the single bright thing on screen */
 .topright { position: absolute; top: var(--pad); right: var(--pad); display: flex; align-items: center; gap: 10px; }

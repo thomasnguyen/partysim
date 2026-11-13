@@ -28,6 +28,7 @@ import { TrailerExport } from '../trailer/TrailerExport'
 import { Stages, StageCta } from './Stages'
 import { DUR_HERO } from './motion'
 import { cssVars } from './cssVars'
+import { useFirstSeconds } from './firstSeconds'
 
 /** the plan editor is its own chunk; main.tsx fetches it once the house is up, so opening it never waits */
 const Editor = lazy(() => import('../editor/Editor').then((m) => ({ default: m.Editor })))
@@ -73,6 +74,11 @@ export function Hud() {
     }
   }, [settle])
 
+  // a stranger's first seconds: the house, the pitch and the one button, then the planner settles in around them
+  const first = useFirstSeconds(settle !== 'pre')
+  // the reveal replays the settle choreography for everything the hold kept back
+  const settleClass = first.phase === 'reveal' ? ' settle-on' : settle === 'off' ? '' : ` settle-${settle}`
+
   // Escape puts a toy down, then closes the room, in that order.
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
@@ -90,7 +96,7 @@ export function Hud() {
   return (
     <>
       <div className="stage-fx" aria-hidden="true" />
-      <div className={`hud${editing ? ' editing' : ''}${settle === 'off' ? '' : ` settle-${settle}`}`} data-stage={stage} aria-hidden={cinematic} style={cinematic ? { opacity: 0, transition: 'opacity var(--dur-stage) var(--ease-glide)' } : { transition: 'opacity var(--dur-stage) var(--ease-glide)' }}>
+      <div className={`hud${editing ? ' editing' : ''}${settleClass}${first.phase === 'done' ? '' : ` first-${first.phase}`}`} data-stage={stage} aria-hidden={cinematic} style={cinematic ? { opacity: 0, transition: 'opacity var(--dur-stage) var(--ease-glide)' } : { transition: 'opacity var(--dur-stage) var(--ease-glide)' }}>
         <a className="wordmark" href="#" onClick={(e) => { e.preventDefault(); if (!editing) setStage('plan') }} aria-label="PartySim, back to the night" data-testid="wordmark" style={cssVars({ '--i': 0 })}>
           <img className="wordmark__mark" src={markPng} alt="" draggable={false} />
           <span className="wordmark__text"><span>Party</span><span className="wordmark__sim">Sim</span></span>
@@ -110,8 +116,8 @@ export function Hud() {
         ) : (
           <>
             <div className="hero">
-              <h1 style={cssVars({ '--i': 2 })}>Your place. After dark.</h1>
-              <p style={cssVars({ '--i': 3 })}>Haunt it first. Then invite them.</p>
+              <h1 style={cssVars({ '--i': 2 })}>Your party invite is a horror movie trailer.</h1>
+              <p style={cssVars({ '--i': 3 })}>Set in your real house, with each guest&rsquo;s name on it.</p>
             </div>
             <BuildRail />
             {/* Jack's nudge and panel line up with his tile at the rail's foot */}
@@ -122,6 +128,16 @@ export function Hud() {
               <button className="cta" onClick={() => setCinematic(true)} data-testid="preview-invite">
                 Preview my invite <Arrow />
               </button>
+              {first.phase !== 'done' && (
+                <div className="first-cap">
+                  <span>Plays the 22-second trailer</span>
+                  {first.choice && (
+                    <button className="first-cap__plan" onClick={first.reveal} data-testid="first-plan">
+                      Plan the party
+                    </button>
+                  )}
+                </div>
+              )}
             </div>
             <RoomTags />
             <PlaceTags />
