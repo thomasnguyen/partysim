@@ -124,7 +124,7 @@ export function EventPopover({ ev, x, minute, startMin, target }: { ev: PartyEve
           value={ev.label}
           maxLength={28}
           onChange={(e) => update(ev.id, { label: e.target.value })}
-          onBlur={(e) => !e.target.value.trim() && update(ev.id, { label: 'Event' })}
+          onBlur={(e) => !e.target.value.trim() && update(ev.id, { label: preset ? EVENT_PRESETS[preset].label : 'Event' })}
           onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
           aria-label="Event name"
           data-testid="timeline-event-label"
@@ -435,7 +435,7 @@ function DetailRows({ ev, names, i, onDetail }: { ev: PartyEvent; names: string[
               )}
               <input
                 className="evpop__chipin"
-                placeholder="a name"
+                placeholder="A guest's name"
                 maxLength={24}
                 aria-label="Someone else runs it"
                 onKeyDown={(e) => {
