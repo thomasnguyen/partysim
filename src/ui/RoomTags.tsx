@@ -22,6 +22,9 @@ const LIGHTS: { id: RoomLight; label: string }[] = [
 ]
 /** a finished comparison stands this many party minutes while the night plays on */
 const BEAT_STANDS = 20
+/** the tag stays between the stepper and the timeline: when the camera frames an event low on the screen, the room's
+    point can fall behind the timeline or the house card in the corner, and AnchorFrame holds the tag above them */
+const ROOM_BAND = { top: 96, bottom: 132, height: 0.1, lift: 12, stay: true }
 
 /** the room's light as three stops on one sunken pill, and under it, after a change, the same night's count before and after */
 function LightControl({ roomId }: { roomId: string }) {
@@ -103,6 +106,7 @@ export function RoomTags() {
   useLayoutEffect(() => {
     roomAnchor.el = show ? ref.current : null
     roomAnchor.point = show && room ? roomCenter(room) : null
+    roomAnchor.flip = ROOM_BAND
     // in a close-up the tag rides just over the room's back wall, off the floor the viewer came to look at
     roomAnchor.height = inside && room ? closeUpTagHeight(room, homeAz(layout, innerWidth / innerHeight)) : 1.15
     return () => {
