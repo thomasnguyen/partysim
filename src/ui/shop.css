@@ -279,4 +279,6 @@
   transition: background var(--dur-quick) var(--ease-glide), transform var(--dur-quick) var(--ease-glide);
 }
 .shop__copy:hover { background: var(--chip-hover); }
+/* Copy list and Check stock, side by side in the foot */
+.shop__actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .shop__copy:active { transform: scale(.97); }

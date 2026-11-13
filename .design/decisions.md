@@ -405,3 +405,11 @@ The night's bottom bar held five jobs at one weight (transport, the rail, add, a
 - **Decor and Yard are one Decor tray**: the room toys, a hairline, the yard things, each half with its own hint, labels on one line (subgrid). The Decor tile wears the candles, since a pumpkin there would sit above Jack.
 - **Craft over the mock:** the generated art's magenta rim light was pulled back toward the pumpkin's orange at the alpha edge; words reveal with a backwards fill, so a missed animation never hides a word; the field the panel focuses on open wears a lit hairline, not the sun ring.
 - Vetoes checked: Jack is generated raster art in the clay-toy style (`src/assets/icons/jack.png`, prompt in `prompts.json`), nothing hand-drawn. Evidence: `docs/local/evidence/cohost-jack/`.
+
+## 2026-11-12 · Stock check, the host's dashboard (retailer-inventory-dashboard, on its lane)
+
+- **Entry point (D4):** a "Check stock" chip sits beside "Copy list" in the shop sheet's foot (`stock-open`). It closes the shop sheet and opens a right-side glass sheet in the shop sheet's material, not a modal. Escape and `stock-close` close it. Mounted only in the plan stage, beside the Vibe.
+- **Visual language (D6):** a stock `in` is a gold dot (`--sun`); `out` and `unknown` are peach text; a stale check is a lavender dot (`--moon`) with its age in days. The overrun figure alone takes `--pumpkin`. Nothing is red. Totals are captions, not hero numbers.
+- **Cents, not dollars:** the sheet shows prices to the cent ($75.98). The shop sheet's whole-dollar format stays for its own totals.
+- **Link label:** each cell's link reads the retailer name, as requirement 3.4 asks, under a column header that also carries the retailer name.
+- Evidence: `docs/local/evidence/retailer-inventory-dashboard/` (dashboard on the day of the checks, the same sheet on 2026-11-11, a stale and over-budget scratch state, the shop chip).

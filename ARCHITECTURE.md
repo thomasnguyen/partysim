@@ -64,6 +64,7 @@ event or the reaper is on screen; tags in `ui/` read it). `ui/` may import pure 
 | `useInspect` | `state/inspect.ts` | the guest whose card is open (by stable id), the guest under the pointer, the lens |
 | `usePlaces` | `state/placeDecor.ts` | the yard whose place panel is open, whether every place shows its tag, which places a tap dressed (and their undo) |
 | `usePlaySpeed` | `state/playSpeed.ts` | how fast the host's night plays (1x, 4x, 8x); `scene/SimDriver.tsx` scales its step budget by it, capped at `FAST_STEP_BUDGET_MS` a frame past 6 steps |
+| `useStockView` | `ui/stockView.ts` | whether the host's stock check sheet is open (from the shop sheet's Check stock chip) |
 
 Read inside `useFrame` with `useX.getState()`, never with a hook. Don't `setState` inside `useFrame`; the one
 exception is `SimDriver`'s summary push, throttled to 4 per second.
@@ -97,6 +98,7 @@ During the trailer, `trailer/TrailerSim.tsx` steps the world instead of `SimDriv
 | Where the fire pit stands | `firePitOf` in `shop/decorPlan.ts` |
 | Game rules, twists, supplies | `GAME_RULES`, `rulesOf`, `twistOf` in `sim/games.ts` |
 | Products and prices | `shop/catalog.ts`; looks in `shop/looks.ts` |
+| Hand-typed retailer prices and stock, the counted price, staleness and the stock totals | `shop/stock.ts` (the file the owner edits; `docs/stock-instructions.md`), `shop/stockCheck.ts` (the pure rules); the host sheet `ui/StockDashboard.tsx` |
 | Which place (room, front yard, back yard) a thing stands in; the list by place | `placeAt`, `shopByPlace` in `shop/places.ts`; one place dressed from a look is `dressPlace` in `shop/looks.ts` |
 | Title cards | `trailer/timeline.ts` |
 | The plan as ink (the stage 1 sheet's lines, widths, dashes) | `layout/ink.ts`; the cut into the night that raises the walls out of them is `scene/PlanInk.tsx`, handed the sheet through `state/planInk.ts` |

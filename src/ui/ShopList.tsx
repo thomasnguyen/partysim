@@ -12,6 +12,7 @@ import { EventGlyph } from './EventChip'
 import { cssVars } from './cssVars'
 import { REDUCED, matches } from './media'
 import { SetupSheetButton } from './SetupSheet'
+import { useStockView } from './stockView'
 import './shop.css'
 
 const GROUPS: Group[] = ['Inside', 'Yard', 'Scares', 'Games']
@@ -198,6 +199,7 @@ function flyPrice(from: Element, to: Element): Promise<void> {
 export function ShopList() {
   const open = useToy((s) => s.shopOpen)
   const setOpen = useToy((s) => s.setShopOpen)
+  const openStock = useStockView((s) => s.setOpen)
   const budget = useToy((s) => s.budget)
   const { lines, total } = useShopLines()
   // the games on right now: their supply lines wobble (the picture is the shopping list, and the night is live)
@@ -414,9 +416,21 @@ export function ShopList() {
         )}
         <p className="shop__fine">Prices checked {PRICES_CHECKED} · they change</p>
         <SetupSheetButton />
-        <button className="shop__copy" onClick={() => void copyList()} data-testid="shop-copy" data-sfx="copy">
-          {copied === 'done' ? 'Copied' : copied === 'fail' ? 'Could not copy' : 'Copy list'}
-        </button>
+        <div className="shop__actions">
+          <button className="shop__copy" onClick={() => void copyList()} data-testid="shop-copy" data-sfx="copy">
+            {copied === 'done' ? 'Copied' : copied === 'fail' ? 'Could not copy' : 'Copy list'}
+          </button>
+          <button
+            className="shop__copy"
+            onClick={() => {
+              setOpen(false)
+              openStock(true)
+            }}
+            data-testid="stock-open"
+          >
+            Check stock
+          </button>
+        </div>
       </div>
     </aside>
   )
