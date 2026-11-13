@@ -278,6 +278,15 @@ export const garageDoorOf = (layout: Layout, site: Site = siteOf(layout)): Featu
 /** what a host reads for a zone: its name, else its id de-hyphenated ("back lawn") */
 export const zoneName = (z: SiteZone) => z.name ?? z.id.replace(/-/g, ' ')
 
+/** room names that are only an adjective ("Dining"): said after "the", they need "room" */
+const BARE_ROOM = new Set(['dining', 'living', 'family', 'sitting', 'drawing', 'utility', 'games', 'media', 'rec', 'tv'])
+
+/** a room's name as it reads after "the" in a sentence: lower case, with "room" after a bare "Dining" ("the dining room") */
+export const roomPhrase = (name: string) => {
+  const n = name.trim().toLowerCase()
+  return BARE_ROOM.has(n) ? `${n} room` : n
+}
+
 /** the courts a site lists (only a hand-authored site has any; the default site never makes one) */
 export const courtsOf = (site: Site): SiteZone[] => site.zones.filter((z) => z.kind === 'court')
 
