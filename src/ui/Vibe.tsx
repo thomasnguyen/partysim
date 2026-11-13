@@ -168,6 +168,23 @@ export function Vibe() {
     return () => window.removeEventListener('pointerdown', down)
   }, [pinned])
   useEffect(() => () => window.clearTimeout(leaveTimer.current), [])
+  // Escape closes the readout before anything else hears it, like Jack's panel (Cohost.tsx): it sits on top, so the
+  // press that closes it closes nothing under it (a toy in hand, a guest card, a place panel). If the
+  // focus was in the readout, it goes back to the pill instead of dropping to the page.
+  useEffect(() => {
+    if (!open || hidden) return
+    const key = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return
+      e.stopImmediatePropagation()
+      window.clearTimeout(leaveTimer.current)
+      const inside = !!rootRef.current?.contains(document.activeElement)
+      setPinned(false)
+      setOpen(false)
+      if (inside) rootRef.current?.querySelector<HTMLElement>('[data-testid="vibe"]')?.focus({ preventScroll: true })
+    }
+    window.addEventListener('keydown', key, true)
+    return () => window.removeEventListener('keydown', key, true)
+  }, [open, hidden])
   // while the readout is open the crowd wears its moods (the lens, scene/GuestPick.tsx); a row narrows it to its guests
   const [pin, setPin] = useState<Lens | null>(null)
   useEffect(() => {
