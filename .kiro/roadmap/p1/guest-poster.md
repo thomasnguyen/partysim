@@ -10,13 +10,13 @@
     - line 49: `void savePoster().then((r) => {` inside `PosterButton`.
     - lines 55-58: the stage 3 button (`data-testid="save-poster"`) and the end of the file.
   - `src/trailer/poster.ts` (read only): `composePoster` (line 193) draws a 1080x1920 canvas from `{ still, name, dateText, credits }`; `posterFonts` (line 60); `posterFileName` (line 67) gives `coming-to-your-house-poster-mabel.png` for "Mabel". This brief reuses them through `savePoster`; it copies nothing.
-  - `src/App.tsx` line 36 (read only): `gl={{ antialias: true, preserveDrawingBuffer: true }}`. The guest page mounts the same canvas (`data-canvas-root`, line 30), so the night still exists on the guest page too.
+  - `src/App.tsx` line 67 (read only): `gl={{ antialias: true, preserveDrawingBuffer: true }}`. The guest page mounts the same canvas (`data-canvas-root`, line 61), so the night still exists on the guest page too.
   - `src/ui/Invite.tsx`: line 25 `import { DoorLayer } from './DoorLayer'`; lines 163-164, inside `GuestCard`:
     ```tsx
             <GuestSections w={w} startMin={startMin} />
             <p className="gcard__fine">{HOSTED ? 'No account. The host sees your replies as you tap.' : 'No account. Your replies stay on this device for now.'}</p>
     ```
-    `GuestCard`'s `to` prop is the guest's first name from the link (`GuestPage`, line 323: `<GuestCard to={link.to} ...`). `GuestPage` puts the link's date and start into the store (`setPartyDate`, `setStartMin`, around line 302), which is where `savePoster` reads the date.
+    `GuestCard`'s `to` prop is the guest's first name from the link (`GuestPage`, line 323: `<GuestCard to={link.to} ...`). `GuestPage` puts the link's date and start into the store (`setPartyDate`, `setStartMin`, around line 303), which is where `savePoster` reads the date.
   - `src/ui/invite.css`: lines 181-187, the calendar pill `.gcard__cal { ... background: var(--chip); color: var(--peach); ... }` (the look this brief copies into a new class); line 218, `.gcard__fine { margin: 10px 0 0; ... }`.
   - `src/ui/media.ts` (read only): `export const PHONE = '(max-width: 720px)'` and `export const matches = (query: string) => ...`.
 - **Before you change code, shoot the before:** `node scripts/shots.mjs --phone --url "/?invite=1&to=Mabel" --click guest-door --eval "new Promise((r) => setTimeout(r, 2500))" --press Escape --eval "new Promise((r) => setTimeout(r, 2500))" --eval "document.querySelector('.gcard__fine').scrollIntoView({ block: 'center' })" --note "A quiet Save the poster pill at the foot of the guest page" --only before`

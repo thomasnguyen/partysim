@@ -1,7 +1,7 @@
 # looks-tray-tags: place tags under the open Looks tray hide instead of peeking out
 - **Why:** with the Looks tray open, the tray cuts a place tag in half: on the boot house only "oom $20" of "Living room $20" shows at the tray's right edge. A clipped pill reads as broken on the screen where the host picks a look.
 - **Size:** M · **After:** none · **Overlaps lane:** none
-- **The fix, and why this one:** the tray already sits over the tags (`.tray.tray--looks { z-index: 8; }`, `src/ui/rail.css` line 99), so raising it changes nothing; the tray is 556 px wide over the house, so moving it only moves the clip. The smallest honest fix is: a place tag whose pill would stand under the open Looks tray is hidden whole (the same `opacity: 0` AnchorFrame already uses for a hidden anchor), and comes back when the tray closes. The tray writes its box into the anchor bridge; `AnchorFrame` tests each place tag's pill against it once per frame with no allocation.
+- **The fix, and why this one:** the tray already sits over the tags (`.tray.tray--looks { z-index: 8; }`, `src/ui/rail.css` line 126), so raising it changes nothing; the tray is 556 px wide over the house, so moving it only moves the clip. The smallest honest fix is: a place tag whose pill would stand under the open Looks tray is hidden whole (the same `opacity: 0` AnchorFrame already uses for a hidden anchor), and comes back when the tray closes. The tray writes its box into the anchor bridge; `AnchorFrame` tests each place tag's pill against it once per frame with no allocation.
 - **Read first:**
   - `src/ui/anchorBridge.ts` lines 8-20, the `Anchor` interface; its last field is line 19: `flip?: { top: number; bottom: number; height: number; lift: number; stay?: boolean }`, then `}` on line 20.
   - `src/ui/AnchorFrame.tsx` line 8: `import { anchors } from './anchorBridge'`; line 68 computes `half` (half the pill's width) and line 70 clamps `px`; lines 92-93 end the loop body:
@@ -12,7 +12,7 @@
     This runs inside `useFrame`: no `new`, array literals or closures may be added there.
   - `src/ui/PlaceTags.tsx` line 18: `if (!a) anchors.set(id, (a = { el: null, point: null, height: 1.15 }))` (the place tags' anchors).
   - `src/ui/tags.css` lines 9-10 (read only): `.tag` is `transform: translate(-50%, calc(-100% - var(--tag-lift)))` with `--tag-lift: 12px`, so a pill stands 12 px above its anchor point, centred on it.
-  - `src/ui/LooksTray.tsx` line 2 `import { useMemo } from 'react'`, line 13 `import { Check } from './icons'`, line 67 `const budget = useToy((s) => s.budget)`, line 74 `<div className="looks" data-testid="looks-tray">`. It is mounted inside `<div className="tray tray--looks" data-testid="tray-looks">` (`src/ui/BuildRail.tsx` line 250), so its `parentElement` is the tray.
+  - `src/ui/LooksTray.tsx` line 2 `import { useMemo } from 'react'`, line 13 `import { Check } from './icons'`, line 67 `const budget = useToy((s) => s.budget)`, line 74 `<div className="looks" data-testid="looks-tray">`. It is mounted inside `<div className="tray tray--looks" data-testid="tray-looks">` (`src/ui/BuildRail.tsx` lines 292-295), so its `parentElement` is the tray.
   - `src/ui/place.css` line 84: `.tag-anchor.tag-anchor--place { z-index: -1; }`.
 - **Before you change code, shoot the before:** `node scripts/shots.mjs --url "/?stage=plan" --click rail-looks --note "no place tag is cut by the Looks tray's edge" --only before`
 - **Steps:**
