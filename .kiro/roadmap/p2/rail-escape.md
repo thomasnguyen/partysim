@@ -100,6 +100,11 @@ Replace with:
   - In `compare-toy.png`, after side: the Decor tray is still open (the first Escape only put the pumpkin down).
   - In `compare-place.png`, after side: the Decor tray is still open and no place panel shows on the right; the "Front yard" tag is still there.
 - **Watch out:**
+  - If the `vibe-escape` row is already on main (`grep -c "Escape closes the readout before anything else" src/ui/Vibe.tsx` prints 1), add one more line right after your `useCohost.getState().open) return` line, so an Escape that closes the Vibe readout does not also close the tray:
+```tsx
+      // the Vibe readout closes on its own Escape first (Vibe.tsx); its open state is local, so read the DOM
+      if (document.querySelector('[data-testid="vibe-popover"]')) return
+```
   - The new listener must be added with `true` (capture) in both `addEventListener` and `removeEventListener`; without it the place panel and the tray would close on the same key press.
   - `tile.click()` plays the tile's click sound through the delegated listener in `src/audio/sfx.ts`; that is intended (it is the same sound as closing it by mouse).
   - Not covered: if one of the timeline's own popovers (the add menu, the night panel, the tally) is open together with a tray, one Escape closes both. Their state is local to `Timeline.tsx`; leave it.
