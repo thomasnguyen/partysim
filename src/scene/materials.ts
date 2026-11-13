@@ -1,9 +1,9 @@
 // Module-level matte materials. Shared by everything; never disposed.
 import * as THREE from 'three'
 import { fileTexture } from './textures'
-import paintUrl from '../assets/textures/paint-strokes.png'
-import plasterUrl from '../assets/textures/plaster.png'
-import boardsUrl from '../assets/textures/floor-boards.png'
+import paintUrl from '../assets/textures/paint-strokes.webp'
+import plasterUrl from '../assets/textures/plaster.webp'
+import boardsUrl from '../assets/textures/floor-boards.webp'
 
 const flat = (color: string, roughness = 0.85) => new THREE.MeshStandardMaterial({ color, roughness, metalness: 0 })
 /** a flat colour under the hand-painted brush strokes */

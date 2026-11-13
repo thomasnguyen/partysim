@@ -24,8 +24,8 @@ import { ReadLine, ReadSheet, type Reading } from './PlanReader'
 import { cssVars } from './cssVars'
 import { DUR_ARRIVE, DUR_HERO, DUR_INSTANT } from './motion'
 import type { PlanMatch } from '../state/planInk'
-import blueprintIcon from '../assets/icons/blueprint.png'
-import cameraIcon from '../assets/icons/camera.png'
+import blueprintIcon from '../assets/icons/blueprint.webp'
+import cameraIcon from '../assets/icons/camera.webp'
 import './setup.css'
 
 /**
