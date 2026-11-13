@@ -6,6 +6,22 @@
     <link rel="icon" type="image/png" href="/src/assets/brand/favicon.png" />
     <meta name="theme-color" content="#1c0f1a" />
     <title>PartySim</title>
+    <!-- the link preview (iMessage, WhatsApp, Slack): one static picture and line for every link, host or guest; the picture is
+         public/og.jpg, made by scripts/og-image.mjs. The image URL must be absolute, so it names the live site. -->
+    <meta name="description" content="Your party invite is a horror movie trailer set in your real house." />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="PartySim" />
+    <meta property="og:title" content="PartySim" />
+    <meta property="og:description" content="Your party invite is a horror movie trailer set in your real house." />
+    <meta property="og:image" content="https://hauntplan-kiro.netlify.app/og.jpg" />
+    <meta property="og:image:type" content="image/jpeg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="A toy house at night, guests in costume in the yard, and the PartySim name." />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="PartySim" />
+    <meta name="twitter:description" content="Your party invite is a horror movie trailer set in your real house." />
+    <meta name="twitter:image" content="https://hauntplan-kiro.netlify.app/og.jpg" />
     <!-- the UI face and the wordmark's face, fetched alongside the script so the loader and the first HUD paint already wear them -->
     <link rel="preload" as="font" type="font/woff2" crossorigin href="/node_modules/@fontsource-variable/nunito/files/nunito-latin-wght-normal.woff2" />
     <link rel="preload" as="font" type="font/woff2" crossorigin href="/node_modules/@fontsource/fredoka/files/fredoka-latin-600-normal.woff2" />

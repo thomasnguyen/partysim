@@ -334,6 +334,7 @@ What a guest opens: their name, the date, the trailer, RSVP, and four sections o
 - **States:** phone 390x844 (house behind, card over it); laptop (glass pane left, house right); named vs nameless; after voting (bars instead of options); trailer playing (the page hides).
 - **Code:** `ui/Invite.tsx` (`GuestPage`, `isGuestBoot`), `ui/GuestSheet.tsx`, `ui/guestKit.tsx` (`useWho`), `party/db.ts` (`partyDb`, `useCollection`), `party/seed.ts`, `App.tsx` (no HUD when `invite=1`).
 - **Gotchas:** replies live in this browser's `localStorage` with `p=local` or no backend (a guest on another phone writes to their own copy; to demo the host seeing a reply, open the guest link in a second tab of the same browser); with the hosted party record they sync to the host. The page seeks the party to 10:30 pm about 2 s after the scene is ready.
+- **Link preview:** a pasted link (host or guest) unfurls with one static picture, `public/og.jpg` (1200x630: the owner's house at 10:30 pm with the wordmark and the line), and the line "Your party invite is a horror movie trailer set in your real house." The tags are in `index.html` and name the live site in the image URL. `node scripts/og-image.mjs` re-makes the picture (dev Vite in-process, photo previews switched off, the canvas alone with no HUD); `--minute` and `--out` change the moment and the file. No per-guest picture: there is no server to make one.
 
 ## Costume contest
 
