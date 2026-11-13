@@ -5,9 +5,9 @@ import { useEffect, useRef, useState } from 'react'
 import type { ReadPhase } from '../state/readPlan'
 import { PHASE_WORDS } from './readFlow'
 import { cssVars } from './cssVars'
-import ghostA from '../assets/icons/ghostpencil.png'
-import ghostB from '../assets/icons/ghostpencil-up.png'
-import blueprint from '../assets/icons/blueprint.png'
+import ghostA from '../assets/icons/ghostpencil.webp'
+import ghostB from '../assets/icons/ghostpencil-up.webp'
+import blueprint from '../assets/icons/blueprint.webp'
 import './planreader.css'
 
 export interface Reading {

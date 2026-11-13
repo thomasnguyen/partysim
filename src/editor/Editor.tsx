@@ -13,7 +13,7 @@ import { useEditor, useWorking, workingPlan, type Trace } from './editorStore'
 import { addUpstairs, deleteBlocker, deleteOpening, deleteRoom, mergeCandidates, mergeRooms, patchOpening, patchRoom, setMargin, splitRoom } from './ops'
 import { PlanEditor } from './PlanEditor'
 import { Chevron, DoorAdd, Download, KIND_LABEL, Merge, Redo, SplitH, SplitV, Tick, Trash, Undo, UploadGlyph } from './glyphs'
-import tracingPaperIcon from '../assets/icons/tracingpaper.png'
+import tracingPaperIcon from '../assets/icons/tracingpaper.webp'
 import './editor.css'
 
 const KINDS = Object.keys(KIND_LABEL) as RoomKind[]

@@ -8,12 +8,12 @@ import { Arrow, Check, X } from './icons'
 import { PHONE, REDUCED, matches, useMedia } from './media'
 import { DUR_BASE } from './motion'
 import { cssVars } from './cssVars'
-import jackPng from '../assets/icons/jack.png'
+import jackPng from '../assets/icons/jack.webp'
 import './cohost.css'
 
 /** the icon set by file stem: a card row names its art by stem (CardRow.art) */
-const ICONS = import.meta.glob<string>('../assets/icons/*.png', { eager: true, import: 'default' })
-const iconOf = (stem: string) => ICONS[`../assets/icons/${stem}.png`] ?? ICONS['../assets/icons/pumpkin.png']
+const ICONS = import.meta.glob<string>('../assets/icons/*.webp', { eager: true, import: 'default' })
+const iconOf = (stem: string) => ICONS[`../assets/icons/${stem}.webp`] ?? ICONS['../assets/icons/pumpkin.webp']
 
 /** a starter's glyph, by what it asks (the store owns the words; the art is ours) */
 const starterArt = (q: string, i: number) =>
