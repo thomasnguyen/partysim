@@ -1,6 +1,7 @@
 // The strip over the timeline once the night is over: what the simulated party added up to, and Replay.
 import { useToy } from '../state/store'
 import { PARTY_LENGTH_MIN } from '../sim/types'
+import { vibeWordOf } from './Vibe'
 import './nightrecap.css'
 
 /**
@@ -20,7 +21,7 @@ export function NightRecap() {
   return (
     <div className="recap" data-testid="night-recap">
       <b className="recap__word" data-testid="recap-word">
-        The night is over
+        {vibeWordOf(sum)}
       </b>
       <span className="recap__cap">{sum.served} drinks poured</span>
       {sum.served > 0 && <span className="recap__cap">about {Math.round(sum.waited / sum.served)} min in line each</span>}
