@@ -17,7 +17,11 @@ export interface Anchor {
    *  element), and either way stays between `top` and `bottom` (px kept clear at each edge); `lift` is its tether.
    *  `stay` never hangs it below (it would cover what it is about): it is only held inside the band */
   flip?: { top: number; bottom: number; height: number; lift: number; stay?: boolean }
+  /** hidden while its pill would stand under `cover` (the open Looks tray), instead of peeking out half covered at its edge */
+  under?: boolean
 }
+/** the open Looks tray's box in CSS px (left, top, right, bottom), written by LooksTray.tsx; all 0 while the tray is shut */
+export const cover = new Float32Array(4)
 export const roomAnchor: Anchor = { el: null, point: null, height: 1.15 }
 export const attractionAnchor: Anchor = { el: null, point: null, height: 2.75 }
 /** the active or focused event's tag, over its spot */
