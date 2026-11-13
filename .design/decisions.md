@@ -413,3 +413,5 @@ The night's bottom bar held five jobs at one weight (transport, the rail, add, a
 - **Cents, not dollars:** the sheet shows prices to the cent ($75.98). The shop sheet's whole-dollar format stays for its own totals.
 - **Link label:** each cell's link reads the retailer name, as requirement 3.4 asks, under a column header that also carries the retailer name.
 - Evidence: `docs/local/evidence/retailer-inventory-dashboard/` (dashboard on the day of the checks, the same sheet on 2026-11-11, a stale and over-budget scratch state, the shop chip).
+
+- host-own-1 (potluck, host side): the host's "Your potluck" list reuses the guest's `.gadd` add row and the Pulse rows, with a quiet 22 px remove glyph in `--peach-dim`. No new colour, no orange, no card. Checked against vetoes.md: nothing vetoed.
