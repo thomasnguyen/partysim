@@ -103,6 +103,8 @@ export function Hud() {
       const s = useToy.getState()
       if (s.editing || s.cinematic || s.activeProp || s.party.attractionSelected || s.selectedRoomId || s.closeUpRoomId || s.shopOpen || s.party.selectedEventId) return
       if (usePlaces.getState().open || useInspect.getState().id !== null || useCohost.getState().open) return
+      // the Vibe readout closes on its own Escape first (Vibe.tsx); its open state is local, so read the DOM
+      if (document.querySelector('[data-testid="vibe-popover"]')) return
       tile.click()
     }
     window.addEventListener('keydown', key, true)
