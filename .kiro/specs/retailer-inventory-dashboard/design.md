@@ -2,11 +2,11 @@
 
 ## Overview
 
-The shop sheet (`src/ui/ShopList.tsx`) lists each product for the night with a catalog price and a buy link. The owner checks Home Depot and Spirit Halloween pages by hand. This design adds a read-only host dashboard that shows those hand checks next to the shop sheet's lines: price, stock, the check date, a stale marker, and a buy link. It also gives a running total of the best in-stock prices against the budget.
+The shop sheet (`src/ui/ShopList.tsx`) lists each product for the night with a catalog price and a buy link. The owner checks Home Depot, Lowe's, and Spirit Halloween pages by hand. This design adds a read-only host dashboard that shows those hand checks next to the shop sheet's lines: price, stock, the check date, a stale marker, and a buy link. It also gives a running total of the best in-stock prices against the budget.
 
-The data lives in one typed file, `src/shop/stock.ts`, which the owner edits by hand. Pure logic in `src/shop/stockCheck.ts` picks the counted price, decides staleness, and totals the list. A new `StockDashboard` view under `src/ui` reads that logic and the shop sheet's lines. Nothing writes back. The shop sheet's own prices, totals, and budget do not change.
+The data lives in one typed file, `src/shop/stock.ts`, which the owner edits by hand. Its initial entries come from the "Ready for `STOCK`" table in `stock-checks.md`. Pure logic in `src/shop/stockCheck.ts` picks the counted price, decides staleness, and totals the list. A new `StockDashboard` view under `src/ui` reads that logic and the shop sheet's lines. Nothing writes back. The shop sheet's own prices, totals, and budget do not change.
 
-Scope follows the requirements: Home Depot and Spirit Halloween only, hand-entered values only, no retailer API, no scraping, no store state, no guest-facing view.
+Scope follows the requirements: Home Depot, Lowe's, and Spirit Halloween only, hand-entered values only, no retailer API, no scraping, no store state, no guest-facing view.
 
 ## Decisions
 
@@ -14,15 +14,16 @@ Each decision answers an open question in `requirements.md` or fixes a visible o
 
 | # | Question | Decision | Why |
 |---|---|---|---|
-| D1 | Which price counts toward the total (open question 1) | The counted price is the lowest `price` among a product's entries whose `stock` is `'in'` and that are not stale. Ties go to the first retailer in the fixed order `home-depot`, `spirit-halloween`. If no entry qualifies, the product is unpriced and it is left out of the total. | Matches the requirement's default. No extra "buy here" field in the file. |
+| D1 | Which price counts toward the total (open question 1) | The counted price is the lowest `price` among a product's entries whose `stock` is `'in'` and that are not stale. Ties go to the first retailer in the fixed order `home-depot`, `lowes`, `spirit-halloween`. If no entry qualifies, the product is unpriced and it is left out of the total. | Matches the requirement's default. No extra "buy here" field in the file. |
 | D2 | Date precision and stale rule (open question 2) | `checkedOn` is a calendar date. An entry is stale when its age in days (today minus `checkedOn`, local calendar) is greater than `CHECK_FRESH_DAYS = 1`. The age is computed from two UTC-midnight dates made from the local calendar day, so DST shifts cannot change it. | A date-only field cannot give an hour count. One named constant sets the rule. |
 | D3 | How the build checks the file (open question 3) | Types only, no new script. A `ProductId` union is derived from `CATALOG`. `Retailer` and `StockStatus` are string unions. `checkedOn` has a template-literal type, `` `${Digit}${Digit}${Digit}${Digit}-${Digit}${Digit}-${Digit}${Digit}` ``, which rejects anything that is not `YYYY-MM-DD`. The file is a keyed object (see below), so a duplicate pair is a duplicate object key, which TypeScript rejects. | Requirements 7.1–7.3 and the date format are covered by `npm run build` with no new check. Positive price cannot be typed; see D3a. |
 | D3a | Positive price | Not enforced by the build. A price that is not a positive finite number is treated as no price: the cell shows "no price" and the product is unpriced. | A runtime rule is the only place this can go. It is visible to the owner, not silent. |
 | D4 | Entry point | A "Check stock" chip beside "Copy list" in the shop sheet foot (`data-testid="stock-open"`). It closes the shop sheet and opens the dashboard as a right-side glass sheet in the same material as the shop sheet. Escape and the close button (`stock-close`) close it. | The shop sheet is where the owner already works. No modal (design bans). |
-| D5 | Layout | One table: product (name and pack caption from the shop line), Home Depot cell, Spirit Halloween cell, counted price. Totals sit in a foot row. Desktop first, 880 px wide sheet, no horizontal scroll at 1440 px. | Fits the 1440×900 host view and the shop sheet's pattern. |
+| D5 | Layout | One table: product (name and pack caption from the shop line), Home Depot cell, Lowe's cell, Spirit Halloween cell, counted price. Totals sit in a foot row. Desktop first, 880 px wide sheet, no horizontal scroll at 1440 px. | Fits the 1440×900 host view and the shop sheet's pattern. |
 | D6 | Visual language | Stock `in` is a gold dot (`--sun`), `out` and `unknown` are peach text, stale is a lavender dot (`--moon`) with the age beside it. No red. Over budget uses `--pumpkin` on the overrun figure only, the same rule as the shop sheet. Numbers are captions, not hero numbers. | DESIGN.md: gripes are lavender, delight is gold, orange is for actions and live states only. |
 | D7 | Where stock lives in code | `src/shop/stock.ts` holds the types and the data. The pure logic is `src/shop/stockCheck.ts`. The view state is `src/ui/stockView.ts` (a small zustand store beside the feature). | tech.md "small feature stores beside their feature"; ARCHITECTURE.md layers. |
-| D8 | Seed rows | Nine catalog products whose catalog retailer is Home Depot or Spirit Halloween get one row each, taken from `catalog.ts` `url`, `price`, and `checked`. Every seeded `stock` is `'unknown'`. Sixteen products have no Home Depot or Spirit listing and get no rows. | The owner asked for no invented stock states. |
+| D8 | Initial entries | The initial `STOCK` entries come from the "Ready for `STOCK`" table in `stock-checks.md`, dated 2026-11-12. The table has 12 rows, each `stock: 'in'`, no `store` label. Lowe's checks recorded as `not opened` are not entered. Products with no row in a column show "no check yet". The earlier catalog-based seed (nine `'unknown'` rows) is dropped. | The checked data replaces placeholders. The nine seed keys all appear in the Ready table, so nothing is lost. |
+| D9 | Line type in the stock logic | `stockCheck.ts` defines its own structural interface `StockLine`, with only the fields the logic and view read (`key`, `item`, `packs`). It is not imported from `src/ui/`. Any shop line with those fields satisfies it. | Keeps `src/shop/` free of `ui/` imports, per the layer order in ARCHITECTURE.md. |
 
 ### Requirement changes this design needs
 
@@ -105,7 +106,7 @@ Layer order (ARCHITECTURE.md): `shop/stock.ts` and `shop/stockCheck.ts` are laye
 ```ts
 import type { ProductId } from './catalog'
 
-export type Retailer = 'home-depot' | 'spirit-halloween'
+export type Retailer = 'home-depot' | 'lowes' | 'spirit-halloween'
 export type StockStatus = 'in' | 'out' | 'unknown'
 
 type Digit = '0' | '1' | '2' | '3' | '4' | '5' | '6' | '7' | '8' | '9'
@@ -126,26 +127,14 @@ export interface StockEntry {
 /** keyed by product id, then retailer: a duplicate pair or an unknown id is a build error */
 export type StockMap = Partial<Record<ProductId, Partial<Record<Retailer, StockEntry>>>>
 
-export const STOCK: StockMap = { /* seed rows, see below */ }
+export const STOCK: StockMap = { /* initial entries from stock-checks.md, see below */ }
 ```
 
-### Seed rows (`STOCK` at first commit)
+### Initial entries (`STOCK` at first commit)
 
-Each row copies `url`, `price`, and `checked` (as `checkedOn`) from the catalog product. `stock` is `'unknown'` for all, because the catalog has no stock information.
+The source is the "Ready for `STOCK`" table in `stock-checks.md`, dated 2026-11-12. The table holds 12 rows. Each row is a `same` match with a price, so each one's `productId`, `retailer`, `price`, `stock`, and `url` are copied as the table gives them. Every entry has `checkedOn: '2026-11-12'` and no `store` label, because the check file records no store, city, or ZIP. The design does not copy the URLs; the table is the source.
 
-| `productId` | `retailer` | `price` | `checkedOn` |
-|---|---|---|---|
-| `jack-o-lanterns` | `home-depot` | 94.98 | 2026-11-07 |
-| `fog-400` | `home-depot` | 72.99 | 2026-11-07 |
-| `path-lights` | `home-depot` | 27.85 | 2026-11-07 |
-| `string-lights` | `home-depot` | 59.98 | 2026-11-07 |
-| `reaper` | `home-depot` | 249.99 | 2026-11-07 |
-| `fog-1200` | `home-depot` | 199.00 | 2026-11-07 |
-| `flying-ghost` | `spirit-halloween` | 19.99 | 2026-11-07 |
-| `webbing` | `spirit-halloween` | 21.99 | 2026-11-07 |
-| `fog-fluid` | `spirit-halloween` | 26.99 | 2026-11-07 |
-
-Effect of the seed: no product has an `'in'` entry, so every product is unpriced, `Stock_Total` is $0, and the dashboard says nine products are unpriced. That is the honest state until the owner records a check. The other 16 catalog products have no Home Depot or Spirit listing and get no rows. Their dashboard cells read "no check yet".
+Effect: the 12 entries cover 12 different products, each with one in-stock entry. Each of those products has a Chosen_Price (D1) until the stale rule applies. The entries are fresh through 2026-11-13 and stale from 2026-11-14 (D2), so the dashboard shows them as unpriced after that date until the owner re-checks. Products with no row in a column show "no check yet" there. A Lowe's row recorded as `not opened` is left out (D8).
 
 ## Logic and View Interfaces
 
@@ -155,8 +144,16 @@ Effect of the seed: no product has an `'in'` entry, so every product is unpriced
 /** the one place the staleness rule is set: a check is current through this many calendar days back */
 export const CHECK_FRESH_DAYS = 1
 
-export const RETAILERS: readonly Retailer[] = ['home-depot', 'spirit-halloween']
+export const RETAILERS: readonly Retailer[] = ['home-depot', 'lowes', 'spirit-halloween']
+/** 'home-depot': 'Home Depot', 'lowes': "Lowe's", 'spirit-halloween': 'Spirit Halloween' */
 export const RETAILER_NAME: Record<Retailer, string>
+
+/** structural (D9): the shop line fields this logic and the view read; no import from ui/ */
+export interface StockLine {
+  key: string
+  item: string
+  packs: number
+}
 
 export interface Cell {
   retailer: Retailer
@@ -169,7 +166,7 @@ export interface Cell {
 }
 
 export interface StockRow {
-  line: Line            // from ShopList's shop lines: key, item, qty, packs, cost
+  line: StockLine       // structural (D9): key, item, packs from the shop line
   cells: Record<Retailer, Cell>
   /** the counted cell (D1), or null when the product is unpriced */
   counted: Cell | null
@@ -189,7 +186,7 @@ export interface StockSummary {
 
 export function localDay(now: Date): IsoDay
 export function daysBetween(from: IsoDay, to: IsoDay): number
-export function stockRows(lines: readonly Line[], stock: StockMap, today: IsoDay): StockRow[]
+export function stockRows(lines: readonly StockLine[], stock: StockMap, today: IsoDay): StockRow[]
 export function stockSummary(rows: readonly StockRow[], shopTotal: number, budget: number): StockSummary
 ```
 
@@ -208,7 +205,7 @@ export function stockSummary(rows: readonly StockRow[], shopTotal: number, budge
 
 - Sheet: right side, 880 px wide or the viewport minus padding, max height like `.shop`. Same glass recipe as `.shop` in `shop.css`: `--glass-hover`, `--glass-blur`, `--glass-edge`, radius `--r-card`.
 - Header: "Stock check" (h2, 19 px, 900), a caption "Typed in by hand from the stock file. Not live." and the close button (`stock-close`).
-- Table: columns are Product (name, pack caption from `lineDetail`), Home Depot, Spirit Halloween, Counted. Each retailer cell shows, in order: the price, the stock label with its dot, the check date, the store label if any, the stale marker with age, and the retailer name as the buy link (`stock-link-<key>-<retailer>`). A missing entry shows "no check yet" with no price or stock (requirement 3.3).
+- Table: columns are Product (name, pack caption from `lineDetail`), Home Depot, Lowe's, Spirit Halloween, Counted. Each retailer cell shows, in order: the price, the stock label with its dot, the check date, the store label if any, the stale marker with age, and the retailer name as the buy link (`stock-link-<key>-<retailer>`). A missing entry shows "no check yet" with no price or stock (requirement 3.3).
 - Counted column: "$94.98 × 1 from Home Depot" for a priced row, "unpriced" otherwise.
 - Foot: Stock_Total as a caption ("about $X from N priced products"), the unpriced count, the shop sheet total, and the budget ("$Y budget"). Over budget uses `--pumpkin` on the overrun figure only. A last line: "Prices were hand-entered on their check dates and may have changed."
 - Motion: sheet arrives with the shop sheet's `shop-in` pattern; rows stagger with `--i`. Transforms and opacity only. Reduced motion removes the stagger.
@@ -240,7 +237,7 @@ Checks, in order:
 1. `npm run check` (build then lint, zero warnings). The build is the test for requirements 7.1–7.3. Confirm by temporarily adding a bad id, a duplicate pair, and a bad date to `stock.ts`, watching the build fail, then reverting. Do not commit the bad edits.
 2. `npm run unused`: `stockCheck.ts`'s exports (`localDay`, `daysBetween`, `RETAILER_NAME`) must each have a caller.
 3. Look at it at 1440×900:
-   - Seeded state (all `unknown`): nine rows with "unknown", a total of $0 with nine unpriced products, the empty-counted caption.
+   - Recorded state (the 12 entries from `stock-checks.md`): three retailer columns, "no check yet" wherever a product has no row for that retailer, the Counted column, and the foot. Take this screenshot on 2026-11-13 or earlier, or the entries show as stale.
    - Temporary local edit (reverted before commit): one `in` price, one row checked two days ago (stale), one row over budget. Check the gold dot, the lavender stale marker, the pumpkin overrun.
    - Screenshots saved under `docs/local/evidence/retailer-inventory-dashboard/`.
 4. Click through: the "Check stock" chip opens the dashboard and closes the shop sheet; Escape and `stock-close` close it; each buy link opens a new tab.
@@ -252,4 +249,4 @@ Unit tests are not added, per tech.md.
 
 - The shop sheet's price, total, and budget stay unchanged. The dashboard only reads.
 - `docs/stock-instructions.md` tells the owner: find the product id in `catalog.ts`; add or edit its retailer key; enter the price for the pack the catalog's `unit` column names; set `stock` to `'in'`, `'out'`, or `'unknown'` from the page; set `checkedOn` to today's date. Run `npm run check`.
-- Lowe's and the Target and Amazon products stay on the shop sheet as they are. They show "no check yet" in both columns, because the requirement limits the dashboard to two retailers.
+- Lowe's rows recorded as `not opened` in `stock-checks.md` are not entered. Their cells show "no check yet" until the owner re-checks the page. Target and Amazon are not retailers in this spec, so their products show "no check yet" in the three columns.
