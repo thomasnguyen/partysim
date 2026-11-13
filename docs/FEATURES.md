@@ -169,7 +169,7 @@ Every house boots with one food table, a buffet (`FOOD_HALF_W` 0.85 m each side)
 
 The night's mood as a ring and score, a two-word state ("Good night", "Thirsty crowd", "Bunching up", "Nothing on", "Too loud to talk", "Hungry crowd", "A bit flat", "Buzzing", "Costume winner"), and a popover with one fix. Under the tallies a caption (`vibe-talk`): "12 talking · 6 dancing · 9 met someone new"; the `loud` row counts guests drowned out by a speaker right now (its advice is words only: move the speaker).
 - **Get there:** stage 2, `vibe` pill.
-- **Drive it:** hover with a mouse to peek, click to pin `vibe-popover`; `vibe-action` adds the suggested event at the playhead ("Toast now", "Flip cup now", "Dance-off now"). Dev only: `?vibe=demo` scripts the moods by party minute; `?vibe=thirsty|crowded|bored|flat|good|winner` holds one; `window.__vibeDemo = {...}` overrides fields.
+- **Drive it:** hover with a mouse to peek, click to pin `vibe-popover`, Escape closes it first of all (a toy in hand, a guest card or a place panel stays as it was); `vibe-action` adds the suggested event at the playhead ("Toast now", "Flip cup now", "Dance-off now"). Dev only: `?vibe=demo` scripts the moods by party minute; `?vibe=thirsty|crowded|bored|flat|good|winner` holds one; `window.__vibeDemo = {...}` overrides fields.
 - **States:** good, each gripe, flat, sour (over 20 % grumpy: lavender ring), costume winner; hidden during the trailer and the editor; hidden until the first summary arrives.
 - **Code:** `ui/Vibe.tsx` (`WORD`, `ADVICE`), fed by `party.summary.vibe`, `moods`, `gripes`, `topGripe`, `leftEarly`, `talking`, `dancing`, `metNew`.
 - **Gotchas:** the state word waits 1.2 s before changing, so it lags the sim on purpose.
