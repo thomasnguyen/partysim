@@ -5,10 +5,11 @@ import type { IsoDay, Retailer, StockEntry, StockMap } from './stock'
 export const CHECK_FRESH_DAYS = 1
 
 /** the order the dashboard shows retailers in, and the tie-break for the counted cell */
-export const RETAILERS: readonly Retailer[] = ['home-depot', 'spirit-halloween']
+export const RETAILERS: readonly Retailer[] = ['home-depot', 'lowes', 'spirit-halloween']
 
 export const RETAILER_NAME: Record<Retailer, string> = {
   'home-depot': 'Home Depot',
+  lowes: "Lowe's",
   'spirit-halloween': 'Spirit Halloween',
 }
 
@@ -52,7 +53,7 @@ export interface Cell {
   retailer: Retailer
   /** null: no check yet for this retailer */
   entry: StockEntry | null
-  /** whole days since the check, or null with no entry */
+  /** whole days since the check, or null with no entry. Negative when the check is dated after today. */
   ageDays: number | null
   stale: boolean
   /** the entry has a positive, finite price */
@@ -68,10 +69,21 @@ export interface StockRow<L extends StockLine = StockLine> {
   countedCost: number | null
 }
 
+export interface StockSummary {
+  /** sum of countedCost over the priced rows */
+  total: number
+  pricedCount: number
+  unpricedCount: number
+  /** the shop sheet's total for the same lines */
+  shopTotal: number
+  budget: number
+}
+
 const priceOk = (price: number) => Number.isFinite(price) && price > 0
 
 function cellFor(retailer: Retailer, entry: StockEntry | undefined, today: IsoDay): Cell {
   if (!entry) return { retailer, entry: null, ageDays: null, stale: false, priced: false }
+  // a check dated after today gives a negative age: it is not stale, and the date shows as written
   const ageDays = daysBetween(entry.checkedOn, today)
   return { retailer, entry, ageDays, stale: ageDays > CHECK_FRESH_DAYS, priced: priceOk(entry.price) }
 }
@@ -84,10 +96,11 @@ export function stockRows<L extends StockLine>(lines: readonly L[], stock: Stock
   return lines.map((line) => {
     // the id comes from the shop sheet as a plain string, so index the map with a string key
     const byRetailer = (stock as Partial<Record<string, Partial<Record<Retailer, StockEntry>>>>)[line.item.id]
-    const cells: Record<Retailer, Cell> = {
+    const cells = {
       'home-depot': cellFor('home-depot', byRetailer?.['home-depot'], today),
+      lowes: cellFor('lowes', byRetailer?.lowes, today),
       'spirit-halloween': cellFor('spirit-halloween', byRetailer?.['spirit-halloween'], today),
-    }
+    } satisfies Record<Retailer, Cell>
     let counted: Cell | null = null
     let best = Infinity
     for (const r of RETAILERS) {
@@ -103,4 +116,22 @@ export function stockRows<L extends StockLine>(lines: readonly L[], stock: Stock
     const countedCost = countedEntry ? Math.round(countedEntry.price * line.packs * 100) / 100 : null
     return { line, cells, counted, countedCost }
   })
+}
+
+/** the foot's totals: the Stock_Total over priced rows, the unpriced count, and the shop sheet's own total and budget */
+export function stockSummary(rows: readonly StockRow[], shopTotal: number, budget: number): StockSummary {
+  let total = 0
+  let pricedCount = 0
+  for (const row of rows) {
+    if (row.countedCost === null) continue
+    total += row.countedCost
+    pricedCount++
+  }
+  return {
+    total: Math.round(total * 100) / 100,
+    pricedCount,
+    unpricedCount: rows.length - pricedCount,
+    shopTotal,
+    budget,
+  }
 }
