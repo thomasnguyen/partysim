@@ -247,7 +247,7 @@ it. Evidence goes under `docs/local/evidence/playable-night/<lane>/`. Phase 2 (r
 ## Lane pickup
 
 - [ ] 18. Pick up a guest
-  - [ ] 18.1 The drop cue in the sim
+  - [x] 18.1 The drop cue in the sim
     - `sim/types.ts`: `CUE.drop`, `DropCue`, `Cue` union, `CueDraft`, `World.standable`, `STORY.carried`;
       `sim/tuning.ts` `DROP_REACT`; `sim/world.ts` W6c `cueGuest`, `setCuesImpl` by kind, W23c `drop` handler and
       `LABEL_FIRE`, `standable`; store `addCue(c: CueDraft)`.
