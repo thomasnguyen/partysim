@@ -21,7 +21,19 @@ import { join } from 'node:path'
 process.env.PATH = `/opt/homebrew/bin:/usr/local/bin:${process.env.PATH ?? ''}`
 // Crew starts command jobs outside the repo; git and gh both read the repo from the working directory
 process.chdir(join(import.meta.dirname, '..'))
-const sh = (cmd, a, env) => execFileSync(cmd, a, { encoding: 'utf8', env: env ? { ...process.env, ...env } : undefined }).trim()
+const run = (cmd, a, env) => execFileSync(cmd, a, { encoding: 'utf8', env: env ? { ...process.env, ...env } : undefined }).trim()
+// GitHub's API times out now and then (TLS handshake, connection reset); one flaky call must not end the whole run
+const sh = (cmd, a, env) => {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return run(cmd, a, env)
+    } catch (e) {
+      const flaky = /TLS handshake timeout|connection reset|i\/o timeout|EOF|502|503|504/i.test(String(e.stderr ?? e.message))
+      if (cmd !== 'gh' || !flaky || attempt === 3) throw e
+      execFileSync('sleep', [String(attempt * 5)])
+    }
+  }
+}
 const args = process.argv.slice(2)
 const dry = args.includes('--dry')
 const open = args.includes('--open') && !dry

@@ -49,7 +49,8 @@ function whatToBuy(i: CohostInputs): CohostReply {
   }
   const cheapest = open.at(-1)
   if (!cheapest) return reply(`You have ${dollars(left)} left of ${dollars(i.budget)}, and the look is already on.`, null, i)
-  return reply(`You have ${dollars(left)} left of ${dollars(i.budget)}. The smallest look, ${cheapest.name}, is about ${dollars(cheapest.price)} and would put the list ${dollars(cheapest.totalAfter - i.budget)} over.`, { id: 'apply-look', look: cheapest.id }, i)
+  // numbers are honest: no card for a look the money left cannot pay for, only the plain sum
+  return reply(`You have ${dollars(left)} left of ${dollars(i.budget)}. The smallest look, ${cheapest.name}, is about ${dollars(cheapest.price)} and would put the list ${dollars(cheapest.totalAfter - i.budget)} over, so I won't add one. Raise the budget in the shop and ask me again.`, null, i)
 }
 
 /** what a fuller night adds, in the order Jack offers it */
