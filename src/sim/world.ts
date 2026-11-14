@@ -1,6 +1,7 @@
 // The seeded, grid-navigating party world: guest behaviour, moods and the timeline. Pure TypeScript: no React, no
 // three.js. src/sim/types.ts is the contract it implements; the numbers are in ./tuning, the walkable site in
 // ./siteNav, where an event's crowd stands in ./gathering.
+import { doorKey } from '../layout/arrange'
 import type { Hangout, Layout, PlacedYardProp, RoomLight } from '../layout/types'
 import { alongWall, courtsOf, gatesOf, pointInRoom, roomCenter, roomPhrase, zoneName } from '../layout/derive'
 import { makePathFinder } from './astar'
@@ -489,7 +490,7 @@ export function createWorld(
   let cueNext = 0
   /** every door's Door_Key (`wall.id:at`, as scene/buildHouse.ts ids its doors), built once */
   const doorKeys: string[] = []
-  for (const w of layout.walls) for (const o of w.openings ?? []) if (o.kind === 'door') doorKeys.push(`${w.id}:${o.at}`)
+  for (const w of layout.walls) for (const o of w.openings ?? []) if (o.kind === 'door') doorKeys.push(doorKey(w, o))
   const cueLog: CueLog = {
     get n() {
       return cueN

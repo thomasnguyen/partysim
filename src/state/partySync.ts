@@ -30,15 +30,13 @@ const writeLocalSnapshot = (snapshot: PartySnapshot) => {
   }
 }
 
-/** the snapshot's cues, typed loosely so this file reads the field whether or not the night carries it yet */
-type NightCues = PartySnapshot['night'] & { cues?: unknown }
 interface Extras {
   partyId: string
-  cues?: unknown
+  cues?: PartySnapshot['night']['cues']
   arrangement?: PartySnapshot['decor']['arrangement']
 }
 const keepExtras = (snapshot: PartySnapshot) => {
-  const extras: Extras = { partyId: partyDb.partyId, cues: (snapshot.night as NightCues).cues, arrangement: snapshot.decor.arrangement }
+  const extras: Extras = { partyId: partyDb.partyId, cues: snapshot.night.cues, arrangement: snapshot.decor.arrangement }
   try {
     localStorage.setItem(EXTRA_KEY, JSON.stringify(extras))
   } catch {
@@ -54,10 +52,10 @@ const withExtras = (snapshot: PartySnapshot): PartySnapshot => {
     return snapshot
   }
   if (!extras || extras.partyId !== partyDb.partyId) return snapshot
-  const night: NightCues = snapshot.night
+  const night = snapshot.night
   return {
     ...snapshot,
-    night: night.cues === undefined && extras.cues !== undefined ? { ...night, cues: extras.cues } : night,
+    night: night.cues === undefined && extras.cues ? { ...night, cues: extras.cues } : night,
     decor: snapshot.decor.arrangement === undefined && extras.arrangement ? { ...snapshot.decor, arrangement: extras.arrangement } : snapshot.decor,
   }
 }
@@ -84,7 +82,7 @@ const save = () => {
     keepExtras(snapshot)
     // a backend not yet pushed with a newer optional field rejects it: save the rest rather than nothing, first without
     // the cues and the arrangement, then without the rooms' lights too
-    const { cues: _cues, ...night } = snapshot.night as NightCues
+    const { cues: _cues, ...night } = snapshot.night
     const { arrangement: _arrangement, ...decor } = snapshot.decor
     const { roomSettings: _lights, ...older } = decor
     const args = { partyId: partyDb.partyId, ...snapshot }
@@ -98,7 +96,7 @@ const save = () => {
 
 /** the fields the snapshot is made of, by reference: the sim's summary push (four a second) is not one of them */
 const snapshotKey = (s: ReturnType<typeof useToy.getState>) =>
-  [s.plan, s.house, s.party.date, s.party.startMin, s.party.target, s.party.events, s.party.attraction, s.lookId, s.decorLevel, s.props, s.yardProps, s.budget, s.roomSettings, s.arrangement, (s.party as { cues?: unknown }).cues] as const
+  [s.plan, s.house, s.party.date, s.party.startMin, s.party.target, s.party.events, s.party.attraction, s.lookId, s.decorLevel, s.props, s.yardProps, s.budget, s.roomSettings, s.arrangement, s.party.cues] as const
 
 /**
  * The host's side: a guest's read-only page never writes the party back. Only a change to something the snapshot
