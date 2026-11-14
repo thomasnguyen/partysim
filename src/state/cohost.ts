@@ -79,13 +79,13 @@ function gather(): CohostInputs {
     yard: { speaker: count('speaker'), bar: count('bar'), food: count('food'), pathlights: count('pathlights'), fogmachine: count('fogmachine') },
     lookId,
     budget: toy.budget,
-    shopTotal: shoppingList({ props, yardProps, layout, lookId, events: party.events }).total,
+    shopTotal: shoppingList({ props, yardProps, layout, lookId, events: party.events, cues: party.cues }).total,
     looks: looksOf(layout).map((l) => ({
       id: l.id,
       name: l.name,
       line: l.line,
       price: l.price,
-      totalAfter: shoppingList({ props: l.r.props, yardProps: l.r.yardProps, layout, lookId: l.id, events: party.events }).total,
+      totalAfter: shoppingList({ props: l.r.props, yardProps: l.r.yardProps, layout, lookId: l.id, events: party.events, cues: party.cues }).total,
     })),
   }
 }

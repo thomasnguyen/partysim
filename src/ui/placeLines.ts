@@ -12,7 +12,8 @@ export function useShopByPlace() {
   const layout = useToy((s) => s.layout)
   const lookId = useToy((s) => s.lookId)
   const events = useToy((s) => s.party.events)
+  const cues = useToy((s) => s.party.cues)
   const ax = useToy((s) => s.party.attraction.x)
   const ay = useToy((s) => s.party.attraction.y)
-  return useMemo(() => shopByPlace({ props, yardProps, layout, lookId, events }, [ax, ay], lines), [props, yardProps, layout, lookId, events, ax, ay, lines])
+  return useMemo(() => shopByPlace({ props, yardProps, layout, lookId, events, cues }, [ax, ay], lines), [props, yardProps, layout, lookId, events, cues, ax, ay, lines])
 }

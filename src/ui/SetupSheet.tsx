@@ -137,7 +137,8 @@ function SetupSheet({ onBack }: { onBack: () => void }) {
   const lookId = useToy((s) => s.lookId)
   const budget = useToy((s) => s.budget)
   const events = party.events
-  const { lines, total } = useMemo(() => shoppingList({ props, yardProps, layout, lookId, events }), [props, yardProps, layout, lookId, events])
+  const cues = party.cues
+  const { lines, total } = useMemo(() => shoppingList({ props, yardProps, layout, lookId, events, cues }), [props, yardProps, layout, lookId, events, cues])
   const markers = useMemo(
     () => setupMarkers({ layout, yardProps, attraction: party.attraction, events, startMin: party.startMin }),
     [layout, yardProps, party.attraction, events, party.startMin],

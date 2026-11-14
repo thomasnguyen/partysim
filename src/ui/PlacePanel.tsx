@@ -113,8 +113,8 @@ export function PlacePanel() {
     const others = byPlace.groups.find((g) => g.id === id)
     const gone = new Set(others?.rows.flatMap((x) => x.props.map((p) => p.id)) ?? [])
     const goneYard = new Set(others?.rows.flatMap((x) => x.yard) ?? [])
-    const next = { props: [...props.filter((p) => !gone.has(p.id)), ...r.props], yardProps: [...yardProps.filter((y) => !goneYard.has(y.id)), ...r.yardProps], layout, lookId, events }
-    const delta = Math.round(totalFor(next)) - Math.round(totalFor({ props: s.props, yardProps: s.yardProps, layout, lookId, events }))
+    const next = { props: [...props.filter((p) => !gone.has(p.id)), ...r.props], yardProps: [...yardProps.filter((y) => !goneYard.has(y.id)), ...r.yardProps], layout, lookId, events, cues: s.party.cues }
+    const delta = Math.round(totalFor(next)) - Math.round(totalFor({ props: s.props, yardProps: s.yardProps, layout, lookId, events, cues: s.party.cues }))
     return { look, name: lookById(look)?.name ?? '', count: r.props.length + r.yardProps.length, delta }
   }, [id, dressedWith, props, yardProps, layout, lookId, events, budget, byPlace])
 
