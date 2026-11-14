@@ -254,10 +254,10 @@ it. Evidence goes under `docs/local/evidence/playable-night/<lane>/`. Phase 2 (r
     - Ice: the pour is `TROUBLE_ICE_SLOW` times slower while on; three feed posts.
     - Acceptance: before / after at the same minute and seed with Flow on: the drinks line longer, the feed complains.
     - _Requirements: 17.1, 17.2_
-  - [ ] 18.2 The power trips
+  - [x] 18.2 The power trips
     - Every room dark for `TROUBLE_POWER_MIN`, the host's lights back after; `TwistDriver` power dials and dip.
     - _Requirements: 17.1_
-  - [ ] 18.3 A neighbour complains
+  - [x] 18.3 A neighbour complains
     - `hushed`: no speaker from then on (no dance pull, no loud band).
     - _Requirements: 17.1_
   - [ ] 18.4 Rain

@@ -483,7 +483,8 @@ function quietSpot(world: World, site: Site): { x: number; y: number } | null {
 /** a speaker drowning out the talk: the place it drowns out (the drowned guests' middle), and where to move it */
 function loudInner(world: World, c: Context): InsightResult | null {
   const speakers = world.yardProps.filter((p) => p.kind === 'speaker')
-  if (!speakers.length) return null
+  // a neighbour complained (a trouble cue): the music is off, so it drowns nobody out from here on
+  if (!speakers.length || world.trouble.hushed) return null
   const g = world.guests
   let n = 0
   let sx = 0
