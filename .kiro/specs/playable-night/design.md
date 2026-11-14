@@ -209,7 +209,7 @@ Timeline (`cue-core`): `src/ui/CuePins.tsx` + `cuepins.css`, mounted with one li
 export interface Arrangement {
   /** Interior_Doors shut all night, by Door_Key */
   doorsShut?: string[]
-  /** rooms whose Centre_Pieces are pushed to the south wall (layout/pushBack.ts) */
+  /** rooms whose Centre_Pieces are pushed to a wall (layout/pushBack.ts) */
   pushedBack?: string[]
   /** the house's own drinks table, moved */
   drinks?: { x: number; y: number; yaw: number }
@@ -299,26 +299,37 @@ already does for `roomSettings`).
 - **Files owned:** `src/layout/pushBack.ts` (new), `src/sim/grid.ts` region **G3 furniture** (lines 153–180),
   `src/scene/Furniture.tsx`, `src/ui/RoomTags.tsx` (+ its CSS lines in `tags.css`), `src/shop/looks.ts`
   (`furnitureBoxes` only), `src/state/pushBackActions.ts` (new).
-- **The flag, not the module.** Phase 1 does not move the furniture planner. One per-room flag,
-  `layout.arrangement.pushedBack`, is read by both the scene and the grid through one pure function:
+- **The flag, and the planner's spans in one place.** One per-room flag, `layout.arrangement.pushedBack`, is read by
+  the scene, the grid and the looks through one pure function. The furniture planner's spans (`WallPlanner`) and the
+  wall pieces of a room with a Centre_Piece (`wallPiecesOf`: fireplace, sofa, side table, counter, fridge, sideboard,
+  taken in the scene's order) moved from `Furniture.tsx` into `layout/pushBack.ts`, so the scene draws and the push
+  avoids the same pieces:
 
 ```ts
 // src/layout/pushBack.ts
 export type CentreKind = 'ottoman' | 'table'
-export interface PushedPiece { kind: CentreKind; x: number; y: number; yaw: number; halfAlong: number; halfAcross: number }
-/** the room's Centre_Pieces as they stand pushed against its south wall, or null when it cannot be pushed */
+/** yaw: plan angle of the long side, along the wall: 0 on a north or south wall, PI/2 on west or east */
+export interface PushedPiece { kind: CentreKind; x: number; y: number; yaw: number; halfAlong: number; halfAcross: number; r?: number }
+/** the room's Centre_Pieces as they stand pushed against a wall, or null when no wall can take them in view */
 export function pushedPieces(layout: Layout, room: Room): PushedPiece[] | null
 export const canPushBack = (layout: Layout, room: Room): boolean => pushedPieces(layout, room) !== null
 export const isPushed = (layout: Layout, roomId: string): boolean
 ```
 
-  Why the south wall: in every room kind with a Centre_Piece (living, family, dining, a kitchen that is not a galley)
-  the planner in `Furniture.tsx` only takes the north, west and east walls (`take(..., ['n'] | ['w','e'] | ['n','w','e'])`),
-  so the south wall never holds a wall piece. `pushedPieces` reads only layout data: the south wall's span less every
-  door and arch (padded as the Planner pads them, 0.22 m, 0.7 m for the front door). The pieces line up centred on the
-  longest free span: the ottoman (0.72 x 0.56) and, for a table, the existing table top turned along the wall with its
-  chairs tucked (a footprint of `2·r + 0.3` by `r + 0.55`). It returns null when the span is shorter than the pieces
-  plus 0.2 m, or the room has no Centre_Piece.
+  **Which wall.** Any wall of the room. The candidates are the planner's free spans on all four sides after the wall
+  pieces are taken (doors and arches already cut out, padded 0.22 m, 0.7 m for the front door), at the span's middle
+  and at either end (a corner is fine). A candidate is refused when it overlaps, with 0.08 m to spare, a wall piece or
+  the floor in front of a door (0.9 m deep, its swing) or an arch (0.6 m, the step through), or when no wall stands
+  behind it. What is left is scored by what the default camera sees: the home view (`homeAz` at 16:10 and `POL0` in
+  `trailer/framing.ts`, copied because layer 1 cannot import it). Points over the piece's top are traced toward the
+  camera to where they leave the room, and count when they clear the house there: a low cutaway wall is 0.8 m
+  (`Wall.low`, which the compiler sets on south and west exterior walls), any other wall 2.5 m, and the front door's
+  portal (`Features.tsx`) rises to the door height plus 0.82 m over 0.37 m either side of the opening. A spot is
+  refused under 30 % seen (behind a full-height near wall or the portal it is 0 %; behind a low wall the home view sees
+  about a third of the ottoman's top, the close-up two thirds). Among the rest: most seen, then the far side of the
+  room from the camera (nothing in front of the house stands between them), then the longer span. The footprints: the
+  ottoman 0.72 x 0.56; a table is its round top against the wall with a chair tucked half under it at either end,
+  `2·(r + 0.22)` along by `2·r + 0.04` across.
 - **Grid (G3):** for a pushed room, skip the central `ROOM_FURNITURE_FRACTION` rectangle and mark each
   `PushedPiece` rectangle instead. Unpushed rooms are untouched, so a night with no push replays byte-identical (Property 4).
 - **Scene:** `furnish()` takes the room's pushed state; for a pushed room the rug stays (guests walk on it), the
@@ -330,10 +341,12 @@ export const isPushed = (layout: Layout, roomId: string): boolean
 - **Replay:** `talkedIn(room.id)`, label "talked in here by".
 - **Phase 2 absorbs the flag:** the furniture module (Requirement 8) computes every piece, including Centre_Pieces,
   from one planner. `pushBack(layout, room)` there returns per-piece overrides (`arrangement.furniture`), and a saved
-  `pushedBack: ['living']` is migrated on load to those overrides. `layout/pushBack.ts`'s south-wall rule is then one
+  `pushedBack: ['living']` is migrated on load to those overrides. `layout/pushBack.ts`'s wall choice is then one
   policy inside the module, and G3's two branches collapse into "block every piece's footprint".
 - **Acceptance:** a 5 s clip in the living room close-up of the boot house at `seekParty(120)`: tap Push it back, the
-  ottoman slides to the south wall, guests drift into the freed floor, the Replay_Note shows "talked in here by …".
+  ottoman slides to the west wall beside the sofa, guests drift into the freed floor, the Replay_Note shows "talked in
+  here by …". In the boot house the living and family rooms offer it; the dining room and kitchen do not (every free
+  span is either in front of a door or behind a full-height wall nearer the camera).
 
 ### Feature 3: Move anything you placed (lane `move-decor`)
 

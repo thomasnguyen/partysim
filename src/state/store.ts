@@ -269,6 +269,14 @@ const boot = (() => {
 /** the house as built: one object, so an empty arrangement never reads as a change */
 const NO_ARRANGEMENT: Arrangement = {}
 const arrangedMemo = new WeakMap<Layout, { a: Arrangement; layout: Layout }>()
+/** each house's ground storey, once: its `rooms` and `walls` keep their identity across arrangement changes, so what
+    memoises on them (the furniture, the house shell) does not rebuild when only a yard table moves */
+const groundMemo = new WeakMap<Layout, Layout>()
+const groundOf = (house: Layout): Layout => {
+  let g = groundMemo.get(house)
+  if (!g) groundMemo.set(house, (g = levelOf(house, 0)))
+  return g
+}
 /**
  * The storey guests walk with the host's arrangement folded in (entries the house lacks dropped). The same object for
  * the same house and arrangement, since the world rebuilds whenever the layout object changes (scene/SimDriver.tsx).
@@ -276,7 +284,7 @@ const arrangedMemo = new WeakMap<Layout, { a: Arrangement; layout: Layout }>()
 const arrangedLayout = (house: Layout, a: Arrangement): Layout => {
   const hit = arrangedMemo.get(house)
   if (hit && hit.a === a) return hit.layout
-  const base = levelOf(house, 0)
+  const base = groundOf(house)
   const layout = arrange(base, carryArrangement(a, base))
   arrangedMemo.set(house, { a, layout })
   return layout

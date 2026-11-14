@@ -153,9 +153,14 @@ export function furnitureBoxes(layout: Layout, room: Room, yardProps: readonly P
   const cx = room.x + room.w / 2
   const cy = room.y + room.d / 2
   const piece = (s: ReturnType<Spans['take']>, depth: number) => s && out.push(p.box(s.side, s.a, s.b, depth + 0.02))
-  // a pushed-back room's centre pieces stand against its south wall (layout/pushBack.ts), in place of the ottoman or table
+  // a pushed-back room's centre pieces stand against a wall (layout/pushBack.ts), in place of the ottoman or table
   const pushed = isPushed(layout, room.id) ? pushedPieces(layout, room) : null
-  if (pushed) for (const q of pushed) out.push(around(q.x, q.y, q.halfAlong, q.halfAcross))
+  if (pushed) {
+    for (const q of pushed) {
+      const along = Math.abs(Math.sin(q.yaw)) < 0.5
+      out.push(around(q.x, q.y, along ? q.halfAlong : q.halfAcross, along ? q.halfAcross : q.halfAlong))
+    }
+  }
   /** a point `v` in from the wall a piece stands on, at its middle */
   const inward = (s: NonNullable<ReturnType<Spans['take']>>, v: number): P2 => {
     if (s.side === 'n') return [s.c, room.y + v]

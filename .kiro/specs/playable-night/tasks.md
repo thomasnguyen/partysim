@@ -156,8 +156,8 @@ it. Evidence goes under `docs/local/evidence/playable-night/<lane>/`. Phase 2 (r
 
 - [x] 11. One tap pushes a room back
   - [x] 11.1 `layout/pushBack.ts`
-    - `PushedPiece`, `pushedPieces`, `canPushBack`, `isPushed`: the south wall's longest door-free span, the ottoman and
-      the tucked table.
+    - `PushedPiece`, `pushedPieces`, `canPushBack`, `isPushed`: the free wall span the default camera sees best (clear of
+      doors, their approach and the wall pieces), the ottoman and the tucked table.
     - _Requirements: 4.2, 4.5_
   - [x] 11.2 The grid and the looks read the flag
     - `sim/grid.ts` G3: a pushed room blocks its `PushedPiece` rectangles instead of the central rectangle.

@@ -11,7 +11,7 @@ import { damp, easeOutCubic, env, smoothstep } from './env'
 import { glowTexture } from './textures'
 import { WALL_DEFAULTS, type Layout, type Room } from '../layout/types'
 import { FLOOR_Y } from '../layout/heights'
-import { alongWall, toWorld } from '../layout/derive'
+import { toWorld } from '../layout/derive'
 import { useArrival, WAVE, waveAt } from './arrival'
 import { mats, painted } from './materials'
 import { fileTexture } from './textures'
@@ -20,170 +20,12 @@ import rugCoolUrl from '../assets/textures/rug-cool.webp'
 import concreteUrl from '../assets/textures/concrete.webp'
 import { hash01 } from '../sim/rng'
 import { galleyRun, galleySides, isGalley } from '../sim/grid'
-import { CHAIR_TUCK, OTTOMAN, pushedPieces, type CentreKind, type PushedPiece } from '../layout/pushBack'
+import { CHAIR_TUCK, OTTOMAN, ottomanFits, pushedPieces, tableRadius, wallPiecesOf, type CentreKind, type HouseShape, type PushedPiece, type Side, type Spot } from '../layout/pushBack'
 
 const feltWarm = new THREE.MeshStandardMaterial({ map: fileTexture(rugWarmUrl), roughness: 0.97, metalness: 0 })
 const feltCool = new THREE.MeshStandardMaterial({ map: fileTexture(rugCoolUrl), roughness: 0.97, metalness: 0 })
 
 type Mat = THREE.Material
-/** what the furniture reads of a layout: memoising on these, not the whole layout, keeps a moved yard table from
-    refurnishing every room */
-type HouseShape = Pick<Layout, 'walls' | 'features'>
-type Side = 'n' | 'e' | 's' | 'w'
-const YAW: Record<Side, number> = { n: 0, s: Math.PI, w: Math.PI / 2, e: -Math.PI / 2 }
-
-interface Spot {
-  side: Side
-  /** plan point on the wall face at the middle of the piece */
-  x: number
-  y: number
-  yaw: number
-  width: number
-  a: number
-  b: number
-  /** room depth available from this wall */
-  reach: number
-}
-
-/** Tracks which stretches of each room edge are still free. */
-class Planner {
-  spans: Record<Side, [number, number][]>
-  windows: Record<Side, [number, number][]> = { n: [], e: [], s: [], w: [] }
-  private room: Room
-  constructor(layout: HouseShape, room: Room) {
-    this.room = room
-    const r = room
-    this.spans = {
-      n: [[r.x, r.x + r.w]],
-      s: [[r.x, r.x + r.w]],
-      w: [[r.y, r.y + r.d]],
-      e: [[r.y, r.y + r.d]],
-    }
-    const near = 0.42
-    const edge = (x: number, y: number): [Side, number] | null => {
-      if (x < r.x - near || x > r.x + r.w + near || y < r.y - near || y > r.y + r.d + near) return null
-      if (Math.abs(y - r.y) < near) return ['n', x]
-      if (Math.abs(y - (r.y + r.d)) < near) return ['s', x]
-      if (Math.abs(x - r.x) < near) return ['w', y]
-      if (Math.abs(x - (r.x + r.w)) < near) return ['e', y]
-      return null
-    }
-    for (const w of layout.walls) {
-      for (const o of w.openings ?? []) {
-        const [px, py] = alongWall(w, o.at)
-        const hit = edge(px, py)
-        if (!hit) continue
-        const pad = o.front ? 0.7 : 0.22
-        const range: [number, number] = [hit[1] - o.width / 2 - pad, hit[1] + o.width / 2 + pad]
-        if (o.kind === 'window') this.windows[hit[0]].push(range)
-        else this.block(hit[0], range[0], range[1])
-      }
-    }
-    for (const f of layout.features) {
-      if (f.kind !== 'chimney') continue
-      const hit = edge(f.x, f.y)
-      if (hit) this.block(hit[0], hit[1] - 0.72, hit[1] + 0.72)
-    }
-  }
-  /** length of the longest free span on a side */
-  spanLen(side: Side) {
-    const s = this.longest(side)
-    return s ? s[1] - s[0] : 0
-  }
-  /** a wall-face spot of `width` centred at `at` along `side`, blocking it */
-  spotAt(side: Side, at: number, width: number): Spot {
-    const r = this.room
-    const horizontal = side === 'n' || side === 's'
-    const c = Math.min((horizontal ? r.x + r.w : r.y + r.d) - width / 2 - 0.05, Math.max((horizontal ? r.x : r.y) + width / 2 + 0.05, at))
-    this.block(side, c - width / 2 - 0.1, c + width / 2 + 0.1)
-    return {
-      side,
-      x: horizontal ? c : side === 'w' ? r.x : r.x + r.w,
-      y: horizontal ? (side === 'n' ? r.y : r.y + r.d) : c,
-      yaw: YAW[side],
-      width,
-      a: c - width / 2,
-      b: c + width / 2,
-      reach: horizontal ? r.d : r.w,
-    }
-  }
-  /** longest free span on a side; near-equal spans resolve to the far one, which walls hide less */
-  private longest(side: Side) {
-    return [...this.spans[side]].sort((p, q) => {
-      const diff = q[1] - q[0] - (p[1] - p[0])
-      return Math.abs(diff) > 0.05 ? diff : p[0] - q[0]
-    })[0]
-  }
-  block(side: Side, a: number, b: number) {
-    const out: [number, number][] = []
-    for (const [s, e] of this.spans[side]) {
-      if (b <= s || a >= e) out.push([s, e])
-      else {
-        if (a > s) out.push([s, a])
-        if (b < e) out.push([b, e])
-      }
-    }
-    this.spans[side] = out
-  }
-  /** the longest stretch of [a, b] with no window over it */
-  clearOfWindows(side: Side, a: number, b: number): [number, number] {
-    let parts: [number, number][] = [[a, b]]
-    for (const [ws, we] of this.windows[side]) {
-      const next: [number, number][] = []
-      for (const [s, e] of parts) {
-        if (we <= s || ws >= e) next.push([s, e])
-        else {
-          if (ws > s) next.push([s, ws])
-          if (we < e) next.push([we, e])
-        }
-      }
-      parts = next
-    }
-    return parts.sort((p, q) => q[1] - q[0] - (p[1] - p[0]))[0] ?? [a, a]
-  }
-  /** take `width` from the first side that fits; shrink onto the largest span if none does */
-  take(width: number, prefs: Side[], align: 'center' | 'start' = 'center', minWidth = 0.4): Spot | null {
-    const margin = 0.1
-    let pick: { side: Side; s: number; e: number } | null = null
-    for (const side of prefs) {
-      const span = this.longest(side)
-      if (span && span[1] - span[0] >= width + margin * 2) {
-        pick = { side, s: span[0], e: span[1] }
-        break
-      }
-    }
-    if (!pick) {
-      // nothing fits at full size: shrink onto the first preferred side that can still hold the piece
-      for (const side of prefs) {
-        const span = this.longest(side)
-        if (span && span[1] - span[0] - margin * 2 >= minWidth) {
-          pick = { side, s: span[0], e: span[1] }
-          width = Math.min(width, span[1] - span[0] - margin * 2)
-          break
-        }
-      }
-      if (!pick) return null
-    }
-    const { side, s, e } = pick
-    const c = align === 'center' ? (s + e) / 2 : s + margin + width / 2
-    const a = c - width / 2
-    const b = c + width / 2
-    this.block(side, a - 0.06, b + 0.06)
-    const r = this.room
-    const horizontal = side === 'n' || side === 's'
-    return {
-      side,
-      x: horizontal ? c : side === 'w' ? r.x : r.x + r.w,
-      y: horizontal ? (side === 'n' ? r.y : r.y + r.d) : c,
-      yaw: YAW[side],
-      width,
-      a,
-      b,
-      reach: horizontal ? r.d : r.w,
-    }
-  }
-}
-
 function Block({ size, at, mat, r = 0.07, castShadow = true }: { size: [number, number, number]; at: [number, number, number]; mat: Mat; r?: number; castShadow?: boolean }) {
   const radius = Math.min(r, Math.min(...size) / 2 - 0.002)
   return (
@@ -782,7 +624,6 @@ const inward = (s: Spot, v: number): [number, number] => {
 
 /** the kit: at most ~4 pieces per room, scaled to the room */
 function furnish(layout: HouseShape, room: Room): Item[] {
-  const p = new Planner(layout, room)
   const items: Item[] = []
   const put = (key: string, node: ReactNode, s: Spot, v = 0.02) => {
     const [x, y] = inward(s, v)
@@ -791,37 +632,21 @@ function furnish(layout: HouseShape, room: Room): Item[] {
   const minDim = Math.min(room.w, room.d)
   const center = (dx = 0, dy = 0): [number, number] => [room.x + room.w / 2 + dx, room.y + room.d / 2 + dy]
 
+  // the wall pieces of a room with a centre piece come from the one planner the push reads (layout/pushBack.ts)
+  const wp = wallPiecesOf(layout, room)
+  const p = wp.planner
   // a chimney on one of this room's walls gets a fireplace under it (living rooms and family rooms only)
-  if (room.kind === 'living' || room.kind === 'family') {
-    for (const f of layout.features) {
-      if (f.kind !== 'chimney') continue
-      const sides: [Side, number, number][] = [
-        ['n', Math.abs(f.y - room.y), f.x],
-        ['s', Math.abs(f.y - (room.y + room.d)), f.x],
-        ['w', Math.abs(f.x - room.x), f.y],
-        ['e', Math.abs(f.x - (room.x + room.w)), f.y],
-      ]
-      const hit = sides
-        .filter(([side, dist, at]) => {
-          const horizontal = side === 'n' || side === 's'
-          const lo = horizontal ? room.x : room.y
-          const hi = horizontal ? room.x + room.w : room.y + room.d
-          return dist < 0.95 && at > lo + 0.5 && at < hi - 0.5
-        })
-        .sort((a, b) => a[1] - b[1])[0]
-      if (!hit) continue
-      const s = p.spotAt(hit[0], hit[2], 1.3)
-      put('fireplace', (
-        <>
-          <Solid geo={fireplaceGeometry(s.width)} />
-          <Solid geo={embersGeometry(s.width)} mat={emberMat} castShadow={false} />
-          <mesh position={[0, 0.012, 0.9]} rotation={[-Math.PI / 2, 0, 0]} material={hearthGlow} raycast={() => null}>
-            <planeGeometry args={[2.2, 1.6]} />
-          </mesh>
-        </>
-      ), s)
-      break
-    }
+  if (wp.fireplace) {
+    const s = wp.fireplace
+    put('fireplace', (
+      <>
+        <Solid geo={fireplaceGeometry(s.width)} />
+        <Solid geo={embersGeometry(s.width)} mat={emberMat} castShadow={false} />
+        <mesh position={[0, 0.012, 0.9]} rotation={[-Math.PI / 2, 0, 0]} material={hearthGlow} raycast={() => null}>
+          <planeGeometry args={[2.2, 1.6]} />
+        </mesh>
+      </>
+    ), s)
   }
 
   switch (room.kind) {
@@ -871,13 +696,11 @@ function furnish(layout: HouseShape, room: Room): Item[] {
     case 'living':
     case 'family': {
       // the sofa wants to face the camera from the back wall, even if that makes it smaller
-      const s =
-        p.take(2.5, ['n'], 'center', 1.5) ??
-        p.take(Math.min(2.5, Math.max(room.w, room.d) * 0.48), ['w', 'e'], 'center', 1.2)
+      const s = wp.sofa
       if (s) {
         put('sofa', <Sofa w={s.width} />, s)
         const rugD = Math.min(1.45, s.reach - 1.04 - 0.55)
-        if (rugD > 0.6) {
+        if (ottomanFits(s)) {
           const rugW = Math.min(Math.max(s.width * 1.15, 2), s.side === 'n' || s.side === 's' ? room.w - 0.5 : room.d - 0.5)
           const v = 1.04 + 0.22 + rugD / 2
           const [ix, iy] = inward(s, v)
@@ -889,7 +712,7 @@ function furnish(layout: HouseShape, room: Room): Item[] {
           items.push({ key: 'rug', node: <Rug w={rugW} d={rugD} />, x, y, yaw: s.yaw })
           items.push({ key: 'ottoman', node: <Block size={[OTTOMAN.halfAlong * 2, 0.36, OTTOMAN.halfAcross * 2]} at={[0, 0.03, 0]} mat={mats.apricot} r={0.09} />, x, y, yaw: s.yaw, centre: 'ottoman' })
         }
-        const t = p.take(0.56, [s.side], 'start')
+        const t = wp.side
         if (t) put('side', <Block size={[0.56, 0.46, 0.56]} at={[0, 0, 0.3]} mat={mats.clay} r={0.06} />, t)
       }
       break
@@ -909,7 +732,7 @@ function furnish(layout: HouseShape, room: Room): Item[] {
         }
         break
       }
-      const s = p.take(Math.min(2.7, Math.max(room.w, room.d) * 0.55), ['n', 'w', 'e'], 'start', 1.2)
+      const s = wp.counter
       if (s) {
         // uppers run over whatever part of the counter has no window behind it; local +x flips by side
         const [ua, ub] = p.clearOfWindows(s.side, s.a, s.b)
@@ -918,9 +741,9 @@ function furnish(layout: HouseShape, room: Room): Item[] {
         const u0 = (ua - mid) * sign
         const u1 = (ub - mid) * sign
         put('counter', <Counter w={s.width} upper={[Math.min(u0, u1), Math.max(u0, u1)]} />, s)
-        const f = p.take(0.74, [s.side, 'e', 'w'], 'start', 0.74)
+        const f = wp.fridge
         if (f) put('fridge', <Fridge />, f)
-        const r = Math.min(0.68, minDim * 0.19)
+        const r = tableRadius(room)
         const v = 0.62 + (s.reach - 0.62) * 0.46
         const [x, y] = inward({ ...s, x: room.x + room.w / 2, y: s.y }, v)
         const horizontal = s.side === 'n' || s.side === 's'
@@ -937,7 +760,7 @@ function furnish(layout: HouseShape, room: Room): Item[] {
     }
     case 'dining': {
       const [x, y] = center()
-      items.push({ key: 'table', node: <Dining reachR={Math.min(0.7, minDim * 0.2)} />, x, y, yaw: 0, centre: 'table' })
+      items.push({ key: 'table', node: <Dining reachR={tableRadius(room)} />, x, y, yaw: 0, centre: 'table' })
       // the pendant hangs from the ceiling over the middle, so it stays when the table is pushed back
       items.push({
         key: 'pendant',
@@ -953,7 +776,7 @@ function furnish(layout: HouseShape, room: Room): Item[] {
         y,
         yaw: 0,
       })
-      const s = p.take(1.5, ['n', 'w', 'e'], 'center', 0.8)
+      const s = wp.sideboard
       if (s) put('sideboard', <Block size={[s.width, 0.7, 0.46]} at={[0, 0, 0.25]} mat={mats.clay} r={0.05} />, s)
       break
     }
@@ -1062,17 +885,17 @@ export function Furniture({ layout }: { layout: Layout }) {
   const shape = useMemo<HouseShape>(() => ({ walls, features }), [walls, features])
   const rooms = useMemo(() => roomList.map((r) => ({ room: r, items: furnish(shape, r) })), [roomList, shape])
   const pushedIds = layout.arrangement?.pushedBack?.join('\n') ?? ''
-  // the pushed-back rooms' centre pieces, where they stand against the south wall (layout/pushBack.ts, as the grid walks them)
+  // the pushed-back rooms' centre pieces, where they stand against a wall (layout/pushBack.ts, as the grid walks them)
   const pushed = useMemo(() => {
     const ids = new Set(pushedIds ? pushedIds.split('\n') : [])
     const out = new Map<string, PushedPiece[]>()
-    for (const r of roomList) {
+    for (const r of layout.rooms) {
       if (!ids.has(r.id)) continue
-      const p = pushedPieces(shape, r)
+      const p = pushedPieces(layout, r)
       if (p) out.set(r.id, p)
     }
     return out
-  }, [pushedIds, roomList, shape])
+  }, [pushedIds, layout])
   const lit = useMemo(() => {
     const dining = roomList.find((r) => r.kind === 'dining')?.id ?? null
     const hearth = roomList.find((r) => r.kind === 'living' || r.kind === 'family')?.id ?? null
