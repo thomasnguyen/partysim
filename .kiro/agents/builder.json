@@ -13,6 +13,7 @@
     "@playwright"
   ],
   "includeMcpJson": true,
+  "includePowers": true,
   "resources": [
     "file://.kiro/steering/**/*.md",
     "file://docs/FEATURES.md",
@@ -85,8 +86,47 @@
         "match": [
           "designer",
           "design-critic",
-          "scout"],
+          "scout"
+        ],
         "effect": "allow"
+      },
+      {
+        "capability": "power",
+        "match": [
+          "netlify-deployment",
+          "partysim-convex"
+        ],
+        "effect": "allow"
+      },
+      {
+        "capability": "mcp",
+        "match": [
+          "power-partysim-convex-convex-dev/*"
+        ],
+        "effect": "allow"
+      },
+      {
+        "capability": "shell",
+        "match": [
+          "netlify status*",
+          "netlify api listSiteDeploys*",
+          "netlify api getSite*",
+          "netlify sites:list*"
+        ],
+        "effect": "allow"
+      },
+      {
+        "capability": "shell",
+        "match": [
+          "netlify deploy*",
+          "netlify env:set*",
+          "netlify env:unset*",
+          "netlify link*",
+          "netlify init*",
+          "npx convex deploy*",
+          "npx convex env set*"
+        ],
+        "effect": "deny"
       }
     ]
   },

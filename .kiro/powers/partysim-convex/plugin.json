@@ -1,0 +1,9 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "partysim-convex",
+  "version": "1.0.0",
+  "description": "Read PartySim's Convex dev backend: deployment status, tables, schema, function signatures, logs and read-only queries. Dev deployment only; no writes, no env reads.",
+  "author": { "name": "PartySim" },
+  "keywords": ["convex", "backend", "schema", "table", "query", "mutation", "action", "party record", "homeHouse", "cohost", "planReader", "quota"],
+  "license": "MIT"
+}

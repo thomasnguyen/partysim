@@ -1,0 +1,10 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
+  "mcpServers": {
+    "convex-dev": {
+      "type": "stdio",
+      "command": "npx",
+      "args": ["convex", "mcp", "start", "--project-dir", ".", "--deployment", "dev", "--disable-tools", "run,envGet,envList,envSet,envRemove"]
+    }
+  }
+}
