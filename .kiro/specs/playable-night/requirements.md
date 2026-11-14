@@ -104,13 +104,13 @@ gather on.
 #### Acceptance Criteria
 
 1. WHILE a room with a Centre_Piece is framed in its close-up, THE room controls SHALL offer "Push it back".
-2. WHEN the host taps "Push it back", THE Hauntplan SHALL slide the room's Centre_Pieces against the room's south wall
+2. WHEN the host taps "Push it back", THE Hauntplan SHALL slide the room's Centre_Pieces against the wall span `pushedPieces()` chooses (any wall or corner that is clear of doors and wall furniture and stays in view at the default camera)
    over 0.6 s and start a Same_Seed_Replay.
 3. WHEN the host taps "Put it back" in a pushed room, THE Hauntplan SHALL return the Centre_Pieces and start a
    Same_Seed_Replay.
 4. WHILE a room is pushed back, THE walk grid SHALL block exactly the footprints of the pushed Centre_Pieces as drawn,
    and SHALL no longer block the room's middle.
-5. IF a room has no Centre_Piece or its south wall has no door-free span long enough for them, THEN THE room controls
+5. IF a room has no Centre_Piece or no wall has a clear, in-view span long enough for them, THEN THE room controls
    SHALL not offer "Push it back".
 6. WHILE a room is pushed back, THE looks and the place panel SHALL keep toys clear of the pushed Centre_Pieces.
 7. THE Replay_Note for a push SHALL count guests who talked in the room by the minute.
