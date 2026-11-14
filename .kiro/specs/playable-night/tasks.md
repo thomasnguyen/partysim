@@ -154,27 +154,27 @@ it. Evidence goes under `docs/local/evidence/playable-night/<lane>/`. Phase 2 (r
 
 ## Lane `push-back` (wave 2)
 
-- [ ] 11. One tap pushes a room back
-  - [ ] 11.1 `layout/pushBack.ts`
+- [x] 11. One tap pushes a room back
+  - [x] 11.1 `layout/pushBack.ts`
     - `PushedPiece`, `pushedPieces`, `canPushBack`, `isPushed`: the south wall's longest door-free span, the ottoman and
       the tucked table.
     - _Requirements: 4.2, 4.5_
-  - [ ] 11.2 The grid and the looks read the flag
+  - [x] 11.2 The grid and the looks read the flag
     - `sim/grid.ts` G3: a pushed room blocks its `PushedPiece` rectangles instead of the central rectangle.
       `shop/looks.ts` `furnitureBoxes`: the same rectangles for a pushed room.
     - _Requirements: 4.4, 4.6_
-  - [ ] 11.3 The scene and the control
+  - [x] 11.3 The scene and the control
     - `scene/Furniture.tsx`: pushed Centre_Pieces drawn at their `PushedPiece` spots, sliding 0.6 s (the tucked table is
       new art: load `eye-candy`); `ui/RoomTags.tsx`: `room-push-back` / `room-put-back` in a close-up;
       `state/pushBackActions.ts` runs `replaySameSeed` with `talkedIn(room.id)`.
     - Acceptance: a 5 s clip of the living room close-up (boot house, `seekParty(120)`): the ottoman slides to the south
       wall, guests use the floor, the Replay_Note; stills of every pushable room in Corner Cottage and Long Bungalow.
     - _Requirements: 4.1, 4.2, 4.3, 4.7_
-  - [ ]* 11.4 Check Property 5
+  - [x]* 11.4 Check Property 5
     - **Property 5: Drawn is walked, for pushed pieces** (console: every `PushedPiece` rect's cells are blocked, the old central rect's are not)
     - **Validates: Requirements 4.4, 4.6**
 
-- [ ] 12. Checkpoint - `npm run check` passes; Property 2 still holds with no room pushed
+- [x] 12. Checkpoint - `npm run check` passes; Property 2 still holds with no room pushed
   - Ensure the build and lint pass, ask the user if questions arise.
 
 ## Lane `move-tables` (wave 2)
