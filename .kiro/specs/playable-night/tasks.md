@@ -97,9 +97,12 @@ it. Evidence goes under `docs/local/evidence/playable-night/<lane>/`. Phase 2 (r
       `decor.arrangement` and the save retries without it; this device keeps its own copy (`hauntplan.night.extra`), so a
       reload keeps the arrangement (seen). The cue half is checked once `cue-core` merges.
     - _Requirements: 1.7, 2.5_
-  - [ ]* 5.4 Check Property 2 with an empty arrangement
+  - [x]* 5.4 Check Property 2 with an empty arrangement
     - **Property 2: No cue, no change** · add `--arrangement <json>` to `scripts/sim-night.mjs`
     - **Validates: Requirements 2.4**
+    - Evidence: `node scripts/sim-night.mjs --seeds 1031,7` with no flag and with `--arrangement '{}'` print the same
+      nights as `--root` on `lane/playable` (41507a6) for all four houses (ms per step aside); a moved drinks table,
+      table and fire pit change the night and still replay.
 
 - [ ] 6. Checkpoint - `npm run check` and `npm run unused` pass
   - Ensure the build and lint pass, ask the user if questions arise.
