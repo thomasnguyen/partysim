@@ -66,10 +66,27 @@ const lerp = (a: number[], b: number[], t: number) => `rgb(${a.map((x, i) => Mat
 const mix = (t: number) => (t < 0.5 ? lerp(MOON, PEACH, t * 2) : lerp(PEACH, SUN, (t - 0.5) * 2))
 const clamp01 = (x: number) => Math.max(0, Math.min(1, x))
 
-/** the read on the night before the pill holds it steady: the top gripe, else a good or a flat night by the mood */
-const adviceKeyOf = (d: VibeData | null): AdviceKey => d?.topGripe ?? (clamp01(d?.vibe ?? 0.7) >= MOOD_HAPPY ? 'good' : 'flat')
-/** buzzing: a good night with the ring at least 80 % full, and no costume winner on the pill */
-const isBuzz = (d: VibeData, key: AdviceKey) => !d.costumeWinner && key === 'good' && clamp01(d.vibe) >= 0.8
+/** the ring at least this full is a buzzing night: the score says the crowd is happy, so no gripe names the night */
+const BUZZ = 0.8
+/**
+ * the read on the night before the pill holds it steady: the top gripe while the score is under BUZZ (a 97 beside
+ * "Thirsty crowd" told two stories), else a good or a flat night by the mood
+ */
+const adviceKeyOf = (d: VibeData | null): AdviceKey => {
+  const v = clamp01(d?.vibe ?? 0.7)
+  if (d?.topGripe && v < BUZZ) return d.topGripe
+  return v >= MOOD_HAPPY ? 'good' : 'flat'
+}
+/** buzzing: a good night with the ring at least BUZZ full, and no costume winner on the pill */
+const isBuzz = (d: VibeData, key: AdviceKey) => !d.costumeWinner && key === 'good' && clamp01(d.vibe) >= BUZZ
+/** on a good night the top gripe is what some of the same guests still want: said as a share of them, with its fix */
+const SOME: Record<Gripe, string> = {
+  thirsty: 'are waiting on a drink. A toast or a table game clears the line.',
+  crowded: 'feel crowded. A game on the back lawn spreads them out.',
+  bored: 'have nothing to do. Drop a game at the playhead.',
+  loud: "can't hear over the music. Move the speaker away from where people chat.",
+  hungry: 'are hungry. Drag the food table somewhere roomier, or set out a second one.',
+}
 /** the pill's two words for a settled read */
 const wordOf = (d: VibeData, key: AdviceKey) => (d.costumeWinner ? 'Costume winner' : isBuzz(d, key) ? 'Buzzing' : WORD[key])
 /** the two words the pill shows once the night has held still (the night recap's heading) */
@@ -199,6 +216,7 @@ export function Vibe() {
   const gripes = d?.gripes ?? { thirsty: 0, crowded: 0, bored: 0, loud: 0, hungry: 0 }
   const adviceNow = adviceKeyOf(d)
   const adviceKey = useSettled(adviceNow, 1200)
+  const want = useSettled(d?.topGripe ?? null, 1200)
 
   if (!d || hidden) return null
 
@@ -210,7 +228,9 @@ export function Vibe() {
   const warm = clamp01((vibe - 0.4) / 0.4) * (sour ? 0.3 : 1)
   const score = Math.round(vibe * 100)
   const win = !!d.costumeWinner
-  const advice = ADVICE[adviceKey]
+  // a good night with a gripe still about: the advice names it as a share of the guests the moods count, with its fix
+  const aside = adviceKey === 'good' && want ? want : null
+  const advice = ADVICE[aside ?? adviceKey]
   const guests = crowd(moods)
   const buzz = isBuzz(d, adviceKey)
   const word = wordOf(d, adviceKey)
@@ -291,8 +311,8 @@ export function Vibe() {
             {d.talking} talking · {d.dancing} dancing{d.metNew > 0 && ` · ${d.metNew} met someone new`}
           </p>
           {d.leftEarly > 0 && <p className="vibe__early">left early <b>{d.leftEarly}</b></p>}
-          <div className="vibe__advice" key={adviceKey}>
-            <p>{advice.line}</p>
+          <div className="vibe__advice" key={aside ?? adviceKey}>
+            <p data-testid="vibe-advice">{aside ? `Good night so far, though ${gripes[aside]} of the ${d.total} here ${SOME[aside]}` : advice.line}</p>
             {advice.preset && (
               <button type="button" className="vibe__act" data-testid="vibe-action" onClick={act}>
                 <Plus /> {advice.label}
