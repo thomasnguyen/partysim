@@ -79,7 +79,10 @@ export function TwistDriver() {
 const POWER = { rooms: 0.1, ambient: 0.74, yard: 0.4, lamp: 0.35 }
 const POWER_IN_S = 0.35
 const POWER_OUT_S = 1.2
-const pow = { on: false, raw: 0 }
+const pow = { on: false, raw: 0, rain: 0 }
+/** rain (a trouble cue): the moon behind cloud and the yard a touch dimmer while it falls, eased in and out */
+const RAIN = { ambient: 0.84, yard: 0.85 }
+const RAIN_S = 1.6
 
 function powerFrame(dt: number) {
   const s = useToy.getState()
@@ -89,6 +92,13 @@ function powerFrame(dt: number) {
     twistFx.cutAt = env.time
   }
   pow.raw = on ? Math.min(1, pow.raw + dt / POWER_IN_S) : Math.max(0, pow.raw - dt / POWER_OUT_S)
+  const wet = !s.cinematic && !!simFrame.world?.trouble.rain
+  pow.rain = wet ? Math.min(1, pow.rain + dt / RAIN_S) : Math.max(0, pow.rain - dt / RAIN_S)
+  if (pow.rain > 0) {
+    const r = easeInOutSine(pow.rain)
+    twistFx.ambient *= lerp(1, RAIN.ambient, r)
+    twistFx.yard *= lerp(1, RAIN.yard, r)
+  }
   if (pow.raw <= 0) return
   const k = easeInOutSine(pow.raw)
   twistFx.rooms *= lerp(1, POWER.rooms, k)

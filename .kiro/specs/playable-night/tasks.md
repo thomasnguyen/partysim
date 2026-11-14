@@ -260,7 +260,7 @@ it. Evidence goes under `docs/local/evidence/playable-night/<lane>/`. Phase 2 (r
   - [x] 18.3 A neighbour complains
     - `hushed`: no speaker from then on (no dance pull, no loud band).
     - _Requirements: 17.1_
-  - [ ] 18.4 Rain
+  - [x] 18.4 Rain
     - Shelter in rooms and covered patios; `TroubleFx` rain over open ground only, one draw call.
     - Acceptance: a clip on the boot house: the pin drops, the lawn drains indoors; before / after with Flow on.
     - _Requirements: 17.1_
