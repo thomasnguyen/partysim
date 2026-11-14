@@ -40,13 +40,16 @@ function firePitAt(layout: Layout, level: DecorLevel, yardProps: readonly Placed
   return pitMemo.at
 }
 
-let cached: { key: string; world: WorldHandle } | null = null
+let cached: { key: string; world: WorldHandle; layout: Layout } | null = null
 
 function worldFor(layout: Layout, seed: number, gen: number): WorldHandle {
   const key = `${layout.id}:${seed}:${gen}`
-  if (!cached || cached.key !== key) {
+  // an arranged layout keeps its id, so the object is the key too (a reload restores an arrangement with no generation
+  // bump); the editor's live preview swaps the object with the night paused, and keeps the world it had, as before
+  const moved = !!cached && cached.layout !== layout && !useToy.getState().editing
+  if (!cached || cached.key !== key || moved) {
     const world = makeHandle(layout, seed, readInputs)
-    cached = { key, world }
+    cached = { key, world, layout }
     simFrame.world = world
     simFrame.alpha = 1
   }
