@@ -246,7 +246,7 @@ it. Evidence goes under `docs/local/evidence/playable-night/<lane>/`. Phase 2 (r
 
 ## Lane pickup
 
-- [ ] 18. Pick up a guest
+- [x] 18. Pick up a guest
   - [x] 18.1 The drop cue in the sim
     - `sim/types.ts`: `CUE.drop`, `DropCue`, `Cue` union, `CueDraft`, `World.standable`, `STORY.carried`;
       `sim/tuning.ts` `DROP_REACT`; `sim/world.ts` W6c `cueGuest`, `setCuesImpl` by kind, W23c `drop` handler and
@@ -261,8 +261,8 @@ it. Evidence goes under `docs/local/evidence/playable-night/<lane>/`. Phase 2 (r
     - Acceptance: a clip on the boot house lifting a guest off the lawn and dropping them by the fire pit; a still of
       the refused drop over a wall.
     - _Requirements: 10.1, 10.2_
-  - [ ] 18.3 The pin and the story
+  - [x] 18.3 The pin and the story
     - `src/assets/icons/pick-up.webp` (+ README); `ui/cueGlyphs.tsx` drop row; `ui/guestStory.ts` the carried beat.
     - Acceptance: a clip of a seek back past the drop and play (dropped again at that minute); a still of the guest card's beat.
     - _Requirements: 10.2_
-  - [ ] 18.4 Checkpoint: `npm run check` passes, `npm run unused` lists nothing new, one entry in `.design/decisions.md`.
+  - [x] 18.4 Checkpoint: `npm run check` passes, `npm run unused` lists nothing new, one entry in `.design/decisions.md`.
