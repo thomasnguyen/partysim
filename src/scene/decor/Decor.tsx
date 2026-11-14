@@ -3,13 +3,15 @@
 //   string-light bulbs + their halos: 2   ·  lanterns: 1   ·  gate jack-o'-lanterns: 2   ·  fire flames + embers: 2
 //   light pools: 1   ·  bats: 1   ·  moon haze: 1   ·  cobwebs: 1
 // Everything animated runs off env.time in shaders or a handful of instance matrices; reduced motion freezes it.
+// The party tables and the fire pit are their own meshes (one each, plus the pit's flames, embers and glow), so the
+// host can carry them (./yardDrag) and a move rebuilds only the decor that changed, not the whole yard.
 import { useLayoutEffect, useMemo, useRef } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import { painted } from '../materials'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
-import type { Layout } from '../../layout/types'
-import { courtAt, drivewayOf, fenceRect, gatesOf, isCoveredPatio, isSidePassage, siteOf, tablesOf, toWorld } from '../../layout/derive'
+import type { Layout, Table } from '../../layout/types'
+import { courtAt, drivewayOf, fenceRect, gatesOf, isCoveredPatio, isSidePassage, tablesOf, toWorld } from '../../layout/derive'
 import { PLINTH_MARGIN } from '../../sim/elevation'
 import { useToy } from '../../state/store'
 import { arrivalClock, popScale, useArrival, WAVE } from '../arrival'
@@ -19,6 +21,8 @@ import { propMats, pumpkinBody, pumpkinFace, pumpkinStem } from '../props/shared
 import { fileTexture, glowTexture } from '../textures'
 import { firePitOf, planDecor, type DecorPlan, type P2, type Placed } from '../../shop/decorPlan'
 import { foodPropsOf } from '../../sim/places'
+import { canStand, moveTable, PIT_CLEAR, TABLE_CLEAR, type Movable } from '../../state/tableActions'
+import { newCarry, newRingFade, poseCarried, poseRing, ringGeo, ringMaterial, useGroundDrag, type Carry, type RingFade } from '../yardDrag'
 import * as kit from './kit'
 import bulbGlowUrl from '../../assets/textures/bulb-glow.png'
 import emberUrl from '../../assets/textures/ember.png'
@@ -156,6 +160,12 @@ const emberMat = new THREE.ShaderMaterial({
 })
 
 const poolMat = new THREE.MeshBasicMaterial({ map: glowTexture(), transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending })
+/** the glow under a piece that moves on its own (the fire pit, a round table's lantern): poolMat in one colour */
+const pitPoolMat = poolMat.clone()
+pitPoolMat.color.set('#ff7a2a')
+const lampPoolMat = poolMat.clone()
+lampPoolMat.color.set('#ffa24a')
+const poolGeo = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2)
 const batMat = new THREE.MeshBasicMaterial({ color: '#160c1e', side: THREE.DoubleSide })
 const hazeMat = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false, color: '#cdb8ff' })
 const webMat = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.5, depthWrite: false, side: THREE.DoubleSide, color: '#efe4ff', alphaTest: 0.04 })
@@ -360,12 +370,78 @@ function bin(k: kit.Kit, b: THREE.Matrix4, c: THREE.Color) {
   }
 }
 
+/** a lantern (frame and glass, aGlow marks the glass), hanging from its hook at the origin; one, shared */
+let lanternGeo: THREE.BufferGeometry | null = null
+function lanternGeometry() {
+  if (lanternGeo) return lanternGeo
+  const frame = new kit.Kit()
+  const glass = new kit.Kit()
+  const I = new THREE.Matrix4()
+  frame.box(I, kit.PAL.iron, 0, -0.05, 0, 0.012, 0.1, 0.012)
+  frame.add(new THREE.ConeGeometry(0.12, 0.1, 4), kit.PAL.iron, I, kit.xf(0, -0.12, 0, 0, Math.PI / 4))
+  frame.box(I, kit.PAL.iron, 0, -0.36, 0, 0.17, 0.03, 0.17)
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) frame.box(I, kit.PAL.iron, sx * 0.065, -0.255, sz * 0.065, 0.018, 0.2, 0.018)
+  glass.add(new THREE.CylinderGeometry(0.055, 0.06, 0.18, 6), new THREE.Color('#ffb860'), I, kit.xf(0, -0.255, 0))
+  const f = frame.build()!
+  const g = glass.build()!
+  f.setAttribute('aGlow', new THREE.BufferAttribute(new Float32Array(f.attributes.position.count), 1))
+  g.setAttribute('aGlow', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count).fill(1), 1))
+  lanternGeo = mergeGeometries([f, g], false)
+  f.dispose()
+  g.dispose()
+  return lanternGeo
+}
+
+/** the fire pit's stones and logs, its flames and its embers, at the origin; one set, shared */
+let pitGeo: { stones: THREE.BufferGeometry; flames: THREE.BufferGeometry; embers: THREE.BufferGeometry } | null = null
+function pitGeometry() {
+  if (pitGeo) return pitGeo
+  const k = new kit.Kit()
+  kit.firePit(k, kit.xf(0, 0, 0))
+  const parts: THREE.BufferGeometry[] = []
+  const ph: number[] = []
+  const cones: [number, number, number, number, number][] = [
+    [0, 0, 0.2, 0.62, 0],
+    [0.09, 0.05, 0.13, 0.42, 1.3],
+    [-0.08, -0.06, 0.12, 0.38, 2.6],
+    [0.0, -0.1, 0.1, 0.33, 3.9],
+  ]
+  for (const [x, z, r, hgt, p] of cones) {
+    const g = new THREE.ConeGeometry(r, hgt, 6).toNonIndexed()
+    g.translate(x, hgt / 2 + 0.08, z)
+    g.deleteAttribute('uv')
+    g.deleteAttribute('normal')
+    parts.push(g)
+    ph.push(...new Array<number>(g.attributes.position.count).fill(p))
+  }
+  const flames = mergeGeometries(parts, false)
+  for (const g of parts) g.dispose()
+  flames.setAttribute('aPhase', new THREE.Float32BufferAttribute(ph, 1))
+  const N = 64
+  const pos = new Float32Array(N * 3)
+  const seed = new Float32Array(N)
+  for (let i = 0; i < N; i++) seed[i] = hash01(`ember${i}`)
+  const embers = new THREE.BufferGeometry()
+  embers.setAttribute('position', new THREE.BufferAttribute(pos, 3))
+  embers.setAttribute('aSeed', new THREE.BufferAttribute(seed, 1))
+  embers.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 1.5, 0), 3)
+  pitGeo = { stones: k.build()!, flames, embers }
+  return pitGeo
+}
+
+/** one party table at the origin (a long one's cups vary with its index), turned to its yaw by its group */
+function tableGeometry(kind: Table['kind'], i: number) {
+  const k = new kit.Kit()
+  if (kind === 'long') kit.longTable(k, kit.xf(0, 0, 0), i)
+  else kit.roundTable(k, kit.xf(0, 0, 0))
+  return k.build()!
+}
+
 interface Built {
   statics: THREE.BufferGeometry | null
   bulbs: { geo: THREE.BufferGeometry; mats: THREE.Matrix4[]; halo: THREE.BufferGeometry; haloCount: number } | null
   lanterns: { geo: THREE.BufferGeometry; at: { p: THREE.Vector3; yaw: number; sway: number }[] } | null
   pumpkins: { body: THREE.BufferGeometry; face: THREE.BufferGeometry; mats: THREE.Matrix4[] } | null
-  fire: { flames: THREE.BufferGeometry; embers: THREE.BufferGeometry; at: THREE.Vector3 } | null
   pools: { at: THREE.Vector3; r: number; c: THREE.Color }[]
   webs: THREE.BufferGeometry | null
   siteCenter: [number, number]
@@ -392,12 +468,6 @@ function build(layout: Layout, plan: Dressed): Built {
   if (plan.cat) kit.cat(k, base(plan.cat.x, plan.cat.y, 0.25, 1.15, 0.62))
   for (const c of plan.couches) kit.couch(k, base(c.x, c.y, c.yaw, 1, 0.034))
   if (plan.coffeeTable) kit.coffeeTable(k, base(plan.coffeeTable.x, plan.coffeeTable.y, 0.2, 1, 0.034))
-  // a fire pit out in a court stands on its paving, level with the floors
-  const pitLift = plan.firePit && courtAt(layout, plan.firePit[0], plan.firePit[1]) ? FLOOR_Y - YARD_Y : 0
-  if (plan.firePit) {
-    kit.firePit(k, base(plan.firePit[0], plan.firePit[1], 0, 1, pitLift))
-    pools.push({ at: at(plan.firePit[0], plan.firePit[1], 0.03 + pitLift), r: 3.4, c: new THREE.Color('#ff7a2a') })
-  }
   for (const [x, y, h] of plan.posts) kit.post(k, base(x, y), h)
   if (plan.pergola) {
     const pg = plan.pergola
@@ -413,11 +483,7 @@ function build(layout: Layout, plan: Dressed): Built {
     kit.lanternPost(k, base(l.x, l.y, l.yaw))
     pools.push({ at: at(l.x + Math.cos(l.yaw) * 0.26, l.y - Math.sin(l.yaw) * 0.26, 0.03), r: 1.5, c: new THREE.Color('#ffa24a') })
   }
-  const site = siteOf(layout)
-  tablesOf(site).forEach((t, i) => {
-    if (t.kind === 'long') kit.longTable(k, base(t.x, t.y, t.yaw), i)
-    else kit.roundTable(k, base(t.x, t.y, t.yaw))
-  })
+  const site = plan.site
   if (plan.couches.length) {
     const c = plan.couches.reduce((a, b) => ({ x: a.x + b.x / plan.couches.length, y: a.y + b.y / plan.couches.length }), { x: 0, y: 0 })
     pools.push({ at: at(c.x, c.y, 0.06), r: 3.2, c: new THREE.Color('#ff9a4a') })
@@ -482,27 +548,7 @@ function build(layout: Layout, plan: Dressed): Built {
       const hz = -Math.sin(l.yaw) * kit.HOOK[0]
       items.push({ p: at(l.x, l.y, kit.HOOK[1]).add(new THREE.Vector3(hx, 0, hz)), yaw: l.yaw, sway: 1 })
     }
-    for (const [x, y, h] of plan.tableLanterns) {
-      items.push({ p: at(x, y, h + 0.36), yaw: 0.3, sway: 0 })
-      pools.push({ at: at(x, y, 0.03), r: 1.6, c: new THREE.Color('#ffa24a') })
-    }
-    if (items.length) {
-      const frame = new kit.Kit()
-      const glass = new kit.Kit()
-      const I = new THREE.Matrix4()
-      frame.box(I, kit.PAL.iron, 0, -0.05, 0, 0.012, 0.1, 0.012)
-      frame.add(new THREE.ConeGeometry(0.12, 0.1, 4), kit.PAL.iron, I, kit.xf(0, -0.12, 0, 0, Math.PI / 4))
-      frame.box(I, kit.PAL.iron, 0, -0.36, 0, 0.17, 0.03, 0.17)
-      for (const sx of [-1, 1]) for (const sz of [-1, 1]) frame.box(I, kit.PAL.iron, sx * 0.065, -0.255, sz * 0.065, 0.018, 0.2, 0.018)
-      glass.add(new THREE.CylinderGeometry(0.055, 0.06, 0.18, 6), new THREE.Color('#ffb860'), I, kit.xf(0, -0.255, 0))
-      const f = frame.build()!
-      const g = glass.build()!
-      f.setAttribute('aGlow', new THREE.BufferAttribute(new Float32Array(f.attributes.position.count), 1))
-      g.setAttribute('aGlow', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count).fill(1), 1))
-      lanterns = { geo: mergeGeometries([f, g], false), at: items }
-      f.dispose()
-      g.dispose()
-    }
+    if (items.length) lanterns = { geo: lanternGeometry(), at: items }
   }
 
   // jack-o'-lanterns at the gates
@@ -526,39 +572,6 @@ function build(layout: Layout, plan: Dressed): Built {
       mats: plan.gatePumpkins.map((p) => base(p.x, p.y, p.yaw, p.s)),
     }
     for (const p of plan.gatePumpkins) pools.push({ at: at(p.x, p.y + 0.15, 0.03), r: 1.1 * p.s, c: new THREE.Color('#ff7a26') })
-  }
-
-  // fire
-  let fire: Built['fire'] = null
-  if (plan.firePit) {
-    const parts: THREE.BufferGeometry[] = []
-    const ph: number[] = []
-    const cones: [number, number, number, number, number][] = [
-      [0, 0, 0.2, 0.62, 0],
-      [0.09, 0.05, 0.13, 0.42, 1.3],
-      [-0.08, -0.06, 0.12, 0.38, 2.6],
-      [0.0, -0.1, 0.1, 0.33, 3.9],
-    ]
-    for (const [x, z, r, hgt, p] of cones) {
-      const g = new THREE.ConeGeometry(r, hgt, 6).toNonIndexed()
-      g.translate(x, hgt / 2 + 0.08, z)
-      g.deleteAttribute('uv')
-      g.deleteAttribute('normal')
-      parts.push(g)
-      ph.push(...new Array(g.attributes.position.count).fill(p))
-    }
-    const flames = mergeGeometries(parts, false)
-    for (const g of parts) g.dispose()
-    flames.setAttribute('aPhase', new THREE.Float32BufferAttribute(ph, 1))
-    const N = 64
-    const pos = new Float32Array(N * 3)
-    const seed = new Float32Array(N)
-    for (let i = 0; i < N; i++) seed[i] = hash01(`ember${i}`)
-    const embers = new THREE.BufferGeometry()
-    embers.setAttribute('position', new THREE.BufferAttribute(pos, 3))
-    embers.setAttribute('aSeed', new THREE.BufferAttribute(seed, 1))
-    embers.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 1.5, 0), 3)
-    fire = { flames, embers, at: at(plan.firePit[0], plan.firePit[1], pitLift) }
   }
 
   // cobwebs: apex at the post top (texture top-left), mirrored on the right-hand side
@@ -587,7 +600,6 @@ function build(layout: Layout, plan: Dressed): Built {
     bulbs,
     lanterns,
     pumpkins,
-    fire,
     pools,
     webs,
     siteCenter,
@@ -737,23 +749,125 @@ function useRegrow(ref: React.RefObject<THREE.Group | null>, key: unknown) {
   })
 }
 
+/** what build() draws, as text: equal keys draw the same yard (the moved pieces are drawn on their own) */
+function staticKey(layout: Layout, p: Dressed) {
+  const { x, y, w, d } = p.site
+  return JSON.stringify([
+    layout.id, layout.width, layout.depth, x, y, w, d, p.swags, p.posts, p.lanterns, p.gatePumpkins, p.tombstones, p.deadTree, p.couches,
+    p.coffeeTable, p.hay, p.corn, p.mailbox, p.car, p.cat, p.cobwebs, p.chaseFrom, p.pergola, p.gate, p.bins,
+  ])
+}
+
+let lastBuilt: { key: string; built: Built } | null = null
+/** build(), skipped when the key says the yard it would draw is the one already built */
+function builtFor(layout: Layout, plan: Dressed): Built {
+  const key = staticKey(layout, plan)
+  if (lastBuilt?.key !== key) lastBuilt = { key, built: build(layout, plan) }
+  return lastBuilt.built
+}
+
+/** a piece standing out in a court sits on its paving, level with the floors; elsewhere on the yard (the decor root) */
+const liftAt = (layout: Layout) => (x: number, y: number) => (courtAt(layout, x, y) ? FLOOR_Y - YARD_Y : 0)
+
+/** the carry for one of the house's pieces: its drag, its pose each frame, its ring */
+function useCarried(layout: Layout, m: Movable, x: number, y: number, r: number) {
+  const { drag, handlers } = useGroundDrag(layout, { x, y }, r, (nx, ny) => moveTable(m, nx, ny), {
+    ok: (nx, ny) => canStand(layout, m, nx, ny),
+    homeOnRefuse: true,
+    onGround: true,
+  })
+  const root = useRef<THREE.Group>(null)
+  const ring = useRef<THREE.Mesh>(null)
+  const ringMat = useMemo(ringMaterial, [])
+  const carry = useRef<Carry>(newCarry())
+  const fade = useRef<RingFade>(newRingFade())
+  const ground = liftAt(layout)
+  useFrame((_, dt) => {
+    const g = root.current
+    if (!g) return
+    poseCarried(g, carry.current, drag.current, x, y, layout, ground, dt)
+    if (ring.current) poseRing(ring.current, ringMat, fade.current, drag.current, carry.current, layout, ground, r, dt)
+  })
+  const ringMesh = <mesh ref={ring} geometry={ringGeo} material={ringMat} visible={false} renderOrder={2} raycast={() => null} />
+  return { root, handlers, ringMesh }
+}
+
+/** a yard party table: drawn where the site has it, carried by the host (state/tableActions.ts) */
+function PartyTable({ layout, t, i, lantern }: { layout: Layout; t: Table; i: number; lantern: boolean }) {
+  const geo = useMemo(() => tableGeometry(t.kind, i), [t.kind, i])
+  useLayoutEffect(() => () => geo.dispose(), [geo])
+  const m = useMemo<Movable>(() => ({ kind: 'table', i }), [i])
+  const { root, handlers, ringMesh } = useCarried(layout, m, t.x, t.y, TABLE_CLEAR[t.kind])
+  const lamp = useRef<THREE.InstancedMesh>(null)
+  useLayoutEffect(() => {
+    const l = lamp.current
+    if (!l) return
+    l.setMatrixAt(0, new THREE.Matrix4().compose(new THREE.Vector3(0.12, 1.08 + 0.36, -0.1), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0.3, 0)), new THREE.Vector3(1, 1, 1)))
+    l.instanceMatrix.needsUpdate = true
+    l.computeBoundingSphere()
+  }, [lantern])
+  return (
+    <>
+      {ringMesh}
+      <group ref={root}>
+        <group rotation={[0, t.yaw, 0]}>
+          <mesh geometry={geo} material={decorMat} castShadow receiveShadow raycast={() => null} />
+          {/* the grab handle: an invisible box round the table and its chairs' reach */}
+          <mesh visible={false} position={[0, 0.55, 0]} {...handlers}>
+            <boxGeometry args={t.kind === 'long' ? [2.0, 1.1, 1.0] : [1.3, 1.2, 1.3]} />
+          </mesh>
+        </group>
+        {lantern && (
+          <>
+            <instancedMesh ref={lamp} args={[lanternGeometry(), lanternMat, 1]} castShadow={false} raycast={() => null} />
+            <mesh geometry={poolGeo} material={lampPoolMat} position={[0.12, 0.03, -0.1]} scale={[1.6, 1, 1.6]} renderOrder={2} raycast={() => null} />
+          </>
+        )}
+      </group>
+    </>
+  )
+}
+
+const PIT: Movable = { kind: 'pit' }
+
+/** the fire pit with its flames, embers and glow: drawn where firePitOf has it, carried by the host */
+function FirePit({ layout, x, y }: { layout: Layout; x: number; y: number }) {
+  const geo = pitGeometry()
+  const { root, handlers, ringMesh } = useCarried(layout, PIT, x, y, PIT_CLEAR + 0.3)
+  return (
+    <>
+      {ringMesh}
+      <group ref={root}>
+        <mesh geometry={geo.stones} material={decorMat} castShadow receiveShadow raycast={() => null} />
+        <mesh geometry={geo.flames} material={flameMat} raycast={() => null} />
+        <points geometry={geo.embers} material={emberMat} frustumCulled={false} raycast={() => null} />
+        <mesh geometry={poolGeo} material={pitPoolMat} position={[0, 0.03, 0]} scale={[3.4, 1, 3.4]} renderOrder={2} raycast={() => null} />
+        <mesh visible={false} position={[0, 0.4, 0]} {...handlers}>
+          <cylinderGeometry args={[0.75, 0.75, 0.8, 10]} />
+        </mesh>
+      </group>
+    </>
+  )
+}
+
 export function Decor({ layout }: { layout: Layout }) {
   const level = useToy((s) => s.decorLevel)
   // the yard decor keeps clear of the food tables in effect: rebuilt when one moves, not when any yard prop does
   const foods = useToy((s) => foodPropsOf(s.yardProps))
   const plan = useMemo(() => dress(layout, planDecor(layout, level, foods)), [layout, level, foods])
-  const built = useMemo(() => build(layout, plan), [layout, plan])
+  // a new layout object comes with every change to the arrangement (a door shut, a table moved): the yard's meshes
+  // rebuild only when what they draw changed, so a table carried across the lawn rebuilds the table, not the yard
+  const built = useMemo(() => builtFor(layout, plan), [layout, plan])
+  const tables = tablesOf(plan.site)
   useLayoutEffect(
     () => () => {
       built.statics?.dispose()
       built.bulbs?.geo.dispose()
       built.bulbs?.halo.dispose()
-      built.lanterns?.geo.dispose()
       built.pumpkins?.body.dispose()
       built.pumpkins?.face.dispose()
-      built.fire?.flames.dispose()
-      built.fire?.embers.dispose()
       built.webs?.dispose()
+      if (lastBuilt?.built === built) lastBuilt = null
     },
     [built],
   )
@@ -798,6 +912,8 @@ export function Decor({ layout }: { layout: Layout }) {
     U.uRun.value = c.on && !reduced ? clamp01(1.6 - c.t) : 0
     lanternGlow.value = lerp(0.35, 3.2, U.uOn.value)
     poolMat.opacity = U.uOn.value * 0.42
+    pitPoolMat.opacity = poolMat.opacity
+    lampPoolMat.opacity = poolMat.opacity
     decorMat.emissiveIntensity = smoothstep(0.15, 1, h) * 0.38
     pumpkinMat.emissiveIntensity = propMats.pumpkin.emissiveIntensity
     webMat.opacity = lerp(0.42, 0.85, h)
@@ -821,12 +937,10 @@ export function Decor({ layout }: { layout: Layout }) {
           <instancedMesh ref={faceRef} args={[built.pumpkins.face, propMats.carved, built.pumpkins.mats.length]} raycast={() => null} />
         </>
       )}
-      {built.fire && (
-        <group position={built.fire.at}>
-          <mesh geometry={built.fire.flames} material={flameMat} raycast={() => null} />
-          <points geometry={built.fire.embers} material={emberMat} frustumCulled={false} raycast={() => null} />
-        </group>
-      )}
+      {tables.map((t, i) => (
+        <PartyTable key={i} layout={layout} t={t} i={i} lantern={level >= 1 && t.kind === 'round'} />
+      ))}
+      {plan.firePit && <FirePit layout={layout} x={plan.firePit[0]} y={plan.firePit[1]} />}
       <Pools pools={built.pools} />
       {built.webs && <mesh geometry={built.webs} material={webMat} renderOrder={4} raycast={() => null} />}
       </group>
