@@ -78,13 +78,16 @@ it. Evidence goes under `docs/local/evidence/playable-night/<lane>/`. Phase 2 (r
       `docs/local/evidence/playable/arrange-core/`.
 
 - [ ] 5. The same-seed replay and its note
-  - [ ] 5.1 `state/sameSeed.ts`
+  - [x] 5.1 `state/sameSeed.ts`
     - `useReplay`, `replaySameSeed(change, read, caption)`: always restart and seek back; a beat from minute 20.
     - _Requirements: 2.1, 2.2_
-  - [ ] 5.2 `ui/ReplayNote.tsx`
+  - [x] 5.2 `ui/ReplayNote.tsx`
     - `replaynote.css`; mounted in `ui/Hud.tsx`; floats over `beat.at` via `registerAnchor`; `replay-note`, `replay-count`;
       "same seed, illustrative"; gold when better, lavender when not (as the insight result does).
     - Acceptance: a 1440x900 still of the note over the drinks table after a console `replaySameSeed` at `seekParty(120)`.
+    - Evidence: `docs/local/evidence/playable/arrange-core/before.png`, `after.png` (the drinks table moved, the crowd at it,
+      "minutes per drink by 10:00 pm 29 → 30 · Same seed, same minute · illustrative"; the note stacks above the Food
+      table caption there, as two close captions do).
     - _Requirements: 2.2, 2.3_
   - [ ] 5.3 Saving
     - `convex/parties.ts` and `convex/schema.ts`: `night.cues` and `decor.arrangement` optional; `state/partySync.ts`
