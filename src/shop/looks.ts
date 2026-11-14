@@ -4,6 +4,7 @@
 import { totalFor } from './catalog'
 import type { Layout, PlacedProp, PlacedYardProp, PropKind, Room, Site, SiteZone } from '../layout/types'
 import { alongWall, courtStepsOf, frontPathOf, openingPoint, sidePassageOf } from '../layout/derive'
+import { isPushed, pushedPieces } from '../layout/pushBack'
 import { STEPS_DEPTH, STEPS_HALF_W } from '../sim/elevation'
 import { COUNTER_DEPTH, galleyRun, galleySides, isGalley } from '../sim/grid'
 import { hash01 as hash } from '../sim/rng'
@@ -152,6 +153,9 @@ export function furnitureBoxes(layout: Layout, room: Room, yardProps: readonly P
   const cx = room.x + room.w / 2
   const cy = room.y + room.d / 2
   const piece = (s: ReturnType<Spans['take']>, depth: number) => s && out.push(p.box(s.side, s.a, s.b, depth + 0.02))
+  // a pushed-back room's centre pieces stand against its south wall (layout/pushBack.ts), in place of the ottoman or table
+  const pushed = isPushed(layout, room.id) ? pushedPieces(layout, room) : null
+  if (pushed) for (const q of pushed) out.push(around(q.x, q.y, q.halfAlong, q.halfAcross))
   /** a point `v` in from the wall a piece stands on, at its middle */
   const inward = (s: NonNullable<ReturnType<Spans['take']>>, v: number): P2 => {
     if (s.side === 'n') return [s.c, room.y + v]
@@ -176,7 +180,7 @@ export function furnitureBoxes(layout: Layout, room: Room, yardProps: readonly P
           const x = Math.min(room.x + room.w - hx, Math.max(room.x + hx, ix))
           const y = Math.min(room.y + room.d - hy, Math.max(room.y + hy, iy))
           // the ottoman on the rug
-          out.push(around(x, y, horizontal ? 0.36 : 0.28, horizontal ? 0.28 : 0.36))
+          if (!pushed) out.push(around(x, y, horizontal ? 0.36 : 0.28, horizontal ? 0.28 : 0.36))
         }
         piece(p.take(0.56, [s.side], 'start'), 0.58)
       }
@@ -195,13 +199,13 @@ export function furnitureBoxes(layout: Layout, room: Room, yardProps: readonly P
         const horizontal = s.side === 'n' || s.side === 's'
         const v = 0.62 + (s.reach - 0.62) * 0.46
         const [x, y] = horizontal ? [cx, s.side === 'n' ? room.y + v : room.y + room.d - v] : [cx, cy]
-        out.push(around(x, y, r + 0.3 + 0.28, Math.max(r, 0.3)))
+        if (!pushed) out.push(around(x, y, r + 0.3 + 0.28, Math.max(r, 0.3)))
       }
       break
     }
     case 'dining': {
       const r = Math.min(0.7, minDim * 0.2)
-      out.push(around(cx, cy, r + 0.3 + 0.28, Math.max(r, 0.3)))
+      if (!pushed) out.push(around(cx, cy, r + 0.3 + 0.28, Math.max(r, 0.3)))
       piece(p.take(1.5, ['n', 'w', 'e'], 'center', 0.8), 0.48)
       break
     }

@@ -2,6 +2,7 @@
 // model (src/layout) and the plinth/steps sizes in ./elevation.
 import type { Layout, Room, Site } from '../layout/types'
 import { alongWall, courtStepsOf, gatesOf, inHouse, openingPoint, wallAngle, wallPieces, wallThickness } from '../layout/derive'
+import { isPushed, pushedPieces } from '../layout/pushBack'
 import { PLINTH_MARGIN, STEPS_DEPTH, STEPS_HALF_W } from './elevation'
 import type { SimGrid } from './types'
 
@@ -167,6 +168,12 @@ export function buildGrid(layout: Layout, site: Site, extraObstacles: ExtraObsta
         markRect(blockedStatic, r.x + deep, r.y + r.d / 2, 0, deep, along)
         markRect(blockedStatic, r.x + r.w - deep, r.y + r.d / 2, 0, deep, along)
       }
+      continue
+    }
+    // a pushed-back room: exactly the pushed pieces as drawn (layout/pushBack.ts), and its middle is floor again
+    const pushed = isPushed(layout, r.id) ? pushedPieces(layout, r) : null
+    if (pushed) {
+      for (const p of pushed) markRect(blockedStatic, p.x, p.y, p.yaw, p.halfAlong, p.halfAcross)
       continue
     }
     const frac = ROOM_FURNITURE_FRACTION[r.kind]
