@@ -179,19 +179,20 @@ it. Evidence goes under `docs/local/evidence/playable-night/<lane>/`. Phase 2 (r
 
 ## Lane `move-tables` (wave 2)
 
-- [ ] 13. Drag the house's tables and the fire pit
-  - [ ] 13.1 One ground drag
+- [x] 13. Drag the house's tables and the fire pit
+  - [x] 13.1 One ground drag
     - `scene/yardDrag.ts`: `useGroundDrag` with an `ignore` footprint; `useYardDrag` wraps it unchanged for the speaker and the second bar.
     - _Requirements: 6.2_
-  - [ ] 13.2 The drinks table, the party tables, the fire pit
+  - [x] 13.2 The drinks table, the party tables, the fire pit
     - `scene/Drinks.tsx`, `scene/decor/Decor.tsx` (tables, fire pit) get the drag and the ring (refusal colour as the
       speaker's); `state/tableActions.ts` writes `arrangement.drinks | tables | firePit` through `replaySameSeed`
       (minutes per drink, lower is better; talking now for a table or the fire pit).
     - Acceptance: a 5 s clip (`seekParty(120)`): the long table dragged across the back lawn, its ring follows, the
       Replay_Note; a still of the drinks table refused at the patio steps; a look applied afterwards leaves them put.
     - _Requirements: 6.1, 6.2, 6.3, 6.4, 6.5_
+    - Evidence: `docs/local/evidence/playable/move-tables/` (`long-table-drag.mp4`, `*-compare.png`, `drinks-refused-*`, `reload-kept.png`, `look-kept.png`); Property 3 held after every move, the reload and the look.
 
-- [ ] 14. Checkpoint - `npm run check` passes; a 390x844 still shows nothing broke
+- [x] 14. Checkpoint - `npm run check` passes; a 390x844 still shows nothing broke
   - Ensure the build and lint pass, ask the user if questions arise.
 
 ## Lane `scare-box` (wave 2)

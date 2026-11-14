@@ -1,5 +1,6 @@
-// The drinks station: walnut table, punch dispenser, cups, a bat garland and a string of bulbs. Static; the sim
-// owns the blocked footprint. Long axis is local X, facing is local +Z, matching the sim's facing vector.
+// The drinks station: walnut table, punch dispenser, cups, a bat garland and a string of bulbs. The sim owns the
+// blocked footprint. Long axis is local X, facing is local +Z, matching the sim's facing vector. The house's own table
+// is dragged with ./yardDrag (state/tableActions.ts says where it may stand and replays the night with it moved).
 import { useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { RoundedBox } from '@react-three/drei'
@@ -10,10 +11,12 @@ import { siteOf } from '../layout/derive'
 import { groundY } from '../sim/elevation'
 import { simFrame } from '../sim/host'
 import { LONG_HALF_ACROSS, LONG_HALF_ALONG } from '../sim/types'
+import { canStand, moveTable, TABLE_CLEAR } from '../state/tableActions'
 import { useArrival, WAVE } from './arrival'
 import { batGeometry } from './Atmosphere'
 import { env, smoothstep } from './env'
 import { glowTexture } from './textures'
+import { newCarry, newRingFade, poseCarried, poseRing, ringGeo, ringMaterial, useGroundDrag } from './yardDrag'
 
 const walnut = new THREE.MeshStandardMaterial({ color: '#8a4f33', roughness: 0.8, metalness: 0 })
 const walnutDark = new THREE.MeshStandardMaterial({ color: '#6a3a28', roughness: 0.84, metalness: 0 })
@@ -150,23 +153,45 @@ const BATS: [number, number][] = [
   [0.72, 0.34],
 ]
 
-/** `place` draws a second table wherever it says (a yard prop, maybe held mid-drag); without it, the site's own */
+const HOUSE_BAR = { kind: 'drinks' } as const
+
+/** `place` draws a second table wherever it says (a yard prop, maybe held mid-drag); without it, the site's own, which
+ *  the host can pick up and carry */
 export function Drinks({ layout, place }: { layout: Layout; place?: () => { x: number; y: number; yaw: number } }) {
   const geo = useMemo(buildGeometry, [])
   const root = useRef<THREE.Group>(null)
   const pop = useRef<THREE.Group>(null)
+  const ring = useRef<THREE.Mesh>(null)
+  const ringMat = useMemo(ringMaterial, [])
   useArrival(pop, 'pop', WAVE.at + WAVE.spread * 0.5, WAVE.dur)
   const start = siteOf(layout).drinks
   const placed = useRef({ x: NaN, y: NaN })
-  useFrame(() => {
-    const d = place ? place() : (simFrame.world?.drinks ?? start)
+  const carry = useRef(newCarry())
+  const fade = useRef(newRingFade())
+  const own = !place
+  const { drag, handlers } = useGroundDrag(layout, start, TABLE_CLEAR.long, (x, y) => moveTable(HOUSE_BAR, x, y), {
+    ok: (x, y) => canStand(layout, HOUSE_BAR, x, y),
+    homeOnRefuse: true,
+    onGround: true,
+  })
+  const ground = (x: number, y: number) => groundY(layout, x, y) + 0.014
+  useFrame((_, dt) => {
     const r = root.current
-    if (r && (d.x !== placed.current.x || d.y !== placed.current.y)) {
-      placed.current.x = d.x
-      placed.current.y = d.y
-      // the ground under a yard prop is the yard; the site's own table may stand on the patio or indoors
-      r.position.set(d.x - layout.width / 2, groundY(layout, d.x, d.y) + 0.014, d.y - layout.depth / 2)
+    if (r && own) {
+      // the site's own table: where the world has it, or in the host's hand
+      const d = simFrame.world?.drinks ?? start
+      poseCarried(r, carry.current, drag.current, d.x, d.y, layout, ground, dt)
       r.rotation.y = d.yaw
+      if (ring.current) poseRing(ring.current, ringMat, fade.current, drag.current, carry.current, layout, ground, TABLE_CLEAR.long, dt)
+    } else if (r && place) {
+      const d = place()
+      if (d.x !== placed.current.x || d.y !== placed.current.y) {
+        placed.current.x = d.x
+        placed.current.y = d.y
+        // the ground under a yard prop is the yard
+        r.position.set(d.x - layout.width / 2, groundY(layout, d.x, d.y) + 0.014, d.y - layout.depth / 2)
+        r.rotation.y = d.yaw
+      }
     }
     const k = smoothstep(0.2, 0.75, env.haunt)
     bulb.color.copy(BULB_DAY).lerp(BULB_NIGHT, k)
@@ -175,7 +200,15 @@ export function Drinks({ layout, place }: { layout: Layout; place?: () => { x: n
     punch.emissiveIntensity = 0.15 + k * 0.5
   })
   return (
+    <>
+    {own && <mesh ref={ring} geometry={ringGeo} material={ringMat} visible={false} renderOrder={2} raycast={() => null} />}
     <group ref={root}>
+      {/* the grab handle: an invisible box round the table and its posts */}
+      {own && (
+        <mesh visible={false} position={[0, 0.6, -0.1]} {...handlers}>
+          <boxGeometry args={[2.1, 1.3, 1.3]} />
+        </mesh>
+      )}
       <group ref={pop}>
         <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.02, 0.1]} material={poolMat} raycast={() => null}>
           <planeGeometry args={[4.2, 3.4]} />
@@ -250,5 +283,6 @@ export function Drinks({ layout, place }: { layout: Layout; place?: () => { x: n
         </group>
       </group>
     </group>
+    </>
   )
 }
