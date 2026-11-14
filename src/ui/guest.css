@@ -141,6 +141,8 @@
 }
 .pot__claim:hover { background: var(--chip-hover); }
 .pot__claim:active { transform: scale(1.05, .95); }
+/* Your night (GuestSheet Mine): each row opens on its caps word */
+.mine__k { flex: none; font-size: 12px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--peach-dim); }
 
 /* one-line inputs with a button: add a potluck slot, post to the wall, tell us your name */
 .gadd { display: flex; gap: 6px; min-width: 0; }

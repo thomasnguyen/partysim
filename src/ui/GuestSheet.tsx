@@ -545,13 +545,97 @@ function Wall({ w }: { w: Who }) {
   )
 }
 
+/* ---------- Your night: what this guest said yes to, first under the RSVP row ---------- */
+
+/** going: what they bring, play and wear, each empty row a link to where it is chosen; maybe and can't: one line */
+function Mine({ w, startMin }: { w: Who; startMin: number }) {
+  const replies = useCollection<ReplyDoc>('replies')
+  const slots = useCollection<SlotDoc>('potluck')
+  const { all } = useSignups()
+  const events = useToy((s) => s.party.events)
+  const reply = replies.find((r) => sameName(r.by, w.who))
+  if (!reply) return null
+  if (reply.answer === 'maybe')
+    return (
+      <Section id="mine" label="Your reply">
+        <p className="gsec__help" data-testid="mine-maybe">
+          Maybe is fine. The host sees it.
+        </p>
+      </Section>
+    )
+  if (reply.answer === 'cant')
+    return (
+      <Section id="mine" label="Your reply">
+        <p className="gsec__help" data-testid="mine-cant">
+          We'll miss you. Leave the host a line on the wall.{' '}
+          <button
+            type="button"
+            className="tn__link"
+            onClick={(e) => {
+              goTo(e.currentTarget, 'wall')
+              e.currentTarget.closest('.gcard')?.querySelector<HTMLInputElement>('[data-testid="comment-input"]')?.focus({ preventScroll: true })
+            }}
+            data-testid="mine-cant-wall"
+          >
+            Write on the wall
+          </button>
+        </p>
+      </Section>
+    )
+  const bring = slots.filter((s) => sameName(s.claimedBy, w.who)).map((s) => s.item)
+  const play = all
+    .filter((s) => sameName(s.by, w.who))
+    .flatMap((s) => {
+      const ev = events.find((e) => e.id === s.event)
+      return ev ? [`${ev.label} · ${formatClock(startMin + ev.at, { minutes: 'nonzero' })}`] : []
+    })
+  return (
+    <Section id="mine" label="Your night" help="What you said yes to.">
+      <ul className="pot">
+        <li className="pot__row" data-testid="mine-bring">
+          <span className="mine__k">Bring</span>
+          {bring.length ? (
+            <span className="pot__item">{bring.join(', ')}</span>
+          ) : (
+            <button type="button" className="tn__link" onClick={(e) => goTo(e.currentTarget, 'potluck')}>
+              Pick a dish
+            </button>
+          )}
+        </li>
+        <li className="pot__row" data-testid="mine-play">
+          <span className="mine__k">Play</span>
+          {play.length ? (
+            <span className="pot__item">{play.join(', ')}</span>
+          ) : (
+            <button type="button" className="tn__link" onClick={(e) => goTo(e.currentTarget, 'tonight')}>
+              Say you're in on a game
+            </button>
+          )}
+        </li>
+        <li className="pot__row" data-testid="mine-costume">
+          <span className="mine__k">Costume</span>
+          {reply.costume ? (
+            <span className="pot__item">{reply.costume}</span>
+          ) : (
+            <button type="button" className="tn__link" onClick={(e) => goTo(e.currentTarget, 'contest')}>
+              Enter the contest
+            </button>
+          )}
+        </li>
+      </ul>
+    </Section>
+  )
+}
+
 /** the sections, in the jump strip's order; `startMin` is the night's start (the link's, else the store's), for the games' clock */
 export function GuestSections({ w, startMin }: { w: Who; startMin?: number }) {
   const storeStart = useToy((s) => s.party.startMin)
+  const start = startMin ?? storeStart
   return (
     <>
+      <Mine w={w} startMin={start} />
       <Potluck w={w} />
-      <Tonight w={w} startMin={startMin ?? storeStart} />
+      <Tonight w={w} startMin={start} />
       <Polls w={w} />
       <ContestEntry w={w} />
       <Wall w={w} />
