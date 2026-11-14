@@ -1,6 +1,6 @@
-// The short note under a door the host clicked (state/doorActions.ts): "Shut all night", "Open", or, for a door that
-// would leave a room with no way in, the sentence saying which. It hangs below the door so the Replay_Note, which floats
-// over the same door, stays readable above it.
+// The short note over a door the host clicked (state/doorActions.ts): "Shut all night", "The garage is off limits
+// tonight", "Open", or, for a door that would cut the party off from something it needs, the sentence saying what. It
+// stands over the door like the Replay_Note and, mounted after it, stacks above it rather than on it (AnchorFrame).
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { NOTE_MS, REFUSED_MS, useDoorNote } from '../state/doorActions'
 import { useToy } from '../state/store'
@@ -9,7 +9,7 @@ import doorPng from '../assets/icons/door-closed.webp'
 import './tags.css'
 import './doortag.css'
 
-const anchor: Anchor = { el: null, point: null, height: 0 }
+const anchor: Anchor = { el: null, point: null, height: 1, flip: { top: 96, bottom: 120, height: 0.1, lift: 12 } }
 
 export function DoorTag() {
   const note = useDoorNote((s) => s.note)
