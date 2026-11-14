@@ -5,7 +5,7 @@ import { roomAnchor } from './anchorBridge'
 import { roomCenter } from '../layout/derive'
 import { closeUpTagHeight, roomVeil } from '../scene/roomVeil'
 import { homeAz } from '../trailer/framing'
-import { Back, Broom, Jump, LightGlyph, Plus, X as XIcon } from './icons'
+import { Back, Broom, Jump, LightGlyph, Plus, Swap, X as XIcon } from './icons'
 import { PhotoPreview } from './PhotoPreview'
 import { useRoomBare } from './PlaceTags'
 import { usePlaces } from '../state/placeDecor'
@@ -13,6 +13,8 @@ import { setRoomLight, useRoomLight } from '../state/roomLightBeat'
 import type { RoomLight } from '../layout/types'
 import { clockLabel } from '../sim/clock'
 import { cssVars } from './cssVars'
+import { canPushBack, isPushed } from '../layout/pushBack'
+import { togglePushBack } from '../state/pushBackActions'
 import './tags.css'
 
 const LIGHTS: { id: RoomLight; label: string }[] = [
@@ -102,6 +104,9 @@ export function RoomTags() {
   const show = phase === 'live' && !cinematic && !active && !!room
   const inside = !!framed
   const bare = useRoomBare(room?.id)
+  // a close-up offers to push the room's centre pieces to its south wall when they fit there
+  const pushable = inside && !!room && canPushBack(layout, room)
+  const pushed = pushable && isPushed(layout, room.id)
 
   useLayoutEffect(() => {
     roomAnchor.el = show ? ref.current : null
@@ -165,6 +170,17 @@ export function RoomTags() {
             </button>
           )}
           <LightControl roomId={room.id} />
+          {pushable && (
+            <button
+              className={`tag__btn${pushed ? ' on' : ''}`}
+              onClick={() => togglePushBack(room.id)}
+              aria-pressed={pushed}
+              aria-label={pushed ? 'Put it back' : 'Push it back'}
+              data-testid={pushed ? 'room-put-back' : 'room-push-back'}
+            >
+              <Swap /> <span className="tag__pushlabel">{pushed ? 'Put it back' : 'Push it back'}</span>
+            </button>
+          )}
           {count > 0 && (
             <button className="tag__btn" onClick={() => clearRoom(room.id)} data-testid="room-clear">
               <Broom /> Clear {count}
