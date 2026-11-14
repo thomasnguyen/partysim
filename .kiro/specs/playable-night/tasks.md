@@ -253,7 +253,7 @@ it. Evidence goes under `docs/local/evidence/playable-night/<lane>/`. Phase 2 (r
       re-timed to the world's minute (same id) in place of the reaper event. `TrailerSim.tsx` keeps the list on the world;
       `SimDriver.tsx` leaves the world's cues alone while the take owns them.
     - _Requirements: 9.1, 9.2_
-  - [ ] 18.2 Fly the scare beat to it
+  - [x] 18.2 Fly the scare beat to it
     - `flight.ts` `FlightInput.scare`; the beat frames the room (or the reach ring) with `frameBox`, home azimuth and the
       room close-up's angle indoors; `CameraRig.tsx` passes it.
     - Acceptance: boot house, 1440x900: a clip of the scare beat going to the host's scare, the same beat from the saved
