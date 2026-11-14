@@ -27,6 +27,7 @@ import { PartyFeed } from './PartyFeed'
 import { EventTag } from './EventTag'
 import { GuestCard } from './GuestCard'
 import { BinNote } from './BinNote'
+import { DoorTag } from './DoorTag'
 import { Arrow } from './icons'
 import markPng from '../assets/brand/mark.png'
 import { TrailerExport } from '../trailer/TrailerExport'
@@ -175,6 +176,7 @@ export function Hud() {
             <BarTag />
             <FoodTag />
             <ReplayNote />
+            <DoorTag />
             <EventTag />
             <GuestCard />
             <BinNote />
