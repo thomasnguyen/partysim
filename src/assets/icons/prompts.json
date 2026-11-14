@@ -334,5 +334,53 @@
     "detail": "Jack the co-host: a friendly clay jack-o'-lantern head with a curled stem, kind raised brows, a lopsided grin with square teeth, candle-yellow light inside the cuts, and a small plum bow tie. No body.",
     "prompt": "The supplied style reference is the STYLE REFERENCE ONLY (a small clay-toy pumpkin icon from the same product). Match its material and lighting: matte, subtly faceted clay toy, apricot key light from the upper left, faint lavender fill from the right, chunky rounded shapes, saturated but soft colour.\n\nSubject: a friendly JACK-O'-LANTERN character, the party co-host of a toy Halloween app. A round, slightly squat clay pumpkin head (warm orange, 5 to 6 broad ribs), short curled green-brown stem. Carved face: two rounded-triangle eyes with a hint of raised, kind eyebrows, a small triangle nose, and a wide, warm, slightly lopsided grin with three or four chunky square teeth. The carved openings glow from inside with a warm candle yellow (#ffc93f to #ffe08a), with a soft glow spilling onto the rim of each cut. He is charming and a bit mischievous, never scary: no blood, no sharp fangs, no angry brow. Wearing a tiny plum-purple bow tie directly under the head (he is a host), nothing else; no body, no arms.\n\nFraming: front-on with a very slight three-quarter turn to the right, head fills about 82% of a square canvas, centred, nothing clipped, clean margin all round. Must read clearly at 44 px wide: bold face shapes, no fine detail.\n\nOutput: square 1024x1024 PNG with TRUE RGBA transparency: background alpha exactly zero. No ground, no shadow disk, no halo or glow outside the silhouette, no text, no letters, no extra props.",
     "runtime": "1024 px original in the private mock folder; the magenta rim light within ~70 px of the alpha edge pulled back toward the pumpkin's orange (bow tie excluded), body alpha set solid, then scaled to 320 x 320 with alpha kept."
+  },
+  {
+    "slug": "scare-flicker",
+    "date": "2026-11-13",
+    "tool": "OpenAI built-in image generation via Codex",
+    "references": [
+      "fog.png",
+      "firepit.png",
+      "ghost.png",
+      "animatronic.png",
+      "lanterns.png",
+      "guest-ghost.png"
+    ],
+    "detail": "A bare pear-shaped light bulb in a tiny plum socket, warm amber filament mid-flicker, three short chunky uneven amber light rays suggesting stuttering glow. No wire or fixture.",
+    "prompt": "Use case: stylized-concept. Generate one single isolated sculptural 3D clay-toy UI icon. Square canvas, genuinely transparent background with alpha. Centered object about 85% of canvas, clean padding. Premium playful low-poly Halloween miniature, broad bevelled shapes, matte soft clay, subtly faceted geometry, warm apricot key light upper left, faint lavender fill right. Orthographic three-quarter view slightly above front. Palette warm cream, pumpkin orange, golden amber, plum and lavender. Match the reference icons visible in conversation: fog, firepit, ghost, animatronic, lanterns, guest-ghost. Charming friendly colourful toy, never dark or gory. Strong silhouette readable at 64px. No text, letters, labels, border, badge, ground plane, contact-shadow ellipse, frame, background or unrelated objects. No photorealism, no thin line art. Clean transparent antialiased edges. Subject: A bare pear-shaped light bulb in a tiny plum socket, warm amber filament mid-flicker, three short chunky uneven amber light rays suggesting stuttering glow. No wire or fixture.",
+    "runtime": "256 px with alpha; WebP (cwebp -q 85 -alpha_q 100)."
+  },
+  {
+    "slug": "scare-slam",
+    "date": "2026-11-13",
+    "tool": "OpenAI built-in image generation via Codex",
+    "references": [
+      "fog.png",
+      "firepit.png",
+      "ghost.png",
+      "animatronic.png",
+      "lanterns.png",
+      "guest-ghost.png"
+    ],
+    "detail": "One miniature plum-painted wooden interior door in a cream doorframe swung ajar, round amber knob, a little sculpted cream motion puff and two motion ticks beside its swinging edge.",
+    "prompt": "Use case: stylized-concept. Generate one single isolated sculptural 3D clay-toy UI icon. Square canvas, genuinely transparent background with alpha. Centered object about 85% of canvas, clean padding. Premium playful low-poly Halloween miniature, broad bevelled shapes, matte soft clay, subtly faceted geometry, warm apricot key light upper left, faint lavender fill right. Orthographic three-quarter view slightly above front. Palette warm cream, pumpkin orange, golden amber, plum and lavender. Match the reference icons visible in conversation: fog, firepit, ghost, animatronic, lanterns, guest-ghost. Charming friendly colourful toy, never dark or gory. Strong silhouette readable at 64px. No text, letters, labels, border, badge, ground plane, contact-shadow ellipse, frame, background or unrelated objects. No photorealism, no thin line art. Clean transparent antialiased edges. Subject: One miniature plum-painted wooden interior door in a cream doorframe swung ajar, round amber knob, a little sculpted cream motion puff and two motion ticks beside its swinging edge.",
+    "runtime": "256 px with alpha; WebP (cwebp -q 85 -alpha_q 100)."
+  },
+  {
+    "slug": "scare-fog",
+    "date": "2026-11-13",
+    "tool": "OpenAI built-in image generation via Codex",
+    "references": [
+      "fog.png",
+      "firepit.png",
+      "ghost.png",
+      "animatronic.png",
+      "lanterns.png",
+      "guest-ghost.png"
+    ],
+    "detail": "A low wide rolling bank of fog, three elongated curling ribbons of lavender-cream clay fog stacked close to the floor in a horizontal wave. Distinct from a rounded cloud: stretched flowing curled tips, no machine.",
+    "prompt": "Use case: stylized-concept. Generate one single isolated sculptural 3D clay-toy UI icon. Square canvas, genuinely transparent background with alpha. Centered object about 85% of canvas, clean padding. Premium playful low-poly Halloween miniature, broad bevelled shapes, matte soft clay, subtly faceted geometry, warm apricot key light upper left, faint lavender fill right. Orthographic three-quarter view slightly above front. Palette warm cream, pumpkin orange, golden amber, plum and lavender. Match the reference icons visible in conversation: fog, firepit, ghost, animatronic, lanterns, guest-ghost. Charming friendly colourful toy, never dark or gory. Strong silhouette readable at 64px. No text, letters, labels, border, badge, ground plane, contact-shadow ellipse, frame, background or unrelated objects. No photorealism, no thin line art. Clean transparent antialiased edges. Subject: A low wide rolling bank of fog, three elongated curling ribbons of lavender-cream clay fog stacked close to the floor in a horizontal wave. Distinct from a rounded cloud: stretched flowing curled tips, no machine. Crucial: solid matte sculpted clay ribbons only, absolutely NO haze, glow, halo, mist outside silhouette. Background entirely clear alpha zero. Square composition with wide padding.",
+    "runtime": "256 px with alpha; WebP (cwebp -q 85 -alpha_q 100)."
   }
 ]

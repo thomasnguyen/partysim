@@ -4,7 +4,7 @@
 // No invented products: anything we could not open and price was left out. The game supplies were read on 2026-11-08
 // (Target shows a local store's price, ours from the San Francisco Bay Area).
 import type { Layout, PlacedProp, PlacedYardProp } from '../layout/types'
-import type { IconId, PartyEvent } from '../sim/types'
+import type { Cue, IconId, PartyEvent } from '../sim/types'
 import { rulesOf, type SupplyId } from '../sim/games'
 import { planDecor, type DecorPlan } from './decorPlan'
 import type { LookId } from './looks'
@@ -232,6 +232,34 @@ export interface ShopState {
   lookId: LookId | null
   /** the night's events: each game adds its supplies. Left out (a look's price), the list is decor only. */
   events?: readonly PartyEvent[]
+  /** the host's cues: a fog roll needs a fog machine where none stands. Flicker and Door slam have no product yet. */
+  cues?: readonly Cue[]
+}
+
+/**
+ * What the host's fog rolls add: a room fogged by a roll and by no fog toy is one more foggy room; a yard side (front
+ * or back, as shop/places.ts files the yard) with a roll and no fog machine is one more yard machine, at its first roll.
+ */
+export function fogRollNeeds(s: ShopState): { rooms: { roomId: string; x: number; y: number }[]; yards: { x: number; y: number }[] } {
+  const rooms: { roomId: string; x: number; y: number }[] = []
+  const yards: { x: number; y: number }[] = []
+  if (!s.cues?.length) return { rooms, yards }
+  const side = (y: number) => (y > s.layout.depth / 2 ? 'front' : 'back')
+  const fogged = new Set(s.props.filter((p) => p.kind === 'fog').map((p) => p.roomId))
+  const machined = new Set(s.yardProps.filter((p) => p.kind === 'fogmachine').map((p) => side(p.y)))
+  for (const c of s.cues) {
+    if (c.kind !== 'scare' || c.scare !== 'fog') continue
+    if (c.roomId !== null) {
+      if (fogged.has(c.roomId)) continue
+      fogged.add(c.roomId)
+      rooms.push({ roomId: c.roomId, x: c.x, y: c.y })
+    } else {
+      if (machined.has(side(c.y))) continue
+      machined.add(side(c.y))
+      yards.push({ x: c.x, y: c.y })
+    }
+  }
+  return { rooms, yards }
 }
 
 export interface Line {
@@ -266,6 +294,9 @@ export function countsFor(s: ShopState): Partial<Record<MapsTo, number>> {
     // a speaker has no catalog row yet (no product was opened and priced for it) and a second drinks table is a
     // table the host already has, so the list leaves both off
   }
+  const rolls = fogRollNeeds(s)
+  add('prop:fog', rolls.rooms.length)
+  add('yard:fogmachine', rolls.yards.length)
   add('reaper', 1)
   const shown = s.lookId ? LOOK_DECOR[s.lookId] : []
   if (shown.length) {

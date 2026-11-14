@@ -207,30 +207,30 @@ it. Evidence goes under `docs/local/evidence/playable-night/<lane>/`. Phase 2 (r
 
 ## Lane `scare-box` (wave 2)
 
-- [ ] 15. The Scare_Box
-  - [ ] 15.1 The tray and placing
+- [x] 15. The Scare_Box
+  - [x] 15.1 The tray and placing
     - Icons `scare-flicker.webp`, `scare-slam.webp`, `scare-fog.webp` from `docs/local/evidence/playable/art/` into
       `src/assets/icons/` per its README; `ui/BuildRail.tsx` `tray-scares` with `scare-flicker`, `scare-slam`,
       `scare-fog`, `scare-hint` (+ `rail.css`); `state/scareActions.ts`; `scene/ScareFx.tsx` catch plane while a scare
       is held (mounted in `scene/Scene.tsx`); slam picks the nearest Interior_Door or refuses; `addCue` at the world's minute.
     - _Requirements: 7.1, 7.5_
-  - [ ] 15.2 What a scare looks like
+  - [x] 15.2 What a scare looks like
     - `ScareFx` reads `cueLog.firedAt`: flicker writes `houseFx.roomFlicker` (steady dim under reduced motion), slam
       writes `houseFx.doorSlam`, fog draws one fog-bank mesh for 4 s; `ui/cueGlyphs.tsx` scare row uses the three icons.
     - Acceptance: a 5 s clip (`seekParty(120)`, playing): Fog roll on the back lawn, guests jump within 1 s, a pin lands;
       a clip each of Flicker in the living room and Door slam at the study. `?perf` calls within 10 of base.
     - _Requirements: 7.2, 7.3, 7.4, 7.8, 7.9_
-  - [ ] 15.3 The shop
+  - [x] 15.3 The shop
     - `shop/catalog.ts`: `ShopState.cues`; `countsFor` counts fog rolls as `prop:fog` rooms or `yard:fogmachine` where
       none covers that place; the `ShopState` builders pass `party.cues`; the tray says "Not on the shopping list yet"
       for Flicker and Door slam.
     - Acceptance: a 1440x900 still of the Shop_Sheet listing the yard fog machine after a yard fog roll, and unchanged after a flicker.
     - _Requirements: 7.6, 7.7_
-  - [ ]* 15.4 Check Property 7
+  - [x]* 15.4 Check Property 7
     - **Property 7: The shop lists only real products for scares**
     - **Validates: Requirements 7.6, 7.7**
 
-- [ ] 16. Checkpoint - `npm run check` and `npm run unused` pass
+- [x] 16. Checkpoint - `npm run check` and `npm run unused` pass
   - Ensure the build and lint pass, ask the user if questions arise.
 
 ## After wave 2 (the lead)

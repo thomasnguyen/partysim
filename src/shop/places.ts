@@ -2,7 +2,7 @@
 // in, and the shopping list split by place so every place's subtotal adds up, to the dollar, to the list's own total.
 import type { Layout, PropKind, Room, SiteZone } from '../layout/types'
 import { courtAt, courtsOf, openingPoint, roomAt, roomCenter, siteOf, streetYOf, zoneName } from '../layout/derive'
-import { CATALOG, LOOK_DECOR, decorFor, linesFor, stakes, type Line, type MapsTo, type Product, type ShopState } from './catalog'
+import { CATALOG, LOOK_DECOR, decorFor, fogRollNeeds, linesFor, stakes, type Line, type MapsTo, type Product, type ShopState } from './catalog'
 import type { YardSide } from './looks'
 
 type P2 = [number, number]
@@ -113,6 +113,18 @@ function sharesOf(s: ShopState, reaper: P2): Shares {
       add(place, 'yard:fogmachine', 1).yard.push(y.id)
       add(place, 'supply:fogfluid', 4, true)
     }
+  }
+  // the host's fog rolls: the machine each needs stands where the roll was set off; it goes when the roll does
+  const rolls = fogRollNeeds(s)
+  for (const r of rolls.rooms) {
+    const place = placeAt(layout, r.x, r.y)
+    add(place, 'prop:fog', 1, true)
+    add(place, 'supply:fogfluid', 1, true)
+  }
+  for (const r of rolls.yards) {
+    const place = placeAt(layout, r.x, r.y)
+    add(place, 'yard:fogmachine', 1, true)
+    add(place, 'supply:fogfluid', 4, true)
   }
   add(placeAt(layout, reaper[0], reaper[1]), 'reaper', 1, true)
   const shown = s.lookId ? LOOK_DECOR[s.lookId] : []
