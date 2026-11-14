@@ -27,6 +27,7 @@ const readInputs = (): HostInputs => {
     leader: s.party.contestLeader?.name ?? null,
     roomLights: s.roomSettings,
     firePit: firePitAt(s.layout, s.decorLevel, s.yardProps),
+    cues: s.party.cues,
   }
 }
 
@@ -83,6 +84,7 @@ export function SimDriver() {
     if (pit !== world.appliedPit) world.setFirePit(pit)
     const leader = s.party.contestLeader?.name ?? null
     if (leader !== world.appliedLeader) world.setContestLeader(leader)
+    if (s.party.cues !== world.appliedCues) world.setCues(s.party.cues)
 
     // ---- seeking: rebuild from the start when going back, then fast-forward a chunk per frame ----
     const seekTo = s.party.seekTo
