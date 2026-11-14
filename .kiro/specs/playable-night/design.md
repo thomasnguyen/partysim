@@ -488,6 +488,10 @@ glyph. Nothing reads the pointer inside the World; the drop is data.
   `src/assets/icons/` per its README) at 18 px; label "Moved {name}" (`simFrame.world.nameOfId`). `ui/guestStory.ts`
   `beatLine`: "Got scooped up and set down {where}" (e.g. "by the fire pit", "in the kitchen").
 - **Test ids:** `guest-carry-tag`, and `cue-pin` from `cue-core`.
+- **Shared lines the merge must keep:** `Cue` became a union, so the scare-only reads narrow by kind: `setCuesImpl`
+  (three lines), `scene/ScareFx.tsx` `readLog` (a drop cue plays no scare), `ui/cueGlyphs.tsx` (each row narrows its
+  argument); `state/scareActions.ts` exports `CUE_LEAD`; `sim/host.ts` forwards `standable`; `DropCue` is not exported
+  (knip). A `trouble` kind makes the same narrowings beside these.
 - **Acceptance:** on the boot house at `/?stage=plan`, 1440x900: a clip lifting a guest off the lawn or porch and
   dropping them by the fire pit (they land, jump, then join a circle or walk on) and a pin lands on the timeline; a
   clip of a seek back past that minute and play: the guest is dropped there again; a still of the refused drop over a

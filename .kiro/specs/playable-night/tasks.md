@@ -254,7 +254,7 @@ it. Evidence goes under `docs/local/evidence/playable-night/<lane>/`. Phase 2 (r
     - Acceptance: `node scripts/sim-night.mjs --seeds 1031,7` before and after (`--root` at `1159621`) print the same
       fingerprints (Property 2); `--cues` with a drop cue prints `replays` and the drop's hits (Property 1).
     - _Requirements: 10.2, 1.1, 1.2_
-  - [ ] 18.2 Lift, carry, drop
+  - [x] 18.2 Lift, carry, drop
     - `state/pickup.ts`; `scene/GuestPick.tsx` hold or drag to lift, the drop ring; `scene/Crowd.tsx` the held pawn;
       `ui/CarryTag.tsx` + `carrytag.css` (mounted in `ui/Hud.tsx`); the night pauses while held; a quick click still
       opens the guest card.

@@ -517,7 +517,7 @@ export interface ScareCue extends CueBase {
   door: string | null
 }
 /** the host lifted a guest and set them down: the world puts them at (x, y) at the minute, startles them, and they carry on */
-export interface DropCue extends CueBase {
+interface DropCue extends CueBase {
   kind: 'drop'
   /** the guest's stable id (GuestBuffers.id) */
   guestId: number

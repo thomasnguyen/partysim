@@ -1,11 +1,16 @@
 // Picking a guest and the rings on the ground under them: an invisible hit capsule per guest (click opens the guest
 // card, hover names them), a pumpkin ring under the guest whose card is open, and the mood lens (every guest on a disc
 // of their mood's colour while the Vibe readout is open). Reads simFrame.world.guests; no React state per guest.
+// Pressing a guest for 300 ms, or dragging one, picks them up (state/pickup.ts): a ring on the ground under the pawn in
+// hand says whether they can be set down there.
 import { useEffect, useMemo, useRef } from 'react'
 import { useFrame, useThree, type ThreeEvent } from '@react-three/fiber'
 import * as THREE from 'three'
 import { groundY } from '../sim/elevation'
 import { simFrame, slotOf } from '../sim/host'
+import { toPlan } from '../layout/derive'
+import { CARRY, carried, carry, carryTo, dropGuest, liftGuest, putBack, tickCarry } from '../state/pickup'
+import { useScareBox } from '../state/scareActions'
 import { GRIPE, MAX_GUESTS, MOOD_GRUMPY, MOOD_HAPPY } from '../sim/types'
 import { useToy } from '../state/store'
 import { useInspect, type Lens } from '../state/inspect'
@@ -51,17 +56,32 @@ const scl = new THREE.Vector3()
 const flatQ = new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI / 2, 0, 0))
 const unitQ = new THREE.Quaternion()
 const col = new THREE.Color()
+/** the drop ring: gold over a spot they can stand on, lavender over one they cannot (as the table drag's ring) */
+const DROP_OK = new THREE.Color('#ffc93f')
+const DROP_NO = new THREE.Color('#cfbaff')
+/** a press this long without a drag lifts the guest; a drag past SLOP px lifts them at once */
+const HOLD_MS = 300
+const SLOP = 5
+const dragPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0)
+const hitP = new THREE.Vector3()
+const ndc = new THREE.Vector2()
 
 export function GuestPick() {
   const layout = useToy((s) => s.layout)
   const gl = useThree((s) => s.gl)
   const camera = useThree((s) => s.camera)
+  const raycaster = useThree((s) => s.raycaster)
+  const controls = useThree((s) => s.controls) as unknown as { enabled: boolean } | null
   const viewH = useThree((s) => s.size.height)
   const hitRef = useRef<THREE.InstancedMesh>(null)
   const lensRef = useRef<THREE.InstancedMesh>(null)
   const pinRef = useRef<THREE.InstancedMesh>(null)
   const selRef = useRef<THREE.Group>(null)
   const hovRef = useRef<THREE.Mesh>(null)
+  const dropRef = useRef<THREE.Mesh>(null)
+  /** a press that lifted a guest: its click must not open or close the card */
+  const lifted = useRef(false)
+  const dropFade = useRef({ on: 0, bad: 0 })
   const st = useRef({ lens: 0, mode: 0, want: 0, sel: 0, selId: -1, picked: false, pulse: 0 })
 
   const parts = useMemo(() => {
@@ -74,10 +94,11 @@ export function GuestPick() {
     // a faint copy through the walls, so a guest behind the house is still marked
     const xrayMat = new THREE.MeshBasicMaterial({ color: SELECTED, transparent: true, opacity: 0, depthWrite: false, depthTest: false, toneMapped: false })
     const hovMat = new THREE.MeshBasicMaterial({ color: HOVER, transparent: true, opacity: 0.6, depthWrite: false, toneMapped: false })
+    const dropMat = new THREE.MeshBasicMaterial({ color: DROP_OK.clone(), transparent: true, opacity: 0, depthWrite: false, toneMapped: false })
     const pin = new THREE.ConeGeometry(PIN_H * 0.4, PIN_H, 6)
     pin.rotateX(Math.PI)
     const pinMat = new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0, depthWrite: false, depthTest: false, toneMapped: false })
-    return { hit, lens, sel, pin, lensMat, selMat, xrayMat, hovMat, pinMat }
+    return { hit, lens, sel, pin, lensMat, selMat, xrayMat, hovMat, pinMat, dropMat }
   }, [])
 
   // instanceColor must exist before the first draw, and the hit mesh's bounds cover the whole site (instances move)
@@ -94,13 +115,39 @@ export function GuestPick() {
   // a click on the canvas that did not land on a guest closes the card (a guest's own click sets `picked` first)
   useEffect(() => {
     const el = gl.domElement
+    // a press that lifted a guest leaves the card as it was (its flag clears on the next press)
+    const press = () => {
+      lifted.current = false
+    }
     const click = () => {
+      if (lifted.current) return
       if (st.current.picked) st.current.picked = false
       else if (useInspect.getState().id !== null) useInspect.getState().open(null)
     }
     el.addEventListener('click', click)
-    return () => el.removeEventListener('click', click)
+    el.addEventListener('pointerdown', press)
+    return () => {
+      el.removeEventListener('click', click)
+      el.removeEventListener('pointerdown', press)
+    }
   }, [gl])
+
+  // the pawn in hand follows the pointer; once set down, the world takes it back when its cue fires (after SimDriver's step)
+  useFrame((_, dt) => {
+    tickCarry(dt, useToy.getState().reducedMotion)
+    const ring = dropRef.current
+    if (!ring) return
+    const f = dropFade.current
+    const holding = carry.phase === CARRY.held
+    f.on = damp(f.on, holding ? 1 : 0, holding ? 14 : 6, dt)
+    f.bad = damp(f.bad, holding && !carry.ok ? 1 : 0, 18, dt)
+    ring.visible = f.on > 0.01
+    if (!ring.visible) return
+    parts.dropMat.color.copy(DROP_OK).lerp(DROP_NO, f.bad)
+    parts.dropMat.opacity = 0.9 * f.on
+    ring.position.set(carry.x - layout.width / 2, groundY(layout, carry.x, carry.y) + 0.035, carry.y - layout.depth / 2)
+    ring.scale.setScalar(0.75 + 0.25 * f.on)
+  }, -0.5)
 
   useFrame((_, dt) => {
     const w = simFrame.world
@@ -144,8 +191,10 @@ export function GuestPick() {
 
     let n = 0
     for (let i = 0; i < g.count; i++) {
-      const x = g.px[i] + (g.x[i] - g.px[i]) * a
-      const y = g.py[i] + (g.y[i] - g.py[i]) * a
+      // the guest in hand is wherever the pawn is drawn
+      const held = carried(w, i)
+      const x = held ? carry.dx : g.px[i] + (g.x[i] - g.px[i]) * a
+      const y = held ? carry.dy : g.py[i] + (g.y[i] - g.py[i]) * a
       const gy = groundY(layout, x, y)
       if (pickable) {
         pos.set(x - hx, gy, y - hz)
@@ -203,6 +252,7 @@ export function GuestPick() {
 
   const over = (e: ThreeEvent<PointerEvent>) => {
     e.stopPropagation()
+    if (carry.phase === CARRY.held) return
     const w = simFrame.world
     if (!w || e.instanceId === undefined || e.instanceId >= w.guests.count) return
     const id = w.guests.id[e.instanceId]
@@ -213,7 +263,92 @@ export function GuestPick() {
     if (useInspect.getState().hover !== null) useInspect.getState().setHover(null)
     document.body.style.cursor = ''
   }
+  /** the plan point under the pointer, on the ground at that point (a floor, a step, the lawn) */
+  const planAt = (clientX: number, clientY: number) => {
+    const box = gl.domElement.getBoundingClientRect()
+    ndc.set(((clientX - box.left) / box.width) * 2 - 1, -((clientY - box.top) / box.height) * 2 + 1)
+    raycaster.setFromCamera(ndc, camera)
+    // on the plane at the last ground height, then again at the height under that guess (a floor, a step, the lawn)
+    if (!raycaster.ray.intersectPlane(dragPlane, hitP)) return null
+    const p = toPlan(layout, hitP.x, hitP.z)
+    dragPlane.constant = -groundY(layout, p[0], p[1])
+    return raycaster.ray.intersectPlane(dragPlane, hitP) ? toPlan(layout, hitP.x, hitP.z) : p
+  }
+
+  const down = (e: ThreeEvent<PointerEvent>) => {
+    const s = useToy.getState()
+    const w = simFrame.world
+    if (e.nativeEvent.button !== 0 || !w || e.instanceId === undefined || e.instanceId >= w.guests.count) return
+    if (s.phase !== 'live' || s.stage !== 'plan' || s.cinematic || s.editing || s.activeProp || s.party.dragging || s.party.seeking || useScareBox.getState().held) return
+    e.stopPropagation()
+    const id = w.guests.id[e.instanceId]
+    const gx = w.guests.x[e.instanceId]
+    const gy = w.guests.y[e.instanceId]
+    dragPlane.constant = -groundY(layout, gx, gy)
+    const from = planAt(e.nativeEvent.clientX, e.nativeEvent.clientY)
+    if (!from) return
+    if (controls) controls.enabled = false
+    const ox = gx - from[0]
+    const oy = gy - from[1]
+    const sx = e.nativeEvent.clientX
+    const sy = e.nativeEvent.clientY
+    let moved = false
+    const lift = () => {
+      if (lifted.current) return
+      if (!liftGuest(id)) return
+      lifted.current = true
+      // the hover name would stay behind on the spot they left; the carry tag names them now
+      useInspect.getState().setHover(null)
+      document.body.style.cursor = 'grabbing'
+    }
+    const timer = window.setTimeout(lift, HOLD_MS)
+    const move = (ev: PointerEvent) => {
+      if (!moved && Math.hypot(ev.clientX - sx, ev.clientY - sy) < SLOP) return
+      moved = true
+      lift()
+      if (!lifted.current) return
+      const p = planAt(ev.clientX, ev.clientY)
+      if (p) carryTo(p[0] + ox, p[1] + oy)
+    }
+    const key = (ev: KeyboardEvent) => {
+      if (ev.key === 'Escape') {
+        putBack()
+        end()
+      }
+    }
+    const end = () => {
+      window.clearTimeout(timer)
+      window.removeEventListener('pointermove', move)
+      window.removeEventListener('pointerup', up)
+      window.removeEventListener('pointercancel', cancel)
+      window.removeEventListener('keydown', key)
+      if (controls) controls.enabled = true
+      document.body.style.cursor = ''
+    }
+    const up = () => {
+      end()
+      // held but never carried off the spot: back down where they stood, no cue
+      if (lifted.current) {
+        if (moved) dropGuest()
+        else putBack()
+      }
+    }
+    const cancel = () => {
+      end()
+      putBack()
+    }
+    window.addEventListener('pointermove', move)
+    window.addEventListener('pointerup', up)
+    window.addEventListener('pointercancel', cancel)
+    window.addEventListener('keydown', key)
+  }
+
   const click = (e: ThreeEvent<MouseEvent>) => {
+    if (lifted.current) {
+      // the press lifted them: no card
+      e.stopPropagation()
+      return
+    }
     if (e.delta > 5) return
     e.stopPropagation()
     const w = simFrame.world
@@ -235,12 +370,14 @@ export function GuestPick() {
         args={[parts.hit, undefined, MAX_GUESTS]}
         visible={false}
         frustumCulled={false}
+        onPointerDown={down}
         onPointerMove={over}
         onPointerOut={out}
         onClick={click}
       />
       <instancedMesh ref={lensRef} args={[parts.lens, parts.lensMat, MAX_GUESTS]} frustumCulled={false} renderOrder={3} raycast={() => null} />
       <instancedMesh ref={pinRef} args={[parts.pin, parts.pinMat, MAX_GUESTS]} frustumCulled={false} renderOrder={7} raycast={() => null} visible={false} />
+      <mesh ref={dropRef} geometry={parts.sel} material={parts.dropMat} quaternion={flatQ} renderOrder={3} raycast={() => null} visible={false} />
       <mesh ref={hovRef} geometry={parts.sel} material={parts.hovMat} quaternion={flatQ} renderOrder={3} raycast={() => null} visible={false} />
       <group ref={selRef} visible={false}>
         <mesh geometry={parts.sel} material={parts.selMat} quaternion={flatQ} renderOrder={3} raycast={() => null} />

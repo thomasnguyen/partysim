@@ -63,7 +63,7 @@ function nearestInsideDoor(layout: Layout, room: Room, x: number, y: number) {
 
 /** the cue lands this far (minutes) past the world's minute: the world keeps cue minutes as 32-bit floats, and the tap's
  *  exact minute can round below the world's own and count as already past. Well under one step (1/30 minute). */
-const CUE_LEAD = 0.01
+export const CUE_LEAD = 0.01
 
 let notes = 0
 const say = (ok: boolean, text: string) => useScareBox.setState({ note: { ok, text, n: ++notes } })

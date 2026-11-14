@@ -17,6 +17,7 @@ import { emoteAtlas, emoteMaterial } from './emotes'
 import { STREET_Y, YARD_Y } from '../layout/heights'
 import { buildPawns } from './pawns'
 import { FACE, faceCell, faceMaterial, facePatch } from './faces'
+import { carry, CARRY } from '../state/pickup'
 
 /** the crowd joins the arrival wave: nobody grows in before the furniture is landing */
 const CROWD_AT = WAVE.at + WAVE.spread * 0.5
@@ -112,6 +113,8 @@ const faceM = new THREE.Matrix4()
 const groundM = new THREE.Matrix4()
 const cupLocal = new THREE.Matrix4()
 const cupV = new THREE.Vector3()
+/** the held pawn's head, to swing it from there rather than from its base */
+const pivot = new THREE.Vector3()
 const plateLocal = new THREE.Matrix4()
 const unitQ = new THREE.Quaternion()
 const oneV = new THREE.Vector3(1, 1, 1)
@@ -502,8 +505,10 @@ export function Crowd() {
         parts.eyeAttr.needsUpdate = true
       }
 
-      const px = g.px[i] + (g.x[i] - g.px[i]) * alpha
-      const py = g.py[i] + (g.y[i] - g.py[i]) * alpha
+      // the guest the host has in hand (state/pickup.ts) is drawn where the hand has them, not where the world does
+      const held = carry.phase !== CARRY.none && g.id[i] === carry.id
+      const px = held ? carry.dx : g.px[i] + (g.x[i] - g.px[i]) * alpha
+      const py = held ? carry.dy : g.py[i] + (g.y[i] - g.py[i]) * alpha
 
       // only the box around the house needs the door lookups groundY does
       const inBox = px >= st.bx0 && px <= st.bx1 && py >= st.by0 && py <= st.by1
@@ -572,6 +577,14 @@ export function Crowd() {
       } else {
         st.reactMax[i] = 0
       }
+      // in hand: hanging off the floor by the head, swinging after the pointer, eyes wide
+      if (held) {
+        lift += carry.up
+        lean = carry.swing
+        sway = carry.roll
+        idle *= 0.3
+        impact = 0
+      }
 
       // guests grow in as they appear so a new arrival never pops
       // (the arrival played again on a standing house, the plan-ink cut: everyone waits for the wave again)
@@ -601,6 +614,13 @@ export function Crowd() {
       const sy = 1 + idle * 0.028 - 0.075 * impact - 0.06 * sulk + spring
       const sxz = 1 - idle * 0.014 + 0.065 * impact + 0.03 * sulk
       dummy.scale.set(size * sxz, size * sy, size * sxz)
+      if (held) {
+        // held by the head: the swing turns the pawn about its head, so the head stays under the hand and the base swings
+        pivot.set(0, pawn.headY, 0).applyEuler(dummy.rotation)
+        dummy.position.x -= pivot.x * size
+        dummy.position.y -= (pivot.y - pawn.headY) * size
+        dummy.position.z -= pivot.z * size
+      }
       dummy.updateMatrix()
       bodyM.copy(dummy.matrix)
       const slot = st.perCostume[v]++
@@ -617,7 +637,7 @@ export function Crowd() {
 
       // the painted face follows the night: startled, sipping, a blink now and then, else the mood band
       let expr: number = mood < MOOD_GRUMPY ? FACE.grumpy : mood >= MOOD_HAPPY ? FACE.happy : FACE.okay
-      if (bangScale > 0) expr = FACE.startled
+      if (bangScale > 0 || (held && carry.up > 0.1)) expr = FACE.startled
       else if (g.cup[i] && g.state[i] === S.drinking) expr = FACE.sip
       else if (!reduced && (env.time * 0.9 + seed * 13) % 4.1 < 0.13) expr = FACE.blink
       faceCell(pawn.face, expr, parts.faceData, i * 2)
