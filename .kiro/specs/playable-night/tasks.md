@@ -104,7 +104,7 @@ it. Evidence goes under `docs/local/evidence/playable-night/<lane>/`. Phase 2 (r
       nights as `--root` on `lane/playable` (41507a6) for all four houses (ms per step aside); a moved drinks table,
       table and fire pit change the night and still replay.
 
-- [ ] 6. Checkpoint - `npm run check` and `npm run unused` pass
+- [x] 6. Checkpoint - `npm run check` and `npm run unused` pass
   - Ensure the build and lint pass, ask the user if questions arise.
 
 ## Lane `move-decor` (wave 1)
