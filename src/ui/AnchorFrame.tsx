@@ -94,6 +94,13 @@ export function RoomAnchor() {
           placed[o + 2] = px + half
           placed[o + 3] = top + h
         }
+      } else if (a.blocks !== undefined && pill && nPlaced < MAX_PLACED) {
+        // the event tag stays on its spot; the yard captions placed after it stack round its pill instead of covering it
+        const o = nPlaced++ * 4
+        placed[o] = px - half
+        placed[o + 1] = py - a.blocks - pill.offsetHeight
+        placed[o + 2] = px + half
+        placed[o + 3] = py - a.blocks
       }
       // a place tag under the open Looks tray hides rather than peek out from its edge; the pill stands 12 px (--tag-lift)
       // above its point
