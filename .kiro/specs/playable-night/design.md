@@ -444,6 +444,31 @@ export const isPushed = (layout: Layout, roomId: string): boolean
 - **Find my limit (17).** Needs `insight/field.ts` made instance-able so a headless ladder of worlds does not clobber
   the live field.
 
+### Feature: The last take (lane last-take)
+
+- **Files owned:** `src/scene/lastTake.ts` (new: the preallocated take and `captureLastTake`), `src/scene/LastTake.tsx`
+  (new: one instanced mesh). One capture line in `scene/SimDriver.tsx` `worldFor`, one mount line in `scene/Scene.tsx`.
+  `sameSeed.ts`, `musicBeat.ts` and `roomLightBeat.ts` are not touched: every one of them restarts and then seeks back to
+  the old world's minute, so the driver sees them all the same way.
+- **Capture:** in `worldFor`, when a new world replaces the cached one with the same seed and the same `layout.id`, and
+  `party.seekTo` equals the old world's minute (within 1e-3), copy each old guest's interpolated x, y, facing, ground
+  height and stable id into `Float32Array(MAX_GUESTS)` / `Int32Array(MAX_GUESTS)` fields, once. A plain restart (no
+  seek), a seek the host dragged (the world is rebuilt in place, not replaced), a seek already in flight (the old world
+  is not at the minute) and a house change (another id) capture nothing.
+- **Show:** `LastTake` waits until the new world has replaced the old one, the seek is over and the minute is reached;
+  then, once, it drops every ghost within `0.6` m of the same guest's live position (only the difference shows) and
+  writes the instance matrices. Opacity eases in over `--dur-arrive` (0.36 s), holds, and eases out over `--dur-hero`
+  (0.9 s), 4 s in all, on the frame clock (it fades with the night paused). Reduced motion: full opacity, then gone at
+  4 s. Ended by another generation, a house change, `cinematic` or `editing`. Not visible = no draw call.
+- **Look:** the plain ghost-sheet pawn (body and head merged), one `MeshBasicMaterial` in `--moon` (`#cfbaff`),
+  transparent, no shadows, no depth write; each ghost the same size, still, facing where it faced.
+- **Test ids:** none (scene only). Dev: `window.__lastTake` (the take record).
+- **Acceptance:** on the boot house at `/?stage=plan`, 1440x900: at a busy minute, move the drinks table; the old line's
+  guests stand faint in lavender beside the new one and fade within 4 s. Once more for the fire pit or a pushed-back room.
+- **Properties:** the sim is unchanged (`node scripts/sim-night.mjs --seeds 1031` matches `lane/playable`); no
+  allocation in the frame loop.
+- **Perf budget:** +1 draw call while showing, 0 otherwise; frame time within 1 ms of the same view without ghosts.
+
 ## Data Models
 
 | Where | Field | Type | Owner lane |
