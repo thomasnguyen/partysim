@@ -211,7 +211,7 @@
 .gcard__body > h2, .gcard__when, .gcard__cal, .gcard__where, .gcard__events, .gcard__body > .gstick {
   animation: g-rise var(--dur-arrive) var(--ease-glide) backwards; animation-delay: calc(var(--dur-stage) + var(--i, 0) * 2 * var(--stagger));
 }
-.gcard__rsvp { flex: 1; min-width: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.gcard__rsvp { position: relative; flex: 1; min-width: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
 .gcard__rsvp button {
   min-width: 0; height: 40px; padding: 0 4px; border-radius: var(--r-pill); background: var(--chip); color: var(--peach); font-weight: 800; font-size: 14px;
   transition: background var(--dur-quick) var(--ease-glide), color var(--dur-quick) var(--ease-glide), transform var(--dur-instant) var(--ease-glide), box-shadow var(--dur-quick) var(--ease-glide);
@@ -226,6 +226,14 @@
 }
 @keyframes rsvp-squash { 0% { transform: scale(1.1, .88); } 55% { transform: scale(.97, 1.04); } 100% { transform: none; } }
 @container (max-width: 300px) { .gcard__rsvp button { font-size: 13px; } }
+/* after the trailer (Invite.tsx GuestCard): the one question over the answers, and a gold ring that lands once round them */
+.gcard__ask { margin: 0 0 -2px; font-size: 13px; font-weight: 800; color: var(--peach); }
+.gcard__rsvp.is-asking::after {
+  content: ''; position: absolute; inset: -5px; border-radius: var(--r-pill); box-shadow: 0 0 0 2px var(--sun); pointer-events: none;
+  animation: ask-ring var(--dur-hero) var(--ease-glide) 1 both;
+}
+@keyframes ask-ring { from { opacity: 0; transform: scale(1.06); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .gcard__rsvp.is-asking::after { animation: none; } }
 /* the honest line, once, at the bottom */
 /* the guest's keepsake at the foot of the page: the calendar pill's quiet chip, never a fill, so the RSVP stays the ask */
 .gcard__poster {

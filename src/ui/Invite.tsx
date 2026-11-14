@@ -20,6 +20,7 @@ import { GuestSections, JumpStrip, WhoChip, WhoList } from './GuestSheet'
 import { firstOf, myVariant, sameName, useWho, type Who } from './guestKit'
 import { allInviteLinks, copyText, inviteLink, inviteMessage, readLink, useAddressee, useInvite } from './inviteLink'
 import { cssVars } from './cssVars'
+import { REDUCED, matches } from './media'
 import { hasRestoredNight } from '../state/partySync'
 import { Pulse } from './GuestHost'
 import { DoorLayer } from './DoorLayer'
@@ -79,6 +80,21 @@ function GuestCard({ to, date, startMin, events, cover, live, where }: { to: str
     io.observe(el)
     return () => io.disconnect()
   }, [])
+  // the trailer has just ended on the guest's own page and they have not answered: bring the RSVP row to the middle and
+  // ring it once. Only the live page; the host's phone preview never plays the trailer into itself
+  const cinematic = useToy((s) => s.cinematic)
+  const wasCinematic = useRef(cinematic)
+  const [asking, setAsking] = useState(false)
+  const answered = reply.answer !== null
+  useEffect(() => {
+    const was = wasCinematic.current
+    wasCinematic.current = cinematic
+    if (!live || !was || cinematic || answered) return
+    pin.current?.scrollIntoView({ block: 'center', behavior: matches(REDUCED) ? 'auto' : 'smooth' })
+    setAsking(true)
+    const t = window.setTimeout(() => setAsking(false), 2400)
+    return () => window.clearTimeout(t)
+  }, [cinematic, live, answered])
   // with a name: the name in cream, the date in hot orange under it; without one the date alone takes the cream line.
   // --chars lets the CSS shrink a long name to the line rather than clip it
   const name = to ? `${to.toUpperCase()}.` : shoutDate(date)
@@ -151,8 +167,13 @@ function GuestCard({ to, date, startMin, events, cover, live, where }: { to: str
         )}
         <span ref={pin} className="gsec__pin" aria-hidden="true" />
         <div ref={stick} className={`gstick${stuck ? ' is-stuck' : ''}`} style={cssVars({ '--i': 3 })} data-testid="guest-rsvp">
+          {!answered && (
+            <p className="gcard__ask" data-testid="rsvp-ask">
+              Are you coming?
+            </p>
+          )}
           <div className="gstick__row">
-            <div className="gcard__rsvp" role="radiogroup" aria-label="Are you coming?">
+            <div className={`gcard__rsvp${asking && !answered ? ' is-asking' : ''}`} role="radiogroup" aria-label="Are you coming?">
               {ANSWERS.map((a) => (
                 <button key={a.id} role="radio" aria-checked={reply.answer === a.id} className={reply.answer === a.id ? 'on' : ''} onClick={() => reply.setAnswer(a.id)} data-testid={`rsvp-${a.id}`}>
                   {a.label}
