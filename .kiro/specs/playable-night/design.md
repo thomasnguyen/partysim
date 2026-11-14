@@ -474,6 +474,37 @@ export const isPushed = (layout: Layout, roomId: string): boolean
 - **Property:** no scares (or none with a hit): the trailer is frame-for-frame today's (same take minute, same flight, the
   reaper fired at `SCARE_FIRE_AT`, `party.cues` synced to the world as before).
 
+### Feature: The last take (lane last-take)
+
+- **Files owned:** `src/scene/LastTake.tsx` (new: the preallocated take, `captureLastTake`, and one instanced mesh). One capture line in `scene/SimDriver.tsx` `worldFor`, one mount line in `scene/Scene.tsx`.
+  `sameSeed.ts`, `musicBeat.ts` and `roomLightBeat.ts` are not touched: every one of them restarts and then seeks back to
+  the old world's minute, so the driver sees them all the same way.
+- **Capture:** in `worldFor`, when a new world replaces the cached one with the same seed and the same `layout.id`, and
+  `party.seekTo` equals the old world's minute (within 1e-3), copy each old guest's interpolated x, y, facing, state and
+  stable id into `Float32Array` / `Uint8Array` / `Int32Array(MAX_GUESTS)` fields, once (the ground height is read on
+  arrival, on the house then on screen). A plain restart (no
+  seek), a seek the host dragged (the world is rebuilt in place, not replaced), a seek already in flight (the old world
+  is not at the minute) and a house change (another id) capture nothing.
+- **Show:** `LastTake` waits until the new world has replaced the old one, the seek is over and the minute is reached;
+  then, once, it keeps only the difference: a ghost for an old guest who stood somewhere (in a line, at a table or
+  plate, in a circle; a walker's old spot says nothing) when that guest now stands more than `1.5` m away and nobody at
+  all stands within `0.8` m of the spot (a crowd that formed again in the same place is not a change). A replay
+  reshuffles the whole night, so without these filters nearly every guest leaves a ghost (78 of 80 at 9:30 pm). Then it
+  writes the instance matrices. Opacity eases in over `--dur-arrive` (0.36 s), holds, and eases out over `--dur-hero`
+  (0.9 s), 4 s in all, on the frame clock (it fades with the night paused). Reduced motion: full opacity, then gone at
+  4 s. Ended by another generation, a house change, `cinematic` or `editing`. Not visible = no draw call.
+- **Look:** the plain ghost-sheet pawn (body and head merged), one `MeshLambertMaterial`: `--moon` lit, its shade the
+  grumpy ring's deeper `#7b55f2` as emissive (a flat `--moon` fill bloomed to white, the ghost-sheet costume's colour),
+  opacity 0.55, depth written so a row of ghosts stays a row of pawns, no shadows; each the same size, still, facing
+  where it faced.
+- **Test ids:** none (scene only).
+- **Acceptance:** on the boot house at `/?stage=plan`, 1440x900: at a busy minute, move the drinks table; the old line's
+  guests stand faint in lavender beside the new one and fade within 4 s. Once more for the fire pit or a pushed-back room.
+- **Properties:** the sim is unchanged (`node scripts/sim-night.mjs --seeds 1031` matches `lane/playable`); no
+  allocation in the frame loop.
+- **Perf budget:** +1 draw call while showing, 0 otherwise; frame time within 1 ms of the same view without ghosts;
+  about 2.4k triangles a ghost.
+
 ## Data Models
 
 | Where | Field | Type | Owner lane |

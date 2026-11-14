@@ -259,3 +259,19 @@ it. Evidence goes under `docs/local/evidence/playable-night/<lane>/`. Phase 2 (r
     - Acceptance: boot house, 1440x900: a clip of the scare beat going to the host's scare, the same beat from the saved
       MP4, and the no-scare trailer beside `lane/playable`'s. Evidence in `docs/local/evidence/playable/scare-trailer/`.
     - _Requirements: 9.1, 9.2_
+
+## Lane last-take
+
+- [x] 18. The last take as a picture
+  - [x] 18.1 Capture the old take
+    - `scene/LastTake.tsx`: preallocated fields and `captureLastTake(old, layout, minute, generation)`; one call in
+      `scene/SimDriver.tsx` `worldFor` when a same-seed, same-house world replaces the old one with a seek back to its minute.
+    - _Requirements: 16.1_
+  - [x] 18.2 Draw it
+    - `scene/LastTake.tsx`: one instanced ghost-sheet pawn in `--moon`, shown on arrival, ghosts near their live selves
+      dropped, faded in and out over 4 s (cut under reduced motion), hidden in the trailer and the editor; mounted in
+      `scene/Scene.tsx`.
+    - Acceptance: clips and stills on the boot house at 1440x900 for a drinks table move and a fire pit move (or a pushed
+      room) under `docs/local/evidence/playable/last-take/`; `?perf` calls +1 while showing; `sim-night --seeds 1031`
+      identical to `lane/playable`.
+    - _Requirements: 16.1_

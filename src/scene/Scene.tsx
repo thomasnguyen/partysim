@@ -13,6 +13,7 @@ import { House } from './House'
 import { Backdrop, Lighting, Stage } from './Lighting'
 import { Animatronic } from './Animatronic'
 import { Crowd } from './Crowd'
+import { LastTake } from './LastTake'
 import { GuestPick } from './GuestPick'
 import { Heatmap } from './Heatmap'
 import { EventStage } from './EventStage'
@@ -174,6 +175,7 @@ export function Scene() {
           <ArrivalWave layout={layout} />
         </group>
         <Crowd />
+        <LastTake />
         {!GUEST && <RsvpWalkIns layout={layout} />}
         <GuestPick />
         <Heatmap />
