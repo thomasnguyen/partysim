@@ -1,0 +1,220 @@
+# Implementation Plan
+
+Phase 1 only. Grouped by lane; the wave is in each heading. Each lane works in its own worktree cut from
+`lane/playable` after the previous wave merged, and edits only the files and regions `design.md` "The lane plan" gives
+it. Evidence goes under `docs/local/evidence/playable-night/<lane>/`. Phase 2 (requirements 8 to 19) has no tasks yet.
+
+## Lane `cue-core` (wave 1)
+
+- [ ] 1. The cue contract in the sim
+  - [ ] 1.1 Types and numbers
+    - `sim/types.ts`, new region "host cues" at the end: `CUE`, `CueKind`, `MAX_CUES`, `ScareKind`, `ScareCue`, `Cue`,
+      `CueLog`; `World.setCues`, `World.cueLog`. `sim/tuning.ts`, appended: `SCARE_SLAM_R`, `SCARE_FOG_R`,
+      `SCARE_FLICKER_S`, `SCARE_SLAM_S`, `SCARE_FOG_S`.
+    - _Requirements: 1.1, 1.6_
+  - [ ] 1.2 `startleAt` without changing the reaper
+    - `sim/world.ts` W23c: `startleAt(cx, cy, r2, roomIdx, cue, faceX, faceY)`; `fire()` calls it with the reaper's
+      facing. The rng draws stay in today's order.
+    - Acceptance: `node scripts/sim-night.mjs --root <2a9bd8a checkout>` prints identical fingerprints for all houses and seeds.
+    - _Requirements: 1.6_
+  - [ ] 1.3 Cue state, `setCues`, dispatch and the scare handler
+    - W6c arrays; `setCues` sorts and marks past cues done; one line after `evalEvents` in `step()`; `fireCues`;
+      `CUE_HANDLERS` keyed by `CueKind`; the scare handler (flicker by room, slam and fog by radius) writes `cueHits`,
+      `cueFiredAt`; the `cueLog` getter. No allocation in `fireCues` or the handler.
+    - _Requirements: 1.1, 1.2, 1.6_
+  - [ ] 1.4 Host feed
+    - `sim/host.ts`: `HostInputs.cues`, `appliedCues`, `build()` calls `setCues`, the handle forwards `setCues` and
+      `cueLog`. `scene/SimDriver.tsx`: `readInputs` cues; the `appliedCues` check.
+    - _Requirements: 1.1, 1.2_
+  - [ ]* 1.5 Check Property 1 and Property 2
+    - **Property 1: Same seed and same cues replay the same night** · **Property 2: No cue, no change**
+    - Add `--cues <json>` to `scripts/sim-night.mjs`; run twice with three scare cues (one of each kind), and once with none against `2a9bd8a`.
+    - **Validates: Requirements 1.1, 1.2, 1.6**
+
+- [ ] 2. Cues in the store and on the timeline
+  - [ ] 2.1 Store
+    - `party.cues`, `party.selectedCueId` (`initialParty`), `addCue` (clamp, cap 64, returns `''` when full), `removeCue`
+      (remove, restart, seek back), `selectCue`; `PartySnapshot.night.cues?` and the `snapshotOf` night line.
+    - Acceptance: in the console, `__toyStore.getState().addCue({ kind: 'scare', scare: 'fog', at: 120, x, y, roomId: null, door: null })`
+      then `seekParty(125)`: guests near (x, y) read `startled` at minute 120; the same after `restartParty()` and a seek.
+    - _Requirements: 1.1, 1.2, 1.5, 1.7, 1.8_
+  - [ ] 2.2 Cue_Pins
+    - `ui/CuePins.tsx`, `ui/cuepins.css`, `ui/cueGlyphs.tsx` (ghost glyph for now); one mount line in `ui/Timeline.tsx`
+      inside `.tl__pins`; click selects, `cue-pin-remove` removes.
+    - Acceptance: a 1440x900 still with two cue pins under the event pins, one selected with Remove.
+    - _Requirements: 1.3, 1.4_
+  - [ ] 2.3 The house's hooks for scares
+    - `scene/houseFx.ts` (`roomFlicker`, `doorSlam`); `scene/House.tsx` `RoomGlow` and `Door` read them (no visible
+      change while both are zero).
+    - Acceptance: setting `roomFlicker[i] = 1` from the console dims room i's lamp at night; a still.
+    - _Requirements: 7.2, 7.3_
+
+- [ ] 3. Checkpoint - `npm run check` and `npm run unused` pass, `?perf` simMs under 1 ms at 50 guests
+  - Ensure the build and lint pass, ask the user if questions arise.
+
+## Lane `arrange-core` (wave 1)
+
+- [ ] 4. The arranged layout
+  - [ ] 4.1 Types and `arrange()`
+    - `layout/types.ts`: `Arrangement`, `Layout.arrangement?`. `layout/arrange.ts`: `doorKey`, `isInteriorDoor`,
+      `arrange`, `carryArrangement`, `isEmptyArrangement`.
+    - _Requirements: 2.4, 2.6_
+  - [ ] 4.2 Store
+    - `arrangement`, `setArrangement`; `layout` = `arrange(levelOf(house, 0), arrangement)` at boot, in `houseReset`
+      (carry with `keepProps`, else `{}`), `previewHouse`, `restoreNight`; `PartySnapshot.decor.arrangement?` and the
+      `snapshotOf` decor line.
+    - _Requirements: 2.4, 2.5, 2.6_
+  - [ ] 4.3 The world follows the layout object
+    - `scene/SimDriver.tsx` `worldFor` rebuilds when `cached.layout !== layout`.
+    - _Requirements: 2.4_
+  - [ ]* 4.4 Check Property 3 and the rebuild cost
+    - **Property 3: The world walks the house on screen**
+    - Console: `setArrangement({ drinks: { x, y, yaw } })`, then `simFrame.world.layout === __toyStore.getState().layout`;
+      the same after a reload. Film the change at 1440x900 and report the longest frame (Risk 1).
+    - **Validates: Requirements 2.1, 2.4, 2.5**
+
+- [ ] 5. The same-seed replay and its note
+  - [ ] 5.1 `state/sameSeed.ts`
+    - `useReplay`, `replaySameSeed(change, read, caption)`: always restart and seek back; a beat from minute 20.
+    - _Requirements: 2.1, 2.2_
+  - [ ] 5.2 `ui/ReplayNote.tsx`
+    - `replaynote.css`; mounted in `ui/Hud.tsx`; floats over `beat.at` via `registerAnchor`; `replay-note`, `replay-count`;
+      "same seed, illustrative"; gold when better, lavender when not (as the insight result does).
+    - Acceptance: a 1440x900 still of the note over the drinks table after a console `replaySameSeed` at `seekParty(120)`.
+    - _Requirements: 2.2, 2.3_
+  - [ ] 5.3 Saving
+    - `convex/parties.ts` and `convex/schema.ts`: `night.cues` and `decor.arrangement` optional; `state/partySync.ts`
+      retries without them on rejection; push to the dev deployment only.
+    - Acceptance: reload keeps an arrangement and a cue (local); the hosted save succeeds on dev.
+    - _Requirements: 1.7, 2.5_
+  - [ ]* 5.4 Check Property 2 with an empty arrangement
+    - **Property 2: No cue, no change** · add `--arrangement <json>` to `scripts/sim-night.mjs`
+    - **Validates: Requirements 2.4**
+
+- [ ] 6. Checkpoint - `npm run check` and `npm run unused` pass
+  - Ensure the build and lint pass, ask the user if questions arise.
+
+## Lane `move-decor` (wave 1)
+
+- [ ] 7. Drag a placed toy
+  - [ ] 7.1 The gesture
+    - `scene/propDrag.ts` (floor-plane raycast, 5 px slop, controls off while held); `Placed` in
+      `scene/props/PropsLayer.tsx` lifts the toy under the pointer while held; a click without a drag behaves as today.
+    - _Requirements: 5.1, 5.2_
+  - [ ] 7.2 The drop and the bin
+    - Store `moveProp(id, roomId, x, y)` (sets `lastPlacedId`); a drop outside every room calls `removeProp` and
+      `ui/BinNote.tsx` (+ `binnote.css`, mounted in `ui/Hud.tsx`) shows "Binned · Undo" for 4 s; Undo re-adds the same toy.
+    - Acceptance: a 5 s clip at 1440x900: a candle from the living room to the kitchen (both place subtotals change),
+      a ghost onto the lawn, "Binned · Undo", Undo.
+    - _Requirements: 5.1, 5.3, 5.4, 5.5, 5.6_
+  - [ ]* 7.3 Check Property 6 in the dev console
+    - **Property 6: The shop adds up after a move**
+    - **Validates: Requirements 5.3, 5.4, 5.5**
+
+- [ ] 8. Checkpoint - `npm run check` and `npm run unused` pass; a 390x844 still shows the tray still works
+  - Ensure the build and lint pass, ask the user if questions arise.
+
+## Lane `doors` (wave 2)
+
+- [ ] 9. Doors that shut
+  - [ ] 9.1 Shut doors are walls
+    - `scene/buildHouse.ts`: `DoorSpec.id` from `doorKey`, `DoorSpec.interior`. `sim/grid.ts` G1: openings whose key is
+      in `layout.arrangement?.doorsShut` block like a solid piece.
+    - _Requirements: 3.3_
+  - [ ] 9.2 Refuse a stranding
+    - `sim/reach.ts` `strandedRooms(layout)`; `state/doorActions.ts` `toggleDoor(key)`: refuse when a room becomes
+      unreachable, else `replaySameSeed` with `talkedIn` of the smaller room.
+    - _Requirements: 3.1, 3.2, 3.4, 3.7_
+  - [ ] 9.3 The door in the scene
+    - `scene/House.tsx` `Door`: click (stop propagation; a wider invisible hit box), shut pose over 0.4 s, refusal shake,
+      plan-space distance test; `ui/DoorTag.tsx` + `doortag.css` (`door-tag`, `door-refused`).
+    - Acceptance: a 5 s clip (boot house, seed 1031, `seekParty(120)`): the study's door shuts, guests path round, the
+      Replay_Note; a still of a refusal naming the room.
+    - _Requirements: 3.1, 3.2, 3.4, 3.5, 3.6_
+  - [ ]* 9.4 Check Property 4
+    - **Property 4: A shut door is a wall, and never strands a room**
+    - 60 s at 4x with a door shut: no guest's cell is in the opening (`__debug.guestInfo`); `strandedRooms` before and after.
+    - **Validates: Requirements 3.3, 3.4**
+
+- [ ] 10. Checkpoint - `npm run check` passes; Property 2 still holds with no door shut
+  - Ensure the build and lint pass, ask the user if questions arise.
+
+## Lane `push-back` (wave 2)
+
+- [ ] 11. One tap pushes a room back
+  - [ ] 11.1 `layout/pushBack.ts`
+    - `PushedPiece`, `pushedPieces`, `canPushBack`, `isPushed`: the south wall's longest door-free span, the ottoman and
+      the tucked table.
+    - _Requirements: 4.2, 4.5_
+  - [ ] 11.2 The grid and the looks read the flag
+    - `sim/grid.ts` G3: a pushed room blocks its `PushedPiece` rectangles instead of the central rectangle.
+      `shop/looks.ts` `furnitureBoxes`: the same rectangles for a pushed room.
+    - _Requirements: 4.4, 4.6_
+  - [ ] 11.3 The scene and the control
+    - `scene/Furniture.tsx`: pushed Centre_Pieces drawn at their `PushedPiece` spots, sliding 0.6 s (the tucked table is
+      new art: load `eye-candy`); `ui/RoomTags.tsx`: `room-push-back` / `room-put-back` in a close-up;
+      `state/pushBackActions.ts` runs `replaySameSeed` with `talkedIn(room.id)`.
+    - Acceptance: a 5 s clip of the living room close-up (boot house, `seekParty(120)`): the ottoman slides to the south
+      wall, guests use the floor, the Replay_Note; stills of every pushable room in Corner Cottage and Long Bungalow.
+    - _Requirements: 4.1, 4.2, 4.3, 4.7_
+  - [ ]* 11.4 Check Property 5
+    - **Property 5: Drawn is walked, for pushed pieces** (console: every `PushedPiece` rect's cells are blocked, the old central rect's are not)
+    - **Validates: Requirements 4.4, 4.6**
+
+- [ ] 12. Checkpoint - `npm run check` passes; Property 2 still holds with no room pushed
+  - Ensure the build and lint pass, ask the user if questions arise.
+
+## Lane `move-tables` (wave 2)
+
+- [ ] 13. Drag the house's tables and the fire pit
+  - [ ] 13.1 One ground drag
+    - `scene/yardDrag.ts`: `useGroundDrag` with an `ignore` footprint; `useYardDrag` wraps it unchanged for the speaker and the second bar.
+    - _Requirements: 6.2_
+  - [ ] 13.2 The drinks table, the party tables, the fire pit
+    - `scene/Drinks.tsx`, `scene/decor/Decor.tsx` (tables, fire pit) get the drag and the ring (refusal colour as the
+      speaker's); `state/tableActions.ts` writes `arrangement.drinks | tables | firePit` through `replaySameSeed`
+      (minutes per drink, lower is better; talking now for a table or the fire pit).
+    - Acceptance: a 5 s clip (`seekParty(120)`): the long table dragged across the back lawn, its ring follows, the
+      Replay_Note; a still of the drinks table refused at the patio steps; a look applied afterwards leaves them put.
+    - _Requirements: 6.1, 6.2, 6.3, 6.4, 6.5_
+
+- [ ] 14. Checkpoint - `npm run check` passes; a 390x844 still shows nothing broke
+  - Ensure the build and lint pass, ask the user if questions arise.
+
+## Lane `scare-box` (wave 2)
+
+- [ ] 15. The Scare_Box
+  - [ ] 15.1 The tray and placing
+    - Icons `scare-flicker.webp`, `scare-slam.webp`, `scare-fog.webp` from `docs/local/evidence/playable/art/` into
+      `src/assets/icons/` per its README; `ui/BuildRail.tsx` `tray-scares` with `scare-flicker`, `scare-slam`,
+      `scare-fog`, `scare-hint` (+ `rail.css`); `state/scareActions.ts`; `scene/ScareFx.tsx` catch plane while a scare
+      is held (mounted in `scene/Scene.tsx`); slam picks the nearest Interior_Door or refuses; `addCue` at the world's minute.
+    - _Requirements: 7.1, 7.5_
+  - [ ] 15.2 What a scare looks like
+    - `ScareFx` reads `cueLog.firedAt`: flicker writes `houseFx.roomFlicker` (steady dim under reduced motion), slam
+      writes `houseFx.doorSlam`, fog draws one fog-bank mesh for 4 s; `ui/cueGlyphs.tsx` scare row uses the three icons.
+    - Acceptance: a 5 s clip (`seekParty(120)`, playing): Fog roll on the back lawn, guests jump within 1 s, a pin lands;
+      a clip each of Flicker in the living room and Door slam at the study. `?perf` calls within 10 of base.
+    - _Requirements: 7.2, 7.3, 7.4, 7.8, 7.9_
+  - [ ] 15.3 The shop
+    - `shop/catalog.ts`: `ShopState.cues`; `countsFor` counts fog rolls as `prop:fog` rooms or `yard:fogmachine` where
+      none covers that place; the `ShopState` builders pass `party.cues`; the tray says "Not on the shopping list yet"
+      for Flicker and Door slam.
+    - Acceptance: a 1440x900 still of the Shop_Sheet listing the yard fog machine after a yard fog roll, and unchanged after a flicker.
+    - _Requirements: 7.6, 7.7_
+  - [ ]* 15.4 Check Property 7
+    - **Property 7: The shop lists only real products for scares**
+    - **Validates: Requirements 7.6, 7.7**
+
+- [ ] 16. Checkpoint - `npm run check` and `npm run unused` pass
+  - Ensure the build and lint pass, ask the user if questions arise.
+
+## After wave 2 (the lead)
+
+- [ ] 17. Keep the docs true
+  - `docs/FEATURES.md`: sections for cues and pins, doors, push it back, moving toys, moving tables and the fire pit,
+    the Scare_Box (get there, drive it, test ids, code, gotchas); `ARCHITECTURE.md`: the cue feed in the data flow,
+    `Arrangement` in the glossary and "Where a concept lives", the Furniture coupling note narrowed to wall pieces;
+    `.kiro/steering/structure.md` recipes: "A cue kind" (one row in `CUE`, a type in `Cue`, a handler, a glyph);
+    roadmap row to `in review`; a line in `docs/local/status.md`; visible choices in `.design/decisions.md`.
+  - _Requirements: 1.1, 2.1, 3.1, 4.1, 5.1, 6.1, 7.1_
