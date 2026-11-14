@@ -7,8 +7,8 @@ import { create } from 'zustand'
 import { siteOf } from '../layout/derive'
 import type { YardPropKind } from '../layout/types'
 import { simFrame } from '../sim/host'
-import { foodNavOf, foodTablesOf, foodYawAt, lawnFoodSpot } from '../sim/places'
-import { MAX_FOODS, MAX_SPEAKERS } from '../sim/tuning'
+import { foodKeepOut, foodNavOf, foodTablesOf, foodYawAt, lawnFoodSpot } from '../sim/places'
+import { MAX_FOODS, MAX_SPEAKERS, SPEAKER_REACH } from '../sim/tuning'
 import type { PartySummary } from '../sim/types'
 import { exposeDev } from '../dev'
 import { useToy } from './store'
@@ -113,10 +113,36 @@ function backLawnSpot(fx: number, fy: number): [number, number] {
   return [+x.toFixed(2), +y.toFixed(2)]
 }
 
-/** a speaker on the back lawn near the crowd, or null at the limit */
+/**
+ * Where a new speaker stands: the middle of the back lawn, near the crowd, unless its reach ring would take in a food
+ * table or the first places of its line (foodKeepOut); then the open spot across the lawn nearest the middle whose
+ * ring keeps clear of them. The middle when nowhere on the lawn does.
+ */
+function speakerSpot(): [number, number] {
+  const s = useToy.getState()
+  const keep = foodKeepOut(s.layout, s.yardProps)
+  const clear = (x: number, y: number) => keep.every((c) => Math.hypot(x - c.x, y - c.y) >= SPEAKER_REACH + c.r)
+  const mid = backLawnSpot(0.5, 0.55)
+  if (clear(mid[0], mid[1])) return mid
+  let best = mid
+  let bestD = Infinity
+  for (let i = 1; i <= 9; i++) {
+    for (let j = 1; j <= 9; j++) {
+      const p = backLawnSpot(i / 10, j / 10)
+      const d = Math.hypot(p[0] - mid[0], p[1] - mid[1])
+      if (d < bestD && clear(p[0], p[1])) {
+        best = p
+        bestD = d
+      }
+    }
+  }
+  return best
+}
+
+/** a speaker on the back lawn near the crowd, its dance ring clear of the food tables, or null at the limit */
 export function addSpeaker(): string | null {
   if (ofKind('speaker').length >= MAX_SPEAKERS) return null
-  const [x, y] = backLawnSpot(0.5, 0.55)
+  const [x, y] = speakerSpot()
   return useToy.getState().addYardProp('speaker', x, y, 0)
 }
 
