@@ -63,7 +63,10 @@ const FIXES: Partial<Record<InsightActionId, Fix>> = {
       putFoodOnLawn()
       return true
     },
-    measure: 'stuck',
+    // plates served from the start of the night to the minute: the jam's spot is where the table stood, so a count of
+    // guests stuck there always drops once it moves, whatever the night did
+    count: (w) => w.summary().fed,
+    measure: 'fed',
   },
   'add-food': {
     label: 'a second food table',
