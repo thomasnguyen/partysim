@@ -7,6 +7,7 @@
 //   node scripts/sim-night.mjs --seeds 1031 --houses home
 //   node scripts/sim-night.mjs --cues '[{"kind":"scare",...}]'   the host's cues (JSON, or a .json file); prints each one's hits
 // `fp` is the Night_Fingerprint: every guest's x, y, state and mood at minutes 60, 120 and 200, hashed.
+//   node scripts/sim-night.mjs --arrangement '{"drinks":{"x":3,"y":-4,"yaw":0}}'   the house rearranged (layout/arrange.ts)
 // The boot house is the owner's draft (docs/local/house/my-house.plan.json, private, dev only); without it, the samples.
 import { build } from 'esbuild'
 import { existsSync, mkdtempSync, writeFileSync } from 'node:fs'
@@ -23,6 +24,10 @@ const seeds = opt('--seeds', '1,2,1031').split(',').map(Number)
 const houses = opt('--houses', 'home,cottage,longhouse,lanterncourt').split(',')
 const cuesArg = opt('--cues', null)
 const cues = cuesArg ? JSON.parse(cuesArg.trim().startsWith('[') ? cuesArg : (await import('node:fs')).readFileSync(cuesArg, 'utf8')) : null
+// an arrangement needs a checkout that has layout/arrange.ts; without the flag, every checkout runs the house as built
+const arrangement = opt('--arrangement', null)
+const arranges = existsSync(join(root, 'src/layout/arrange.ts'))
+if (arrangement && !arranges) throw new Error(`--arrangement: ${root} has no src/layout/arrange.ts`)
 
 const entry = `
 import { createWorld } from '${root}/src/sim/world'
@@ -32,10 +37,13 @@ import { defaultEvents } from '${root}/src/sim/types'
 import { siteOf } from '${root}/src/layout/derive'
 import { compilePlan } from '${root}/src/editor/compile'
 import * as decor from '${root}/src/shop/decorPlan'
-export function run(planJson, houses, seeds, cues) {
+${arranges ? `import { arrange, carryArrangement } from '${root}/src/layout/arrange'` : 'const arrange = (L) => L, carryArrangement = (a) => a'}
+export function run(planJson, houses, seeds, cues, arrangement) {
   const cases = []
   if (planJson && houses.includes('home')) cases.push(['home', compilePlan(planJson).layout])
   for (const L of layouts) if (houses.includes(L.id)) cases.push([L.id, L])
+  // the store's path: the arrangement kept to what the house has, folded into the layout
+  if (arrangement) for (const c of cases) c[1] = arrange(c[1], carryArrangement(arrangement, c[1]))
   const COOL = new Set(['study', 'bedroom', 'bath'])
   const out = []
   for (const [name, L] of cases) {
@@ -99,7 +107,7 @@ await build({ entryPoints: [join(dir, 'entry.ts')], bundle: true, platform: 'nod
 const { run } = await import(pathToFileURL(join(dir, 'out.mjs')).href)
 const { readFileSync } = await import('node:fs')
 const planJson = existsSync(plan) ? JSON.parse(readFileSync(plan, 'utf8')) : null
-for (const r of run(planJson, houses, seeds, cues)) {
+for (const r of run(planJson, houses, seeds, cues, arrangement ? JSON.parse(arrangement) : null)) {
   const { house, seed, giveUps, stuck, at, hungryTop, talk, fed, wait, maxFoodLine, early, served, food, hash, fp, hits, msPerStep, replay } = r
   console.log(`${house.padEnd(9)} s${String(seed).padEnd(5)} giveUps ${String(giveUps).padStart(3)} stuck ${String(stuck).padStart(4)}m | 9:00 ${at[60]} 10:05 ${at[125]} 11:30 ${at[210]} | hungryTop ${hungryTop}m | talk ${talk} | fed ${fed} wait ${wait} maxLine ${maxFoodLine} | early ${early} drinks ${served} | food@${food} | ${msPerStep}ms ${hash} fp ${fp}${cues ? ` hits ${hits}` : ''}${replay === null ? '' : replay ? ' replays' : ' REPLAY DIFFERS'}`)
 }

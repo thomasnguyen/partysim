@@ -1,0 +1,4 @@
+/* The Replay_Note (ReplayNote.tsx): the insight tag's beat pill with the count as its only line, so the count sits at the
+   top of the pill instead of under a sentence. Still a caption: 12.5-13 px, never a hero number. */
+.replay-anchor .insight-tag__count { margin-top: 0; }
+.replay-anchor .insight-tag__note { margin-top: 3px; }

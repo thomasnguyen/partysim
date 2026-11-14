@@ -17,13 +17,15 @@ import { MAX_GUESTS, PARTY_IDLE_MIN, PARTY_LENGTH_MIN, PARTY_START_MIN, defaultE
 import { NOTES_MAX } from '../sim/games'
 import { MAX_CUES, type Cue } from '../sim/types'
 import { simFrame } from '../sim/host'
+import type { Arrangement } from '../layout/types'
+import { arrange, carryArrangement, isEmptyArrangement } from '../layout/arrange'
 
 /** what partySync.ts saves and restores: the house, the night and the decor. See shared-party-record design.md. */
 export interface PartySnapshot {
   house: { sample: string } | { plan: HousePlan }
   night: { date: string; startMin: number; target: number; events: PartyEvent[]; attraction: { x: number; y: number; yaw: number }; cues?: Cue[] }
   /** `roomSettings`: each room's light by room id (absent in snapshots saved before rooms had lights) */
-  decor: { lookId: LookId | null; decorLevel: 0 | 1 | 2 | 3; props: PlacedProp[]; yardProps: PlacedYardProp[]; budget: number; roomSettings?: Record<string, RoomSettings> }
+  decor: { lookId: LookId | null; decorLevel: 0 | 1 | 2 | 3; props: PlacedProp[]; yardProps: PlacedYardProp[]; budget: number; roomSettings?: Record<string, RoomSettings>; arrangement?: Arrangement }
 }
 
 export type Phase = 'intro' | 'live'
@@ -121,6 +123,8 @@ export interface ToyState {
    * the editor reads this and needs no change.
    */
   layout: Layout
+  /** the host's rearrangement of the house (doors, push-back, moved tables), folded into `layout`; `{}` = as built */
+  arrangement: Arrangement
   /** the whole house, every storey; the editor and the plan views read this */
   house: Layout
   /** the user's own editable plan when one is loaded (local only); null while on a bundled sample */
@@ -171,6 +175,8 @@ export interface ToyState {
   focusProductId: string | null
 
   setHaunt: (v: number) => void
+  /** rearrange the house: `layout` becomes the arranged storey and the world rebuilds on it (replaySameSeed seeks back) */
+  setArrangement: (next: Arrangement) => void
   /** one tap on the sky: night if the house is on the day side of 0.5, day otherwise; the party carries on */
   flipSky: () => void
   addYardProp: (kind: YardPropKind, x: number, y: number, yaw?: number, length?: number) => string
@@ -258,7 +264,27 @@ const boot = (() => {
   const draft = typeof window !== 'undefined' ? loadSavedDraft() : null
   return { house: sampleLayout, plan: draft, draft }
 })()
-const initialLayout = levelOf(boot.house, 0)
+/** the house as built: one object, so an empty arrangement never reads as a change */
+const NO_ARRANGEMENT: Arrangement = {}
+const arrangedMemo = new WeakMap<Layout, { a: Arrangement; layout: Layout }>()
+/**
+ * The storey guests walk with the host's arrangement folded in (entries the house lacks dropped). The same object for
+ * the same house and arrangement, since the world rebuilds whenever the layout object changes (scene/SimDriver.tsx).
+ */
+const arrangedLayout = (house: Layout, a: Arrangement): Layout => {
+  const hit = arrangedMemo.get(house)
+  if (hit && hit.a === a) return hit.layout
+  const base = levelOf(house, 0)
+  const layout = arrange(base, carryArrangement(a, base))
+  arrangedMemo.set(house, { a, layout })
+  return layout
+}
+/** `a` kept to what `house` still has; the shared empty arrangement when nothing is left */
+const carryTo = (a: Arrangement | undefined, house: Layout): Arrangement => {
+  const kept = a ? carryArrangement(a, levelOf(house, 0)) : NO_ARRANGEMENT
+  return isEmptyArrangement(kept) ? NO_ARRANGEMENT : kept
+}
+const initialLayout = arrangedLayout(boot.house, NO_ARRANGEMENT)
 
 /** keep props whose room survived an edit; re-seed when the house is a different one */
 const carryProps = (props: PlacedProp[], layout: Layout) => {
@@ -298,10 +324,13 @@ const keepPlan = (p: PartyState) => ({ date: p.date, startMin: p.startMin, guest
  * and leaves the yard, look and lights alone; a different house starts dressed fresh.
  */
 const houseReset = (s: ToyState, house: Layout, { keepProps = false } = {}): Partial<ToyState> => {
-  const layout = levelOf(house, 0)
+  // an edited plan keeps the arrangement's doors, rooms and tables that survived; a different house starts as built
+  const arrangement = keepProps ? carryTo(s.arrangement, house) : NO_ARRANGEMENT
+  const layout = arrangedLayout(house, arrangement)
   return {
     house,
     layout,
+    arrangement,
     ...(keepProps
       ? { props: carryProps(s.props, layout) }
       : { props: seedProps(layout), yardProps: [], lookId: null, decorLevel: 2, roomSettings: defaultRoomSettings(layout) }),
@@ -438,6 +467,12 @@ export const useToy = create<ToyState>((set, get) => ({
   selectCue: (id) => set((s) => ({ party: { ...s.party, selectedCueId: id } })),
 
   layout: initialLayout,
+  arrangement: NO_ARRANGEMENT,
+  setArrangement: (next) =>
+    set((s) => {
+      const arrangement = carryTo(next, s.house)
+      return { arrangement, layout: arrangedLayout(s.house, arrangement) }
+    }),
   house: boot.house,
   plan: boot.plan,
   draft: boot.draft,
@@ -527,16 +562,17 @@ export const useToy = create<ToyState>((set, get) => ({
     set((s) => ({ ...houseReset(s, c.layout), plan, draft: plan }))
     return { ok: true }
   },
-  previewHouse: (house) => {
-    const layout = levelOf(house, 0)
-    set((s) => ({
-      house,
-      layout,
-      props: carryProps(s.props, layout),
-      selectedRoomId: s.selectedRoomId && layout.rooms.some((r) => r.id === s.selectedRoomId) ? s.selectedRoomId : null,
-      closeUpRoomId: null,
-    }))
-  },
+  previewHouse: (house) =>
+    set((s) => {
+      const layout = arrangedLayout(house, s.arrangement)
+      return {
+        house,
+        layout,
+        props: carryProps(s.props, layout),
+        selectedRoomId: s.selectedRoomId && layout.rooms.some((r) => r.id === s.selectedRoomId) ? s.selectedRoomId : null,
+        closeUpRoomId: null,
+      }
+    }),
   applyPlan: (plan) => {
     const c = compilePlan(plan)
     const fatal = c.problems.filter((p) => p.fatal)
@@ -562,22 +598,30 @@ export const useToy = create<ToyState>((set, get) => ({
     }
     if ('plan' in house) {
       const c = compilePlan(house.plan)
-      if (!c.problems.some((p) => p.fatal)) houseFields = { house: c.layout, layout: levelOf(c.layout, 0), plan: house.plan, draft: house.plan }
+      if (!c.problems.some((p) => p.fatal)) houseFields = { house: c.layout, plan: house.plan, draft: house.plan }
     } else {
       const layout = layouts.find((l) => l.id === house.sample) ?? sampleLayout
-      houseFields = { house: layout, layout: levelOf(layout, 0), plan: null, draft: null }
+      houseFields = { house: layout, plan: null, draft: null }
     }
-    set((s) => ({
-      ...houseFields,
-      party: { ...s.party, ...snapshot.night },
-      lookId: snapshot.decor.lookId,
-      decorLevel: snapshot.decor.decorLevel,
-      props: snapshot.decor.props,
-      yardProps: snapshot.decor.yardProps,
-      budget: snapshot.decor.budget,
-      // the rooms' lights as the host left them (a snapshot from before rooms had lights: the house's defaults)
-      roomSettings: snapshot.decor.roomSettings ?? defaultRoomSettings(houseFields.layout ?? s.layout),
-    }))
+    set((s) => {
+      // the arrangement as the host left it, kept to what the restored house still has
+      const restoredHouse = houseFields.house ?? s.house
+      const arrangement = carryTo(snapshot.decor.arrangement, restoredHouse)
+      const layout = arrangedLayout(restoredHouse, arrangement)
+      return {
+        ...houseFields,
+        layout,
+        arrangement,
+        party: { ...s.party, ...snapshot.night },
+        lookId: snapshot.decor.lookId,
+        decorLevel: snapshot.decor.decorLevel,
+        props: snapshot.decor.props,
+        yardProps: snapshot.decor.yardProps,
+        budget: snapshot.decor.budget,
+        // the rooms' lights as the host left them (a snapshot from before rooms had lights: the house's defaults)
+        roomSettings: snapshot.decor.roomSettings ?? defaultRoomSettings(layout),
+      }
+    })
   },
   stage: bootStage(),
   setStage: (stage) =>
@@ -608,7 +652,7 @@ export const roomLight = (s: ToyState, roomId: string): RoomLight => s.roomSetti
 export const snapshotOf = (s: ToyState): PartySnapshot => ({
   house: s.plan ? { plan: s.plan } : { sample: s.house.id },
   night: { date: s.party.date, startMin: s.party.startMin, target: s.party.target, events: s.party.events, attraction: s.party.attraction, ...(s.party.cues.length ? { cues: s.party.cues } : {}) },
-  decor: { lookId: s.lookId, decorLevel: s.decorLevel, props: s.props, yardProps: s.yardProps, budget: s.budget, roomSettings: s.roomSettings },
+  decor: { lookId: s.lookId, decorLevel: s.decorLevel, props: s.props, yardProps: s.yardProps, budget: s.budget, roomSettings: s.roomSettings, ...(isEmptyArrangement(s.arrangement) ? {} : { arrangement: s.arrangement }) },
 })
 
 /**

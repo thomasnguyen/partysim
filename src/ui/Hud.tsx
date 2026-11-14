@@ -18,6 +18,7 @@ import { PhotoPins } from './PhotoPins'
 import { InsightTag } from './InsightTag'
 import { AttractionTag } from './AttractionTag'
 import { BarTag, FoodTag, SpeakerTag } from './YardTag'
+import { ReplayNote } from './ReplayNote'
 import { Timeline } from './Timeline'
 import { NightRecap } from './NightRecap'
 import { Vibe } from './Vibe'
@@ -172,6 +173,7 @@ export function Hud() {
             <SpeakerTag />
             <BarTag />
             <FoodTag />
+            <ReplayNote />
             <EventTag />
             <GuestCard />
             <Vibe />

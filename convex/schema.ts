@@ -39,6 +39,8 @@ export default defineSchema({
       target: v.number(),
       events: v.any(),
       attraction: v.object({ x: v.number(), y: v.number(), yaw: v.number() }),
+      // the host's timed cues; optional, so rows saved before cues still load
+      cues: v.optional(v.any()),
     }),
     decor: v.object({
       lookId: v.union(v.string(), v.null()),
@@ -48,6 +50,8 @@ export default defineSchema({
       budget: v.number(),
       // each room's light by room id; optional, so rows saved before rooms had lights still load
       roomSettings: v.optional(v.record(v.string(), v.object({ light: v.union(v.literal('bright'), v.literal('cozy'), v.literal('dark')) }))),
+      // the host's rearrangement of the house; optional, absent when the house is as built
+      arrangement: v.optional(v.any()),
     }),
     updatedAt: v.number(),
   }).index('by_party', ['partyId']),

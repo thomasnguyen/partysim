@@ -169,6 +169,8 @@ export interface Layout {
   scale?: { basis: string; confidence: Confidence }
   /** plain-language assumptions behind an imported plan, shown in the editor */
   assumptions?: string[]
+  /** the host's rearrangement, folded in by layout/arrange.ts (the site already carries its moved tables) */
+  arrangement?: Arrangement
 }
 
 /** Decor toys. The props shelf and the scene both key off this. */
@@ -217,3 +219,17 @@ export const WALL_DEFAULTS = {
   windowHeight: 1.2,
   windowSill: 0.95,
 } as const
+
+/** the house as the host rearranged it; untimed, applied to the Layout by layout/arrange.ts */
+export interface Arrangement {
+  /** Interior_Doors shut all night, by Door_Key */
+  doorsShut?: string[]
+  /** rooms whose Centre_Pieces are pushed to the south wall (layout/pushBack.ts) */
+  pushedBack?: string[]
+  /** the house's own drinks table, moved */
+  drinks?: { x: number; y: number; yaw: number }
+  /** yard party tables moved, by index into site.tables */
+  tables?: { i: number; x: number; y: number; yaw: number }[]
+  /** the fire pit, moved (becomes site.firePit, which shop/decorPlan.ts already honours) */
+  firePit?: { x: number; y: number }
+}

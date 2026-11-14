@@ -9,6 +9,8 @@ const nightValidator = v.object({
   target: v.number(),
   events: v.any(),
   attraction: v.object({ x: v.number(), y: v.number(), yaw: v.number() }),
+  // the host's timed cues (src/sim/types.ts Cue); optional, so rows saved before cues still load
+  cues: v.optional(v.any()),
 })
 const decorValidator = v.object({
   lookId: v.union(v.string(), v.null()),
@@ -17,6 +19,8 @@ const decorValidator = v.object({
   yardProps: v.any(),
   budget: v.number(),
   roomSettings: v.optional(v.record(v.string(), v.object({ light: v.union(v.literal('bright'), v.literal('cozy'), v.literal('dark')) }))),
+  // the host's rearrangement of the house (src/layout/types.ts Arrangement); optional, absent when the house is as built
+  arrangement: v.optional(v.any()),
 })
 
 export const get = query({

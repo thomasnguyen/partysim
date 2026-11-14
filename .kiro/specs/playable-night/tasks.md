@@ -54,44 +54,57 @@ it. Evidence goes under `docs/local/evidence/playable-night/<lane>/`. Phase 2 (r
 
 ## Lane `arrange-core` (wave 1)
 
-- [ ] 4. The arranged layout
-  - [ ] 4.1 Types and `arrange()`
+- [x] 4. The arranged layout
+  - [x] 4.1 Types and `arrange()`
     - `layout/types.ts`: `Arrangement`, `Layout.arrangement?`. `layout/arrange.ts`: `doorKey`, `isInteriorDoor`,
       `arrange`, `carryArrangement`, `isEmptyArrangement`.
     - _Requirements: 2.4, 2.6_
-  - [ ] 4.2 Store
+  - [x] 4.2 Store
     - `arrangement`, `setArrangement`; `layout` = `arrange(levelOf(house, 0), arrangement)` at boot, in `houseReset`
       (carry with `keepProps`, else `{}`), `previewHouse`, `restoreNight`; `PartySnapshot.decor.arrangement?` and the
       `snapshotOf` decor line.
     - _Requirements: 2.4, 2.5, 2.6_
-  - [ ] 4.3 The world follows the layout object
+  - [x] 4.3 The world follows the layout object
     - `scene/SimDriver.tsx` `worldFor` rebuilds when `cached.layout !== layout`.
     - _Requirements: 2.4_
-  - [ ]* 4.4 Check Property 3 and the rebuild cost
+  - [x]* 4.4 Check Property 3 and the rebuild cost
     - **Property 3: The world walks the house on screen**
     - Console: `setArrangement({ drinks: { x, y, yaw } })`, then `simFrame.world.layout === __toyStore.getState().layout`;
       the same after a reload. Film the change at 1440x900 and report the longest frame (Risk 1).
     - **Validates: Requirements 2.1, 2.4, 2.5**
+    - Evidence: Property 3 holds after `setArrangement`, after a replay and after a reload; the editor's preview and
+      cancel keep the world. Rebuild: one hitch of 83-100 ms (dev build) on a drinks-table move, mostly `Furniture.tsx`
+      rebuilding every room's geometry (~45 ms), `Decor.tsx` (~20 ms), `Yard.tsx`, `FoodTag`'s food spot and the world (~6 ms).
+      `docs/local/evidence/playable/arrange-core/`.
 
 - [ ] 5. The same-seed replay and its note
-  - [ ] 5.1 `state/sameSeed.ts`
+  - [x] 5.1 `state/sameSeed.ts`
     - `useReplay`, `replaySameSeed(change, read, caption)`: always restart and seek back; a beat from minute 20.
     - _Requirements: 2.1, 2.2_
-  - [ ] 5.2 `ui/ReplayNote.tsx`
+  - [x] 5.2 `ui/ReplayNote.tsx`
     - `replaynote.css`; mounted in `ui/Hud.tsx`; floats over `beat.at` via `registerAnchor`; `replay-note`, `replay-count`;
       "same seed, illustrative"; gold when better, lavender when not (as the insight result does).
     - Acceptance: a 1440x900 still of the note over the drinks table after a console `replaySameSeed` at `seekParty(120)`.
+    - Evidence: `docs/local/evidence/playable/arrange-core/before.png`, `after.png` (the drinks table moved, the crowd at it,
+      "minutes per drink by 10:00 pm 29 → 30 · Same seed, same minute · illustrative"; the note stacks above the Food
+      table caption there, as two close captions do).
     - _Requirements: 2.2, 2.3_
   - [ ] 5.3 Saving
     - `convex/parties.ts` and `convex/schema.ts`: `night.cues` and `decor.arrangement` optional; `state/partySync.ts`
       retries without them on rejection; push to the dev deployment only.
     - Acceptance: reload keeps an arrangement and a cue (local); the hosted save succeeds on dev.
+    - Status: written, not pushed. Until `npx convex dev` pushes the two fields, the dev deployment rejects
+      `decor.arrangement` and the save retries without it; this device keeps its own copy (`hauntplan.night.extra`), so a
+      reload keeps the arrangement (seen). The cue half is checked once `cue-core` merges.
     - _Requirements: 1.7, 2.5_
-  - [ ]* 5.4 Check Property 2 with an empty arrangement
+  - [x]* 5.4 Check Property 2 with an empty arrangement
     - **Property 2: No cue, no change** · add `--arrangement <json>` to `scripts/sim-night.mjs`
     - **Validates: Requirements 2.4**
+    - Evidence: `node scripts/sim-night.mjs --seeds 1031,7` with no flag and with `--arrangement '{}'` print the same
+      nights as `--root` on `lane/playable` (41507a6) for all four houses (ms per step aside); a moved drinks table,
+      table and fire pit change the night and still replay.
 
-- [ ] 6. Checkpoint - `npm run check` and `npm run unused` pass
+- [x] 6. Checkpoint - `npm run check` and `npm run unused` pass
   - Ensure the build and lint pass, ask the user if questions arise.
 
 ## Lane `move-decor` (wave 1)
