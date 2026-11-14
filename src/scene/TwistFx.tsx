@@ -64,93 +64,122 @@ const drv = {
 
 const fract = (x: number) => x - Math.floor(x)
 
-/** Sets env.twistFx each frame from the live event's twist. Mount right after EnvDriver (same priority, after it). */
+/** Sets env.twistFx each frame from the live event's twist, then a power trip's dark over it. Mount right after
+ *  EnvDriver (same priority, after it). */
 export function TwistDriver() {
   useFrame((_, dt) => {
-    const s = useToy.getState()
-    const { party, layout } = s
-    const active = s.cinematic || s.phase !== 'live' ? null : (party.summary?.activeEvent ?? null)
-    const ev = findEvent(party.events, active)
-    if (ev ? ev.id !== drv.fxEvId || ev.twist !== drv.fxTwist : drv.fxEvId !== null) {
-      drv.fxEvId = ev ? ev.id : null
-      drv.fxTwist = ev?.twist
-      drv.fx = ev ? twistOf(ev) : undefined
-    }
-    const fx = ev ? (drv.fx?.fx ?? null) : null
-    const wantId = fx && ev ? ev.id : null
-
-    // another twist (or none): fade the current one out first, then switch
-    if ((wantId !== drv.id || fx !== drv.kind) && drv.raw <= 0.001) {
-      drv.id = wantId
-      drv.kind = fx
-      drv.events = null
-      drv.nextFlash = env.time + 0.5
-    }
-    const same = ev !== null && wantId !== null && wantId === drv.id && fx === drv.kind
-    if (same && (drv.events !== party.events || drv.layout !== layout || drv.attraction !== party.attraction || drv.yard !== s.yardProps)) {
-      drv.events = party.events
-      drv.layout = layout
-      drv.attraction = party.attraction
-      drv.yard = s.yardProps
-      const p = eventSpotOf(ev, layout, party.attraction, s.yardProps)
-      twistFx.x = p.x
-      twistFx.y = p.y
-      const r = RING_R[ev.style] * 1.9
-      twistFx.r2 = r * r
-      twistFx.share = ev.share
-      const [X, Z] = toWorld(layout, p.x, p.y)
-      twistFx.wx = X
-      twistFx.wz = Z
-      twistFx.wy = groundY(layout, p.x, p.y)
-    }
-    // the clock fades it over the game's first and last minute; the real-time ramp covers a seek or a new pick
-    const minute = simFrame.world?.minute ?? 0
-    const target = same ? clamp01(Math.min(minute - ev.at, ev.at + ev.duration - minute) / FADE_MIN) : 0
-    const step = dt / FADE_S
-    const was = drv.raw
-    drv.raw = drv.raw < target ? Math.min(target, drv.raw + step) : Math.max(target, drv.raw - step)
-    // the dark lands like a power cut: on the frame a dark twist starts coming up, every lamp in the house dips once
-    if (was <= 0 && drv.raw > 0 && drv.kind && CUTS[drv.kind]) twistFx.cutAt = env.time
-
-    const still = s.reducedMotion
-    twistFx.still = still
-    const kind = drv.raw > 0 ? drv.kind : null
-    twistFx.kind = kind
-    const k = easeInOutSine(drv.raw)
-    twistFx.k = k
-    if (!kind) {
-      twistFx.ambient = 1
-      twistFx.yard = 1
-      twistFx.rooms = 1
-      twistFx.lamp = 1
-      twistFx.beam = 0
-      twistFx.out = 0
-      twistFx.flicker = 0
-      twistFx.sync = 0
-      twistFx.flash = 0
-      return
-    }
-    const d = DIALS[kind]
-    twistFx.yard = lerp(1, d.yard, k)
-    twistFx.rooms = lerp(1, d.rooms, k)
-    twistFx.lamp = lerp(1, d.lamp, k)
-    twistFx.beam = d.beam * k
-    twistFx.out = kind === 'lights-out' ? drv.raw : 0
-    twistFx.flicker = kind === 'flicker' ? k : 0
-    twistFx.sync = kind === 'sync' ? k : 0
-    twistFx.beat = still ? 0 : env.time * Math.PI * (BPM / 60)
-    // the flash: a pop every 3 to 5 s once the twist is up, 120 ms to fade
-    if (kind === 'flash' && !still && drv.raw > 0.6 && env.time >= drv.nextFlash) {
-      drv.flashAt = env.time
-      drv.nextFlash = env.time + 3 + 2 * fract(Math.sin(env.time * 91.7) * 43758.5453)
-    }
-    twistFx.flash = kind === 'flash' && !still ? Math.exp(-(env.time - drv.flashAt) / 0.12) * k : 0
-    // the yard lamps pulse on the sync beat; a flash lights the whole yard for a blink
-    if (kind === 'sync' && !still) twistFx.yard *= 1 - 0.35 * k * (1 - Math.abs(Math.sin(twistFx.beat)))
-    if (kind === 'flicker') twistFx.yard *= roomFlickerYard()
-    twistFx.ambient = lerp(1, d.ambient, k) * (1 + 1.6 * twistFx.flash)
+    twistFrame(dt)
+    powerFrame(dt)
   }, -2)
   return null
+}
+
+/** the power trip (a trouble cue) at full strength: the house's lamps and windows nearly out, the yard's lamps and the
+ *  moon's rig down with it (the whole circuit trips). Eased in fast, back slower; the house dips as it goes and returns. */
+const POWER = { rooms: 0.1, ambient: 0.74, yard: 0.4, lamp: 0.35 }
+const POWER_IN_S = 0.35
+const POWER_OUT_S = 1.2
+const pow = { on: false, raw: 0 }
+
+function powerFrame(dt: number) {
+  const s = useToy.getState()
+  const on = !s.cinematic && s.phase === 'live' && !!simFrame.world?.trouble.power
+  if (on !== pow.on) {
+    pow.on = on
+    twistFx.cutAt = env.time
+  }
+  pow.raw = on ? Math.min(1, pow.raw + dt / POWER_IN_S) : Math.max(0, pow.raw - dt / POWER_OUT_S)
+  if (pow.raw <= 0) return
+  const k = easeInOutSine(pow.raw)
+  twistFx.rooms *= lerp(1, POWER.rooms, k)
+  twistFx.yard *= lerp(1, POWER.yard, k)
+  twistFx.lamp *= lerp(1, POWER.lamp, k)
+  twistFx.ambient *= lerp(1, POWER.ambient, k)
+}
+
+function twistFrame(dt: number) {
+  const s = useToy.getState()
+  const { party, layout } = s
+  const active = s.cinematic || s.phase !== 'live' ? null : (party.summary?.activeEvent ?? null)
+  const ev = findEvent(party.events, active)
+  if (ev ? ev.id !== drv.fxEvId || ev.twist !== drv.fxTwist : drv.fxEvId !== null) {
+    drv.fxEvId = ev ? ev.id : null
+    drv.fxTwist = ev?.twist
+    drv.fx = ev ? twistOf(ev) : undefined
+  }
+  const fx = ev ? (drv.fx?.fx ?? null) : null
+  const wantId = fx && ev ? ev.id : null
+
+  // another twist (or none): fade the current one out first, then switch
+  if ((wantId !== drv.id || fx !== drv.kind) && drv.raw <= 0.001) {
+    drv.id = wantId
+    drv.kind = fx
+    drv.events = null
+    drv.nextFlash = env.time + 0.5
+  }
+  const same = ev !== null && wantId !== null && wantId === drv.id && fx === drv.kind
+  if (same && (drv.events !== party.events || drv.layout !== layout || drv.attraction !== party.attraction || drv.yard !== s.yardProps)) {
+    drv.events = party.events
+    drv.layout = layout
+    drv.attraction = party.attraction
+    drv.yard = s.yardProps
+    const p = eventSpotOf(ev, layout, party.attraction, s.yardProps)
+    twistFx.x = p.x
+    twistFx.y = p.y
+    const r = RING_R[ev.style] * 1.9
+    twistFx.r2 = r * r
+    twistFx.share = ev.share
+    const [X, Z] = toWorld(layout, p.x, p.y)
+    twistFx.wx = X
+    twistFx.wz = Z
+    twistFx.wy = groundY(layout, p.x, p.y)
+  }
+  // the clock fades it over the game's first and last minute; the real-time ramp covers a seek or a new pick
+  const minute = simFrame.world?.minute ?? 0
+  const target = same ? clamp01(Math.min(minute - ev.at, ev.at + ev.duration - minute) / FADE_MIN) : 0
+  const step = dt / FADE_S
+  const was = drv.raw
+  drv.raw = drv.raw < target ? Math.min(target, drv.raw + step) : Math.max(target, drv.raw - step)
+  // the dark lands like a power cut: on the frame a dark twist starts coming up, every lamp in the house dips once
+  if (was <= 0 && drv.raw > 0 && drv.kind && CUTS[drv.kind]) twistFx.cutAt = env.time
+
+  const still = s.reducedMotion
+  twistFx.still = still
+  const kind = drv.raw > 0 ? drv.kind : null
+  twistFx.kind = kind
+  const k = easeInOutSine(drv.raw)
+  twistFx.k = k
+  if (!kind) {
+    twistFx.ambient = 1
+    twistFx.yard = 1
+    twistFx.rooms = 1
+    twistFx.lamp = 1
+    twistFx.beam = 0
+    twistFx.out = 0
+    twistFx.flicker = 0
+    twistFx.sync = 0
+    twistFx.flash = 0
+    return
+  }
+  const d = DIALS[kind]
+  twistFx.yard = lerp(1, d.yard, k)
+  twistFx.rooms = lerp(1, d.rooms, k)
+  twistFx.lamp = lerp(1, d.lamp, k)
+  twistFx.beam = d.beam * k
+  twistFx.out = kind === 'lights-out' ? drv.raw : 0
+  twistFx.flicker = kind === 'flicker' ? k : 0
+  twistFx.sync = kind === 'sync' ? k : 0
+  twistFx.beat = still ? 0 : env.time * Math.PI * (BPM / 60)
+  // the flash: a pop every 3 to 5 s once the twist is up, 120 ms to fade
+  if (kind === 'flash' && !still && drv.raw > 0.6 && env.time >= drv.nextFlash) {
+    drv.flashAt = env.time
+    drv.nextFlash = env.time + 3 + 2 * fract(Math.sin(env.time * 91.7) * 43758.5453)
+  }
+  twistFx.flash = kind === 'flash' && !still ? Math.exp(-(env.time - drv.flashAt) / 0.12) * k : 0
+  // the yard lamps pulse on the sync beat; a flash lights the whole yard for a blink
+  if (kind === 'sync' && !still) twistFx.yard *= 1 - 0.35 * k * (1 - Math.abs(Math.sin(twistFx.beat)))
+  if (kind === 'flicker') twistFx.yard *= roomFlickerYard()
+  twistFx.ambient = lerp(1, d.ambient, k) * (1 + 1.6 * twistFx.flash)
 }
 
 /** the outdoor lamps sag with the house's power, a touch gentler */
