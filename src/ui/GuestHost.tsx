@@ -39,6 +39,59 @@ interface Line {
   extra?: ReactNode
 }
 
+/** "Witches, Ghosts, Anything" as a poll's answers: trimmed, no blanks or repeats, at most four, each at most 24 characters */
+const optionsOf = (s: string) => [...new Set(s.split(',').map((o) => o.trim().slice(0, 24).trim()).filter(Boolean))].slice(0, 4)
+
+/** the host's own questions in See all: each poll with a remove (its votes go with it), then a question to ask */
+function AskPolls({ polls }: { polls: PollDoc[] }) {
+  const [q, setQ] = useState('')
+  const [opts, setOpts] = useState('')
+  const options = optionsOf(opts)
+  const ready = q.trim().length > 0 && options.length >= 2
+  const ask = () => {
+    if (!ready) return
+    partyDb.add<PollDoc>('polls', { by: 'host', q: q.trim(), options })
+    setQ('')
+    setOpts('')
+  }
+  const drop = (poll: PollDoc) => {
+    for (const vote of partyDb.list<VoteDoc>('votes')) {
+      if (vote.pollId === poll.id) partyDb.remove('votes', vote.id)
+    }
+    partyDb.remove('polls', poll.id)
+  }
+  return (
+    <div className="pulse__block" data-testid="pulse-polls-edit">
+      <p className="pulse__label">Ask the guests</p>
+      {polls.length > 0 && (
+        <ul className="pulse__ask">
+          {polls.map((p, i) => (
+            <li key={p.id} className="pulse__askrow">
+              <span>{p.q}</span>
+              <button type="button" className="pulse__askx" data-testid={`pulse-poll-remove-${i}`} aria-label={`Remove ${p.q}`} onClick={() => drop(p)}>
+                <X />
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      <form
+        className="pulse__askform"
+        onSubmit={(e) => {
+          e.preventDefault()
+          ask()
+        }}
+      >
+        <input className="pulse__askin" data-testid="pulse-poll-q" placeholder="Costume theme?" maxLength={60} value={q} onChange={(e) => setQ(e.target.value)} aria-label="Question" />
+        <input className="pulse__askin" data-testid="pulse-poll-options" placeholder="Witches, Ghosts, Anything" value={opts} onChange={(e) => setOpts(e.target.value)} aria-label="Answers, split by commas" />
+        <button type="submit" className="pulse__askgo" data-testid="pulse-poll-add" disabled={!ready}>
+          Ask
+        </button>
+      </form>
+    </div>
+  )
+}
+
 export function Pulse() {
   const replies = useCollection<ReplyDoc>('replies')
   const slots = useCollection<SlotDoc>('potluck')
@@ -275,6 +328,8 @@ export function Pulse() {
               })}
             </div>
           )}
+
+          <AskPolls polls={polls} />
 
           {polls.length > 0 && (
             <div className="pulse__block">

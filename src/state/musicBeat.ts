@@ -41,12 +41,15 @@ export const useMusic = create<MusicState>(() => ({ beat: null }))
 const COMPARE_AFTER = 20
 let raf = 0
 
+/** the average party minutes a guest waited in a drinks line for each drink served so far (0 before the first) */
+export const drinkWait = (s: PartySummary) => (s.served ? Math.round(s.waited / s.served) : 0)
+
 const read = (kind: BeatKind, s: PartySummary) => {
   switch (kind) {
     case 'dance':
       return s.danced
     case 'bar':
-      return s.served ? Math.round(s.waited / s.served) : 0
+      return drinkWait(s)
     case 'food':
       return s.fed
     default: {
@@ -125,18 +128,24 @@ export const removeSpeakers = () => {
 /** move a speaker; past the opening minutes, replay the same seed and count the dance floor again */
 export const moveSpeaker = (id: string, x: number, y: number) => compare('dance', () => useToy.getState().moveYardProp(id, x, y))
 
-/** a second drinks table across the back lawn from the first (one at most), replaying the night with it; its id */
-export function addBar(): string | null {
+/** a second drinks table across the back lawn from the first, with no replay (the insight's fix replays on its own); its id, or null when one is out */
+export function putSecondBar(): string | null {
   if (ofKind('bar').length) return null
   const site = siteOf(useToy.getState().layout)
   const lawn = site.zones.find((z) => z.id === 'back-lawn')
   // the far side of the lawn from the site's own table
   const right = lawn ? site.drinks.x < lawn.x + lawn.w / 2 : true
   const [x, y] = backLawnSpot(right ? 0.82 : 0.18, 0.4)
+  // turned to face the house, so its line runs back onto the open lawn, not into the house
+  return useToy.getState().addYardProp('bar', x, y, Math.PI)
+}
+
+/** a second drinks table across the back lawn from the first (one at most), replaying the night with it; its id */
+export function addBar(): string | null {
+  if (ofKind('bar').length) return null
   let id: string | null = null
   compare('bar', () => {
-    // turned to face the house, so its line runs back onto the open lawn, not into the house
-    id = useToy.getState().addYardProp('bar', x, y, Math.PI)
+    id = putSecondBar()
   })
   return id
 }

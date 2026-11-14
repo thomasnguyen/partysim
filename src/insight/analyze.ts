@@ -4,7 +4,7 @@
 import type { Layout, Site, SiteZone } from '../layout/types'
 import { courtAt, courtsOf, frontPathOf, gatesOf, openingPoint, roomPhrase, siteOf, streetYOf, tablesOf, ZONE_ID, zoneName } from '../layout/derive'
 import { GRIPE, type SimGrid, type World } from '../sim/types'
-import { SPEAKER_LOUD } from '../sim/tuning'
+import { QUEUE_SPACING, QUEUE_START, SPEAKER_LOUD } from '../sim/tuning'
 import { formatClock } from '../sim/clock'
 import { PLINTH_MARGIN } from '../sim/elevation'
 import { MAX_FOODS } from '../sim/tuning'
@@ -19,7 +19,7 @@ export interface PathRun {
 }
 
 /** what the advice's button does; the sentence says it in words */
-export type InsightActionId = 'pathlights' | 'move-bar' | 'open-front' | 'prop-gate' | 'move-speaker' | 'cozy-room' | 'move-food' | 'add-food'
+export type InsightActionId = 'pathlights' | 'move-bar' | 'open-front' | 'prop-gate' | 'move-speaker' | 'cozy-room' | 'move-food' | 'add-food' | 'add-bar'
 export interface InsightAction {
   id: InsightActionId | null
   /** where to put it: for 'pathlights', the run (feed straight into addYardProp('pathlights', x, y, yaw, length)) */
@@ -421,6 +421,30 @@ function foodInsight(world: World, c: Context, startMin: number, hot: Hot[]): In
   return { kind: 'jam', sentence, place: 'the food table', minute: world.minute, severity: 0.5, hot, action, stuck: stuckNear(t.x, t.y, STUCK_RADIUS) }
 }
 
+/** a drinks line this long right now, with this many thirsty guests, is worth a sentence of its own */
+const BAR_LINE_LONG = 8
+const THIRSTY_MANY = 6
+
+/**
+ * The drinks line's own sentence, when no hard jam outranks it: the line at the drinks table runs long and guests are
+ * thirsty. The fix is a second drinks table (the sim sends each guest to the shorter line), so it is said only while there
+ * is none out yet. Said over the line's tail, where a line this long reaches (the table itself often stands at the far
+ * edge of the yard, under the HUD's top corner); its count is the guests stuck there.
+ */
+function barInsight(world: World, startMin: number, hot: Hot[]): InsightResult | null {
+  if (world.yardProps.some((p) => p.kind === 'bar')) return null
+  const s = world.summary()
+  if (s.barLine < BAR_LINE_LONG || s.gripes.thirsty < THIRSTY_MANY) return null
+  const d = world.drinks
+  // the line runs from the table along its facing (sin yaw, cos yaw), QUEUE_SPACING apart from QUEUE_START
+  const along = QUEUE_START + (BAR_LINE_LONG - 1) * QUEUE_SPACING
+  const x = d.x + Math.sin(d.yaw) * along
+  const y = d.y + Math.cos(d.yaw) * along
+  const sentence = `The drinks line runs long around ${roughTime(world.minute, startMin)}; set out a second drinks table.`
+  lastDebug.cell = { x, y }
+  return { kind: 'jam', sentence, place: 'the drinks line', minute: world.minute, severity: 0.5, hot, action: { id: 'add-bar' }, stuck: stuckNear(x, y, STUCK_RADIUS) }
+}
+
 /** the speaker is the night's problem once this many guests are drowned out right now, or LOUD_SO_FAR have been tonight */
 const LOUD_MIN = 2
 const LOUD_SO_FAR = 6
@@ -551,9 +575,10 @@ function analyzeInner(world: World | null, startMin: number): InsightResult {
   const food = foodPlaces(c, world)
   const jam = jamInner(world, startMin, c, food)
   // a hard jam is the night's problem; short of one, a speaker drowning out the talk is, then a dark room nobody talks in,
-  // then the food
+  // then a long drinks line, then the food
   if (jam.severity >= 0.6) return jam
-  return loudInner(world, c) ?? darkInner(world) ?? (heat.elapsed < 8 ? null : foodInsight(world, c, startMin, jam.hot)) ?? jam
+  if (heat.elapsed < 8) return loudInner(world, c) ?? darkInner(world) ?? jam
+  return loudInner(world, c) ?? darkInner(world) ?? barInsight(world, startMin, jam.hot) ?? foodInsight(world, c, startMin, jam.hot) ?? jam
 }
 
 function jamInner(world: World, startMin: number, c: Context, food: Place[]): InsightResult {
