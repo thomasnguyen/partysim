@@ -76,8 +76,14 @@
    their position, transform and backdrop-filter in print, or the printed sheet would stay pinned inside the timeline bar.
    Their selectors carry .hud because timeline.css loads after this file and would win a tie */
 .ros__printhead { display: none; }
+.ros__cards { display: none; }
 .ros__print { flex: none; }
 @media print {
+  .ros .ros__cards { display: block; break-before: page; }
+  .ros .ros__card { break-inside: avoid; padding: 14pt 0; border-bottom: 1px dashed var(--pen); font-size: 11pt; }
+  .ros .ros__card h3 { margin: 0 0 6pt; font-size: 15pt; }
+  .ros .ros__card p { margin: 3pt 0; }
+  .ros .ros__card ol { margin: 6pt 0; padding-left: 18pt; }
   html, body, #root { height: auto; overflow: visible; background: #fff; }
   body * { visibility: hidden; }
   .ros, .ros * { visibility: visible; }

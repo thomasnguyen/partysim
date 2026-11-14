@@ -4,7 +4,7 @@
 import { useState } from 'react'
 import { useToy } from '../state/store'
 import { clockLabel, dateLabel, formatClock } from '../sim/clock'
-import { twistOf } from '../sim/games'
+import { rulesOf, twistOf, type GameRules } from '../sim/games'
 import { detailOf, lightsSays, runOfShowText, whereWord } from '../sim/runOfShow'
 import type { PartyEvent } from '../sim/types'
 import { partyDb, useCollection } from '../party/db'
@@ -41,6 +41,13 @@ const WHEN = [
   { id: 'day', label: 'The day before' },
   { id: 'hour', label: 'The last hour' },
 ] as const
+
+/** a game's supplies for the twist in play, each with how many ("Party cups (40 cups)"), for the printed rules card */
+const suppliesWithQty = (ev: PartyEvent, rules: GameRules) =>
+  rules.supplies
+    .filter((s) => !s.twist || s.twist === ev.twist)
+    .map((s) => (s.qty ? `${s.item} (${s.qty})` : s.item))
+    .join(', ')
 
 export function RunOfShow({ onDone }: { onDone: () => void }) {
   const events = useToy((s) => s.party.events)
@@ -164,6 +171,36 @@ export function RunOfShow({ onDone }: { onDone: () => void }) {
           )
         })}
       </ol>
+      <div className="ros__cards" data-testid="ros-cards">
+        {sorted.map((ev) => {
+          const rules = rulesOf(ev)
+          if (!rules) return null
+          const twist = twistOf(ev)
+          return (
+            <article key={ev.id} className="ros__card">
+              <h3>{`${ev.label} · ${formatClock(startMin + ev.at, { minutes: 'nonzero' })}`}</h3>
+              <p>
+                <b>Players:</b> {rules.players}
+              </p>
+              <p>
+                <b>Set up:</b> {rules.setup}
+              </p>
+              <ol>
+                {rules.steps.map((step) => (
+                  <li key={step}>{step}</li>
+                ))}
+              </ol>
+              {twist && (
+                <p>
+                  <b>{twist.name}:</b> {twist.text}
+                </p>
+              )}
+              <p>You need: {suppliesWithQty(ev, rules)}</p>
+              <p>Runs it: {detailOf(ev).runBy || 'the host'}</p>
+            </article>
+          )
+        })}
+      </div>
       <div className="tl-fpop__row ros__foot">
         <span className="tl-fpop__hint">Guests see the same night under Tonight on the invite.</span>
         <button type="button" className="tl-fpop__ghost ros__print" onClick={() => window.print()} data-testid="ros-print">
