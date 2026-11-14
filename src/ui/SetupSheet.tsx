@@ -197,7 +197,8 @@ function SetupSheet({ onBack }: { onBack: () => void }) {
           <div>
             <p className="sheet__kicker">Setup sheet</p>
             <h1>
-              {dateLabel(party.date)}, {clock(0)}
+              {/* a non-breaking space keeps "8 pm" together when the title wraps on a phone */}
+              {dateLabel(party.date)}, {clock(0).replace(' ', '\u00a0')}
             </h1>
           </div>
           <p className="sheet__facts">
