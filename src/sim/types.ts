@@ -460,6 +460,8 @@ export interface World {
   readonly roomLights: Readonly<Record<string, { light: RoomLight }>>
   /** guests who have talked in a circle in room `roomId` tonight (a running count; UI and insight reads, not the step) */
   talkedIn(roomId: string): number
+  /** guests who have talked in a circle in any of these rooms tonight, each counted once (UI reads, not the step) */
+  talkedInAny(roomIds: readonly string[]): number
   /** where the fire pit stands (null: none); its ring blocks walking and no circle forms on it */
   setFirePit(at: { x: number; y: number } | null): void
   /** the host's cues: copies into preallocated arrays, sorted by `at`; a cue already in this run's past never fires now */

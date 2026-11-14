@@ -33,6 +33,7 @@ import { trailerTime } from '../trailer/store'
 import { fileTexturesSettled } from './textures'
 import { TwistDriver, TwistFx } from './TwistFx'
 import { ScareFx } from './ScareFx'
+import { PaintFx } from './PaintFx'
 import { CrownDriver } from './CrownFx'
 import { TrailerBeats } from './TrailerBeats'
 import { InkDriver, PlanInk } from './PlanInk'
@@ -182,6 +183,7 @@ export function Scene() {
         <EventStage />
         <TwistFx />
         <ScareFx layout={layout} />
+        <PaintFx layout={layout} />
         <TrailerBeats />
       </group>
       <ArrivalGate root={root} />

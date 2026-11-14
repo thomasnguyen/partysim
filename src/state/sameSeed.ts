@@ -16,6 +16,8 @@ export interface ReplayBeat {
   after: number
   /** true when fewer is better (minutes per drink) */
   lowerIsBetter: boolean
+  /** said instead of the numbers when the replay lands on 0 -> 0, where a number would say nothing */
+  plain?: string
   done: boolean
   generation: number
 }

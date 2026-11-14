@@ -2977,6 +2977,16 @@ export function createWorld(
       for (let id = 0; id < Math.min(spawned, GROUP_IDS); id++) if (talkedIn[id] & (1 << k)) n++
       return n
     },
+    talkedInAny(roomIds: readonly string[]) {
+      let mask = 0
+      for (const id of roomIds) {
+        const k = layout.rooms.findIndex((r) => r.id === id)
+        if (k >= 0 && k < 32) mask |= 1 << k
+      }
+      let n = 0
+      for (let id = 0; id < Math.min(spawned, GROUP_IDS); id++) if (talkedIn[id] & mask) n++
+      return n
+    },
     cameWith(i: number) {
       const out: number[] = []
       if (i < 0 || i >= g.count) return out
