@@ -153,6 +153,7 @@ import {
   SERVE_MIN,
   PASS_STEP,
   SCARE_SLAM_R,
+  DROP_REACT,
   SCARE_FOG_R,
 } from './tuning'
 import {
@@ -501,6 +502,8 @@ export function createWorld(
     firedAt: cueFiredAt,
     hits: cueHits,
   }
+  /** a drop's guest (stable id), or -1 */
+  const cueGuest = new Int32Array(MAX_CUES).fill(-1)
 
   const applyFootprints = () => {
     const boxes = boothBoxes.length ? propBoxes.concat(boothBoxes) : propBoxes
@@ -2579,6 +2582,48 @@ export function createWorld(
     return n
   }
 
+  /** where a dropped guest landed, for the story: by the fire pit, else the usual place words */
+  const LABEL_FIRE = labelOf('by the fire pit')
+  /**
+   * The host set guest cueGuest[k] down at (cueX, cueY): out of any line or circle, onto the spot, a jump of their own,
+   * then on with the night. Someone idling joins a circle there; someone who lost a place in a line picks again;
+   * anyone else (an event, the dance floor, a table they were walking to) heads back to it once over the jump.
+   * Nobody (gone home, not here yet, on the way out) or a spot no one can stand on: nothing happens. No allocation.
+   */
+  const dropGuest = (k: number) => {
+    let i = -1
+    for (let j = 0; j < g.count; j++) {
+      if (g.id[j] === cueGuest[k]) {
+        i = j
+        break
+      }
+    }
+    const x = cueX[k]
+    const y = cueY[k]
+    if (i < 0 || purpose[i] === PURPOSE.leave || grid.isBlocked(x, y) || !reachableAt(x, y)) return
+    const st = g.state[i]
+    const lined = queueSlot[i] >= 0 || st === S.drinking || st === S.eating
+    if (lined) serveDone(barIdx[i], i)
+    circle[i] = -1
+    g.x[i] = g.px[i] = nx[i] = x
+    g.y[i] = g.py[i] = ny[i] = y
+    pathIdx[i] = 0
+    stuckFor[i] = 0
+    const p = purpose[i]
+    if (lined) pickNextGoal(i)
+    else if ((p === PURPOSE.hangout || p === PURPOSE.living || p === PURPOSE.wander) && evRole[i] !== 1) {
+      purpose[i] = PURPOSE.hangout
+      hangoutIdx[i] = -1
+      seekCircle(i, x, y)
+    }
+    g.state[i] = S.startled
+    g.react[i] = DROP_REACT
+    g.speed[i] = 0
+    const fire = firePit !== null && (x - firePit.x) ** 2 + (y - firePit.y) ** 2 < 2.5 * 2.5
+    tell(i, STORY.carried, fire ? LABEL_FIRE : whereLabel(x, y))
+    cueHits[k] = 1
+  }
+
   /** a scare's sub-kind byte */
   const SCARE_SUB = { flicker: 0, slam: 1, fog: 2 } as const satisfies Record<ScareKind, number>
   const SCARE_R2 = [0, SCARE_SLAM_R * SCARE_SLAM_R, SCARE_FOG_R * SCARE_FOG_R]
@@ -2590,6 +2635,7 @@ export function createWorld(
       if (flicker && cueRoom[k] < 0) return
       startleAt(cueX[k], cueY[k], SCARE_R2[cueSub[k]], flicker ? cueRoom[k] : -1, k, cueX[k], cueY[k])
     },
+    drop: (k: number) => dropGuest(k),
   } satisfies Record<CueKind, (k: number) => void>
   /** the handlers by kind byte (CUE[kind]) */
   const CUE_HANDLERS: ((k: number) => void)[] = []
@@ -2623,9 +2669,10 @@ export function createWorld(
       cueX[k] = c.x
       cueY[k] = c.y
       cueKind[k] = CUE[c.kind]
-      cueSub[k] = SCARE_SUB[c.scare]
-      cueRoom[k] = c.roomId === null ? -1 : layout.rooms.findIndex((r) => r.id === c.roomId)
-      cueDoor[k] = c.door === null ? -1 : doorKeys.indexOf(c.door)
+      cueSub[k] = c.kind === 'scare' ? SCARE_SUB[c.scare] : 0
+      cueRoom[k] = c.kind !== 'scare' || c.roomId === null ? -1 : layout.rooms.findIndex((r) => r.id === c.roomId)
+      cueDoor[k] = c.kind !== 'scare' || c.door === null ? -1 : doorKeys.indexOf(c.door)
+      cueGuest[k] = c.kind === 'drop' ? c.guestId : -1
       // in this run's past: it fires on the next rebuild, never retroactively now
       cueDone[k] = cueAt[k] < now ? 1 : 0
       const old = was.get(c.id)
@@ -2841,6 +2888,9 @@ export function createWorld(
       nudgeOffBlocked()
       // the new costs and patches apply to everyone on the move; who is already inside stays put
       replanMovers()
+    },
+    standable(x: number, y: number) {
+      return !grid.isBlocked(x, y) && reachableAt(x, y)
     },
     setCues(cues: readonly Cue[]) {
       setCuesImpl(cues)

@@ -113,6 +113,10 @@ export function beatLine(kind: number, arg: number, label: (k: number) => string
     }
     case STORY.ate:
       return arg <= 1 ? 'Filled a plate, no wait' : `Filled a plate after ${arg} min in the food line`
+    case STORY.carried: {
+      const where = label(arg)
+      return `Got scooped up and set down${where ? ` ${where}` : ''}`
+    }
     default:
       return ''
   }

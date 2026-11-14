@@ -292,3 +292,26 @@ it. Evidence goes under `docs/local/evidence/playable-night/<lane>/`. Phase 2 (r
       to night; day and night stills before and after under `docs/local/evidence/playable/paint/`; `sim-night.mjs
       --seeds 1031` unchanged against `lane/playable`.
     - _Requirements: 11.1, 11.2_
+
+## Lane pickup
+
+- [x] 18. Pick up a guest
+  - [x] 18.1 The drop cue in the sim
+    - `sim/types.ts`: `CUE.drop`, `DropCue`, `Cue` union, `CueDraft`, `World.standable`, `STORY.carried`;
+      `sim/tuning.ts` `DROP_REACT`; `sim/world.ts` W6c `cueGuest`, `setCuesImpl` by kind, W23c `drop` handler and
+      `LABEL_FIRE`, `standable`; store `addCue(c: CueDraft)`.
+    - Acceptance: `node scripts/sim-night.mjs --seeds 1031,7` before and after (`--root` at `1159621`) print the same
+      fingerprints (Property 2); `--cues` with a drop cue prints `replays` and the drop's hits (Property 1).
+    - _Requirements: 10.2, 1.1, 1.2_
+  - [x] 18.2 Lift, carry, drop
+    - `state/pickup.ts`; `scene/GuestPick.tsx` hold or drag to lift, the drop ring; `scene/Crowd.tsx` the held pawn;
+      `ui/CarryTag.tsx` + `carrytag.css` (mounted in `ui/Hud.tsx`); the night pauses while held; a quick click still
+      opens the guest card.
+    - Acceptance: a clip on the boot house lifting a guest off the lawn and dropping them by the fire pit; a still of
+      the refused drop over a wall.
+    - _Requirements: 10.1, 10.2_
+  - [x] 18.3 The pin and the story
+    - `src/assets/icons/pick-up.webp` (+ README); `ui/cueGlyphs.tsx` drop row; `ui/guestStory.ts` the carried beat.
+    - Acceptance: a clip of a seek back past the drop and play (dropped again at that minute); a still of the guest card's beat.
+    - _Requirements: 10.2_
+  - [x] 18.4 Checkpoint: `npm run check` passes, `npm run unused` lists nothing new, one entry in `.design/decisions.md`.
