@@ -264,7 +264,7 @@ it. Evidence goes under `docs/local/evidence/playable-night/<lane>/`. Phase 2 (r
     - Shelter in rooms and covered patios; `TroubleFx` rain over open ground only, one draw call.
     - Acceptance: a clip on the boot house: the pin drops, the lawn drains indoors; before / after with Flow on.
     - _Requirements: 17.1_
-  - [ ] 18.5 Gatecrashers
+  - [x] 18.5 Gatecrashers
     - `count` extra guests as one group, never past `MAX_GUESTS`; the tray says when the night is full.
     - _Requirements: 17.1_
   - [ ] 18.6 Roll trouble
