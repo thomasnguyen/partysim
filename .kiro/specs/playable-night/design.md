@@ -444,6 +444,57 @@ export const isPushed = (layout: Layout, roomId: string): boolean
 - **Find my limit (17).** Needs `insight/field.ts` made instance-able so a headless ladder of worlds does not clobber
   the live field.
 
+### Feature: Pick up a guest (lane pickup)
+
+Requirement 10. The second cue kind, built the way `scare` was: one row in `CUE`, one type in `Cue`, one handler, one
+glyph. Nothing reads the pointer inside the World; the drop is data.
+
+- **Cue shape** (`sim/types.ts`, appended to the "host cues" region after the scare kind):
+  `CUE = { scare: 0, drop: 1 }`; `DropCue { kind: 'drop'; at; guestId: number /* stable id, g.id */; x; y }`;
+  `Cue = ScareCue | DropCue`; `CueDraft` (a `Cue` without its `id`, distributed over the kinds) replaces
+  `Omit<Cue, 'id'>` in the store's `addCue` signature (one line in S4, `Omit` over a union keeps only the shared keys).
+  `World.standable(x, y)`: not blocked and reachable on foot from the street (the walk grid's own test, so a wall, a
+  blocked furniture cell, the fire pit's ring, off the lot or a room a shut door closed off all say no).
+  `STORY.carried = 14` (arg: a `storyLabel` index naming where they were set down).
+- **Sim** (`sim/world.ts`): W6c gains `cueGuest: Int32Array(MAX_CUES)` (-1); `setCuesImpl` narrows by kind (scare
+  fields only for scare cues, `cueGuest` only for drops). W23c gains `LABEL_FIRE` ("by the fire pit", made at build) and
+  the `drop` handler: find the slot with `g.id === cueGuest[k]` (gone, not arrived, or on the way home: nothing); refuse a
+  spot that is not `standable` (a cue written before a table moved onto it); take them out of any line (`serveDone`)
+  and circle; set `x, y` (and `px, py`, so the scene does not slide them); a startle of one (`S.startled`,
+  `react = DROP_REACT`, no rng draw, no mood change); then what next: a guest who was idling (hangout, living, wander)
+  joins or starts a circle near the drop (`seekCircle`, purpose hangout); a guest who was in or walking to a line picks
+  again (`pickNextGoal`); everyone else (event, dance, food, drinks on the way) walks back to the goal they had when
+  the startle ends. `tell(i, STORY.carried, where)`, `cueHits[k] = 1`. No allocation, closures or literals in it.
+  Tuning (`sim/tuning.ts`, appended): `DROP_REACT = 1.1` s.
+- **Gesture** (`scene/GuestPick.tsx`, the hit capsule's `onPointerDown`): press a pawn; it lifts after 300 ms held
+  still, or at once past a 5 px drag. Under 300 ms with no drag the existing click opens the guest card unchanged.
+  Lifting pauses the night (`pauseParty`, resumed on drop or put-back if it was playing; no `SimDriver` change) and
+  holds the camera (`controls.enabled = false`, as `propDrag.ts`). The pointer is raycast to the floor plane at the
+  height under it (`floorAt`), so the yard and the floors both track. Release: `standable` → `addCue({ kind: 'drop',
+  at: world.minute + CUE_LEAD, guestId, x, y })`; otherwise refused and the pawn flies home. Escape puts it back.
+- **State** (`state/pickup.ts`, new): `carry` (plain mutable dial the scene reads in `useFrame`: `id`, `x`, `y`,
+  `floor`, `ok`, `phase` 0 none / 1 held / 2 going home / 3 waiting for its cue, `t`, `cueId`, home `hx`, `hy`), and
+  `usePickup` (`held: number | null`, `note` for the tag). `liftGuest`, `carryTo`, `dropGuest`, `putBack`.
+- **Look** (`scene/Crowd.tsx`, the per-guest loop only): the held pawn is drawn at the pointer, 0.55 m up, dangling (a
+  pendulum lean that follows the pointer's velocity, the contact shadow left on the ground under it, shrunk), feet
+  slightly spread by the existing sway; going home it arcs back over 0.35 s; dropped while paused it waits standing at
+  the spot until its cue fires (then the sim's startle gives the jump, the bang and the landing squash). One ring
+  (`scene/GuestPick.tsx`, one extra mesh reusing the selection ring geometry) on the ground under the held pawn: gold
+  over a good spot, lavender over a refused one, as `yardDrag.ts`'s ring. `prefers-reduced-motion`: no dangle sway.
+- **Tag** (`ui/CarryTag.tsx` + `carrytag.css`, new, one mount line in `ui/Hud.tsx` after `BinNote`): a glass tag over
+  the held pawn with its name; over a refused spot it reads "Can't stand there"; after a refused let-go it stays 1.2 s
+  at the spot. Test ids `guest-carry-tag`.
+- **Pin and story:** `ui/cueGlyphs.tsx` drop row: `pick-up.webp` (from `docs/local/evidence/playable/art/`, into
+  `src/assets/icons/` per its README) at 18 px; label "Moved {name}" (`simFrame.world.nameOfId`). `ui/guestStory.ts`
+  `beatLine`: "Got scooped up and set down {where}" (e.g. "by the fire pit", "in the kitchen").
+- **Test ids:** `guest-carry-tag`, and `cue-pin` from `cue-core`.
+- **Acceptance:** on the boot house at `/?stage=plan`, 1440x900: a clip lifting a guest off the lawn or porch and
+  dropping them by the fire pit (they land, jump, then join a circle or walk on) and a pin lands on the timeline; a
+  clip of a seek back past that minute and play: the guest is dropped there again; a still of the refused drop over a
+  wall; a still of the guest card with the new beat.
+- **Properties:** 1 (the drop cue joins the replay: same seed and cues, same fingerprint and hits) and 2 (no cue, no
+  change), with `scripts/sim-night.mjs --cues`.
+
 ## Data Models
 
 | Where | Field | Type | Owner lane |
