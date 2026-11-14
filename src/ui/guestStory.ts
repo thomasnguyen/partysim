@@ -2,7 +2,7 @@
 // Pure text over the sim's DOING and STORY bytes; the card (GuestCard.tsx) reads the world and calls these.
 import { roomAt, roomPhrase } from '../layout/derive'
 import type { Layout } from '../layout/types'
-import { COSTUMES, DOING, GRIPE, MET_IDS, MOOD_HAPPY, STORY, type GuestReadout } from '../sim/types'
+import { COSTUMES, DOING, GRIPE, MET_IDS, MOOD_HAPPY, STORY, TROUBLE, type GuestReadout } from '../sim/types'
 
 /** where a plan point is, as the end of a sentence: "in the kitchen", "in the backyard" */
 export function placeWord(layout: Layout, x: number, y: number): string {
@@ -80,6 +80,15 @@ export function thoughtOf(r: GuestReadout, place: string, label: (k: number) => 
 export const metWho = (arg: number) => arg % MET_IDS
 export const metWhere = (arg: number) => Math.floor(arg / MET_IDS)
 
+/** a trouble beat on the guest card, by its byte */
+const TROUBLE_LINE: Record<number, string> = {
+  [TROUBLE.ice]: 'Noticed the ice ran out',
+  [TROUBLE.power]: 'In the dark when the power tripped',
+  [TROUBLE.neighbour]: 'Heard the music turned down',
+  [TROUBLE.rain]: 'Ducked in out of the rain',
+  [TROUBLE.gatecrash]: 'Saw the gatecrashers arrive',
+}
+
 /** one beat of their night as a line. `name` resolves a guest's stable id. */
 export function beatLine(kind: number, arg: number, label: (k: number) => string, name: (id: number) => string = () => 'someone'): string {
   switch (kind) {
@@ -117,6 +126,8 @@ export function beatLine(kind: number, arg: number, label: (k: number) => string
       const where = label(arg)
       return `Got scooped up and set down${where ? ` ${where}` : ''}`
     }
+    case STORY.trouble:
+      return TROUBLE_LINE[arg] ?? 'Rode out some trouble'
     default:
       return ''
   }
@@ -126,7 +137,7 @@ export function beatLine(kind: number, arg: number, label: (k: number) => string
 export const toneOf = (kind: number, arg: number): 'up' | 'down' | '' =>
   kind === STORY.happy || kind === STORY.won || kind === STORY.fog || kind === STORY.danced || kind === STORY.met || (kind === STORY.startled && arg) || (kind === STORY.drink && arg <= 3) || (kind === STORY.ate && arg <= 3)
     ? 'up'
-    : kind === STORY.gripe || kind === STORY.grumpy || kind === STORY.early || (kind === STORY.drink && arg >= 8) || (kind === STORY.ate && arg >= 8)
+    : kind === STORY.gripe || kind === STORY.grumpy || kind === STORY.trouble || kind === STORY.early || (kind === STORY.drink && arg >= 8) || (kind === STORY.ate && arg >= 8)
       ? 'down'
       : ''
 

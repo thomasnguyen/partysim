@@ -3,7 +3,7 @@
 import { useToy } from '../state/store'
 import { PARTY_LENGTH_MIN, type Cue } from '../sim/types'
 import { clockLabel } from '../sim/clock'
-import { CUE_GLYPH, CUE_LABEL } from './cueGlyphs'
+import { CUE_GLYPH, CUE_LABEL, CUE_SPAN, cueRow } from './cueGlyphs'
 import { cssVars } from './cssVars'
 import './cuepins.css'
 
@@ -35,10 +35,15 @@ export function CuePins({ pxPerMin }: { pxPerMin: number }) {
   return (
     <div className="cue-pins">
       {cues.map((c) => {
-        const label = `${CUE_LABEL[c.kind](c)}, ${clockLabel(c.at, startMin)}`
+        const label = `${cueRow(CUE_LABEL, c)}, ${clockLabel(c.at, startMin)}`
         const sel = c.id === selected
+        const x = xs.get(c.id) ?? 0
+        // a cue that lasts (a trouble) draws its span from its own minute, clipped to the night
+        const at = Math.min(c.at, PARTY_LENGTH_MIN) * pxPerMin
+        const span = Math.max(0, Math.min(c.at + cueRow(CUE_SPAN, c), PARTY_LENGTH_MIN) * pxPerMin - at)
         return (
-          <span key={c.id} className={`cue-pin${sel ? ' sel' : ''}`} style={cssVars({ '--x': `${xs.get(c.id) ?? 0}px` })}>
+          <span key={c.id} className={`cue-pin cue-pin--${c.kind}${sel ? ' sel' : ''}`} style={cssVars({ '--x': `${x}px` })}>
+            {span > 0 && <i className="cue-pin__span" data-testid="cue-pin-span" style={cssVars({ '--from': `${at - x}px`, '--w': `${span}px` })} />}
             <button
               type="button"
               className="cue-pin__dot"
@@ -49,7 +54,7 @@ export function CuePins({ pxPerMin }: { pxPerMin: number }) {
               onPointerDown={(e) => e.stopPropagation()}
               onClick={() => selectCue(sel ? null : c.id)}
             >
-              {CUE_GLYPH[c.kind](c)}
+              {cueRow(CUE_GLYPH, c)}
             </button>
             {sel && (
               <button type="button" className="cue-pin__remove" data-testid="cue-pin-remove" onPointerDown={(e) => e.stopPropagation()} onClick={() => removeCue(c.id)}>

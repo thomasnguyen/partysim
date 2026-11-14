@@ -29,6 +29,7 @@ import { ALL_SAMPLES, GUEST_SAMPLES, loadSamples } from './samples'
 import { drinkingGame, drone, fanfare, gasp, lastCall, scare, toast } from './cues'
 import { brew, flash, flicker, powerCut, toggle, winner } from './foley'
 import { twistOf } from '../sim/games'
+import { simFrame } from '../sim/host'
 
 const STORAGE_KEY = 'cth.audio.muted'
 const TICK_MS = 250
@@ -283,6 +284,16 @@ const tick = (l: Live) => {
   l.ambient.tick(dt)
   l.murmur.tick(dt)
   if (l.dj) tickDj(l, l.dj)
+  tickPower(l)
+}
+
+/** the power trip (a trouble cue): the same cut a blackout twist makes, as the house goes dark (not on a seek through it) */
+let powerWas = false
+const tickPower = (l: Live) => {
+  const st = useToy.getState()
+  const on = !!simFrame.world?.trouble.power && !st.cinematic
+  if (on && !powerWas && st.party.playing && !st.party.seeking) powerCut(l.e, false)
+  powerWas = on
 }
 
 /** the DJ set's pull: 1 while it plays, 0.8 while it is the selected or focused event on the timeline (its detail) */
@@ -296,7 +307,9 @@ const djSetOf = (party: LiveParty) => {
 const tickDj = (l: Live, dj: Dj) => {
   const st = useToy.getState()
   const set = djSetOf(st.party)
-  dj.update({ present: set > 0 || st.yardProps.some((p) => p.kind === 'speaker'), near: env.djNear, set })
+  // a neighbour complained (a trouble cue): the speaker is off for the rest of the night; a DJ set still plays its booth
+  const hushed = !!simFrame.world?.trouble.hushed
+  dj.update({ present: set > 0 || (!hushed && st.yardProps.some((p) => p.kind === 'speaker')), near: env.djNear, set })
   l.music?.setDjPresence(dj.presence)
   // the scene's beat follows the DJ's audio clock: small drifts ease in, a jump (a resumed tab) lands at once
   const shift = dj.beatTime() - env.time

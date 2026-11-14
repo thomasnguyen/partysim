@@ -10,6 +10,7 @@ import type { Layout, PlacedYardProp } from '../layout/types'
 import { FLOOR_Y, YARD_Y } from '../layout/heights'
 import { SPEAKER_BOX_R, SPEAKER_REACH } from '../sim/tuning'
 import { useToy } from '../state/store'
+import { simFrame } from '../sim/host'
 import { moveSpeaker } from '../state/musicBeat'
 import { beatClock, beatPulse, damp, env, MUSIC_BPM, smoothstep } from './env'
 import { useYardDrag } from './yardDrag'
@@ -80,7 +81,9 @@ export function Speaker({ p, layout }: { p: PlacedYardProp; layout: Layout }) {
 
     const reduced = useToy.getState().reducedMotion
     const night = smoothstep(0.15, 0.8, env.haunt)
-    const pulse = reduced ? 0 : beatPulse()
+    // a neighbour complained (a trouble cue): the speaker stands silent, no pulse, no ripples
+    const hushed = !!simFrame.world?.trouble.hushed
+    const pulse = reduced || hushed ? 0 : beatPulse()
     if (cone.current) cone.current.position.z = CAB_D / 2 + 0.02 + pulse * 0.025
     stripMat.color.copy(STRIP_DAY).lerp(STRIP_NIGHT, night).multiplyScalar(0.75 + 0.6 * pulse * (0.4 + 0.6 * night))
 
@@ -89,7 +92,7 @@ export function Speaker({ p, layout }: { p: PlacedYardProp; layout: Layout }) {
     f.bad = damp(f.bad, d.rejected ? 1 : 0, 18, dt)
     mats.ring.color.copy(GOLD).lerp(NOPE, f.bad)
     mats.disc.color.copy(mats.ring.color)
-    mats.ring.opacity = (0.32 + 0.3 * night) * (0.85 + 0.15 * pulse) + 0.35 * f.hover
+    mats.ring.opacity = (0.32 + 0.3 * night) * (0.85 + 0.15 * pulse) * (hushed ? 0.35 : 1) + 0.35 * f.hover
     mats.disc.opacity = 0.05 + 0.04 * night + 0.06 * f.hover
     // two ripples travel out from the cabinet, one per two beats, fading as they reach the edge of the floor
     const beats = (beatClock() * MUSIC_BPM) / 60
@@ -98,7 +101,7 @@ export function Speaker({ p, layout }: { p: PlacedYardProp; layout: Layout }) {
       if (!m) continue
       const u = reduced ? 0 : ((beats + k) / WAVES) % 1
       m.scale.setScalar(SPEAKER_REACH * (0.18 + 0.82 * u))
-      mats.waves[k].opacity = reduced ? 0 : (1 - u) * u * 4 * (0.1 + 0.22 * night)
+      mats.waves[k].opacity = reduced || hushed ? 0 : (1 - u) * u * 4 * (0.1 + 0.22 * night)
     }
   })
 

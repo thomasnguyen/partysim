@@ -3,7 +3,7 @@
 // ./siteNav, where an event's crowd stands in ./gathering.
 import { doorKey } from '../layout/arrange'
 import type { Hangout, Layout, PlacedYardProp, RoomLight } from '../layout/types'
-import { alongWall, courtsOf, gatesOf, pointInRoom, roomCenter, roomPhrase, zoneName } from '../layout/derive'
+import { alongWall, courtsOf, gatesOf, isCoveredPatio, pointInRoom, roomCenter, roomPhrase, zoneName } from '../layout/derive'
 import { makePathFinder } from './astar'
 import { planGathering, type Gathering } from './gathering'
 import { twistOf } from './games'
@@ -155,6 +155,10 @@ import {
   SCARE_SLAM_R,
   DROP_REACT,
   SCARE_FOG_R,
+  TROUBLE_ICE_SLOW,
+  TROUBLE_CRASH_GAP,
+  TROUBLE_POSTS,
+  TROUBLE_POST_GAP,
 } from './tuning'
 import {
   makeGuestBuffers,
@@ -191,6 +195,8 @@ import {
   type CueKind,
   type CueLog,
   type ScareKind,
+  TROUBLE,
+  TROUBLE_KINDS,
 } from './types'
 
 /** the gripes the summary counts (none excluded), in GRIPES order */
@@ -502,6 +508,30 @@ export function createWorld(
     firedAt: cueFiredAt,
     hits: cueHits,
   }
+  /** a trouble's length (party minutes) and, for gatecrashers, how many */
+  const cueDur = new Float32Array(MAX_CUES)
+  const cueCount = new Uint8Array(MAX_CUES)
+  // the troubles: world-level, never indexed by cue, so a re-sort in setCues keeps a running one
+  /** what a trouble draws (who posts, where the rain sends a guest): its own stream, so the others' draws stay put */
+  const troubleRng = mulberry32((seed ^ 0x1b873593) >>> 0)
+  const trouble = { ice: false, power: false, rain: false, hushed: false, crashers: 0 }
+  /** party minute each runs until */
+  let iceUntil = 0
+  let powerUntil = 0
+  let rainUntil = 0
+  /** gatecrashers still to come, the gap to the next (seconds), their group's first and how many of it are still out */
+  let crashLeft = 0
+  let crashTimer = 0
+  let crashGroup = -1
+  let crashGroupLeft = 0
+  let crashSize = 0
+  /** feed beats still to post per trouble byte, and the minute the next is due */
+  const postsLeft = new Uint8Array(TROUBLE_KINDS.length)
+  const postAt = new Float32Array(TROUBLE_KINDS.length)
+  /** a trouble is on or still has something to do: stepTrouble runs */
+  let troubleLive = false
+  /** the covered patios: dry ground outdoors */
+  const dryZones = site.zones.filter(isCoveredPatio)
   /** a drop's guest (stable id), or -1 */
   const cueGuest = new Int32Array(MAX_CUES).fill(-1)
 
@@ -552,6 +582,8 @@ export function createWorld(
       barYaw[MAX_BARS + f] = foodTables[f].yaw
       foodLobes(foodTables[f], boxes)
     }
+    // a neighbour complained: the speakers stay off for the rest of the night
+    if (trouble.hushed) spkN = 0
     // a speaker moved or taken away: whoever was heading for its floor finds it where it is now (or not at all)
     for (let i = 0; i < MAX_GUESTS; i++) if (speakerIdx[i] >= spkN) speakerIdx[i] = -1
     if (!spkN) {
@@ -657,6 +689,8 @@ export function createWorld(
       roomMood[k] = MOOD[l]
       if (l === 'cozy') cozyRooms[cozyN++] = k
     }
+    // the host changed a light while the power is out: it shows when the power comes back
+    if (trouble.power) darkRooms()
   }
   applyRoomLights(initialRoomLights)
   /** the index of the room (x, y) is in, or -1 outdoors */
@@ -1452,6 +1486,8 @@ export function createWorld(
     g.state[i] = S.drinking
     g.speed[i] = 0
     dwell[i] = range(rng, 3, 6)
+    // the ice ran out: every pour takes longer, so the line behind grows
+    if (trouble.ice) dwell[i] *= TROUBLE_ICE_SLOW
     const fx = Math.sin(barYaw[barIdx[i]])
     const fy = Math.cos(barYaw[barIdx[i]])
     g.yaw[i] = Math.atan2(-fx, -fy)
@@ -1573,6 +1609,8 @@ export function createWorld(
       goHunt(i)
       return
     }
+    // raining: somewhere dry first (a hungry guest still goes for a plate when a food table stands in the dry)
+    if (trouble.rain && !(world.time >= hungerAt[i] && dryFood()) && takeShelter(i)) return
     if (world.time >= hungerAt[i] && world.time * MINUTES_PER_SECOND >= foodFrom && !g.plate[i] && headForFood(i)) return
     if (spkN > 0 && danceCall(i)) return
     if (socialCall(i)) return
@@ -1617,6 +1655,8 @@ export function createWorld(
       // thirst counts from the moment the glass is empty
       lastDrinkAt[i] = world.time
       drinkGoal(i)
+      // the drinks stand out in the rain: they wait it out somewhere dry instead
+      if (trouble.rain && wetAt(goalX[i], goalY[i]) && takeShelter(i)) return
       g.state[i] = S.walking
       requestPath(i, goalX[i], goalY[i])
       return
@@ -1644,6 +1684,8 @@ export function createWorld(
       }
       return
     }
+    // raining, and they got where they were going on open ground: in out of it
+    if (trouble.rain && purpose[i] !== PURPOSE.event && purpose[i] !== PURPOSE.leave && wetAt(g.x[i], g.y[i]) && takeShelter(i)) return
     switch (purpose[i]) {
       case PURPOSE.drinks:
       case PURPOSE.food:
@@ -1990,7 +2032,8 @@ export function createWorld(
     gathering = gt
     gatherSerial++
     gatherLabel = labelOf(ev.label)
-    const share = ev.style === 'none' ? 0 : ev.share
+    // in the rain a game on open ground calls nobody out to it
+    const share = ev.style === 'none' || (trouble.rain && wetAt(gt.fx, gt.fy)) ? 0 : ev.share
     const who: number[] = []
     for (let i = 0; i < g.count; i++) {
       if (purpose[i] === PURPOSE.leave) continue
@@ -2636,6 +2679,8 @@ export function createWorld(
       startleAt(cueX[k], cueY[k], SCARE_R2[cueSub[k]], flicker ? cueRoom[k] : -1, k, cueX[k], cueY[k])
     },
     drop: (k: number) => dropGuest(k),
+    // a trouble starts at its minute and runs its length (stepTrouble ends it)
+    trouble: (k: number) => startTrouble(cueSub[k], cueAt[k], cueDur[k], cueCount[k]),
   } satisfies Record<CueKind, (k: number) => void>
   /** the handlers by kind byte (CUE[kind]) */
   const CUE_HANDLERS: ((k: number) => void)[] = []
@@ -2666,13 +2711,31 @@ export function createWorld(
     for (let k = 0; k < cueN; k++) {
       const c = sorted[k]
       cueAt[k] = c.at
-      cueX[k] = c.x
-      cueY[k] = c.y
       cueKind[k] = CUE[c.kind]
-      cueSub[k] = c.kind === 'scare' ? SCARE_SUB[c.scare] : 0
-      cueRoom[k] = c.kind !== 'scare' || c.roomId === null ? -1 : layout.rooms.findIndex((r) => r.id === c.roomId)
-      cueDoor[k] = c.kind !== 'scare' || c.door === null ? -1 : doorKeys.indexOf(c.door)
-      cueGuest[k] = c.kind === 'drop' ? c.guestId : -1
+      // each kind fills its own fields; the rest read as none
+      cueX[k] = 0
+      cueY[k] = 0
+      cueSub[k] = 0
+      cueRoom[k] = -1
+      cueDoor[k] = -1
+      cueGuest[k] = -1
+      if (c.kind === 'scare') {
+        cueX[k] = c.x
+        cueY[k] = c.y
+        cueSub[k] = SCARE_SUB[c.scare]
+        cueRoom[k] = c.roomId === null ? -1 : layout.rooms.findIndex((r) => r.id === c.roomId)
+        cueDoor[k] = c.door === null ? -1 : doorKeys.indexOf(c.door)
+      }
+      if (c.kind === 'drop') {
+        cueX[k] = c.x
+        cueY[k] = c.y
+        cueGuest[k] = c.guestId
+      }
+      if (c.kind === 'trouble') {
+        cueSub[k] = TROUBLE[c.trouble]
+        cueDur[k] = c.dur
+        cueCount[k] = Math.max(0, Math.min(255, c.count))
+      }
       // in this run's past: it fires on the next rebuild, never retroactively now
       cueDone[k] = cueAt[k] < now ? 1 : 0
       const old = was.get(c.id)
@@ -2680,6 +2743,210 @@ export function createWorld(
       cueHits[k] = old === undefined ? 0 : keepHits[old]
       if (!cueDone[k] && cueNext === cueN) cueNext = k
     }
+  }
+
+  /* the troubles: each starts in its handler and ends in stepTrouble; no allocation while they run */
+
+  /** open ground the rain falls on: outside every room and every covered patio */
+  const wetAt = (x: number, y: number) => {
+    if (roomIdxAt(x, y) >= 0) return false
+    for (let z = 0; z < dryZones.length; z++) {
+      const d = dryZones[z]
+      if (x >= d.x && x <= d.x + d.w && y >= d.y && y <= d.y + d.d) return false
+    }
+    return true
+  }
+
+  /** a food table that can be walked to stands in the dry */
+  const dryFood = () => {
+    for (let f = 0; f < foodN; f++) if (tableReach[MAX_BARS + f] && !wetAt(barX[MAX_BARS + f], barY[MAX_BARS + f])) return true
+    return false
+  }
+
+  /** every room reads dark while the power is out (applyRoomLights puts the host's lights back) */
+  const darkRooms = () => {
+    roomMood.fill(MOOD.dark)
+    cozyN = 0
+  }
+
+  /** the speakers go quiet for the rest of the night: no dance floor, no pull, no loud band */
+  const hush = () => {
+    spkN = 0
+    for (let i = 0; i < MAX_GUESTS; i++) speakerIdx[i] = -1
+    g.dance.fill(0)
+    dancingNow = 0
+  }
+
+  /**
+   * A dry spot for guest i in a room or under a covered patio, into ptX / ptY: weighted by its floor over how far it is,
+   * drawn from troubleRng. False when none can be walked to.
+   */
+  const shelterPoint = (i: number): boolean => {
+    const rooms = layout.rooms
+    const n = rooms.length + dryZones.length
+    let total = 0
+    for (let k = 0; k < n; k++) total += shelterWeight(i, k)
+    for (let tries = 0; tries < 12 && total > 0; tries++) {
+      let pick = troubleRng() * total
+      let k = 0
+      for (; k < n - 1; k++) {
+        pick -= shelterWeight(i, k)
+        if (pick < 0) break
+      }
+      const r = k < rooms.length ? rooms[k] : dryZones[k - rooms.length]
+      const inset = Math.min(HUNT_INSET, r.w / 3, r.d / 3)
+      const x = r.x + inset + troubleRng() * Math.max(0, r.w - 2 * inset)
+      const y = r.y + inset + troubleRng() * Math.max(0, r.d - 2 * inset)
+      if (spotOk(x, y) && !wetAt(x, y)) {
+        ptX = x
+        ptY = y
+        return true
+      }
+    }
+    return false
+  }
+  const shelterWeight = (i: number, k: number) => {
+    const rooms = layout.rooms
+    const r = k < rooms.length ? rooms[k] : dryZones[k - rooms.length]
+    const dx = Math.max(r.x - g.x[i], 0, g.x[i] - r.x - r.w)
+    const dy = Math.max(r.y - g.y[i], 0, g.y[i] - r.y - r.d)
+    // a dark room is somewhere to pass through, not to wait out the rain
+    const dark = k < rooms.length && roomMood[k] === MOOD.dark && !trouble.power ? 0.15 : 1
+    return (dark * r.w * r.d) / (3 + Math.hypot(dx, dy))
+  }
+
+  /** out of the rain: out of any line, circle or gathering, then a circle somewhere dry. False when nowhere dry is reachable */
+  const takeShelter = (i: number): boolean => {
+    if (!shelterPoint(i)) return false
+    leaveQueue(i)
+    if (evRole[i]) {
+      freeSlot(i)
+      evRole[i] = 0
+    }
+    hangoutIdx[i] = -1
+    purpose[i] = PURPOSE.hangout
+    seekCircle(i, ptX, ptY)
+    g.state[i] = S.walking
+    requestPath(i, goalX[i], goalY[i])
+    return true
+  }
+
+  /** the rain starts: everyone on open ground (or walking out onto it) heads in, bar who is leaving, arriving or busy */
+  const rainIn = () => {
+    for (let i = 0; i < g.count; i++) {
+      const st = g.state[i]
+      if (purpose[i] === PURPOSE.leave || st === S.arriving || st === S.drinking || st === S.eating || st === S.startled) continue
+      if (!wetAt(g.x[i], g.y[i]) && !(st === S.walking && wetAt(goalX[i], goalY[i]))) continue
+      takeShelter(i)
+    }
+  }
+
+  /** a gatecrasher at the gate: one group of them, kept apart from the invited guests' own arrival groups */
+  const spawnCrasher = () => {
+    const keepId = groupId
+    const keepSize = groupSize
+    const keepLeft = groupLeft
+    const first = crashGroup < 0
+    if (first) groupLeft = 0
+    else {
+      groupId = crashGroup
+      groupSize = crashSize
+      groupLeft = crashGroupLeft
+    }
+    const i = g.count
+    spawnOne()
+    if (first) {
+      // the first through the gate leads: the rest of them follow it up the path
+      crashGroup = group[i]
+      crashGroupLeft = crashSize - 1
+      groupN[i] = crashSize
+    } else crashGroupLeft = groupLeft
+    groupId = keepId
+    groupSize = keepSize
+    groupLeft = keepLeft
+    trouble.crashers++
+    crashLeft--
+  }
+
+  /** a guest posts about trouble t: someone it touches when one is near, else anyone (troubleRng) */
+  const troublePost = (t: number) => {
+    if (!g.count) return
+    let pick = -1
+    for (let tries = 0; tries < 8; tries++) {
+      const i = Math.floor(troubleRng() * g.count)
+      if (purpose[i] === PURPOSE.leave) continue
+      pick = i
+      const st = g.state[i]
+      if (t === TROUBLE.ice ? st === S.queuing && barIdx[i] < MAX_BARS : t === TROUBLE.power ? roomIdxAt(g.x[i], g.y[i]) >= 0 || st === S.walking : t === TROUBLE.gatecrash ? groupN[i] > 1 && group[i] === crashGroup : true) break
+    }
+    if (pick >= 0) tell(pick, STORY.trouble, t)
+  }
+
+  const startTrouble = (t: number, at: number, dur: number, count: number) => {
+    const until = at + dur
+    if (t === TROUBLE.ice) {
+      iceUntil = trouble.ice ? Math.max(iceUntil, until) : until
+      trouble.ice = true
+    } else if (t === TROUBLE.power) {
+      powerUntil = trouble.power ? Math.max(powerUntil, until) : until
+      if (!trouble.power) {
+        trouble.power = true
+        darkRooms()
+      }
+    } else if (t === TROUBLE.neighbour) {
+      trouble.hushed = true
+      hush()
+    } else if (t === TROUBLE.rain) {
+      rainUntil = trouble.rain ? Math.max(rainUntil, until) : until
+      if (!trouble.rain) {
+        trouble.rain = true
+        rainIn()
+      }
+    } else if (t === TROUBLE.gatecrash) {
+      // on top of the target, never past MAX_GUESTS (the invited still to come keep their places)
+      const room = MAX_GUESTS - want - trouble.crashers - crashLeft
+      const n = Math.max(0, Math.min(count, room))
+      if (!n) return
+      // a new lot, or more for the lot still coming in
+      if (!crashLeft) {
+        crashGroup = -1
+        crashSize = 0
+      } else crashGroupLeft += n
+      crashSize += n
+      crashLeft += n
+      crashTimer = 0
+    }
+    postsLeft[t] = TROUBLE_POSTS
+    postAt[t] = at + TROUBLE_POST_GAP - 1
+    troubleLive = true
+  }
+
+  /** a trouble's minute by minute: the end of each, the gatecrashers walking in, the feed's beats. No allocation. */
+  const stepTrouble = (minute: number) => {
+    let live = false
+    if (trouble.ice && minute >= iceUntil) trouble.ice = false
+    if (trouble.power && minute >= powerUntil) {
+      trouble.power = false
+      applyRoomLights(roomLights)
+    }
+    if (trouble.rain && minute >= rainUntil) trouble.rain = false
+    if (crashLeft > 0) {
+      crashTimer -= STEP_DT
+      if (crashTimer <= 0 && g.count < MAX_GUESTS) {
+        spawnCrasher()
+        crashTimer = TROUBLE_CRASH_GAP / MINUTES_PER_SECOND
+      }
+      live = true
+    }
+    for (let t = 0; t < postsLeft.length; t++) {
+      if (!postsLeft[t]) continue
+      live = true
+      if (minute < postAt[t]) continue
+      troublePost(t)
+      postsLeft[t]--
+      postAt[t] += TROUBLE_POST_GAP
+    }
+    troubleLive = live || trouble.ice || trouble.power || trouble.rain
   }
 
   const world = {
@@ -2702,6 +2969,9 @@ export function createWorld(
     get cueLog() {
       return cueLog
     },
+    get trouble() {
+      return trouble
+    },
     step() {
       const prevMinute = world.time * MINUTES_PER_SECOND
       world.time += STEP_DT
@@ -2710,7 +2980,7 @@ export function createWorld(
 
       const winding = minute >= leaveAt()
       // an early leaver is not replaced at the door: the night just has one fewer guest
-      if (!winding && g.count + earlyGone < want) {
+      if (!winding && g.count + earlyGone < want + trouble.crashers) {
         spawnTimer -= STEP_DT
         if (spawnTimer <= 0) {
           spawnOne()
@@ -2720,6 +2990,7 @@ export function createWorld(
       }
       evalEvents(prevMinute, minute)
       if (cueNext < cueN && cueAt[cueNext] < minute) fireCues(minute)
+      if (troubleLive) stepTrouble(minute)
       if (winding) {
         leaveTimer -= STEP_DT
         if (leaveTimer <= 0) {
@@ -3058,6 +3329,8 @@ export function createWorld(
         return n
       },
       gatheringSlots: () => gathering?.n ?? 0,
+      /** each room's light in effect as the sim reads it (MOOD bytes): a power trip reads every room dark */
+      roomMoods: () => Array.from(roomMood),
       queueLen: () => queues[0].length,
       queueLens: () => queues.map((q) => q.length),
       queue: (b: number) => queues[b].slice(),

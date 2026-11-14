@@ -246,7 +246,7 @@ export const MOOD_GRUMPY = 0.4
  * met = the other guest's stable id + MET_IDS * (a World.storyLabel index naming where: "in the kitchen"),
  * ate = party minutes waited in the food line, carried = a World.storyLabel index naming where the host set them down.
  */
-export const STORY = { arrived: 0, drink: 1, joined: 2, startled: 3, gripe: 4, happy: 5, grumpy: 6, won: 7, early: 8, home: 9, fog: 10, danced: 11, met: 12, ate: 13, carried: 14 } as const
+export const STORY = { arrived: 0, drink: 1, joined: 2, startled: 3, gripe: 4, happy: 5, grumpy: 6, won: 7, early: 8, home: 9, fog: 10, danced: 11, met: 12, ate: 13, carried: 14, trouble: 15 } as const
 /** a 'met' beat names guests with stable ids below this (a night spawns well under it) */
 export const MET_IDS = 256
 /** what a guest is up to right now (the guest card's thought), as a byte. `arg`: inLine = place in the line, toEvent / atEvent / hunting = a storyLabel index, givingUp = a GRIPE byte, foodLine = place in the food line */
@@ -470,6 +470,8 @@ export interface World {
   readonly cueLog: CueLog
   /** a guest could stand at plan point (x, y): not blocked, and reachable on foot from the street (a drop's test) */
   standable(x: number, y: number): boolean
+  /** the troubles on now (trouble cues) */
+  readonly trouble: TroubleState
 }
 
 export const makeGuestBuffers = (): GuestBuffers => ({
@@ -496,7 +498,7 @@ export const makeGuestBuffers = (): GuestBuffers => ({
 
 /* ---------- host cues ---------- */
 /** the cue kind byte; each value is its key's index. Phase 2 appends rows (door, drop, track, trouble). */
-export const CUE = { scare: 0, drop: 1 } as const
+export const CUE = { scare: 0, drop: 1, trouble: 2 } as const
 export type CueKind = keyof typeof CUE
 export const MAX_CUES = 64
 
@@ -527,10 +529,12 @@ interface DropCue extends CueBase {
   x: number
   y: number
 }
-/** every cue; Phase 2: | DoorCue | DropCue | TrackCue | TroubleCue */
-export type Cue = ScareCue | DropCue
+/** every cue; Phase 2 adds | DoorCue | TrackCue */
+export type Cue = ScareCue | DropCue | TroubleCue
+/** the cue of kind K */
+export type CueOf<K extends CueKind> = Extract<Cue, { kind: K }>
 /** a cue before the store gives it an id, kept per kind (Omit over the union would keep only the shared keys) */
-export type CueDraft = { [K in CueKind]: Omit<Extract<Cue, { kind: K }>, 'id'> }[CueKind]
+export type CueDraft = { [K in CueKind]: Omit<CueOf<K>, 'id'> }[CueKind]
 
 /** what the World says about its cues, read by the scene and the trailer (no allocation to read) */
 export interface CueLog {
@@ -541,4 +545,28 @@ export interface CueLog {
   readonly firedAt: Float32Array
   /** guests cue k startled */
   readonly hits: Int16Array
+}
+
+/** a trouble the host drops on the night to rehearse a bad moment; optional, never scored */
+export type TroubleKind = 'ice' | 'power' | 'neighbour' | 'rain' | 'gatecrash'
+/** each trouble's byte (a STORY.trouble beat's arg), in the tray's order */
+export const TROUBLE = { ice: 0, power: 1, neighbour: 2, rain: 3, gatecrash: 4 } as const satisfies Record<TroubleKind, number>
+export const TROUBLE_KINDS = Object.keys(TROUBLE) as TroubleKind[]
+export interface TroubleCue extends CueBase {
+  kind: 'trouble'
+  trouble: TroubleKind
+  /** party minutes it lasts from `at`: ice, power, rain; the neighbour to the end of the night; gatecrashers their walk in */
+  dur: number
+  /** gatecrashers only: how many come (the store keeps them within MAX_GUESTS); 0 for the rest */
+  count: number
+}
+/** the troubles on now, written by the world as they start and end (no allocation to read) */
+interface TroubleState {
+  readonly ice: boolean
+  readonly power: boolean
+  readonly rain: boolean
+  /** a neighbour complained: the speakers are off for the rest of the night */
+  readonly hushed: boolean
+  /** gatecrashers who have walked in so far */
+  readonly crashers: number
 }

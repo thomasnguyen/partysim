@@ -272,3 +272,23 @@ export const SCARE_SLAM_S = 1.2
 export const SCARE_FOG_S = 4
 /** a guest the host set down: seconds of the jump before they carry on (no rng draw, so the drop alone moves the night) */
 export const DROP_REACT = 1.1
+
+/* ---------- host troubles (cues) ---------- */
+/** the ice runs out: this long (party minutes), and every drink takes this many times as long to pour */
+export const TROUBLE_ICE_MIN = 30
+export const TROUBLE_ICE_SLOW = 3
+/** the power trips: every room dark for this long (party minutes) */
+export const TROUBLE_POWER_MIN = 10
+/** rain on the yard: this long (party minutes) */
+export const TROUBLE_RAIN_MIN = 30
+/** gatecrashers: how many come at most, one this many party minutes behind the last, as one group */
+export const TROUBLE_CRASH_N = 10
+export const TROUBLE_CRASH_GAP = 0.25
+/** the pin's span for the gatecrashers' walk in (party minutes) */
+export const TROUBLE_CRASH_MIN = 3
+/** each trouble has this many guests post about it, one this many party minutes after the last */
+export const TROUBLE_POSTS = 3
+export const TROUBLE_POST_GAP = 4
+/** the die lands a trouble between these party minutes */
+export const TROUBLE_ROLL_FROM = 45
+export const TROUBLE_ROLL_TO = 240

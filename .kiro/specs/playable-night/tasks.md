@@ -315,3 +315,33 @@ it. Evidence goes under `docs/local/evidence/playable-night/<lane>/`. Phase 2 (r
     - Acceptance: a clip of a seek back past the drop and play (dropped again at that minute); a still of the guest card's beat.
     - _Requirements: 10.2_
   - [x] 18.4 Checkpoint: `npm run check` passes, `npm run unused` lists nothing new, one entry in `.design/decisions.md`.
+## Lane trouble
+
+- [x] 18. Trouble pins
+  - [x] 18.1 The cue kind, the pins and the ice (the slice)
+    - `CUE.trouble`, `TroubleCue`, `CueOf`, `TroubleState`, `World.trouble`, `STORY.trouble`; W6c trouble state,
+      the handler row, `stepTrouble`, one W25 line; `TROUBLE_*` in `sim/tuning.ts`; host getter;
+      `state/troubleActions.ts`; the Trouble group in `ui/EventLibrary.tsx`; the pin's glyph, label and span.
+    - Ice: the pour is `TROUBLE_ICE_SLOW` times slower while on; three feed posts.
+    - Acceptance: before / after at the same minute and seed with Flow on: the drinks line longer, the feed complains.
+    - _Requirements: 17.1, 17.2_
+  - [x] 18.2 The power trips
+    - Every room dark for `TROUBLE_POWER_MIN`, the host's lights back after; `TwistDriver` power dials and dip.
+    - _Requirements: 17.1_
+  - [x] 18.3 A neighbour complains
+    - `hushed`: no speaker from then on (no dance pull, no loud band).
+    - _Requirements: 17.1_
+  - [x] 18.4 Rain
+    - Shelter in rooms and covered patios; `TroubleFx` rain over open ground only, one draw call.
+    - Acceptance: a clip on the boot house: the pin drops, the lawn drains indoors; before / after with Flow on.
+    - _Requirements: 17.1_
+  - [x] 18.5 Gatecrashers
+    - `count` extra guests as one group, never past `MAX_GUESTS`; the tray says when the night is full.
+    - _Requirements: 17.1_
+  - [x] 18.6 Roll trouble
+    - The seeded die; replays to here when its minute is behind the playhead.
+    - _Requirements: 17.1, 17.2_
+  - [x]* 18.7 Check Properties 1 and 2
+    - `node scripts/sim-night.mjs --seeds 1031,7` against the base, and with `--cues` holding all five troubles;
+      ms per step with all five against none.
+    - **Validates: Requirements 17.1**

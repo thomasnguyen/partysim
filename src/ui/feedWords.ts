@@ -1,7 +1,7 @@
 // The party feed's words: a guest's story beat as a post in their own voice, and how worth posting it is.
 // Pure text over the sim's STORY bytes, the same beats the guest card tells (guestStory.ts), said the way a guest
 // would type them on their phone. Every number in a post is the sim's own (minutes in a line, a costume, a name).
-import { COSTUMES, GRIPE, STORY } from '../sim/types'
+import { COSTUMES, GRIPE, STORY, TROUBLE } from '../sim/types'
 import { metWhere, metWho, REASON, SORE } from './guestStory'
 
 /** how worth posting a beat is: 0 never, higher wins the slot when several beats arrive at once */
@@ -9,6 +9,8 @@ export function interest(kind: number, arg: number): number {
   switch (kind) {
     case STORY.won:
       return 10
+    case STORY.trouble:
+      return 8
     case STORY.early:
       return 9
     case STORY.startled:
@@ -43,6 +45,15 @@ export function gripeOf(kind: number, arg: number): number {
   if (kind === STORY.drink && arg >= 8) return GRIPE.thirsty
   if (kind === STORY.ate && arg >= 8) return GRIPE.hungry
   return 0
+}
+
+/** a trouble the host dropped on the night, said the way a guest would: friendly, about this party, never a real one */
+const TROUBLE_POSTS: Record<number, readonly string[]> = {
+  [TROUBLE.ice]: ['the ice ran out?? warm punch it is', 'bar line is not moving. no ice', 'someone go get ice, we will love you forever'],
+  [TROUBLE.power]: ['power just went out lol', 'who turned the lights off', 'pitch black in here and honestly kind of spooky'],
+  [TROUBLE.neighbour]: ['music got turned down, a neighbour asked', 'rip the playlist', 'quiet mode. we are whispering now'],
+  [TROUBLE.rain]: ['raining!! everyone inside', 'so many of us in one room', 'the lawn is a lake. hiding indoors'],
+  [TROUBLE.gatecrash]: ['heard there was a party. came anyway', 'did not get an invite. came in costume anyway', 'who are all these people at the gate'],
 }
 
 const GRIPE_POSTS: Record<number, readonly string[]> = {
@@ -96,6 +107,8 @@ export function postOf(kind: number, arg: number, pick: number, label: (k: numbe
       return one(['walked into the fog and lost everyone', 'the fog out here is so creepy'])
     case STORY.danced:
       return one(['found the dance floor', 'this song!! come to the speaker'])
+    case STORY.trouble:
+      return one(TROUBLE_POSTS[arg] ?? TROUBLE_POSTS[TROUBLE.rain])
     case STORY.met: {
       const who = name(metWho(arg))
       const where = label(metWhere(arg))

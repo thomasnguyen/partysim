@@ -80,3 +80,10 @@ OpenAI built-in image generation via Codex, 2026-11-13, from the playable-night 
 - `pick-up.webp` (a toy hand lifting a pawn by its head): the timeline pin for a guest the host picked up and set down (`src/ui/cueGlyphs.tsx`), at 18 px.
 
 Runtime copy is 256 x 256 with alpha kept, WebP (`cwebp -q 85 -alpha_q 100`).
+# Trouble pins (2026-11-13)
+
+OpenAI built-in image generation via Codex, 2026-11-13, the same base prompt and references as the scare box. Exact prompts: the `trouble-*` entries in `prompts.json`; originals in the private evidence folder.
+
+- `trouble-ice.webp` (an empty ice bucket), `trouble-power.webp` (a fuse switch flipped off), `trouble-neighbour.webp` (a knock at a window), `trouble-rain.webp` (a rain cloud), `trouble-crash.webp` (three pawns squeezing through a gate), `trouble-dice.webp` (Roll trouble): the Trouble group in the Events library (`src/ui/EventLibrary.tsx`) and the timeline's cue pins at 18 px (`src/ui/cueGlyphs.tsx`).
+
+The power trip's fuse cord and spark were cleared off the top of the original (it read as a bomb at tile size). Runtime copies are 256 x 256 with alpha kept, WebP (`cwebp -q 85 -alpha_q 100`).

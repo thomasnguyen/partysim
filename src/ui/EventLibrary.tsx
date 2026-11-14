@@ -1,7 +1,7 @@
 // The event library both the rail's Events tray and the timeline's add menu render; the presets are EVENT_PRESETS in sim/types.ts,
 // the games' rules GAME_RULES in sim/games.ts. Under Scares sits the game card: the back of the box for whichever row the pointer is on.
 import { useEffect, useRef, useState } from 'react'
-import { EVENT_PRESETS, PRESET_IDS, type PresetGroup, type PresetId } from '../sim/types'
+import { EVENT_PRESETS, PRESET_IDS, TROUBLE_KINDS, type PresetGroup, type PresetId } from '../sim/types'
 import { GAME_RULES } from '../sim/games'
 import { whereWord } from '../sim/runOfShow'
 import { clockLabel } from '../sim/clock'
@@ -11,6 +11,9 @@ import { Arrow, Check, Guests, Plus, TWIST_FX_SAYS, TwistFxGlyph } from './icons
 import { PHONE, useMedia } from './media'
 import { markNameFocus } from './nameFocus'
 import { cssVars } from './cssVars'
+import { TROUBLE_ART } from './cueGlyphs'
+import { dropTrouble, rollTrouble, TROUBLE_LEN, TROUBLE_NAME, TROUBLE_SAYS, useTroubleNote } from '../state/troubleActions'
+import diceArt from '../assets/icons/trouble-dice.webp'
 import './events.css'
 
 const GROUPS: { id: PresetGroup; label: string }[] = [
@@ -186,6 +189,12 @@ export function EventLibrary({ testPrefix, onDone }: { testPrefix: 'rail' | 'tim
     setOpened(id)
   }
   const pick = (id: PresetId) => (phone ? open(id) : add(id))
+  const note = useTroubleNote((s) => s.note)
+  /** a trouble landed: close like an event does, unless the hint has something to say first */
+  const troubled = (ok: boolean) => {
+    const n = useTroubleNote.getState().note
+    if (ok && n && !n.keep) onDone()
+  }
   const at = clockLabel(minute, startMin)
 
   if (phone && opened) {
@@ -267,6 +276,45 @@ export function EventLibrary({ testPrefix, onDone }: { testPrefix: 'rail' | 'tim
           )}
         </section>
       ))}
+      {/* trouble: optional bad moments to rehearse, at the playhead; nothing is scored */}
+      <section className="evlib__group evlib__group--trouble" data-testid="evlib-trouble">
+        <h3 className="evlib__head" style={cssVars({ '--i': i++ })}>
+          Trouble
+        </h3>
+        {TROUBLE_KINDS.map((k) => (
+          // oxlint-disable-next-line react/immutability -- the render-time stagger index, as above
+          <button key={k} className="evlib__row evlib__row--art" style={cssVars({ '--i': i++ })} data-testid={`trouble-${k}`} onClick={() => troubled(!!dropTrouble(k))}>
+            <span className="evlib__glyph">
+              <img src={TROUBLE_ART[k]} alt="" width={36} height={36} draggable={false} />
+            </span>
+            <span className="evlib__text">
+              <b>{TROUBLE_NAME[k]}</b>
+              <small>{TROUBLE_SAYS[k]}</small>
+            </span>
+            <span className="evlib__dur">{TROUBLE_LEN[k]}</span>
+          </button>
+        ))}
+        <button
+          className="evlib__row evlib__row--art evlib__row--roll"
+          style={cssVars({ '--i': i++ })}
+          data-testid="trouble-roll"
+          onClick={() => {
+            rollTrouble()
+            troubled(!!useTroubleNote.getState().note?.ok)
+          }}
+        >
+          <span className="evlib__glyph">
+            <img src={diceArt} alt="" width={36} height={36} draggable={false} />
+          </span>
+          <span className="evlib__text">
+            <b>Roll trouble</b>
+            <small>The night's seed picks one and when</small>
+          </span>
+        </button>
+        <p key={note?.n ?? 0} className={`evlib__hint${note && !note.ok ? ' is-no' : ''}`} style={cssVars({ '--i': i++ })} data-testid="trouble-hint" aria-live="polite">
+          {note?.keep ? note.text : <>Optional. Nothing is scored; lands at <b>{at}</b>.</>}
+        </p>
+      </section>
       {!phone && (
         <div className="evlib__pane" style={cssVars({ '--i': i++ })}>
           {/* the leaving card keeps its key, so it is the same node fading out and never replays its entrance */}

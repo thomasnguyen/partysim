@@ -175,6 +175,9 @@ export function makeHandle(layout: Layout, seed: number, read: () => HostInputs)
     get cueLog() {
       return inner.cueLog
     },
+    get trouble() {
+      return inner.trouble
+    },
     standable: (x, y) => inner.standable(x, y),
     rebuild: () => {
       inner = build()
