@@ -382,5 +382,101 @@
     "detail": "A low wide rolling bank of fog, three elongated curling ribbons of lavender-cream clay fog stacked close to the floor in a horizontal wave. Distinct from a rounded cloud: stretched flowing curled tips, no machine.",
     "prompt": "Use case: stylized-concept. Generate one single isolated sculptural 3D clay-toy UI icon. Square canvas, genuinely transparent background with alpha. Centered object about 85% of canvas, clean padding. Premium playful low-poly Halloween miniature, broad bevelled shapes, matte soft clay, subtly faceted geometry, warm apricot key light upper left, faint lavender fill right. Orthographic three-quarter view slightly above front. Palette warm cream, pumpkin orange, golden amber, plum and lavender. Match the reference icons visible in conversation: fog, firepit, ghost, animatronic, lanterns, guest-ghost. Charming friendly colourful toy, never dark or gory. Strong silhouette readable at 64px. No text, letters, labels, border, badge, ground plane, contact-shadow ellipse, frame, background or unrelated objects. No photorealism, no thin line art. Clean transparent antialiased edges. Subject: A low wide rolling bank of fog, three elongated curling ribbons of lavender-cream clay fog stacked close to the floor in a horizontal wave. Distinct from a rounded cloud: stretched flowing curled tips, no machine. Crucial: solid matte sculpted clay ribbons only, absolutely NO haze, glow, halo, mist outside silhouette. Background entirely clear alpha zero. Square composition with wide padding.",
     "runtime": "256 px with alpha; WebP (cwebp -q 85 -alpha_q 100)."
+  },
+  {
+    "slug": "trouble-ice",
+    "date": "2026-11-13",
+    "tool": "OpenAI built-in image generation via Codex",
+    "references": [
+      "fog.png",
+      "firepit.png",
+      "ghost.png",
+      "animatronic.png",
+      "lanterns.png",
+      "guest-ghost.png"
+    ],
+    "detail": "An empty chunky lavender toy ice bucket with a handle, visible empty interior, one small melting translucent pale-blue ice cube and tiny puddle beside its base.",
+    "prompt": "Use case: stylized-concept. Generate one single isolated sculptural 3D clay-toy UI icon. Square canvas, genuinely transparent background with alpha. Centered object about 85% of canvas, clean padding. Premium playful low-poly Halloween miniature, broad bevelled shapes, matte soft clay, subtly faceted geometry, warm apricot key light upper left, faint lavender fill right. Orthographic three-quarter view slightly above front. Palette warm cream, pumpkin orange, golden amber, plum and lavender. Match the reference icons visible in conversation: fog, firepit, ghost, animatronic, lanterns, guest-ghost. Charming friendly colourful toy, never dark or gory. Strong silhouette readable at 64px. No text, letters, labels, border, badge, ground plane, contact-shadow ellipse, frame, background or unrelated objects. No photorealism, no thin line art. Clean transparent antialiased edges. Subject: An empty chunky lavender toy ice bucket with a handle, visible empty interior, one small melting translucent pale-blue ice cube and tiny puddle beside its base.",
+    "runtime": "256 px with alpha; WebP (cwebp -q 85 -alpha_q 100)."
+  },
+  {
+    "slug": "trouble-power",
+    "date": "2026-11-13",
+    "tool": "OpenAI built-in image generation via Codex",
+    "references": [
+      "fog.png",
+      "firepit.png",
+      "ghost.png",
+      "animatronic.png",
+      "lanterns.png",
+      "guest-ghost.png"
+    ],
+    "detail": "A chunky miniature plum fuse-switch housing with a large cream toggle visibly flipped down/off and one tiny golden spark beside it. No labels or symbols or letters.",
+    "prompt": "Use case: stylized-concept. Generate one single isolated sculptural 3D clay-toy UI icon. Square canvas, genuinely transparent background with alpha. Centered object about 85% of canvas, clean padding. Premium playful low-poly Halloween miniature, broad bevelled shapes, matte soft clay, subtly faceted geometry, warm apricot key light upper left, faint lavender fill right. Orthographic three-quarter view slightly above front. Palette warm cream, pumpkin orange, golden amber, plum and lavender. Match the reference icons visible in conversation: fog, firepit, ghost, animatronic, lanterns, guest-ghost. Charming friendly colourful toy, never dark or gory. Strong silhouette readable at 64px. No text, letters, labels, border, badge, ground plane, contact-shadow ellipse, frame, background or unrelated objects. No photorealism, no thin line art. Clean transparent antialiased edges. Subject: A chunky miniature plum fuse-switch housing with a large cream toggle visibly flipped down/off and one tiny golden spark beside it. No labels or symbols or letters.",
+    "runtime": "256 px with alpha; WebP (cwebp -q 85 -alpha_q 100). The fuse cord and spark above the box were cleared (rows 0 to 63) so the tile reads as a switch, not a bomb."
+  },
+  {
+    "slug": "trouble-neighbour",
+    "date": "2026-11-13",
+    "tool": "OpenAI built-in image generation via Codex",
+    "references": [
+      "fog.png",
+      "firepit.png",
+      "ghost.png",
+      "animatronic.png",
+      "lanterns.png",
+      "guest-ghost.png"
+    ],
+    "detail": "A small cream toy house window with plum shutters and warm amber panes, beside a simple peach wooden toy fist raised knocking on the frame. Only window and fist, no human or real anatomy.",
+    "prompt": "Use case: stylized-concept. Generate one single isolated sculptural 3D clay-toy UI icon. Square canvas, genuinely transparent background with alpha. Centered object about 85% of canvas, clean padding. Premium playful low-poly Halloween miniature, broad bevelled shapes, matte soft clay, subtly faceted geometry, warm apricot key light upper left, faint lavender fill right. Orthographic three-quarter view slightly above front. Palette warm cream, pumpkin orange, golden amber, plum and lavender. Match the reference icons visible in conversation: fog, firepit, ghost, animatronic, lanterns, guest-ghost. Charming friendly colourful toy, never dark or gory. Strong silhouette readable at 64px. No text, letters, labels, border, badge, ground plane, contact-shadow ellipse, frame, background or unrelated objects. No photorealism, no thin line art. Clean transparent antialiased edges. Subject: A small cream toy house window with plum shutters and warm amber panes, beside a simple peach wooden toy fist raised knocking on the frame. Only window and fist, no human or real anatomy.",
+    "runtime": "256 px with alpha; WebP (cwebp -q 85 -alpha_q 100)."
+  },
+  {
+    "slug": "trouble-rain",
+    "date": "2026-11-13",
+    "tool": "OpenAI built-in image generation via Codex",
+    "references": [
+      "fog.png",
+      "firepit.png",
+      "ghost.png",
+      "animatronic.png",
+      "lanterns.png",
+      "guest-ghost.png"
+    ],
+    "detail": "One plump low-poly lavender toy rain cloud with three chunky pale-blue raindrops below it.",
+    "prompt": "Use case: stylized-concept. Generate one single isolated sculptural 3D clay-toy UI icon. Square canvas, genuinely transparent background with alpha. Centered object about 85% of canvas, clean padding. Premium playful low-poly Halloween miniature, broad bevelled shapes, matte soft clay, subtly faceted geometry, warm apricot key light upper left, faint lavender fill right. Orthographic three-quarter view slightly above front. Palette warm cream, pumpkin orange, golden amber, plum and lavender. Match the reference icons visible in conversation: fog, firepit, ghost, animatronic, lanterns, guest-ghost. Charming friendly colourful toy, never dark or gory. Strong silhouette readable at 64px. No text, letters, labels, border, badge, ground plane, contact-shadow ellipse, frame, background or unrelated objects. No photorealism, no thin line art. Clean transparent antialiased edges. Subject: One plump faceted lavender toy rain cloud with three chunky pale-blue drops. NO FACE: no eyes, mouth, cheeks or expression. Clean silhouette, zero haze.",
+    "runtime": "256 px with alpha; WebP (cwebp -q 85 -alpha_q 100)."
+  },
+  {
+    "slug": "trouble-crash",
+    "date": "2026-11-13",
+    "tool": "OpenAI built-in image generation via Codex",
+    "references": [
+      "fog.png",
+      "firepit.png",
+      "ghost.png",
+      "animatronic.png",
+      "lanterns.png",
+      "guest-ghost.png"
+    ],
+    "detail": "Exactly three wooden peg-doll pawns in simple Halloween costumes (orange pumpkin, plum witch, cream ghost) squeezing shoulder to shoulder through one small ajar cream picket gate. Ball heads tapered solid bodies, no legs, simple dot eyes only.",
+    "prompt": "Use case: stylized-concept. Generate one single isolated sculptural 3D clay-toy UI icon. Square canvas, genuinely transparent background with alpha. Centered object about 85% of canvas, clean padding. Premium playful low-poly Halloween miniature, broad bevelled shapes, matte soft clay, subtly faceted geometry, warm apricot key light upper left, faint lavender fill right. Orthographic three-quarter view slightly above front. Palette warm cream, pumpkin orange, golden amber, plum and lavender. Match the reference icons visible in conversation: fog, firepit, ghost, animatronic, lanterns, guest-ghost. Charming friendly colourful toy, never dark or gory. Strong silhouette readable at 64px. No text, letters, labels, border, badge, ground plane, contact-shadow ellipse, frame, background or unrelated objects. No photorealism, no thin line art. Clean transparent antialiased edges. Subject: Exactly three wooden peg-doll pawns in simple Halloween costumes (orange pumpkin, plum witch, cream ghost) squeezing shoulder to shoulder through one small ajar cream picket gate. Ball heads tapered solid bodies, no legs, simple dot eyes only.",
+    "runtime": "256 px with alpha; WebP (cwebp -q 85 -alpha_q 100)."
+  },
+  {
+    "slug": "trouble-dice",
+    "date": "2026-11-13",
+    "tool": "OpenAI built-in image generation via Codex",
+    "references": [
+      "fog.png",
+      "firepit.png",
+      "ghost.png",
+      "animatronic.png",
+      "lanterns.png",
+      "guest-ghost.png"
+    ],
+    "detail": "One chunky warm cream toy die at three-quarter angle, inset orange miniature pumpkin silhouettes replacing all round pips. Different pip counts on the three visible faces, no text.",
+    "prompt": "Use case: stylized-concept. Generate one single isolated sculptural 3D clay-toy UI icon. Square canvas, genuinely transparent background with alpha. Centered object about 85% of canvas, clean padding. Premium playful low-poly Halloween miniature, broad bevelled shapes, matte soft clay, subtly faceted geometry, warm apricot key light upper left, faint lavender fill right. Orthographic three-quarter view slightly above front. Palette warm cream, pumpkin orange, golden amber, plum and lavender. Match the reference icons visible in conversation: fog, firepit, ghost, animatronic, lanterns, guest-ghost. Charming friendly colourful toy, never dark or gory. Strong silhouette readable at 64px. No text, letters, labels, border, badge, ground plane, contact-shadow ellipse, frame, background or unrelated objects. No photorealism, no thin line art. Clean transparent antialiased edges. Subject: One chunky warm cream toy die at three-quarter angle, inset orange miniature pumpkin silhouettes replacing all round pips. Different pip counts on the three visible faces, no text.",
+    "runtime": "256 px with alpha; WebP (cwebp -q 85 -alpha_q 100)."
   }
 ]

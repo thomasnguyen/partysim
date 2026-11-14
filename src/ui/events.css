@@ -8,7 +8,7 @@
 /* the list scrolls when the tray is shorter than it: its foot fades so the cut reads as more, not as broken.
    The padding is the fade's height, so at the end of the scroll the last line clears the fade at full strength */
 .evlib {
-  display: grid; grid-template-columns: 272px 376px; grid-template-rows: auto auto 1fr; column-gap: 12px;
+  display: grid; grid-template-columns: 272px 376px 288px; grid-template-rows: auto auto 1fr; column-gap: 12px;
   max-height: var(--lib-max, none); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: rgba(255, 227, 207, .2) transparent;
   mask-image: linear-gradient(to bottom, #000 calc(100% - 28px), transparent); padding-bottom: 28px;
 }
@@ -16,6 +16,14 @@
 .evlib__group--games { grid-column: 1; grid-row: 1 / span 3; --pin: var(--tone-game); }
 .evlib__group--moments { grid-column: 2; grid-row: 1; }
 .evlib__group--scares { grid-column: 2; grid-row: 2; margin-top: 5px; --pin: var(--tone-scare); }
+/* trouble: its own column on the desktop, art tiles (the toy itself, no chip), the die last, the hint under it */
+.evlib__group--trouble { grid-column: 3; grid-row: 1 / span 3; --pin: var(--tone-trouble); }
+.evlib__row--art .evlib__glyph { background: none; box-shadow: none; }
+.evlib__row--art .evlib__glyph img { width: 36px; height: 36px; object-fit: contain; }
+.evlib__row--art:hover .evlib__glyph { background: none; box-shadow: none; }
+.evlib__row--roll { margin-top: 4px; border-top: 1px solid rgba(255, 227, 207, .08); border-radius: 0 0 13px 13px; }
+.evlib__group--trouble .evlib__hint { white-space: normal; }
+.evlib__hint.is-no { color: var(--moon); }
 .evlib__head {
   margin: 3px 10px 2px; font-size: 12px; font-weight: 850; line-height: 16px; color: var(--peach-dim);
   display: flex; align-items: center; gap: 8px;
@@ -180,9 +188,9 @@
 /* ---------- phone: one column ---------- */
 @media (max-width: 720px) {
   .evlib { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; }
-  .evlib__group--games, .evlib__group--moments, .evlib__group--scares, .evlib__hint { grid-column: 1; grid-row: auto; }
+  .evlib__group--games, .evlib__group--moments, .evlib__group--scares, .evlib__group--trouble, .evlib__hint { grid-column: 1; grid-row: auto; }
   .evlib__hint { white-space: normal; margin: 0 10px 4px; }
-  .evlib__group--moments, .evlib__group--scares { margin-top: 6px; }
+  .evlib__group--moments, .evlib__group--scares, .evlib__group--trouble { margin-top: 6px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

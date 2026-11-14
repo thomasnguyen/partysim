@@ -444,6 +444,85 @@ export const isPushed = (layout: Layout, roomId: string): boolean
 - **Find my limit (17).** Needs `insight/field.ts` made instance-able so a headless ladder of worlds does not clobber
   the live field.
 
+### Feature: Trouble pins (lane trouble)
+
+Requirement 17. Five optional pins the host drops on the night to rehearse a bad moment. No mission, score or fail
+state: what comes back is what already exists (the Vibe word, the party feed, Flow's sentence, the heatmap).
+
+- **Files owned:** `src/state/troubleActions.ts` (new: `TROUBLE_NAME`, `TROUBLE_ART`, `dropTrouble(kind)`,
+  `rollTrouble()`, `useTroubleNote`), `src/scene/TroubleFx.tsx` (new: the rain, the power trip's dials),
+  `src/ui/EventLibrary.tsx` (a Trouble group) + its lines in `src/ui/events.css`, `src/scene/TwistFx.tsx` (the power
+  dials folded into `TwistDriver`'s output), the trouble rows of `src/ui/feedWords.ts` and `src/ui/guestStory.ts`.
+  Icons `trouble-ice.webp`, `trouble-power.webp`, `trouble-neighbour.webp`, `trouble-rain.webp`,
+  `trouble-crash.webp`, `trouble-dice.webp` in `src/assets/icons/` (256 px, alpha, from the art folder per its README).
+- **Appends to (cue regions, after the scare kind):** `sim/types.ts` host cues (`CUE.trouble`, `TroubleKind`,
+  `TroubleCue`, `CueInput`, `TroubleState`, `World.trouble`), `STORY.trouble`; `sim/world.ts` W6c (trouble state),
+  W23c (the handler row, `stepTrouble`), one line in W25, the getter in W24; `sim/tuning.ts` `TROUBLE_*` at the end;
+  `sim/host.ts` the `trouble` getter; store `addCue`'s parameter type (`CueInput`); `ui/cueGlyphs.tsx` a row in
+  `CUE_GLYPH`, `CUE_LABEL` and a new `CUE_SPAN`; `ui/CuePins.tsx` the span bar; `scene/Scene.tsx` one mount line;
+  `src/index.css` `--tone-trouble`.
+- **The cue:**
+
+```ts
+export type TroubleKind = 'ice' | 'power' | 'neighbour' | 'rain' | 'gatecrash'
+export interface TroubleCue extends CueBase {
+  kind: 'trouble'
+  trouble: TroubleKind
+  /** party minutes it lasts from `at`: ice, power, rain; the neighbour to the end of the night; gatecrashers their walk in */
+  dur: number
+  /** gatecrashers only: how many come (the store keeps target + count within MAX_GUESTS); 0 for the rest */
+  count: number
+}
+/** what a cue is before the store gives it an id (a distributive Omit, so each kind keeps its own fields) */
+export type CueInput = Cue extends infer C ? (C extends Cue ? Omit<C, 'id'> : never) : never
+/** the troubles on now, read by the scene and the HUD (the world writes it; no allocation to read) */
+export interface TroubleState { ice: boolean; power: boolean; rain: boolean; hushed: boolean; crashers: number }
+```
+
+- **Each trouble in the World.** All state lives in world-level scalars (`iceUntil`, `powerUntil`, `rainUntil`,
+  `hushed`, `crashLeft`), never indexed by cue, so a re-sort in `setCues` cannot lose a running trouble. The handler
+  starts it; `stepTrouble(minute)` (one line in W25 after `fireCues`, run only while `troubleLive`) ends it and posts
+  its feed beats. A second pin of the same kind extends the window (max of the two ends).
+  - **Ice (`TROUBLE_ICE_MIN` 30, `TROUBLE_ICE_SLOW` 3):** `startDrinking` multiplies the pour's dwell by the slow factor
+    while it is on (the rng draw is unchanged), so the drinks line grows; Flow's existing drinks-line sentence names it.
+  - **Power (`TROUBLE_POWER_MIN` 10):** every room's `roomMood` reads dark and cozy rooms stop calling while it is on
+    (`applyRoomLights` re-darkens if the host changes a light mid-outage); at its end the host's lights come back.
+    The dark rules (`DARK_*`) move guests out of the dark rooms. Scene: `TwistDriver` folds a power dial into
+    `twistFx` (rooms 0.12, ambient 0.72, yard 0.45) with the existing `cutAt` dip as it goes and as it comes back.
+  - **Neighbour (to the end):** `hushed` zeroes `spkN` (and `applyYardProps` keeps it zero), so there is no dance pull,
+    no dance floor and no loud band from then on. The speaker still stands (its box blocks walking as before).
+  - **Rain (`TROUBLE_RAIN_MIN` 30):** at its start every guest standing or walking on open ground (not in a room, not
+    on a covered patio by `isCoveredPatio`) who is not leaving or arriving leaves their line, circle or gathering and
+    `takeShelter`s: a reachable spot in a room or covered patio picked by area from `troubleRng`, then a circle there.
+    While it rains `pickNextGoal` shelters before anything else; `arrive` turns a wet arrival into shelter; drinks or
+    food tables standing on open ground are skipped; a gathering whose spot is on open ground calls nobody. Scene:
+    `TroubleFx` draws rain as one `LineSegments` over the open ground only (positions built once per layout, a
+    vertex shader falls them with time), the moon dims a touch.
+  - **Gatecrashers (`TROUBLE_CRASH_N` 10, `TROUBLE_CRASH_GAP` 0.25 min):** `count` guests arrive as one group at the
+    gate, one every gap, past the target (`g.count + earlyGone < want + crashIn`), never past `MAX_GUESTS`. The store
+    sets `count = min(10, MAX_GUESTS - target)`; at 0 the tray refuses ("The night is full at 80"), under 10 it says how
+    many fit. Their draws come from the world's `rng` like any arrival (the night after them differs; Property 1 holds).
+  - **Feed:** each trouble tells `TROUBLE_POSTS` (3) guests a `STORY.trouble` beat (arg = the kind byte), one every
+    `TROUBLE_POST_GAP` (2) minutes, picked from `troubleRng`; `feedWords.ts` posts it in a guest's voice (invented,
+    friendly, about this rehearsal), `guestStory.ts` tells it on the card.
+  - **`troubleRng`:** `mulberry32(seed ^ 0x1b873593)`, drawn only by a trouble (rain's shelter spots, who posts), so
+    the other streams' draws are untouched until a trouble changes what a guest does.
+- **The tray:** a fourth group in the Events library, **Trouble**, in its own column on the desktop (under Scares on
+  the phone): five rows (art, name, what it does, its length) and a **Roll trouble** die. A row adds the cue at the
+  playhead (the world's minute + `CUE_LEAD`), so it starts on the next step. The die picks the kind and a minute from
+  `mulberry32(seed ^ 0x2f6b...)` advanced by the troubles already on the timeline, so the same seed rolls the same
+  sequence; it lands in the night's middle (`TROUBLE_ROLL_FROM`..`TROUBLE_ROLL_TO` = 45..240) and, when that minute is
+  behind the playhead, the night replays on the same seed to here so it plays. A hint line says what landed or why not.
+- **The timeline:** a trouble's pin is a cue pin in `--tone-trouble` with a thin bar for its span (`CUE_SPAN`);
+  Remove works as for a scare.
+- **Test ids:** `evlib-trouble` (the group), `trouble-ice`, `trouble-power`, `trouble-neighbour`, `trouble-rain`,
+  `trouble-gatecrash`, `trouble-roll`, `trouble-hint`; `cue-pin`, `cue-pin-remove`, `cue-pin-span`.
+- **Acceptance (1440x900, `/?stage=plan`, the boot house, seed 1031):** for each trouble a before / after still at the
+  same minute (ice and rain with Flow on); a clip of rain: the pin drops, the lawn drains indoors. Under
+  `docs/local/evidence/playable/trouble/`.
+- **Properties:** Property 1 holds with trouble cues (`sim-night.mjs --cues` with all five, replays); Property 2 holds
+  (no cue: fingerprints equal the base's). Step cost with all five active against none, from the same script.
+
 ## Data Models
 
 | Where | Field | Type | Owner lane |

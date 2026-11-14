@@ -47,7 +47,9 @@ function readLog(layout: Layout, ids: readonly string[]) {
   const [sx1, sz1] = toWorld(layout, site.x + site.w, site.y + site.d)
   log.door.length = 0
   for (let k = 0; k < ids.length && k < 64; k++) {
-    const c = cues.find((q) => q.id === ids[k])
+    const q = cues.find((q) => q.id === ids[k])
+    // only a scare has a place and a look here; any other cue kind reads as none
+    const c = q?.kind === 'scare' ? q : undefined
     log.sub[k] = c ? SUB[c.scare] : -1
     log.door[k] = c?.door ?? ''
     const r = c?.roomId ? layout.rooms.find((q) => q.id === c.roomId) : undefined

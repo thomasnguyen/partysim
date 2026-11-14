@@ -20,3 +20,10 @@
 .cue-pin__remove:hover, .cue-pin__remove:focus-visible { color: var(--ink); background: var(--pin); }
 @keyframes cue-remove-in { from { opacity: 0; transform: translateX(-4px); } }
 @media (prefers-reduced-motion: reduce) { .cue-pin__remove { animation: none; } }
+/* a cue that lasts (a trouble): a thin bar in its tone from its minute to its end, under the bead */
+.cue-pin--trouble { --pin: var(--tone-trouble); }
+.cue-pin__span {
+  position: absolute; top: 6px; left: var(--from); width: var(--w); height: 4px; border-radius: 999px; pointer-events: none;
+  background: color-mix(in srgb, var(--pin) 42%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--pin) 30%, transparent);
+}
+.cue-pin.sel .cue-pin__span { background: color-mix(in srgb, var(--pin) 70%, transparent); }
