@@ -5,6 +5,7 @@ import { useToy } from '../state/store'
 import { roomPlaceId, type PlaceGroup } from '../shop/places'
 import { dollars } from '../shop/catalog'
 import { usePlaces } from '../state/placeDecor'
+import { useScareBox } from '../state/scareActions'
 import { registerAnchor, type Anchor } from './anchorBridge'
 import { useShopByPlace } from './placeLines'
 import { PHONE, useMedia } from './media'
@@ -63,7 +64,10 @@ export function PlaceTags() {
   const phase = useToy((s) => s.phase)
   const cinematic = useToy((s) => s.cinematic)
   const editing = useToy((s) => s.editing)
-  const held = useToy((s) => s.activeProp)
+  const heldToy = useToy((s) => s.activeProp)
+  // a scare in hand needs the floor clear to aim at, the same as a toy
+  const heldScare = useScareBox((s) => s.held)
+  const held = heldToy || heldScare
   const closeUp = useToy((s) => s.closeUpRoomId)
   const closeUpRoom = useToy((s) => s.closeUpRoom)
   const { groups } = useShopByPlace()
