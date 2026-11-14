@@ -10,6 +10,7 @@ import { useToy } from '../state/store'
 import { FAST_STEP_BUDGET_MS, usePlaySpeed } from '../state/playSpeed'
 import { makeHandle, simFrame, type HostInputs, type WorldHandle } from '../sim/host'
 import { accumulate } from '../insight/field'
+import { captureLastTake } from './LastTake'
 import { MINUTES_PER_SECOND, PARTY_IDLE_MIN, PARTY_LENGTH_MIN, STEP_DT } from '../sim/types'
 
 /** most steps a seek runs in one animation frame: 30 simulated seconds, ~20–30 ms at 50 guests */
@@ -49,6 +50,8 @@ function worldFor(layout: Layout, seed: number, gen: number): WorldHandle {
   // bump); the editor's live preview swaps the object with the night paused, and keeps the world it had, as before
   const moved = !!cached && cached.layout !== layout && !useToy.getState().editing
   if (!cached || cached.key !== key || moved) {
+    // a same-seed replay back to this minute leaves the old take standing faint for a moment (scene/LastTake.tsx)
+    if (cached) captureLastTake(cached.world, layout, seed, gen)
     const world = makeHandle(layout, seed, readInputs)
     cached = { key, world, layout }
     simFrame.world = world

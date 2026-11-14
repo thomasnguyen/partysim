@@ -246,12 +246,12 @@ it. Evidence goes under `docs/local/evidence/playable-night/<lane>/`. Phase 2 (r
 
 ## Lane last-take
 
-- [ ] 18. The last take as a picture
-  - [ ] 18.1 Capture the old take
-    - `scene/lastTake.ts`: preallocated fields and `captureLastTake(old, layout, minute, generation)`; one call in
+- [x] 18. The last take as a picture
+  - [x] 18.1 Capture the old take
+    - `scene/LastTake.tsx`: preallocated fields and `captureLastTake(old, layout, minute, generation)`; one call in
       `scene/SimDriver.tsx` `worldFor` when a same-seed, same-house world replaces the old one with a seek back to its minute.
     - _Requirements: 16.1_
-  - [ ] 18.2 Draw it
+  - [x] 18.2 Draw it
     - `scene/LastTake.tsx`: one instanced ghost-sheet pawn in `--moon`, shown on arrival, ghosts near their live selves
       dropped, faded in and out over 4 s (cut under reduced motion), hidden in the trailer and the editor; mounted in
       `scene/Scene.tsx`.
