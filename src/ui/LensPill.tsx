@@ -1,9 +1,10 @@
 // The Flow heatmap's lens switch: a glass segmented pill beside the Flow tile, and one caption line under it.
-import { useEffect } from 'react'
+import { useEffect, useLayoutEffect, useRef } from 'react'
 import { LENSES } from '../insight/lenses'
 import { useInsight } from '../insight/store'
 import { useToy } from '../state/store'
 import { LensGlyph } from './icons'
+import { lensBox } from './anchorBridge'
 import { cssVars } from './cssVars'
 import './lens.css'
 
@@ -38,6 +39,28 @@ export function LensPill({ tucked }: { tucked: boolean }) {
     return () => window.removeEventListener('keydown', key)
   }, [])
 
+  // the pill's box for AnchorFrame, so the Flow sentence never stands under it. Read from the layout offsets, not
+  // getBoundingClientRect, which would catch the pill part way through its trayin scale (as LooksTray.tsx does)
+  const ref = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    const el = ref.current
+    if (!el) return
+    const measure = () => {
+      const host = el.offsetParent?.getBoundingClientRect()
+      if (!host) return
+      lensBox[0] = host.left + el.offsetLeft
+      lensBox[1] = host.top + el.offsetTop
+      lensBox[2] = lensBox[0] + el.offsetWidth
+      lensBox[3] = lensBox[1] + el.offsetHeight
+    }
+    measure()
+    window.addEventListener('resize', measure)
+    return () => {
+      window.removeEventListener('resize', measure)
+      lensBox.fill(0)
+    }
+  }, [tucked])
+
   const on = LENSES.findIndex((l) => l.id === lens)
   const l = LENSES[on]
   const count = summary ? l.count(summary) : null
@@ -45,7 +68,7 @@ export function LensPill({ tucked }: { tucked: boolean }) {
 
   if (tucked) return null
   return (
-    <div className="lens" data-testid="lens-pill" style={cssVars({ '--on': on, '--n': LENSES.length })}>
+    <div ref={ref} className="lens" data-testid="lens-pill" style={cssVars({ '--on': on, '--n': LENSES.length })}>
       <div className="lens__seg" role="radiogroup" aria-label="What the heatmap shows">
         {LENSES.map((x, k) => (
           <button

@@ -5,7 +5,7 @@ import * as THREE from 'three'
 import { useToy } from '../state/store'
 import { toWorld } from '../layout/derive'
 import { groundY } from '../sim/elevation'
-import { anchors, cover } from './anchorBridge'
+import { anchors, cover, insightAnchor, lensBox } from './anchorBridge'
 
 const v = new THREE.Vector3()
 /** the captions already placed this frame (left, top, right, bottom per row), so a later one can stand clear of them */
@@ -61,8 +61,13 @@ export function RoomAnchor() {
           py = Math.max(f.top - f.lift, Math.min(pyB, size.height - f.bottom - h))
         } else py = Math.min(size.height - f.bottom + f.lift, Math.max(py, f.top + h))
         if (was !== below) el.dataset.below = below ? '1' : ''
+        // the Flow sentence never stands under the lens pill beside the Flow tile (LensPill.tsx writes its box): when they
+        // would overlap it steps out to the right of the lens pill, off its point
+        const w2 = pill.offsetWidth / 2
+        const underLens = a === insightAnchor && lensBox[2] > lensBox[0] && px + w2 > lensBox[0] && px - w2 < lensBox[2] + GAP && py > lensBox[1] && py - pill.offsetHeight < lensBox[3]
+        if (underLens) px = lensBox[2] + GAP + w2
         // held off its point: the tether would point at nothing, so the element can drop it
-        const held = Math.abs(py - want) > 1
+        const held = underLens || Math.abs(py - want) > 1
         if ((el.dataset.held === '1') !== held) el.dataset.held = held ? '1' : ''
       }
       const half = pill ? pill.offsetWidth / 2 : 0
