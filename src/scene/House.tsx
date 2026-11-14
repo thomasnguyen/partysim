@@ -15,6 +15,8 @@ import { floorFinish, mats, type FloorStyle } from './materials'
 import { glowTexture } from './textures'
 import { interaction } from './interaction'
 import { EXTERIOR_GROW, FLOOR_Y, GROUND_Y, STAGE_Y } from '../layout/heights'
+import * as houseFx from './houseFx'
+import { SCARE_SLAM_S } from '../sim/tuning'
 
 function Rising({ wall, delay, dur }: { wall: BuiltWall; delay: number; dur: number }) {
   const ref = useRef<THREE.Mesh>(null)
@@ -214,6 +216,8 @@ function RoomGlow({ room, cx, cz }: { room: Room; cx: number; cz: number }) {
   const area = Math.sqrt(room.w * room.d)
   const ph = hash01(room.id)
   const th = lampThreshold(ph)
+  // the room's index in the house the guests walk: a scare's flicker dims it through houseFx
+  const roomIdx = useToy((s) => s.layout.rooms.findIndex((r) => r.id === room.id))
   useFrame((_, dt) => {
     const s = useToy.getState()
     const mode = roomLight(s, room.id)
@@ -228,7 +232,8 @@ function RoomGlow({ room, cx, cz }: { room: Room; cx: number; cz: number }) {
     // the same lamp breath as this room's windows, a little gentler on the walls it lights; a flicker twist stutters it;
     // a cozy room's flame breathes deeper
     const w = warm.current
-    const f = (s.reducedMotion ? 1 : lampFlicker(env.time * (1 + w), ph, 0.045 + (COZY_FLICKER - 0.045) * w)) * catching * roomFlicker(ph)
+    const scare = roomIdx >= 0 ? houseFx.roomFlicker[roomIdx] : 0
+    const f = (s.reducedMotion ? 1 : lampFlicker(env.time * (1 + w), ph, 0.045 + (COZY_FLICKER - 0.045) * w)) * catching * roomFlicker(ph) * (1 - 0.8 * scare)
     if (light.current) {
       light.current.intensity = k * level.current * area * 2.1 * f
       light.current.color.copy(brightLight).lerp(cozyLight, w)
@@ -332,6 +337,16 @@ function WindowPane({ spec }: { spec: WindowSpec }) {
   )
 }
 
+/** a slammed leaf `t` seconds in: thrown from ajar to shut in 0.12 s, a shudder, then back to where it would be */
+function slamPose(t: number, open: number, dir: number, reduced: boolean) {
+  if (reduced) return 0
+  if (t < 0.12) return dir * 0.9 * (1 - t / 0.12)
+  const tail = SCARE_SLAM_S - 0.12
+  const k = (t - 0.12) / tail
+  const shudder = dir * 0.06 * Math.exp(-6 * k) * Math.sin(k * 40)
+  return shudder + open * smoothstep(0.6, 1, k)
+}
+
 /** Animated door that opens when guests approach and closes after they pass through */
 function Door({ spec }: { spec: DoorSpec }) {
   const doorRef = useRef<THREE.Group>(null)
@@ -368,7 +383,10 @@ function Door({ spec }: { spec: DoorSpec }) {
     // animate: swing the door open around its hinge
     // swingDir determines which side swings open (1 = outward, -1 = inward)
     const swingAngle = openRef.current * (Math.PI / 2) * spec.swingDir
-    doorRef.current.rotation.y = swingAngle
+    // a scare's slam: the leaf bangs shut from ajar and shudders against the frame, then lets go
+    const slammed = houseFx.doorSlam.get(spec.id)
+    const since = slammed === undefined ? -1 : simFrame.clock - slammed
+    doorRef.current.rotation.y = since >= 0 && since < SCARE_SLAM_S ? slamPose(since, swingAngle, spec.swingDir, reduced) : swingAngle
   })
 
   const thickness = 0.04

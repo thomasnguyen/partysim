@@ -18,6 +18,7 @@ import { cssVars } from './cssVars'
 import { PHONE, useMedia } from './media'
 // the house is fully dark DARK_BY minutes in: the knob turns from sun to moon on the same curve as SkyClock's haunt
 import { DARK_BY } from './SkyClock'
+import { CuePins } from './CuePins'
 import './timeline.css'
 
 /**
@@ -280,6 +281,7 @@ export function Timeline() {
                   onDrag={(at) => setDragging(at === null ? null : { id: ev.id, at })}
                 />
               ))}
+              <CuePins pxPerMin={pxPerMin} />
             </div>
           </div>
         </div>
