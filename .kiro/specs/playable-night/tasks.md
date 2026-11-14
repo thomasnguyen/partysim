@@ -55,7 +55,7 @@ it. Evidence goes under `docs/local/evidence/playable-night/<lane>/`. Phase 2 (r
 ## Lane `arrange-core` (wave 1)
 
 - [ ] 4. The arranged layout
-  - [ ] 4.1 Types and `arrange()`
+  - [x] 4.1 Types and `arrange()`
     - `layout/types.ts`: `Arrangement`, `Layout.arrangement?`. `layout/arrange.ts`: `doorKey`, `isInteriorDoor`,
       `arrange`, `carryArrangement`, `isEmptyArrangement`.
     - _Requirements: 2.4, 2.6_
