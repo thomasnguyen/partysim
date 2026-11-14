@@ -68,25 +68,31 @@ export function RoomAnchor() {
       const half = pill ? pill.offsetWidth / 2 : 0
       const pad = 12
       px = Math.min(size.width - pad - half, Math.max(pad + half, px))
-      // two captions over props that stand close together: the later one stacks above the earlier, off its pin
-      if (a.flip && pill && el.dataset.below !== '1') {
+      // captions over props that stand close together never cover each other: the later one stacks above the earlier,
+      // off its pin, or under it when there is no room above (near the top of the yard). One hanging below its prop
+      // (data-below) takes part too, by the box it really covers
+      if (a.flip && pill) {
         const h = pill.offsetHeight
+        const below = el.dataset.below === '1'
+        let top = below ? py : py - h
         for (let k = 0; k < nPlaced; k++) {
           const o = k * 4
-          if (px + half > placed[o] && px - half < placed[o + 2] && py > placed[o + 1] && py - h < placed[o + 3]) {
-            const up = placed[o + 1] - GAP
-            if (up - h >= a.flip.top) {
-              py = up
-              if (el.dataset.held !== '1') el.dataset.held = '1'
-            }
+          if (px + half > placed[o] && px - half < placed[o + 2] && top + h > placed[o + 1] && top < placed[o + 3]) {
+            const up = placed[o + 1] - GAP - h
+            const down = placed[o + 3] + GAP
+            if (up >= a.flip.top) top = up
+            else if (down + h <= size.height - a.flip.bottom) top = down
+            else continue
+            if (el.dataset.held !== '1') el.dataset.held = '1'
           }
         }
+        py = below ? top : top + h
         if (nPlaced < MAX_PLACED) {
           const o = nPlaced++ * 4
           placed[o] = px - half
-          placed[o + 1] = py - h
+          placed[o + 1] = top
           placed[o + 2] = px + half
-          placed[o + 3] = py
+          placed[o + 3] = top + h
         }
       }
       // a place tag under the open Looks tray hides rather than peek out from its edge; the pill stands 12 px (--tag-lift)
