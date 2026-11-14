@@ -13,6 +13,7 @@ import { useCohost } from '../state/cohost'
 import { SCARE_NAME, useScareBox } from '../state/scareActions'
 import type { ScareKind } from '../sim/types'
 import { SCARE_ART } from './cueGlyphs'
+import { LightBrush } from './LightBrush'
 import pumpkinPng from '../assets/icons/pumpkin.webp'
 import candlesPng from '../assets/icons/candles.webp'
 import ghostPng from '../assets/icons/ghost.webp'
@@ -352,6 +353,9 @@ export function BuildRail() {
               )}
             </p>
           </div>
+          <span className="tray__rule" aria-hidden="true" />
+          {/* the light brush: pick a light, sweep it across rooms; one replay when it lifts */}
+          <LightBrush />
         </div>
       )}
 

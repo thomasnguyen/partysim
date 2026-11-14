@@ -1,9 +1,12 @@
 // A room's light: bright, cozy or dark. Past the opening minutes a change replays the same seed to the same minute and
 // reads how many guests had talked in a circle in that room by then, before and after (both from the simulation, which is
-// a toy: the caption says illustrative). Follows the before -> after pattern of state/musicBeat.ts.
+// a toy: the caption says illustrative). Follows the before -> after pattern of state/musicBeat.ts. A brush stroke
+// (state/lightBrush.ts) changes many rooms at once and commits them as one replay through state/sameSeed.ts.
 import { create } from 'zustand'
 import type { RoomLight } from '../layout/types'
 import { simFrame } from '../sim/host'
+import { roomCenter } from '../layout/derive'
+import { replaySameSeed } from './sameSeed'
 import { exposeDev } from '../dev'
 import { roomLight, useToy } from './store'
 
@@ -62,6 +65,41 @@ export function setRoomLight(roomId: string, light: RoomLight) {
     raf = requestAnimationFrame(tick)
   }
   raf = requestAnimationFrame(tick)
+}
+
+/** "living room", "living room or family room", "living room, family room or hall" */
+const roomList = (names: string[], last: string) =>
+  names.length < 2 ? (names[0] ?? '') : `${names.slice(0, -1).join(', ')} ${last} ${names[names.length - 1]}`
+
+/**
+ * A brush stroke's lights are already in `roomSettings` (the world held still while it was painted); replay the same
+ * seed once for all of them and count the guests who had talked in any of those rooms by this minute, before and after.
+ */
+export function commitPaint(roomIds: readonly string[], light: RoomLight) {
+  const layout = useToy.getState().layout
+  const rooms = roomIds.map((id) => layout.rooms.find((r) => r.id === id)).filter((r) => !!r)
+  if (!rooms.length) return
+  const names = rooms.map((r) => r.name.toLowerCase())
+  // the note stands over the painted room nearest the stroke's middle
+  let mx = 0
+  let my = 0
+  for (const r of rooms) {
+    const [x, y] = roomCenter(r)
+    mx += x / rooms.length
+    my += y / rooms.length
+  }
+  let at = roomCenter(rooms[0])
+  for (const r of rooms) {
+    const c = roomCenter(r)
+    if (Math.hypot(c[0] - mx, c[1] - my) < Math.hypot(at[0] - mx, at[1] - my)) at = c
+  }
+  const ids = rooms.map((r) => r.id)
+  replaySameSeed(() => {}, (w) => w.talkedInAny(ids), {
+    label: `talked in the ${roomList(names, 'or')} by`,
+    plain: `The same night replays with the ${roomList(names, 'and')} ${light}.`,
+    at: [at[0], at[1]],
+    lowerIsBetter: false,
+  })
 }
 
 exposeDev('__roomLight', { useRoomLight, setRoomLight })

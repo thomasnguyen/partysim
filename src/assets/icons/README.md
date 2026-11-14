@@ -66,3 +66,11 @@ OpenAI built-in image generation via Codex, 2026-11-13. Every prompt shares the 
 - `scare-flicker.webp` (a stuttering bulb), `scare-slam.webp` (a door swung ajar), `scare-fog.webp` (a low rolling fog bank): the three tiles in the decor tray's Scares group (`src/ui/BuildRail.tsx`), and the timeline's cue pins at 18 px (`src/ui/cueGlyphs.tsx`).
 
 Runtime copies are 256 x 256 with alpha kept, WebP (`cwebp -q 85 -alpha_q 100`).
+
+# Light brush (2026-11-13)
+
+OpenAI built-in image generation via Codex, 2026-11-13, the playable-night set's base prompt with one subject. Exact prompt: the `light-brush` entry in `prompts.json`; the original in the private evidence folder.
+
+- `light-brush.webp` (a chunky plum paintbrush): the art of the three swatches in the decor tray's Lights group (`src/ui/LightBrush.tsx`), each dipped in its light's colour.
+
+Runtime copy is 256 x 256 with alpha kept, WebP (`cwebp -q 85 -alpha_q 100`).

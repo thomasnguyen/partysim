@@ -159,6 +159,7 @@ export function makeHandle(layout: Layout, seed: number, read: () => HostInputs)
       return inner.roomLights
     },
     talkedIn: (id) => inner.talkedIn(id),
+    talkedInAny: (ids) => inner.talkedInAny(ids),
     setRoomLights: (lights) => {
       h.appliedRooms = lights
       inner.setRoomLights(lights)

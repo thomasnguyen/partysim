@@ -246,14 +246,14 @@ it. Evidence goes under `docs/local/evidence/playable-night/<lane>/`. Phase 2 (r
 
 ## Lane paint
 
-- [ ] 18. Paint the night
-  - [ ] 18.1 The brush and the stroke
+- [x] 18. Paint the night
+  - [x] 18.1 The brush and the stroke
     - `state/lightBrush.ts` (`useLightBrush`, the stroke), `scene/PaintFx.tsx` (catch plane, pointer mark, floor
       washes; mounted in `scene/Scene.tsx`), `ui/LightBrush.tsx` + `lightbrush.css` (`tray-lights`, `brush-bright`,
       `brush-cozy`, `brush-dark`, `brush-hint`) after `tray-scares` in `ui/BuildRail.tsx`; `light-brush.webp` into
       `src/assets/icons/` per its README. The orbit holds still while a stroke is down; the night pauses under it.
     - _Requirements: 11.1_
-  - [ ] 18.2 One replay on release
+  - [x] 18.2 One replay on release
     - `World.talkedInAny(roomIds)`; `commitPaint` in `state/roomLightBeat.ts` through `replaySameSeed`; the
       Replay_Note's plain sentence for 0 → 0 (`ReplayBeat.plain`).
     - Acceptance: a clip on the boot house at 1440x900: cozy across two rooms, dark across the hall, the note, the flip
