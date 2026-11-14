@@ -121,20 +121,35 @@ export function extents(layout: Layout, az: number, pol: number, extent: Extent,
   return { minU, maxU, minV, maxV }
 }
 
-/** screen-space extents (world units, as `extents`) of a ground circle at (cx, cz) and the figures standing in it, up to `top` */
-export function ringBox(cx: number, cz: number, r: number, az: number, pol: number, top = 1.2): Box {
+/** screen-space extents (world units, as `extents`) of a ground circle at (cx, cz) and the figures standing in it, from `base` up to `top` */
+export function ringBox(cx: number, cz: number, r: number, az: number, pol: number, top = 1.2, base = GROUND_Y): Box {
   const rx = Math.cos(az), rz = -Math.sin(az)
   const ux = -Math.cos(pol) * Math.sin(az), uy = Math.sin(pol), uz = -Math.cos(pol) * Math.cos(az)
   let minU = Infinity, maxU = -Infinity, minV = Infinity, maxV = -Infinity
   for (let k = 0; k < 16; k++) {
     const x = cx + r * Math.cos((k / 16) * Math.PI * 2)
     const z = cz + r * Math.sin((k / 16) * Math.PI * 2)
-    for (const y of [GROUND_Y, top]) {
+    for (const y of [base, top]) {
       const u = x * rx + z * rz
       const v = x * ux + y * uy + z * uz
       minU = Math.min(minU, u); maxU = Math.max(maxU, u)
       minV = Math.min(minV, v); maxV = Math.max(maxV, v)
     }
+  }
+  return { minU, maxU, minV, maxV }
+}
+
+/** screen-space extents (world units, as `extents`) of a world-space box: x0..x1, y0..y1 (height), z0..z1 */
+export function rectBox(x0: number, z0: number, x1: number, z1: number, y0: number, y1: number, az: number, pol: number): Box {
+  const rx = Math.cos(az), rz = -Math.sin(az)
+  const ux = -Math.cos(pol) * Math.sin(az), uy = Math.sin(pol), uz = -Math.cos(pol) * Math.cos(az)
+  let minU = Infinity, maxU = -Infinity, minV = Infinity, maxV = -Infinity
+  for (let i = 0; i < 8; i++) {
+    const x = i & 1 ? x1 : x0, y = i & 4 ? y1 : y0, z = i & 2 ? z1 : z0
+    const u = x * rx + z * rz
+    const v = x * ux + y * uy + z * uz
+    minU = Math.min(minU, u); maxU = Math.max(maxU, u)
+    minV = Math.min(minV, v); maxV = Math.max(maxV, v)
   }
   return { minU, maxU, minV, maxV }
 }

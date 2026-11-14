@@ -243,3 +243,19 @@ it. Evidence goes under `docs/local/evidence/playable-night/<lane>/`. Phase 2 (r
     `.kiro/steering/structure.md` recipes: "A cue kind" (one row in `CUE`, a type in `Cue`, a handler, a glyph);
     roadmap row to `in review`; a line in `docs/local/status.md`; visible choices in `.design/decisions.md`.
   - _Requirements: 1.1, 2.1, 3.1, 4.1, 5.1, 6.1, 7.1_
+
+## Lane scare-trailer
+
+- [x] 18. Your scare is in the trailer
+  - [x] 18.1 Pick the scare and carry it into the take's world
+    - `trailer/store.ts`: at session begin, the scare cue with the most `cueLog.hits` (ties: earliest `firedAt`); the take
+      minute `cue.at - SCARE_FIRE_AT * MINUTES_PER_SECOND`; the take's cue list without it; at the beat the picked cue
+      re-timed to the world's minute (same id) in place of the reaper event. `TrailerSim.tsx` keeps the list on the world;
+      `SimDriver.tsx` leaves the world's cues alone while the take owns them.
+    - _Requirements: 9.1, 9.2_
+  - [x] 18.2 Fly the scare beat to it
+    - `flight.ts` `FlightInput.scare`; the beat frames the room (or the reach ring) with `frameBox`, home azimuth and the
+      room close-up's angle indoors; `CameraRig.tsx` passes it.
+    - Acceptance: boot house, 1440x900: a clip of the scare beat going to the host's scare, the same beat from the saved
+      MP4, and the no-scare trailer beside `lane/playable`'s. Evidence in `docs/local/evidence/playable/scare-trailer/`.
+    - _Requirements: 9.1, 9.2_

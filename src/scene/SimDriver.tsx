@@ -10,6 +10,7 @@ import { useToy } from '../state/store'
 import { FAST_STEP_BUDGET_MS, usePlaySpeed } from '../state/playSpeed'
 import { makeHandle, simFrame, type HostInputs, type WorldHandle } from '../sim/host'
 import { accumulate } from '../insight/field'
+import { takeCues } from '../trailer/store'
 import { MINUTES_PER_SECOND, PARTY_IDLE_MIN, PARTY_LENGTH_MIN, STEP_DT } from '../sim/types'
 
 /** most steps a seek runs in one animation frame: 30 simulated seconds, ~20–30 ms at 50 guests */
@@ -87,7 +88,8 @@ export function SimDriver() {
     if (pit !== world.appliedPit) world.setFirePit(pit)
     const leader = s.party.contestLeader?.name ?? null
     if (leader !== world.appliedLeader) world.setContestLeader(leader)
-    if (s.party.cues !== world.appliedCues) world.setCues(s.party.cues)
+    // the trailer's take may own the world's cues (its scare re-timed to the beat): trailer/TrailerSim.tsx keeps them
+    if (s.party.cues !== world.appliedCues && !takeCues.list) world.setCues(s.party.cues)
 
     // ---- seeking: rebuild from the start when going back, then fast-forward a chunk per frame ----
     const seekTo = s.party.seekTo
