@@ -5,6 +5,8 @@ import flickerArt from '../assets/icons/scare-flicker.webp'
 import slamArt from '../assets/icons/scare-slam.webp'
 import fogArt from '../assets/icons/scare-fog.webp'
 import { SCARE_NAME } from '../state/scareActions'
+import pickUpArt from '../assets/icons/pick-up.webp'
+import { simFrame } from '../sim/host'
 import iceArt from '../assets/icons/trouble-ice.webp'
 import powerArt from '../assets/icons/trouble-power.webp'
 import neighbourArt from '../assets/icons/trouble-neighbour.webp'
@@ -25,17 +27,20 @@ export const TROUBLE_ART: Record<TroubleKind, string> = { ice: iceArt, power: po
 export const CUE_GLYPH: PerCue<ReactNode> = {
   // the tile's own art, a touch bigger than the bead so it reads as the toy sitting on it
   scare: (c: ScareCue) => <img src={SCARE_ART[c.scare]} alt="" width={18} height={18} draggable={false} />,
+  drop: () => <img src={pickUpArt} alt="" width={18} height={18} draggable={false} />,
   trouble: (c: TroubleCue) => <img src={TROUBLE_ART[c.trouble]} alt="" width={18} height={18} draggable={false} />,
 }
 
 /** what a cue is called, for its pin's label */
 export const CUE_LABEL: PerCue<string> = {
   scare: (c: ScareCue) => SCARE_NAME[c.scare],
+  drop: (c: CueOf<'drop'>) => `Moved ${simFrame.world?.nameOfId(c.guestId) ?? 'a guest'}`,
   trouble: (c: TroubleCue) => TROUBLE_NAME[c.trouble],
 }
 
 /** how many party minutes a cue's pin spans (0: a moment, no bar) */
 export const CUE_SPAN: PerCue<number> = {
   scare: () => 0,
+  drop: () => 0,
   trouble: (c: TroubleCue) => c.dur,
 }

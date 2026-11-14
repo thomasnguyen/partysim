@@ -86,13 +86,14 @@ const RAIN_S = 1.6
 
 function powerFrame(dt: number) {
   const s = useToy.getState()
-  const on = !s.cinematic && s.phase === 'live' && !!simFrame.world?.trouble.power
+  // the trailer's take carries the host's cues: a power trip in it goes dark there too
+  const on = (s.cinematic || s.phase === 'live') && !!simFrame.world?.trouble.power
   if (on !== pow.on) {
     pow.on = on
     twistFx.cutAt = env.time
   }
   pow.raw = on ? Math.min(1, pow.raw + dt / POWER_IN_S) : Math.max(0, pow.raw - dt / POWER_OUT_S)
-  const wet = !s.cinematic && !!simFrame.world?.trouble.rain
+  const wet = !!simFrame.world?.trouble.rain
   pow.rain = wet ? Math.min(1, pow.rain + dt / RAIN_S) : Math.max(0, pow.rain - dt / RAIN_S)
   if (pow.rain > 0) {
     const r = easeInOutSine(pow.rain)

@@ -92,7 +92,8 @@ export function TroubleFx({ layout }: { layout: Layout }) {
 
   useFrame((_, dt) => {
     const s = useToy.getState()
-    const on = !s.cinematic && !!simFrame.world?.trouble.rain
+    // the trailer's take carries the host's cues, so it rains in the trailer when it rains in the take
+    const on = !!simFrame.world?.trouble.rain
     raw.current = on ? Math.min(1, raw.current + dt / FADE_IN_S) : Math.max(0, raw.current - dt / FADE_OUT_S)
     const p = pts.current
     if (!p) return

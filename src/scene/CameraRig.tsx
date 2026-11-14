@@ -19,7 +19,7 @@ import { arrivalClock, WALLS } from './arrival'
 import { AZ0, POL0, extents, frameBox, homeAz, isDeep, place, targetOf, type Band } from '../trailer/framing'
 import { planFlight, type Flight, type Shot } from '../trailer/flight'
 import { glide, headlineSet, SCARE_FIRE_AT } from '../trailer/timeline'
-import { fireTrailerScare, trailerTime, useTrailer } from '../trailer/store'
+import { fireTrailerScare, trailerScare, trailerTime, useTrailer } from '../trailer/store'
 import { TrailerSim } from '../trailer/TrailerSim'
 import { drawRoomVeil, ROOM_POL } from './roomVeil'
 import { inkRun } from './PlanInk'
@@ -624,7 +624,7 @@ export function CameraRig({ layout }: { layout: Layout }) {
         const a = party.attraction
         const set = headlineSet(party.events)
         const dj = set ? eventSpotOf(set, layout, a, yardProps) : null
-        s.flight = planFlight({ layout, grid: simFrame.world?.grid ?? null, homeZoom: f.zoom, homeAz: f.az, w: width, h: height, attraction: a, dj })
+        s.flight = planFlight({ layout, grid: simFrame.world?.grid ?? null, homeZoom: f.zoom, homeAz: f.az, w: width, h: height, attraction: a, dj, scare: trailerScare() })
         // the take opens on the plan's sheet (PlanInk.tsx starts it a step before this frame) and eases into the first beat
         s.opener = inkRun.active && inkRun.trailer ? { ...inkRun.shot, target: inkRun.shot.target.clone() } : s.fromDoor ? s.doorFrom : null
       }

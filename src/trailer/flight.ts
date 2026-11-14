@@ -2,12 +2,14 @@
 // beats. Each beat is a dolly or an orbit with a smooth-step; beats hand over by easing from where the last one
 // ended. The one cut is the snap to the reaper.
 import * as THREE from 'three'
-import type { Layout } from '../layout/types'
-import { openingPoint, siteOf, tablesOf, toWorld } from '../layout/derive'
+import { WALL_DEFAULTS, type Layout } from '../layout/types'
+import { courtAt, openingPoint, siteOf, tablesOf, toWorld } from '../layout/derive'
+import { FLOOR_Y, YARD_Y } from '../layout/heights'
 import { siteNav } from '../sim/siteNav'
 import { makePathFinder } from '../sim/astar'
-import type { SimGrid } from '../sim/types'
-import { AZ0, extents, frameBox, ringBox } from './framing'
+import type { ScareCue, SimGrid } from '../sim/types'
+import { SCARE_FOG_R, SCARE_SLAM_R } from '../sim/tuning'
+import { AZ0, POL0, extents, frameBox, rectBox, ringBox, type Band } from './framing'
 import { BEATS } from './timeline'
 
 const D = THREE.MathUtils.degToRad
@@ -107,6 +109,8 @@ export interface FlightInput {
   attraction: { x: number; y: number; yaw: number }
   /** the DJ set's booth (plan space), when the night has one: the backyard beat orbits its dance floor instead */
   dj?: { x: number; y: number } | null
+  /** the host's scare the scare beat plays (trailer/store.ts trailerScare); null or absent: the reaper */
+  scare?: ScareCue | null
 }
 
 export interface Flight {
@@ -126,7 +130,40 @@ const POL_HERO = D(46)
 const DJ_FRAME_R = 2.8
 /** where the floor sits: mid-frame, above the events card (y 0.71) */
 const DJ_BAND = { x0: 0.2, x1: 0.8, y0: 0.14, y1: 0.62 }
-export function planFlight({ layout, grid, homeZoom, homeAz = AZ0, w, h, attraction, dj }: FlightInput): Flight {
+/** a host's scare indoors: the room close-up's angle (scene/roomVeil.ts ROOM_POL), so the view drops in over the near walls */
+const POL_SCARE_IN = POL0 - D(6)
+/** a host's scare in the yard: a touch over the reaper's angle, so the house does not hide the lawn behind it */
+const POL_SCARE_OUT = D(48)
+/** where a host's scare sits: the middle of the frame, with room for the push to grow it */
+const SCARE_BAND: Band = { x0: 0.2, x1: 0.8, y0: 0.2, y1: 0.8 }
+/** figures and fog stand this high over the ground the scare is on (metres) */
+const SCARE_TOP = 1.2
+
+/**
+ * The scare beat's shot on a host's scare: the room it flickers (or fogs), floor to wall top, or the reach ring of a yard
+ * fog roll or a slammed door, fitted into the middle of the frame at the home azimuth (the cutaway's low walls face it).
+ */
+function scareShot(layout: Layout, c: ScareCue, homeZoom: number, homeAz: number, w: number, h: number): Shot {
+  const room = c.roomId ? layout.rooms.find((r) => r.id === c.roomId) : undefined
+  const indoors = !!room || c.scare === 'slam' || !!courtAt(layout, c.x, c.y)
+  const pol = indoors ? POL_SCARE_IN : POL_SCARE_OUT
+  const az = homeAz
+  let box
+  if (room && c.scare !== 'slam') {
+    const t = WALL_DEFAULTS.thickness / 2
+    const [x0, z0] = toWorld(layout, room.x - t, room.y - t)
+    const [x1, z1] = toWorld(layout, room.x + room.w + t, room.y + room.d + t)
+    box = rectBox(Math.min(x0, x1), Math.min(z0, z1), Math.max(x0, x1), Math.max(z0, z1), FLOOR_Y, FLOOR_Y + WALL_DEFAULTS.height, az, pol)
+  } else {
+    const [X, Z] = toWorld(layout, c.x, c.y)
+    const base = indoors ? FLOOR_Y : YARD_Y
+    box = ringBox(X, Z, c.scare === 'slam' ? SCARE_SLAM_R : SCARE_FOG_R, az, pol, base + SCARE_TOP, base)
+  }
+  const fit = frameBox(box, az, pol, w, h, SCARE_BAND)
+  return { target: fit.target, az, pol, zoom: THREE.MathUtils.clamp(fit.zoom, homeZoom * 1.6, homeZoom * 3.8) }
+}
+
+export function planFlight({ layout, grid, homeZoom, homeAz = AZ0, w, h, attraction, dj, scare }: FlightInput): Flight {
   const AZ_HERO = homeAz + D(1.5)
   const site = siteOf(layout)
   const W = (x: number, y: number, Y: number, out = new THREE.Vector3()) => {
@@ -181,6 +218,8 @@ export function planFlight({ layout, grid, homeZoom, homeAz = AZ0, w, h, attract
   let azR = Math.atan2(Math.sin(attraction.yaw), Math.cos(attraction.yaw))
   azR = THREE.MathUtils.clamp(azR, homeAz - D(55), homeAz + D(55))
   const Z4 = homeZoom * 3.8
+  // or the host's own scare, where it startled the most guests in the rehearsal
+  const host = scare ? scareShot(layout, scare, homeZoom, homeAz, w, h) : null
 
   // beat 5: the whole house large in the lower half between the letterbox bars; the end titles sit above it
   const heroFit = frameBox(extents(layout, AZ_HERO, POL_HERO, 'house'), AZ_HERO, POL_HERO, w, h, { x0: 0.22, x1: 0.78, y0: 0.41, y1: 0.87 })
@@ -215,9 +254,16 @@ export function planFlight({ layout, grid, homeZoom, homeAz = AZ0, w, h, attract
       o.zoom = Z3 * (1 + 0.04 * k)
       return o
     },
-    // scare: a slow push on the reaper after the snap
+    // scare: a slow push on the reaper (or the host's scare) after the snap
     (t: number, o: Shot) => {
       const k = ss((t - BEATS.scare[0]) / (BEATS.scare[1] - BEATS.scare[0]))
+      if (host) {
+        o.target.copy(host.target)
+        o.az = host.az + D(3) * k
+        o.pol = host.pol - D(2) * k
+        o.zoom = host.zoom * (1 + 0.18 * k)
+        return o
+      }
       o.target.copy(reaper)
       o.az = azR + D(5) * k
       // the push is harder and the camera lifts a touch, so the reaper grows under it

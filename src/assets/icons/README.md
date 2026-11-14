@@ -67,6 +67,19 @@ OpenAI built-in image generation via Codex, 2026-11-13. Every prompt shares the 
 
 Runtime copies are 256 x 256 with alpha kept, WebP (`cwebp -q 85 -alpha_q 100`).
 
+# Light brush (2026-11-13)
+
+OpenAI built-in image generation via Codex, 2026-11-13, the playable-night set's base prompt with one subject. Exact prompt: the `light-brush` entry in `prompts.json`; the original in the private evidence folder.
+
+- `light-brush.webp` (a chunky plum paintbrush): the art of the three swatches in the decor tray's Lights group (`src/ui/LightBrush.tsx`), each dipped in its light's colour.
+
+# Pick up a guest (2026-11-13)
+
+OpenAI built-in image generation via Codex, 2026-11-13, from the playable-night set's base prompt (as the scare box). Exact prompt: the `pick-up` entry in `prompts.json`; the original in the private evidence folder.
+
+- `pick-up.webp` (a toy hand lifting a pawn by its head): the timeline pin for a guest the host picked up and set down (`src/ui/cueGlyphs.tsx`), at 18 px.
+
+Runtime copy is 256 x 256 with alpha kept, WebP (`cwebp -q 85 -alpha_q 100`).
 # Trouble pins (2026-11-13)
 
 OpenAI built-in image generation via Codex, 2026-11-13, the same base prompt and references as the scare box. Exact prompts: the `trouble-*` entries in `prompts.json`; originals in the private evidence folder.

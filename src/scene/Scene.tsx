@@ -13,6 +13,7 @@ import { House } from './House'
 import { Backdrop, Lighting, Stage } from './Lighting'
 import { Animatronic } from './Animatronic'
 import { Crowd } from './Crowd'
+import { LastTake } from './LastTake'
 import { GuestPick } from './GuestPick'
 import { Heatmap } from './Heatmap'
 import { EventStage } from './EventStage'
@@ -33,6 +34,7 @@ import { fileTexturesSettled } from './textures'
 import { TwistDriver, TwistFx } from './TwistFx'
 import { ScareFx } from './ScareFx'
 import { TroubleFx } from './TroubleFx'
+import { PaintFx } from './PaintFx'
 import { CrownDriver } from './CrownFx'
 import { TrailerBeats } from './TrailerBeats'
 import { InkDriver, PlanInk } from './PlanInk'
@@ -175,6 +177,7 @@ export function Scene() {
           <ArrivalWave layout={layout} />
         </group>
         <Crowd />
+        <LastTake />
         {!GUEST && <RsvpWalkIns layout={layout} />}
         <GuestPick />
         <Heatmap />
@@ -182,6 +185,7 @@ export function Scene() {
         <TwistFx />
         <ScareFx layout={layout} />
         <TroubleFx layout={layout} />
+        <PaintFx layout={layout} />
         <TrailerBeats />
       </group>
       <ArrivalGate root={root} />

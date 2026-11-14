@@ -444,6 +444,161 @@ export const isPushed = (layout: Layout, roomId: string): boolean
 - **Find my limit (17).** Needs `insight/field.ts` made instance-able so a headless ladder of worlds does not clobber
   the live field.
 
+### Feature: Your scare is in the trailer (lane scare-trailer)
+
+- **Files owned:** `src/trailer/store.ts` (which scare, the take's minute, the take's cue list), `src/trailer/flight.ts`
+  (the scare beat's shot), `src/trailer/framing.ts` (`rectBox`), `src/trailer/TrailerSim.tsx` (keeps the take's cue
+  list on the world), `src/scene/CameraRig.tsx` (passes the scare to `planFlight`), and one guarded line in
+  `src/scene/SimDriver.tsx` (it stops re-syncing `party.cues` while the take owns the world's cues); `src/dev.ts` gains
+  `__takeScare` (the pick, the take minute and the world's cue log, for evidence scripts).
+- **Which scare:** when the take begins, before any seek, the live world's `cueLog` is read: of the scare cues that fired
+  this run, the one with the most `hits`; a tie goes to the earliest `firedAt`. No scare cue with a hit: the reaper, as today.
+  The pick holds for the session (a restart into record mode keeps it).
+- **The trailer clock in party minutes:** before `LIGHTS_OUT_AT`, `trailerSimRate` is 1, so a take that starts at party
+  minute `m0` is at `m0 + t * MINUTES_PER_SECOND` at trailer time `t`. The take starts at
+  `max(0, cue.at - SCARE_FIRE_AT * MINUTES_PER_SECOND)` (unless a DJ set picks the minute, as today), so the beat lands on
+  the rehearsal's own crowd round the scare. The seek's frames and dropped frames make that drift a little, so the cue
+  is re-timed, not trusted: from the take's start the world carries the host's cues without the picked one, and at
+  `SCARE_FIRE_AT` (the frame the reaper used to be fired on) it gets the picked cue again, same id, `at` set to the
+  world's minute plus `CUE_LEAD` (0.01), so it fires on the next step. `scene/ScareFx.tsx` finds it by id and plays it.
+  The party record is never touched: the list lives on the world only, and the session seeks the night back on exit.
+- **The shot:** the scare beat keeps its cut, its push and its timing. The target and zoom come from `frameBox`: a room
+  scare (flicker, or a fog roll in a room) frames the room's box, floor to wall top; a yard fog roll frames its reach
+  ring (`SCARE_FOG_R`); a slam frames its reach ring round the door (`SCARE_SLAM_R`). Indoors the camera stays on the
+  home azimuth (the cutaway's low walls face it) and drops to the room close-up's angle (`POL0 - 6°`), so the near walls
+  hide nothing; outdoors it keeps the beat's low angle.
+- **Unchanged:** the riser and the low hit (`audio/trailer.ts`), the pumpkins' stare, the vignette, the cards.
+- **Acceptance:** on the boot house at 1440x900, a flicker in a busy room and a fog roll on the lawn played through; the
+  trailer's scare beat cuts to the one that startled more guests and it plays there with the guests jumping, on screen and
+  in the saved MP4; with no scares, the trailer is today's.
+- **Property:** no scares (or none with a hit): the trailer is frame-for-frame today's (same take minute, same flight, the
+  reaper fired at `SCARE_FIRE_AT`, `party.cues` synced to the world as before).
+
+### Feature: The last take (lane last-take)
+
+- **Files owned:** `src/scene/LastTake.tsx` (new: the preallocated take, `captureLastTake`, and one instanced mesh). One capture line in `scene/SimDriver.tsx` `worldFor`, one mount line in `scene/Scene.tsx`.
+  `sameSeed.ts`, `musicBeat.ts` and `roomLightBeat.ts` are not touched: every one of them restarts and then seeks back to
+  the old world's minute, so the driver sees them all the same way.
+- **Capture:** in `worldFor`, when a new world replaces the cached one with the same seed and the same `layout.id`, and
+  `party.seekTo` equals the old world's minute (within 1e-3), copy each old guest's interpolated x, y, facing, state and
+  stable id into `Float32Array` / `Uint8Array` / `Int32Array(MAX_GUESTS)` fields, once (the ground height is read on
+  arrival, on the house then on screen). A plain restart (no
+  seek), a seek the host dragged (the world is rebuilt in place, not replaced), a seek already in flight (the old world
+  is not at the minute) and a house change (another id) capture nothing.
+- **Show:** `LastTake` waits until the new world has replaced the old one, the seek is over and the minute is reached;
+  then, once, it keeps only the difference: a ghost for an old guest who stood somewhere (in a line, at a table or
+  plate, in a circle; a walker's old spot says nothing) when that guest now stands more than `1.5` m away and nobody at
+  all stands within `0.8` m of the spot (a crowd that formed again in the same place is not a change). A replay
+  reshuffles the whole night, so without these filters nearly every guest leaves a ghost (78 of 80 at 9:30 pm). Then it
+  writes the instance matrices. Opacity eases in over `--dur-arrive` (0.36 s), holds, and eases out over `--dur-hero`
+  (0.9 s), 4 s in all, on the frame clock (it fades with the night paused). Reduced motion: full opacity, then gone at
+  4 s. Ended by another generation, a house change, `cinematic` or `editing`. Not visible = no draw call.
+- **Look:** the plain ghost-sheet pawn (body and head merged), one `MeshLambertMaterial`: `--moon` lit, its shade the
+  grumpy ring's deeper `#7b55f2` as emissive (a flat `--moon` fill bloomed to white, the ghost-sheet costume's colour),
+  opacity 0.55, depth written so a row of ghosts stays a row of pawns, no shadows; each the same size, still, facing
+  where it faced.
+- **Test ids:** none (scene only).
+- **Acceptance:** on the boot house at `/?stage=plan`, 1440x900: at a busy minute, move the drinks table; the old line's
+  guests stand faint in lavender beside the new one and fade within 4 s. Once more for the fire pit or a pushed-back room.
+- **Properties:** the sim is unchanged (`node scripts/sim-night.mjs --seeds 1031` matches `lane/playable`); no
+  allocation in the frame loop.
+- **Perf budget:** +1 draw call while showing, 0 otherwise; frame time within 1 ms of the same view without ghosts;
+  about 2.4k triangles a ghost.
+
+### Feature: Paint the night (lane paint)
+
+Requirement 11. The host holds a light (Bright, Cozy or Dark) and sweeps it over room floors; every room the stroke
+crosses takes that light at once, and the release runs one Same_Seed_Replay for all of them.
+
+- **Files owned:** `src/state/lightBrush.ts` (new: `useLightBrush` `{ held: RoomLight | null, note, hold }`, the stroke:
+  `beginStroke`, `paintRoom`, `endStroke`), `src/scene/PaintFx.tsx` (new: the catch plane while the brush is held, the
+  mark under the pointer, one floor wash per room), `src/ui/LightBrush.tsx` + `src/ui/lightbrush.css` (new: the tray
+  group `tray-lights`), `src/assets/icons/light-brush.webp` (from `docs/local/evidence/playable/art/light-brush.png`).
+  Small, local edits: `src/ui/BuildRail.tsx` (a hairline and the group after `tray-scares`), `src/ui/rail.css` (the
+  decor tray's grid takes two more columns), `src/scene/Scene.tsx` (one mount line beside `ScareFx`),
+  `src/state/roomLightBeat.ts` (the measure over many rooms, `commitPaint`), `src/state/sameSeed.ts` +
+  `src/ui/ReplayNote.tsx` (an optional plain sentence when the number reads 0 → 0), `src/sim/world.ts` + `sim/types.ts` +
+  `sim/host.ts` (`World.talkedInAny(roomIds)`, read only, after `talkedIn`). `House.tsx` is not touched: `RoomGlow` and
+  `WindowPane` already ease each room to `roomSettings`.
+- **Store fields:** none new in `useToy`; the stroke writes `roomSettings` through `setRoomLight` room by room, so the
+  lamps, the windows and the room tag's light pill agree at every moment. `useLightBrush` (new small feature store).
+- **The stroke:** pointer down on the catch plane pauses the night (the world holds still, so the before number is the
+  night as it was), turns the orbit off, and paints the room under it; each move paints every room along the segment
+  from the last point (sampled every 0.25 m, so a fast sweep skips none). Pointer up turns the orbit back on and, if any
+  room changed, runs `commitPaint(roomIds, light)`: one `replaySameSeed` with a no-op change (the lights are already
+  in), reading `talkedInAny` over the changed rooms, resuming play if it was playing. A click is a one-room stroke.
+  Escape, picking the held swatch again, picking a toy, a scare or the reaper, or closing the tray puts the brush down.
+- **The note:** past minute 20 the Replay_Note floats over the changed room nearest their middle: "talked in the living
+  room or family room by 9:40 pm 12 → 15". When the replay lands on 0 → 0 it reads a plain sentence instead: "The same
+  night replays with the hall dark." Before minute 20 there is no number; the tray's hint names what was painted.
+- **Visible:** while the brush is held each room's floor carries a soft wash of its light (bright: `--sun-core`, cozy:
+  the room pill's candle amber `#f2a35e`, dark: `--sky-late`), so the map of lights reads by day; a room the brush
+  just took blooms its wash for 360 ms (`--dur-arrive`, ease-pop shape). A soft disc in the held light follows the
+  pointer on the floor. At night `RoomGlow` / `WindowPane` ease the lamp and the panes as the brush passes. Put the brush
+  down and the washes fade (`--dur-stage`); the flip then shows exactly the painted rooms lit the chosen way.
+- **Test ids:** `tray-lights`, `brush-bright`, `brush-cozy`, `brush-dark`, `brush-hint`; `replay-note` from Phase 1.
+- **Acceptance:** on the boot house at `/?stage=plan`, 1440x900: one stroke sweeps cozy across two rooms, a second dark
+  across the hall, the Replay_Note reads its sentence, the flip to night shows those rooms cozy and dark; still frames by
+  day and by night, before and after, under `docs/local/evidence/playable/paint/`. A night with no paint is unchanged
+  (`node scripts/sim-night.mjs --seeds 1031` against `lane/playable`).
+- **Properties:** one stroke, one replay (the generation bumps once per release, never per room); painted is lit (after
+  release, `roomSettings[id].light` is the brush's light for every room the stroke crossed and unchanged for every
+  other); no paint, no change (Property 2).
+
+### Feature: Pick up a guest (lane pickup)
+
+Requirement 10. The second cue kind, built the way `scare` was: one row in `CUE`, one type in `Cue`, one handler, one
+glyph. Nothing reads the pointer inside the World; the drop is data.
+
+- **Cue shape** (`sim/types.ts`, appended to the "host cues" region after the scare kind):
+  `CUE = { scare: 0, drop: 1 }`; `DropCue { kind: 'drop'; at; guestId: number /* stable id, g.id */; x; y }`;
+  `Cue = ScareCue | DropCue`; `CueDraft` (a `Cue` without its `id`, distributed over the kinds) replaces
+  `Omit<Cue, 'id'>` in the store's `addCue` signature (one line in S4, `Omit` over a union keeps only the shared keys).
+  `World.standable(x, y)`: not blocked and reachable on foot from the street (the walk grid's own test, so a wall, a
+  blocked furniture cell, the fire pit's ring, off the lot or a room a shut door closed off all say no).
+  `STORY.carried = 14` (arg: a `storyLabel` index naming where they were set down).
+- **Sim** (`sim/world.ts`): W6c gains `cueGuest: Int32Array(MAX_CUES)` (-1); `setCuesImpl` narrows by kind (scare
+  fields only for scare cues, `cueGuest` only for drops). W23c gains `LABEL_FIRE` ("by the fire pit", made at build) and
+  the `drop` handler: find the slot with `g.id === cueGuest[k]` (gone, not arrived, or on the way home: nothing); refuse a
+  spot that is not `standable` (a cue written before a table moved onto it); take them out of any line (`serveDone`)
+  and circle; set `x, y` (and `px, py`, so the scene does not slide them); a startle of one (`S.startled`,
+  `react = DROP_REACT`, no rng draw, no mood change); then what next: a guest who was idling (hangout, living, wander)
+  joins or starts a circle near the drop (`seekCircle`, purpose hangout); a guest who was in or walking to a line picks
+  again (`pickNextGoal`); everyone else (event, dance, food, drinks on the way) walks back to the goal they had when
+  the startle ends. `tell(i, STORY.carried, where)`, `cueHits[k] = 1`. No allocation, closures or literals in it.
+  Tuning (`sim/tuning.ts`, appended): `DROP_REACT = 1.1` s.
+- **Gesture** (`scene/GuestPick.tsx`, the hit capsule's `onPointerDown`): press a pawn; it lifts after 300 ms held
+  still, or at once past a 5 px drag. Under 300 ms with no drag the existing click opens the guest card unchanged.
+  Lifting pauses the night (`pauseParty`, resumed on drop or put-back if it was playing; no `SimDriver` change) and
+  holds the camera (`controls.enabled = false`, as `propDrag.ts`). The pointer is raycast to the floor plane at the
+  height under it (`floorAt`), so the yard and the floors both track. Release: `standable` → `addCue({ kind: 'drop',
+  at: world.minute + CUE_LEAD, guestId, x, y })`; otherwise refused and the pawn flies home. Escape puts it back.
+- **State** (`state/pickup.ts`, new): `carry` (plain mutable dial the scene reads in `useFrame`: `id`, `x`, `y`,
+  `floor`, `ok`, `phase` 0 none / 1 held / 2 going home / 3 waiting for its cue, `t`, `cueId`, home `hx`, `hy`), and
+  `usePickup` (`held: number | null`, `note` for the tag). `liftGuest`, `carryTo`, `dropGuest`, `putBack`.
+- **Look** (`scene/Crowd.tsx`, the per-guest loop only): the held pawn is drawn at the pointer, 0.55 m up, dangling (a
+  pendulum lean that follows the pointer's velocity, the contact shadow left on the ground under it, shrunk), feet
+  slightly spread by the existing sway; going home it arcs back over 0.35 s; dropped while paused it waits standing at
+  the spot until its cue fires (then the sim's startle gives the jump, the bang and the landing squash). One ring
+  (`scene/GuestPick.tsx`, one extra mesh reusing the selection ring geometry) on the ground under the held pawn: gold
+  over a good spot, lavender over a refused one, as `yardDrag.ts`'s ring. `prefers-reduced-motion`: no dangle sway.
+- **Tag** (`ui/CarryTag.tsx` + `carrytag.css`, new, one mount line in `ui/Hud.tsx` after `BinNote`): a glass tag over
+  the held pawn with its name; over a refused spot it reads "Can't stand there"; after a refused let-go it stays 1.2 s
+  at the spot. Test ids `guest-carry-tag`.
+- **Pin and story:** `ui/cueGlyphs.tsx` drop row: `pick-up.webp` (from `docs/local/evidence/playable/art/`, into
+  `src/assets/icons/` per its README) at 18 px; label "Moved {name}" (`simFrame.world.nameOfId`). `ui/guestStory.ts`
+  `beatLine`: "Got scooped up and set down {where}" (e.g. "by the fire pit", "in the kitchen").
+- **Test ids:** `guest-carry-tag`, and `cue-pin` from `cue-core`.
+- **Shared lines the merge must keep:** `Cue` became a union, so the scare-only reads narrow by kind: `setCuesImpl`
+  (three lines), `scene/ScareFx.tsx` `readLog` (a drop cue plays no scare), `ui/cueGlyphs.tsx` (each row narrows its
+  argument); `state/scareActions.ts` exports `CUE_LEAD`; `sim/host.ts` forwards `standable`; `DropCue` is not exported
+  (knip). A `trouble` kind makes the same narrowings beside these.
+- **Acceptance:** on the boot house at `/?stage=plan`, 1440x900: a clip lifting a guest off the lawn or porch and
+  dropping them by the fire pit (they land, jump, then join a circle or walk on) and a pin lands on the timeline; a
+  clip of a seek back past that minute and play: the guest is dropped there again; a still of the refused drop over a
+  wall; a still of the guest card with the new beat.
+- **Properties:** 1 (the drop cue joins the replay: same seed and cues, same fingerprint and hits) and 2 (no cue, no
+  change), with `scripts/sim-night.mjs --cues`.
 ### Feature: Trouble pins (lane trouble)
 
 Requirement 17. Five optional pins the host drops on the night to rehearse a bad moment. No mission, score or fail
@@ -456,10 +611,9 @@ state: what comes back is what already exists (the Vibe word, the party feed, Fl
   Icons `trouble-ice.webp`, `trouble-power.webp`, `trouble-neighbour.webp`, `trouble-rain.webp`,
   `trouble-crash.webp`, `trouble-dice.webp` in `src/assets/icons/` (256 px, alpha, from the art folder per its README).
 - **Appends to (cue regions, after the scare kind):** `sim/types.ts` host cues (`CUE.trouble`, `TroubleKind`,
-  `TroubleCue`, `CueInput`, `TroubleState`, `World.trouble`), `STORY.trouble`; `sim/world.ts` W6c (trouble state),
+  `TroubleCue`, `CueOf`, `TroubleState`, `World.trouble`), `STORY.trouble`; `sim/world.ts` W6c (trouble state),
   W23c (the handler row, `stepTrouble`), one line in W25, the getter in W24; `sim/tuning.ts` `TROUBLE_*` at the end;
-  `sim/host.ts` the `trouble` getter; store `addCue`'s parameter type (`CueInput`); `ui/cueGlyphs.tsx` a row in
-  `CUE_GLYPH`, `CUE_LABEL` and a new `CUE_SPAN`; `ui/CuePins.tsx` the span bar; `scene/Scene.tsx` one mount line;
+  `sim/host.ts` the `trouble` getter; `ui/cueGlyphs.tsx` a row in `CUE_GLYPH`, `CUE_LABEL` and a new `CUE_SPAN`; `ui/CuePins.tsx` the span bar; `scene/Scene.tsx` one mount line;
   `src/index.css` `--tone-trouble`.
 - **The cue:**
 
@@ -473,8 +627,10 @@ export interface TroubleCue extends CueBase {
   /** gatecrashers only: how many come (the store keeps target + count within MAX_GUESTS); 0 for the rest */
   count: number
 }
-/** what a cue is before the store gives it an id (a distributive Omit, so each kind keeps its own fields) */
-export type CueInput = Cue extends infer C ? (C extends Cue ? Omit<C, 'id'> : never) : never
+// after the merge with pickup: CUE = { scare: 0, drop: 1, trouble: 2 }, STORY.carried 14, STORY.trouble 15.
+// One typing for every kind: CueOf<K> (Extract by kind) feeds pickup's CueDraft (addCue's parameter) and the per-kind
+// tables in ui/cueGlyphs.tsx (PerCue<R>, read through cueRow); setCues resets every cue field, then fills its kind's.
+export type CueOf<K extends CueKind> = Extract<Cue, { kind: K }>
 /** the troubles on now, read by the scene and the HUD (the world writes it; no allocation to read) */
 export interface TroubleState { ice: boolean; power: boolean; rain: boolean; hushed: boolean; crashers: number }
 ```

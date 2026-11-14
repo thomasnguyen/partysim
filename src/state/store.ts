@@ -15,7 +15,7 @@ import { partyDb } from '../party/db'
 import { currentLeader, ensureContestSeed, type Leader } from '../party/contest'
 import { MAX_GUESTS, PARTY_IDLE_MIN, PARTY_LENGTH_MIN, PARTY_START_MIN, defaultEvents, fromPreset, type PartyEvent, type PartySummary, type PresetId } from '../sim/types'
 import { NOTES_MAX } from '../sim/games'
-import { MAX_CUES, type Cue, type CueInput } from '../sim/types'
+import { MAX_CUES, type Cue, type CueDraft } from '../sim/types'
 import { simFrame } from '../sim/host'
 import type { Arrangement } from '../layout/types'
 import { arrange, carryArrangement, isEmptyArrangement } from '../layout/arrange'
@@ -113,7 +113,7 @@ export interface ToyState {
   setGuestNames: (names: string[]) => void
   setContestLeader: (leader: Leader | null) => void
   /** add a cue (its minute clamped to the night); returns its id, or '' when the night already holds MAX_CUES */
-  addCue: (c: CueInput) => string
+  addCue: (c: CueDraft) => string
   /** delete a cue and replay the night to this minute on the same seed without it */
   removeCue: (id: string) => void
   selectCue: (id: string | null) => void

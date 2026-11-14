@@ -153,6 +153,7 @@ import {
   SERVE_MIN,
   PASS_STEP,
   SCARE_SLAM_R,
+  DROP_REACT,
   SCARE_FOG_R,
   TROUBLE_ICE_SLOW,
   TROUBLE_CRASH_GAP,
@@ -196,7 +197,6 @@ import {
   type ScareKind,
   TROUBLE,
   TROUBLE_KINDS,
-  type TroubleCue,
 } from './types'
 
 /** the gripes the summary counts (none excluded), in GRIPES order */
@@ -532,6 +532,8 @@ export function createWorld(
   let troubleLive = false
   /** the covered patios: dry ground outdoors */
   const dryZones = site.zones.filter(isCoveredPatio)
+  /** a drop's guest (stable id), or -1 */
+  const cueGuest = new Int32Array(MAX_CUES).fill(-1)
 
   const applyFootprints = () => {
     const boxes = boothBoxes.length ? propBoxes.concat(boothBoxes) : propBoxes
@@ -2623,6 +2625,48 @@ export function createWorld(
     return n
   }
 
+  /** where a dropped guest landed, for the story: by the fire pit, else the usual place words */
+  const LABEL_FIRE = labelOf('by the fire pit')
+  /**
+   * The host set guest cueGuest[k] down at (cueX, cueY): out of any line or circle, onto the spot, a jump of their own,
+   * then on with the night. Someone idling joins a circle there; someone who lost a place in a line picks again;
+   * anyone else (an event, the dance floor, a table they were walking to) heads back to it once over the jump.
+   * Nobody (gone home, not here yet, on the way out) or a spot no one can stand on: nothing happens. No allocation.
+   */
+  const dropGuest = (k: number) => {
+    let i = -1
+    for (let j = 0; j < g.count; j++) {
+      if (g.id[j] === cueGuest[k]) {
+        i = j
+        break
+      }
+    }
+    const x = cueX[k]
+    const y = cueY[k]
+    if (i < 0 || purpose[i] === PURPOSE.leave || grid.isBlocked(x, y) || !reachableAt(x, y)) return
+    const st = g.state[i]
+    const lined = queueSlot[i] >= 0 || st === S.drinking || st === S.eating
+    if (lined) serveDone(barIdx[i], i)
+    circle[i] = -1
+    g.x[i] = g.px[i] = nx[i] = x
+    g.y[i] = g.py[i] = ny[i] = y
+    pathIdx[i] = 0
+    stuckFor[i] = 0
+    const p = purpose[i]
+    if (lined) pickNextGoal(i)
+    else if ((p === PURPOSE.hangout || p === PURPOSE.living || p === PURPOSE.wander) && evRole[i] !== 1) {
+      purpose[i] = PURPOSE.hangout
+      hangoutIdx[i] = -1
+      seekCircle(i, x, y)
+    }
+    g.state[i] = S.startled
+    g.react[i] = DROP_REACT
+    g.speed[i] = 0
+    const fire = firePit !== null && (x - firePit.x) ** 2 + (y - firePit.y) ** 2 < 2.5 * 2.5
+    tell(i, STORY.carried, fire ? LABEL_FIRE : whereLabel(x, y))
+    cueHits[k] = 1
+  }
+
   /** a scare's sub-kind byte */
   const SCARE_SUB = { flicker: 0, slam: 1, fog: 2 } as const satisfies Record<ScareKind, number>
   const SCARE_R2 = [0, SCARE_SLAM_R * SCARE_SLAM_R, SCARE_FOG_R * SCARE_FOG_R]
@@ -2634,6 +2678,7 @@ export function createWorld(
       if (flicker && cueRoom[k] < 0) return
       startleAt(cueX[k], cueY[k], SCARE_R2[cueSub[k]], flicker ? cueRoom[k] : -1, k, cueX[k], cueY[k])
     },
+    drop: (k: number) => dropGuest(k),
     // a trouble starts at its minute and runs its length (stepTrouble ends it)
     trouble: (k: number) => startTrouble(cueSub[k], cueAt[k], cueDur[k], cueCount[k]),
   } satisfies Record<CueKind, (k: number) => void>
@@ -2667,6 +2712,13 @@ export function createWorld(
       const c = sorted[k]
       cueAt[k] = c.at
       cueKind[k] = CUE[c.kind]
+      // each kind fills its own fields; the rest read as none
+      cueX[k] = 0
+      cueY[k] = 0
+      cueSub[k] = 0
+      cueRoom[k] = -1
+      cueDoor[k] = -1
+      cueGuest[k] = -1
       if (c.kind === 'scare') {
         cueX[k] = c.x
         cueY[k] = c.y
@@ -2674,7 +2726,16 @@ export function createWorld(
         cueRoom[k] = c.roomId === null ? -1 : layout.rooms.findIndex((r) => r.id === c.roomId)
         cueDoor[k] = c.door === null ? -1 : doorKeys.indexOf(c.door)
       }
-      if (c.kind === 'trouble') loadTrouble(k, c)
+      if (c.kind === 'drop') {
+        cueX[k] = c.x
+        cueY[k] = c.y
+        cueGuest[k] = c.guestId
+      }
+      if (c.kind === 'trouble') {
+        cueSub[k] = TROUBLE[c.trouble]
+        cueDur[k] = c.dur
+        cueCount[k] = Math.max(0, Math.min(255, c.count))
+      }
       // in this run's past: it fires on the next rebuild, never retroactively now
       cueDone[k] = cueAt[k] < now ? 1 : 0
       const old = was.get(c.id)
@@ -2685,15 +2746,6 @@ export function createWorld(
   }
 
   /* the troubles: each starts in its handler and ends in stepTrouble; no allocation while they run */
-  const loadTrouble = (k: number, c: TroubleCue) => {
-    cueX[k] = 0
-    cueY[k] = 0
-    cueRoom[k] = -1
-    cueDoor[k] = -1
-    cueSub[k] = TROUBLE[c.trouble]
-    cueDur[k] = c.dur
-    cueCount[k] = Math.max(0, Math.min(255, c.count))
-  }
 
   /** open ground the rain falls on: outside every room and every covered patio */
   const wetAt = (x: number, y: number) => {
@@ -3108,6 +3160,9 @@ export function createWorld(
       // the new costs and patches apply to everyone on the move; who is already inside stays put
       replanMovers()
     },
+    standable(x: number, y: number) {
+      return !grid.isBlocked(x, y) && reachableAt(x, y)
+    },
     setCues(cues: readonly Cue[]) {
       setCuesImpl(cues)
     },
@@ -3243,6 +3298,16 @@ export function createWorld(
       for (let id = 0; id < Math.min(spawned, GROUP_IDS); id++) if (talkedIn[id] & (1 << k)) n++
       return n
     },
+    talkedInAny(roomIds: readonly string[]) {
+      let mask = 0
+      for (const id of roomIds) {
+        const k = layout.rooms.findIndex((r) => r.id === id)
+        if (k >= 0 && k < 32) mask |= 1 << k
+      }
+      let n = 0
+      for (let id = 0; id < Math.min(spawned, GROUP_IDS); id++) if (talkedIn[id] & mask) n++
+      return n
+    },
     cameWith(i: number) {
       const out: number[] = []
       if (i < 0 || i >= g.count) return out
@@ -3264,6 +3329,8 @@ export function createWorld(
         return n
       },
       gatheringSlots: () => gathering?.n ?? 0,
+      /** each room's light in effect as the sim reads it (MOOD bytes): a power trip reads every room dark */
+      roomMoods: () => Array.from(roomMood),
       queueLen: () => queues[0].length,
       queueLens: () => queues.map((q) => q.length),
       queue: (b: number) => queues[b].slice(),

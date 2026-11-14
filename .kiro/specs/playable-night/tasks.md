@@ -244,12 +244,83 @@ it. Evidence goes under `docs/local/evidence/playable-night/<lane>/`. Phase 2 (r
     roadmap row to `in review`; a line in `docs/local/status.md`; visible choices in `.design/decisions.md`.
   - _Requirements: 1.1, 2.1, 3.1, 4.1, 5.1, 6.1, 7.1_
 
+## Lane scare-trailer
+
+- [x] 18. Your scare is in the trailer
+  - [x] 18.1 Pick the scare and carry it into the take's world
+    - `trailer/store.ts`: at session begin, the scare cue with the most `cueLog.hits` (ties: earliest `firedAt`); the take
+      minute `cue.at - SCARE_FIRE_AT * MINUTES_PER_SECOND`; the take's cue list without it; at the beat the picked cue
+      re-timed to the world's minute (same id) in place of the reaper event. `TrailerSim.tsx` keeps the list on the world;
+      `SimDriver.tsx` leaves the world's cues alone while the take owns them.
+    - _Requirements: 9.1, 9.2_
+  - [x] 18.2 Fly the scare beat to it
+    - `flight.ts` `FlightInput.scare`; the beat frames the room (or the reach ring) with `frameBox`, home azimuth and the
+      room close-up's angle indoors; `CameraRig.tsx` passes it.
+    - Acceptance: boot house, 1440x900: a clip of the scare beat going to the host's scare, the same beat from the saved
+      MP4, and the no-scare trailer beside `lane/playable`'s. Evidence in `docs/local/evidence/playable/scare-trailer/`.
+    - _Requirements: 9.1, 9.2_
+
+## Lane last-take
+
+- [x] 18. The last take as a picture
+  - [x] 18.1 Capture the old take
+    - `scene/LastTake.tsx`: preallocated fields and `captureLastTake(old, layout, minute, generation)`; one call in
+      `scene/SimDriver.tsx` `worldFor` when a same-seed, same-house world replaces the old one with a seek back to its minute.
+    - _Requirements: 16.1_
+  - [x] 18.2 Draw it
+    - `scene/LastTake.tsx`: one instanced ghost-sheet pawn in `--moon`, shown on arrival, ghosts near their live selves
+      dropped, faded in and out over 4 s (cut under reduced motion), hidden in the trailer and the editor; mounted in
+      `scene/Scene.tsx`.
+    - Acceptance: clips and stills on the boot house at 1440x900 for a drinks table move and a fire pit move (or a pushed
+      room) under `docs/local/evidence/playable/last-take/`; `?perf` calls +1 while showing; `sim-night --seeds 1031`
+      identical to `lane/playable`.
+    - _Requirements: 16.1_
+
+## Lane paint
+
+- [x] 18. Paint the night
+  - [x] 18.1 The brush and the stroke
+    - `state/lightBrush.ts` (`useLightBrush`, the stroke), `scene/PaintFx.tsx` (catch plane, pointer mark, floor
+      washes; mounted in `scene/Scene.tsx`), `ui/LightBrush.tsx` + `lightbrush.css` (`tray-lights`, `brush-bright`,
+      `brush-cozy`, `brush-dark`, `brush-hint`) after `tray-scares` in `ui/BuildRail.tsx`; `light-brush.webp` into
+      `src/assets/icons/` per its README. The orbit holds still while a stroke is down; the night pauses under it.
+    - _Requirements: 11.1_
+  - [x] 18.2 One replay on release
+    - `World.talkedInAny(roomIds)`; `commitPaint` in `state/roomLightBeat.ts` through `replaySameSeed`; the
+      Replay_Note's plain sentence for 0 → 0 (`ReplayBeat.plain`).
+    - Acceptance: a clip on the boot house at 1440x900: cozy across two rooms, dark across the hall, the note, the flip
+      to night; day and night stills before and after under `docs/local/evidence/playable/paint/`; `sim-night.mjs
+      --seeds 1031` unchanged against `lane/playable`.
+    - _Requirements: 11.1, 11.2_
+
+## Lane pickup
+
+- [x] 18. Pick up a guest
+  - [x] 18.1 The drop cue in the sim
+    - `sim/types.ts`: `CUE.drop`, `DropCue`, `Cue` union, `CueDraft`, `World.standable`, `STORY.carried`;
+      `sim/tuning.ts` `DROP_REACT`; `sim/world.ts` W6c `cueGuest`, `setCuesImpl` by kind, W23c `drop` handler and
+      `LABEL_FIRE`, `standable`; store `addCue(c: CueDraft)`.
+    - Acceptance: `node scripts/sim-night.mjs --seeds 1031,7` before and after (`--root` at `1159621`) print the same
+      fingerprints (Property 2); `--cues` with a drop cue prints `replays` and the drop's hits (Property 1).
+    - _Requirements: 10.2, 1.1, 1.2_
+  - [x] 18.2 Lift, carry, drop
+    - `state/pickup.ts`; `scene/GuestPick.tsx` hold or drag to lift, the drop ring; `scene/Crowd.tsx` the held pawn;
+      `ui/CarryTag.tsx` + `carrytag.css` (mounted in `ui/Hud.tsx`); the night pauses while held; a quick click still
+      opens the guest card.
+    - Acceptance: a clip on the boot house lifting a guest off the lawn and dropping them by the fire pit; a still of
+      the refused drop over a wall.
+    - _Requirements: 10.1, 10.2_
+  - [x] 18.3 The pin and the story
+    - `src/assets/icons/pick-up.webp` (+ README); `ui/cueGlyphs.tsx` drop row; `ui/guestStory.ts` the carried beat.
+    - Acceptance: a clip of a seek back past the drop and play (dropped again at that minute); a still of the guest card's beat.
+    - _Requirements: 10.2_
+  - [x] 18.4 Checkpoint: `npm run check` passes, `npm run unused` lists nothing new, one entry in `.design/decisions.md`.
 ## Lane trouble
 
 - [x] 18. Trouble pins
   - [x] 18.1 The cue kind, the pins and the ice (the slice)
-    - `CUE.trouble`, `TroubleCue`, `CueInput`, `TroubleState`, `World.trouble`, `STORY.trouble`; W6c trouble state,
-      the handler row, `stepTrouble`, one W25 line; `TROUBLE_*` in `sim/tuning.ts`; host getter; `addCue(c: CueInput)`;
+    - `CUE.trouble`, `TroubleCue`, `CueOf`, `TroubleState`, `World.trouble`, `STORY.trouble`; W6c trouble state,
+      the handler row, `stepTrouble`, one W25 line; `TROUBLE_*` in `sim/tuning.ts`; host getter;
       `state/troubleActions.ts`; the Trouble group in `ui/EventLibrary.tsx`; the pin's glyph, label and span.
     - Ice: the pour is `TROUBLE_ICE_SLOW` times slower while on; three feed posts.
     - Acceptance: before / after at the same minute and seed with Flow on: the drinks line longer, the feed complains.

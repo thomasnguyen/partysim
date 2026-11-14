@@ -48,14 +48,18 @@ export function ReplayNote() {
     <div ref={ref} className="tag-anchor insight-anchor yard-anchor replay-anchor" style={{ opacity: 0 }}>
       <div className="insight-tag beat" data-testid="replay-note" role="status">
         <div className="insight-tag__pill" data-done={beat.done}>
-          <span className="insight-tag__count" data-testid="replay-count">
-            {beat.label} {clockLabel(beat.minute, startMin)}
-            <b className="insight-tag__was">{beat.before}</b>
-            <i aria-hidden="true">→</i>
-            <b key={beat.after} className={`insight-tag__now${beat.done ? (better(beat) ? ' better' : ' same') : ''}`}>
-              {beat.after}
-            </b>
-          </span>
+          {beat.done && beat.plain && beat.before === 0 && beat.after === 0 ? (
+            <span className="insight-tag__count" data-testid="replay-count">{beat.plain}</span>
+          ) : (
+            <span className="insight-tag__count" data-testid="replay-count">
+              {beat.label} {clockLabel(beat.minute, startMin)}
+              <b className="insight-tag__was">{beat.before}</b>
+              <i aria-hidden="true">→</i>
+              <b key={beat.after} className={`insight-tag__now${beat.done ? (better(beat) ? ' better' : ' same') : ''}`}>
+                {beat.after}
+              </b>
+            </span>
+          )}
           <span className="insight-tag__note">{beat.done ? 'Same seed, same minute · illustrative' : 'Replaying the same seed · illustrative'}</span>
         </div>
         <span className="insight-tag__pin" aria-hidden="true" />

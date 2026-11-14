@@ -270,6 +270,8 @@ export const SCARE_FOG_R = 3
 export const SCARE_FLICKER_S = 3
 export const SCARE_SLAM_S = 1.2
 export const SCARE_FOG_S = 4
+/** a guest the host set down: seconds of the jump before they carry on (no rng draw, so the drop alone moves the night) */
+export const DROP_REACT = 1.1
 
 /* ---------- host troubles (cues) ---------- */
 /** the ice runs out: this long (party minutes), and every drink takes this many times as long to pour */

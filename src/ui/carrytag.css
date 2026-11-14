@@ -1,0 +1,8 @@
+/* The tag over a guest the host is carrying (CarryTag.tsx): a plain name pill; lavender words over a spot that refuses
+   them, left behind for a moment after a refused let-go, then fading */
+.carrytag { pointer-events: none; }
+.carrytag--bad { color: var(--moon); }
+.carrytag--bad::after { background: var(--moon); }
+.carrytag--gone { animation: tagin var(--dur-arrive) var(--ease-pop) backwards, carrytag-out 400ms var(--ease-glide) 1000ms forwards; }
+@keyframes carrytag-out { to { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .carrytag--gone { animation: carrytag-out 400ms linear 1000ms forwards; } }

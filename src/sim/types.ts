@@ -244,9 +244,9 @@ export const MOOD_GRUMPY = 0.4
  * A beat in one guest's night, as a byte. `arg` by kind: drink = party minutes waited in the line,
  * joined = an index into World.storyLabel, startled = 1 when the fright turned into a thrill, gripe and early = a GRIPE byte,
  * met = the other guest's stable id + MET_IDS * (a World.storyLabel index naming where: "in the kitchen"),
- * ate = party minutes waited in the food line.
+ * ate = party minutes waited in the food line, carried = a World.storyLabel index naming where the host set them down.
  */
-export const STORY = { arrived: 0, drink: 1, joined: 2, startled: 3, gripe: 4, happy: 5, grumpy: 6, won: 7, early: 8, home: 9, fog: 10, danced: 11, met: 12, ate: 13, trouble: 14 } as const
+export const STORY = { arrived: 0, drink: 1, joined: 2, startled: 3, gripe: 4, happy: 5, grumpy: 6, won: 7, early: 8, home: 9, fog: 10, danced: 11, met: 12, ate: 13, carried: 14, trouble: 15 } as const
 /** a 'met' beat names guests with stable ids below this (a night spawns well under it) */
 export const MET_IDS = 256
 /** what a guest is up to right now (the guest card's thought), as a byte. `arg`: inLine = place in the line, toEvent / atEvent / hunting = a storyLabel index, givingUp = a GRIPE byte, foodLine = place in the food line */
@@ -460,12 +460,16 @@ export interface World {
   readonly roomLights: Readonly<Record<string, { light: RoomLight }>>
   /** guests who have talked in a circle in room `roomId` tonight (a running count; UI and insight reads, not the step) */
   talkedIn(roomId: string): number
+  /** guests who have talked in a circle in any of these rooms tonight, each counted once (UI reads, not the step) */
+  talkedInAny(roomIds: readonly string[]): number
   /** where the fire pit stands (null: none); its ring blocks walking and no circle forms on it */
   setFirePit(at: { x: number; y: number } | null): void
   /** the host's cues: copies into preallocated arrays, sorted by `at`; a cue already in this run's past never fires now */
   setCues(cues: readonly Cue[]): void
   /** which cues fired this run, when, and how many guests each startled */
   readonly cueLog: CueLog
+  /** a guest could stand at plan point (x, y): not blocked, and reachable on foot from the street (a drop's test) */
+  standable(x: number, y: number): boolean
   /** the troubles on now (trouble cues) */
   readonly trouble: TroubleState
 }
@@ -494,7 +498,7 @@ export const makeGuestBuffers = (): GuestBuffers => ({
 
 /* ---------- host cues ---------- */
 /** the cue kind byte; each value is its key's index. Phase 2 appends rows (door, drop, track, trouble). */
-export const CUE = { scare: 0, trouble: 1 } as const
+export const CUE = { scare: 0, drop: 1, trouble: 2 } as const
 export type CueKind = keyof typeof CUE
 export const MAX_CUES = 64
 
@@ -516,8 +520,21 @@ export interface ScareCue extends CueBase {
   /** slam only: the Door_Key */
   door: string | null
 }
-/** every cue; Phase 2: | DoorCue | DropCue | TrackCue | TroubleCue */
-export type Cue = ScareCue | TroubleCue
+/** the host lifted a guest and set them down: the world puts them at (x, y) at the minute, startles them, and they carry on */
+interface DropCue extends CueBase {
+  kind: 'drop'
+  /** the guest's stable id (GuestBuffers.id) */
+  guestId: number
+  /** plan point they were set down on */
+  x: number
+  y: number
+}
+/** every cue; Phase 2 adds | DoorCue | TrackCue */
+export type Cue = ScareCue | DropCue | TroubleCue
+/** the cue of kind K */
+export type CueOf<K extends CueKind> = Extract<Cue, { kind: K }>
+/** a cue before the store gives it an id, kept per kind (Omit over the union would keep only the shared keys) */
+export type CueDraft = { [K in CueKind]: Omit<CueOf<K>, 'id'> }[CueKind]
 
 /** what the World says about its cues, read by the scene and the trailer (no allocation to read) */
 export interface CueLog {
@@ -543,10 +560,6 @@ export interface TroubleCue extends CueBase {
   /** gatecrashers only: how many come (the store keeps them within MAX_GUESTS); 0 for the rest */
   count: number
 }
-/** the cue of kind K */
-export type CueOf<K extends CueKind> = Extract<Cue, { kind: K }>
-/** a cue before the store gives it an id (distributive, so each kind keeps its own fields) */
-export type CueInput = Cue extends infer C ? (C extends Cue ? Omit<C, 'id'> : never) : never
 /** the troubles on now, written by the world as they start and end (no allocation to read) */
 interface TroubleState {
   readonly ice: boolean
