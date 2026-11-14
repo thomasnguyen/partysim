@@ -5,6 +5,8 @@
 //   node scripts/sim-night.mjs                     this checkout, seeds 1 and 2 (and 1031, the app's own)
 //   node scripts/sim-night.mjs --root <checkout>   another checkout (a before), same houses
 //   node scripts/sim-night.mjs --seeds 1031 --houses home
+//   node scripts/sim-night.mjs --cues '[{"kind":"scare",...}]'   the host's cues (JSON, or a .json file); prints each one's hits
+// `fp` is the Night_Fingerprint: every guest's x, y, state and mood at minutes 60, 120 and 200, hashed.
 // The boot house is the owner's draft (docs/local/house/my-house.plan.json, private, dev only); without it, the samples.
 import { build } from 'esbuild'
 import { existsSync, mkdtempSync, writeFileSync } from 'node:fs'
@@ -19,6 +21,8 @@ const root = resolve(opt('--root', here))
 const plan = join(here, 'docs/local/house/my-house.plan.json')
 const seeds = opt('--seeds', '1,2,1031').split(',').map(Number)
 const houses = opt('--houses', 'home,cottage,longhouse,lanterncourt').split(',')
+const cuesArg = opt('--cues', null)
+const cues = cuesArg ? JSON.parse(cuesArg.trim().startsWith('[') ? cuesArg : (await import('node:fs')).readFileSync(cuesArg, 'utf8')) : null
 
 const entry = `
 import { createWorld } from '${root}/src/sim/world'
@@ -28,7 +32,7 @@ import { defaultEvents } from '${root}/src/sim/types'
 import { siteOf } from '${root}/src/layout/derive'
 import { compilePlan } from '${root}/src/editor/compile'
 import * as decor from '${root}/src/shop/decorPlan'
-export function run(planJson, houses, seeds) {
+export function run(planJson, houses, seeds, cues) {
   const cases = []
   if (planJson && houses.includes('home')) cases.push(['home', compilePlan(planJson).layout])
   for (const L of layouts) if (houses.includes(L.id)) cases.push([L.id, L])
@@ -48,6 +52,9 @@ export function run(planJson, houses, seeds) {
       const ev = defaultEvents()
       const w = createWorld(L, seed, 50, resolveEvents(ev, L, att, []), [], [], lights, pit)
       w.setAttraction(att.x, att.y, att.yaw)
+      if (cues) w.setCues(cues)
+      let fp = 2166136261
+      const mix = (v) => { fp = Math.imul(fp ^ Math.round(v * 1e4), 16777619) >>> 0 }
       const prev = new Float32Array(1024)
       let giveUps = 0, stuckS = 0, talk = 0, talkN = 0, hungryTop = 0, maxFoodLine = 0, simMs = 0
       const at = {}
@@ -68,16 +75,18 @@ export function run(planJson, houses, seeds) {
         if (m >= 30 && m <= 300) { talk += s.talking; talkN++; if (s.topGripe === 'hungry') hungryTop++ }
         maxFoodLine = Math.max(maxFoodLine, s.foodLine ?? 0)
         if (m === 60 || m === 125 || m === 210) at[m] = (s.topGripe ?? '-') + '/' + s.foodLine + 'q/' + s.total
+        if (m === 60 || m === 120 || m === 200) for (let i = 0; i < w.guests.count; i++) { const g = w.guests; mix(g.x[i]); mix(g.y[i]); mix(g.state[i]); mix(g.mood[i]) }
       }
       const s = w.summary()
       let h = 0
       for (let i = 0; i < w.guests.count; i++) h += w.guests.x[i] * 3 + w.guests.y[i] * 7
-      return { giveUps, stuck: Math.round(stuckS), at, hungryTop, talk: +(talk / talkN).toFixed(1), fed: s.fed, wait: +((s.foodWaited ?? 0) / Math.max(1, s.fed ?? 0)).toFixed(1), maxFoodLine, early: s.leftEarly, served: s.served, food: (w.foodTables ?? []).map((t) => t.x.toFixed(1) + ',' + t.y.toFixed(1)).join(' '), hash: (h + (s.fed ?? 0) * 13 + s.served * 11).toFixed(3), msPerStep: +(simMs / 9900).toFixed(3) }
+      return { giveUps, stuck: Math.round(stuckS), at, hungryTop, talk: +(talk / talkN).toFixed(1), fed: s.fed, wait: +((s.foodWaited ?? 0) / Math.max(1, s.fed ?? 0)).toFixed(1), maxFoodLine, early: s.leftEarly, served: s.served, food: (w.foodTables ?? []).map((t) => t.x.toFixed(1) + ',' + t.y.toFixed(1)).join(' '), hash: (h + (s.fed ?? 0) * 13 + s.served * 11).toFixed(3), fp: fp.toString(16), hits: w.cueLog ? Array.from(w.cueLog.hits.subarray(0, w.cueLog.n)).join(',') : '', msPerStep: +(simMs / 9900).toFixed(3) }
     }
     for (const seed of seeds) {
       const a = night(seed)
       // the same seed must replay the same night
-      const again = seed === seeds[0] ? night(seed).hash === a.hash : null
+      const b = seed === seeds[0] ? night(seed) : null
+      const again = b ? b.hash === a.hash && b.fp === a.fp && b.hits === a.hits : null
       out.push({ house: name, seed, ...a, replay: again })
     }
   }
@@ -90,7 +99,7 @@ await build({ entryPoints: [join(dir, 'entry.ts')], bundle: true, platform: 'nod
 const { run } = await import(pathToFileURL(join(dir, 'out.mjs')).href)
 const { readFileSync } = await import('node:fs')
 const planJson = existsSync(plan) ? JSON.parse(readFileSync(plan, 'utf8')) : null
-for (const r of run(planJson, houses, seeds)) {
-  const { house, seed, giveUps, stuck, at, hungryTop, talk, fed, wait, maxFoodLine, early, served, food, hash, msPerStep, replay } = r
-  console.log(`${house.padEnd(9)} s${String(seed).padEnd(5)} giveUps ${String(giveUps).padStart(3)} stuck ${String(stuck).padStart(4)}m | 9:00 ${at[60]} 10:05 ${at[125]} 11:30 ${at[210]} | hungryTop ${hungryTop}m | talk ${talk} | fed ${fed} wait ${wait} maxLine ${maxFoodLine} | early ${early} drinks ${served} | food@${food} | ${msPerStep}ms ${hash}${replay === null ? '' : replay ? ' replays' : ' REPLAY DIFFERS'}`)
+for (const r of run(planJson, houses, seeds, cues)) {
+  const { house, seed, giveUps, stuck, at, hungryTop, talk, fed, wait, maxFoodLine, early, served, food, hash, fp, hits, msPerStep, replay } = r
+  console.log(`${house.padEnd(9)} s${String(seed).padEnd(5)} giveUps ${String(giveUps).padStart(3)} stuck ${String(stuck).padStart(4)}m | 9:00 ${at[60]} 10:05 ${at[125]} 11:30 ${at[210]} | hungryTop ${hungryTop}m | talk ${talk} | fed ${fed} wait ${wait} maxLine ${maxFoodLine} | early ${early} drinks ${served} | food@${food} | ${msPerStep}ms ${hash} fp ${fp}${cues ? ` hits ${hits}` : ''}${replay === null ? '' : replay ? ' replays' : ' REPLAY DIFFERS'}`)
 }

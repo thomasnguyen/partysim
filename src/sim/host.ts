@@ -3,7 +3,7 @@
 import type { Layout, PlacedYardProp, RoomLight } from '../layout/types'
 import { createWorld } from './world'
 import { resolveEvents } from './places'
-import type { PartyEvent, World } from './types'
+import type { Cue, PartyEvent, World } from './types'
 
 /** What the renderer reads each frame. `alpha` interpolates guests between px/py and x/y. */
 export const simFrame = {
@@ -38,6 +38,8 @@ export interface HostInputs {
   roomLights: Readonly<Record<string, { light: RoomLight }>>
   /** where the yard decor's fire pit stands (shop/decorPlan.ts firePitOf), or null */
   firePit: { x: number; y: number } | null
+  /** the host's cues (party.cues) */
+  cues: readonly Cue[]
 }
 
 /**
@@ -54,6 +56,7 @@ export interface WorldHandle extends World {
   appliedLeader: string | null
   appliedRooms: HostInputs['roomLights']
   appliedPit: HostInputs['firePit']
+  appliedCues: readonly Cue[]
 }
 
 export function makeHandle(layout: Layout, seed: number, read: () => HostInputs): WorldHandle {
@@ -61,6 +64,8 @@ export function makeHandle(layout: Layout, seed: number, read: () => HostInputs)
     const s = read()
     const w = createWorld(layout, seed, s.target, resolveEvents(s.events, layout, s.attraction, s.yardProps), s.guestNames, s.yardProps, s.roomLights, s.firePit)
     w.setAttraction(s.attraction.x, s.attraction.y, s.attraction.yaw)
+    w.setCues(s.cues)
+    h.appliedCues = s.cues
     h.appliedLeader = s.leader
     w.setContestLeader(h.appliedLeader)
     h.appliedEvents = s.events
@@ -80,6 +85,7 @@ export function makeHandle(layout: Layout, seed: number, read: () => HostInputs)
     appliedLeader: null,
     appliedRooms: {},
     appliedPit: null,
+    appliedCues: [],
     get layout() {
       return inner.layout
     },
@@ -160,6 +166,13 @@ export function makeHandle(layout: Layout, seed: number, read: () => HostInputs)
     setFirePit: (at) => {
       h.appliedPit = at
       inner.setFirePit(at)
+    },
+    setCues: (cues) => {
+      h.appliedCues = cues
+      inner.setCues(cues)
+    },
+    get cueLog() {
+      return inner.cueLog
     },
     rebuild: () => {
       inner = build()

@@ -6,50 +6,50 @@ it. Evidence goes under `docs/local/evidence/playable-night/<lane>/`. Phase 2 (r
 
 ## Lane `cue-core` (wave 1)
 
-- [ ] 1. The cue contract in the sim
-  - [ ] 1.1 Types and numbers
+- [x] 1. The cue contract in the sim
+  - [x] 1.1 Types and numbers
     - `sim/types.ts`, new region "host cues" at the end: `CUE`, `CueKind`, `MAX_CUES`, `ScareKind`, `ScareCue`, `Cue`,
       `CueLog`; `World.setCues`, `World.cueLog`. `sim/tuning.ts`, appended: `SCARE_SLAM_R`, `SCARE_FOG_R`,
       `SCARE_FLICKER_S`, `SCARE_SLAM_S`, `SCARE_FOG_S`.
     - _Requirements: 1.1, 1.6_
-  - [ ] 1.2 `startleAt` without changing the reaper
+  - [x] 1.2 `startleAt` without changing the reaper
     - `sim/world.ts` W23c: `startleAt(cx, cy, r2, roomIdx, cue, faceX, faceY)`; `fire()` calls it with the reaper's
       facing. The rng draws stay in today's order.
     - Acceptance: `node scripts/sim-night.mjs --root <2a9bd8a checkout>` prints identical fingerprints for all houses and seeds.
     - _Requirements: 1.6_
-  - [ ] 1.3 Cue state, `setCues`, dispatch and the scare handler
+  - [x] 1.3 Cue state, `setCues`, dispatch and the scare handler
     - W6c arrays; `setCues` sorts and marks past cues done; one line after `evalEvents` in `step()`; `fireCues`;
       `CUE_HANDLERS` keyed by `CueKind`; the scare handler (flicker by room, slam and fog by radius) writes `cueHits`,
       `cueFiredAt`; the `cueLog` getter. No allocation in `fireCues` or the handler.
     - _Requirements: 1.1, 1.2, 1.6_
-  - [ ] 1.4 Host feed
+  - [x] 1.4 Host feed
     - `sim/host.ts`: `HostInputs.cues`, `appliedCues`, `build()` calls `setCues`, the handle forwards `setCues` and
       `cueLog`. `scene/SimDriver.tsx`: `readInputs` cues; the `appliedCues` check.
     - _Requirements: 1.1, 1.2_
-  - [ ]* 1.5 Check Property 1 and Property 2
+  - [x]* 1.5 Check Property 1 and Property 2
     - **Property 1: Same seed and same cues replay the same night** · **Property 2: No cue, no change**
     - Add `--cues <json>` to `scripts/sim-night.mjs`; run twice with three scare cues (one of each kind), and once with none against `2a9bd8a`.
     - **Validates: Requirements 1.1, 1.2, 1.6**
 
-- [ ] 2. Cues in the store and on the timeline
-  - [ ] 2.1 Store
+- [x] 2. Cues in the store and on the timeline
+  - [x] 2.1 Store
     - `party.cues`, `party.selectedCueId` (`initialParty`), `addCue` (clamp, cap 64, returns `''` when full), `removeCue`
       (remove, restart, seek back), `selectCue`; `PartySnapshot.night.cues?` and the `snapshotOf` night line.
     - Acceptance: in the console, `__toyStore.getState().addCue({ kind: 'scare', scare: 'fog', at: 120, x, y, roomId: null, door: null })`
       then `seekParty(125)`: guests near (x, y) read `startled` at minute 120; the same after `restartParty()` and a seek.
     - _Requirements: 1.1, 1.2, 1.5, 1.7, 1.8_
-  - [ ] 2.2 Cue_Pins
+  - [x] 2.2 Cue_Pins
     - `ui/CuePins.tsx`, `ui/cuepins.css`, `ui/cueGlyphs.tsx` (ghost glyph for now); one mount line in `ui/Timeline.tsx`
       inside `.tl__pins`; click selects, `cue-pin-remove` removes.
     - Acceptance: a 1440x900 still with two cue pins under the event pins, one selected with Remove.
     - _Requirements: 1.3, 1.4_
-  - [ ] 2.3 The house's hooks for scares
+  - [x] 2.3 The house's hooks for scares
     - `scene/houseFx.ts` (`roomFlicker`, `doorSlam`); `scene/House.tsx` `RoomGlow` and `Door` read them (no visible
       change while both are zero).
     - Acceptance: setting `roomFlicker[i] = 1` from the console dims room i's lamp at night; a still.
     - _Requirements: 7.2, 7.3_
 
-- [ ] 3. Checkpoint - `npm run check` and `npm run unused` pass, `?perf` simMs under 1 ms at 50 guests
+- [x] 3. Checkpoint - `npm run check` and `npm run unused` pass, `?perf` simMs under 1 ms at 50 guests
   - Ensure the build and lint pass, ask the user if questions arise.
 
 ## Lane `arrange-core` (wave 1)

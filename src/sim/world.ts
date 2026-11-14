@@ -151,6 +151,8 @@ import {
   SERVE_MAX,
   SERVE_MIN,
   PASS_STEP,
+  SCARE_SLAM_R,
+  SCARE_FOG_R,
 } from './tuning'
 import {
   makeGuestBuffers,
@@ -181,6 +183,12 @@ import {
   type PartySummary,
   type TableSpot,
   type World,
+  CUE,
+  MAX_CUES,
+  type Cue,
+  type CueKind,
+  type CueLog,
+  type ScareKind,
 } from './types'
 
 /** the gripes the summary counts (none excluded), in GRIPES order */
@@ -460,6 +468,39 @@ export function createWorld(
   let propBoxes: { x: number; y: number; r: number }[] = []
   let boothBoxes: { x: number; y: number; r: number }[] = []
   let firePit: { x: number; y: number } | null = initialFirePit
+
+  // ---- W6c cue state: the host's cues, sorted by minute, in preallocated arrays (setCues fills them) ----
+  const cueAt = new Float32Array(MAX_CUES)
+  const cueX = new Float32Array(MAX_CUES)
+  const cueY = new Float32Array(MAX_CUES)
+  const cueKind = new Uint8Array(MAX_CUES)
+  /** the kind's own byte: a scare's SCARE_SUB */
+  const cueSub = new Uint8Array(MAX_CUES)
+  const cueDone = new Uint8Array(MAX_CUES)
+  /** index into layout.rooms, or -1 */
+  const cueRoom = new Int16Array(MAX_CUES).fill(-1)
+  /** index into doorKeys, or -1 */
+  const cueDoor = new Int16Array(MAX_CUES).fill(-1)
+  const cueHits = new Int16Array(MAX_CUES)
+  const cueFiredAt = new Float32Array(MAX_CUES).fill(-1)
+  let cueIds: string[] = []
+  let cueN = 0
+  /** the first cue not yet fired (cues before it are done) */
+  let cueNext = 0
+  /** every door's Door_Key (`wall.id:at`, as scene/buildHouse.ts ids its doors), built once */
+  const doorKeys: string[] = []
+  for (const w of layout.walls) for (const o of w.openings ?? []) if (o.kind === 'door') doorKeys.push(`${w.id}:${o.at}`)
+  const cueLog: CueLog = {
+    get n() {
+      return cueN
+    },
+    get ids() {
+      return cueIds
+    },
+    firedAt: cueFiredAt,
+    hits: cueHits,
+  }
+
   const applyFootprints = () => {
     const boxes = boothBoxes.length ? propBoxes.concat(boothBoxes) : propBoxes
     grid.setPropFootprints(firePit ? boxes.concat({ x: firePit.x, y: firePit.y, r: FIRE_PIT_R }) : boxes)
@@ -2499,17 +2540,32 @@ export function createWorld(
   const fire = (cx: number, cy: number) => {
     attraction.active = ACTIVE_TIME
     attraction.scares++
-    const r2 = STARTLE_RADIUS * STARTLE_RADIUS
+    startleAt(cx, cy, STARTLE_RADIUS * STARTLE_RADIUS, -1, -1, attraction.x, attraction.y)
+  }
+
+  // ---- W23c cues ----
+  /**
+   * Startle everyone not already startled within r2 (squared metres) of (cx, cy), or, when roomIdx >= 0, everyone in
+   * that room. They turn to (faceX, faceY). cue < 0 is the reaper (its timid guests avoid it after); cue >= 0 adds the
+   * count to cueHits[cue]. The rng draws are the reaper's, in its order. Returns how many it startled.
+   */
+  const startleAt = (cx: number, cy: number, r2: number, roomIdx: number, cue: number, faceX: number, faceY: number) => {
+    let n = 0
     for (let i = 0; i < g.count; i++) {
       if (g.state[i] === S.startled) continue
-      const dx = g.x[i] - cx
-      const dy = g.y[i] - cy
-      if (dx * dx + dy * dy > r2) continue
+      if (roomIdx >= 0) {
+        if (roomIdxAt(g.x[i], g.y[i]) !== roomIdx) continue
+      } else {
+        const dx = g.x[i] - cx
+        const dy = g.y[i] - cy
+        if (dx * dx + dy * dy > r2) continue
+      }
+      n++
       g.state[i] = S.startled
       g.react[i] = range(rng, 1.4, 2.2)
       g.speed[i] = 0
-      g.yaw[i] = Math.atan2(attraction.x - g.x[i], attraction.y - g.y[i])
-      if (timid[i] > 0.5) avoidTimer[i] = range(rng, 20, 40)
+      g.yaw[i] = Math.atan2(faceX - g.x[i], faceY - g.y[i])
+      if (cue < 0 && timid[i] > 0.5) avoidTimer[i] = range(rng, 20, 40)
       // a fright first; unless the night was already miserable, it turns into a thrill
       const before = g.mood[i]
       lift(i, -STARTLE_DROP)
@@ -2517,6 +2573,64 @@ export function createWorld(
       // a fright in a dark room: a little more of a thrill
       if (before >= MISERABLE && moodAt(g.x[i], g.y[i]) === MOOD.dark) lift(i, DARK_THRILL)
       tell(i, STORY.startled, before >= MISERABLE ? 1 : 0)
+    }
+    if (cue >= 0) cueHits[cue] += n
+    return n
+  }
+
+  /** a scare's sub-kind byte */
+  const SCARE_SUB = { flicker: 0, slam: 1, fog: 2 } as const satisfies Record<ScareKind, number>
+  const SCARE_R2 = [0, SCARE_SLAM_R * SCARE_SLAM_R, SCARE_FOG_R * SCARE_FOG_R]
+  /** one handler per cue kind, keyed so a kind without one fails the build */
+  const cueHandlerOf = {
+    // a flicker startles the whole room (nobody when it was set off outdoors); a slam and a fog roll, a ring round them
+    scare: (k: number) => {
+      const flicker = cueSub[k] === SCARE_SUB.flicker
+      if (flicker && cueRoom[k] < 0) return
+      startleAt(cueX[k], cueY[k], SCARE_R2[cueSub[k]], flicker ? cueRoom[k] : -1, k, cueX[k], cueY[k])
+    },
+  } satisfies Record<CueKind, (k: number) => void>
+  /** the handlers by kind byte (CUE[kind]) */
+  const CUE_HANDLERS: ((k: number) => void)[] = []
+  for (const kind of Object.keys(cueHandlerOf) as CueKind[]) CUE_HANDLERS[CUE[kind]] = cueHandlerOf[kind]
+
+  /** fire every cue whose minute this step passed, in order; no allocation */
+  const fireCues = (minute: number) => {
+    while (cueNext < cueN && cueAt[cueNext] < minute) {
+      const k = cueNext++
+      if (cueDone[k]) continue
+      cueDone[k] = 1
+      cueFiredAt[k] = world.time
+      CUE_HANDLERS[cueKind[k]](k)
+    }
+  }
+
+  const setCuesImpl = (cues: readonly Cue[]) => {
+    // a cue that already fired this run keeps its log (the scene is still playing it)
+    const was = new Map<string, number>()
+    for (let k = 0; k < cueN; k++) if (cueFiredAt[k] >= 0) was.set(cueIds[k], k)
+    const keepAt = cueFiredAt.slice(0, cueN)
+    const keepHits = cueHits.slice(0, cueN)
+    const sorted = [...cues].sort((a, b) => a.at - b.at || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)).slice(0, MAX_CUES)
+    const now = world.time * MINUTES_PER_SECOND
+    cueN = sorted.length
+    cueIds = sorted.map((c) => c.id)
+    cueNext = cueN
+    for (let k = 0; k < cueN; k++) {
+      const c = sorted[k]
+      cueAt[k] = c.at
+      cueX[k] = c.x
+      cueY[k] = c.y
+      cueKind[k] = CUE[c.kind]
+      cueSub[k] = SCARE_SUB[c.scare]
+      cueRoom[k] = c.roomId === null ? -1 : layout.rooms.findIndex((r) => r.id === c.roomId)
+      cueDoor[k] = c.door === null ? -1 : doorKeys.indexOf(c.door)
+      // in this run's past: it fires on the next rebuild, never retroactively now
+      cueDone[k] = cueAt[k] < now ? 1 : 0
+      const old = was.get(c.id)
+      cueFiredAt[k] = old === undefined ? -1 : keepAt[old]
+      cueHits[k] = old === undefined ? 0 : keepHits[old]
+      if (!cueDone[k] && cueNext === cueN) cueNext = k
     }
   }
 
@@ -2537,6 +2651,9 @@ export function createWorld(
     get events() {
       return events
     },
+    get cueLog() {
+      return cueLog
+    },
     step() {
       const prevMinute = world.time * MINUTES_PER_SECOND
       world.time += STEP_DT
@@ -2554,6 +2671,7 @@ export function createWorld(
         }
       }
       evalEvents(prevMinute, minute)
+      if (cueNext < cueN && cueAt[cueNext] < minute) fireCues(minute)
       if (winding) {
         leaveTimer -= STEP_DT
         if (leaveTimer <= 0) {
@@ -2722,6 +2840,9 @@ export function createWorld(
       nudgeOffBlocked()
       // the new costs and patches apply to everyone on the move; who is already inside stays put
       replanMovers()
+    },
+    setCues(cues: readonly Cue[]) {
+      setCuesImpl(cues)
     },
     summary(): PartySummary {
       const byState = {} as Record<GuestStateName, number>
