@@ -129,27 +129,35 @@ it. Evidence goes under `docs/local/evidence/playable-night/<lane>/`. Phase 2 (r
 
 ## Lane `doors` (wave 2)
 
-- [ ] 9. Doors that shut
-  - [ ] 9.1 Shut doors are walls
+- [x] 9. Doors that shut
+  - [x] 9.1 Shut doors are walls
     - `scene/buildHouse.ts`: `DoorSpec.id` from `doorKey`, `DoorSpec.interior`. `sim/grid.ts` G1: openings whose key is
       in `layout.arrangement?.doorsShut` block like a solid piece.
     - _Requirements: 3.3_
-  - [ ] 9.2 Refuse a stranding
+  - [x] 9.2 Refuse a stranding
     - `sim/reach.ts` `strandedRooms(layout)`; `state/doorActions.ts` `toggleDoor(key)`: refuse when a room becomes
       unreachable, else `replaySameSeed` with `talkedIn` of the smaller room.
     - _Requirements: 3.1, 3.2, 3.4, 3.7_
-  - [ ] 9.3 The door in the scene
+  - [x] 9.3 The door in the scene
     - `scene/House.tsx` `Door`: click (stop propagation; a wider invisible hit box), shut pose over 0.4 s, refusal shake,
       plan-space distance test; `ui/DoorTag.tsx` + `doortag.css` (`door-tag`, `door-refused`).
     - Acceptance: a 5 s clip (boot house, seed 1031, `seekParty(120)`): the study's door shuts, guests path round, the
       Replay_Note; a still of a refusal naming the room.
     - _Requirements: 3.1, 3.2, 3.4, 3.5, 3.6_
-  - [ ]* 9.4 Check Property 4
+    - Evidence: the boot house has two interior doors and both strand a room (laundry, garage), so the clip is the
+      Corner Cottage's entry-study door (seed 1031, 10:06 pm, Flow on): `shut-door-clip.mp4`, `-2x.mp4`; the refusal on the
+      boot house: `refused.png`, `refused-clip.mp4`, `phone-refused.png`, all in `docs/local/evidence/playable/doors/`.
+      `DoorTag` needs its one mount line in `ui/Hud.tsx` (outside this lane: `hud-mount.patch` there).
+  - [x]* 9.4 Check Property 4
     - **Property 4: A shut door is a wall, and never strands a room**
     - 60 s at 4x with a door shut: no guest's cell is in the opening (`__debug.guestInfo`); `strandedRooms` before and after.
     - **Validates: Requirements 3.3, 3.4**
+    - Evidence: every accepted interior door on the four houses, shut, seed 1031, 50 guests, 330 minutes: 0 guest-steps in
+      the opening and 0 crossings (the same doors open: 105-1438 steps in it, 13-160 crossings); `strandedRooms` after is
+      a subset of before in every accepted case; 7 doors refused. With no arrangement, `sim-night.mjs --seeds 1031,7`
+      prints the same fingerprints as `lane/playable` (Property 2).
 
-- [ ] 10. Checkpoint - `npm run check` passes; Property 2 still holds with no door shut
+- [x] 10. Checkpoint - `npm run check` passes; Property 2 still holds with no door shut
   - Ensure the build and lint pass, ask the user if questions arise.
 
 ## Lane `push-back` (wave 2)
