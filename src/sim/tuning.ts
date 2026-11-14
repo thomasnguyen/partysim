@@ -267,8 +267,6 @@ export const SCARE_SLAM_R = 2.5
 /** a fog roll startles guests this far (metres) from where it was set off */
 export const SCARE_FOG_R = 3
 /** how long each scare plays on screen (seconds): the lamp's stutter, the leaf's bang, the fog bank's roll */
-/** @public read by scene/ScareFx.tsx (the scare-box lane) */
 export const SCARE_FLICKER_S = 3
 export const SCARE_SLAM_S = 1.2
-/** @public read by scene/ScareFx.tsx (the scare-box lane) */
 export const SCARE_FOG_S = 4

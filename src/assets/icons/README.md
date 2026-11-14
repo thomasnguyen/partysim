@@ -58,3 +58,11 @@ OpenAI built-in image generation via Codex (Astra), 2026-11-12. Every prompt reu
 - `guest-witch.png`, `guest-pumpkin.png`, `guest-ghost.png`, `guest-vampire.png`, `guest-skeleton.png`, `guest-cat.png`: one bust per row of `COSTUMES` (`src/sim/types.ts`), the guest a party feed post comes from (`src/ui/PartyFeed.tsx`). The witch was rerolled once (grooved head, a hat buckle); the rest are first generations.
 
 Runtime copies are 192 x 192 with alpha kept, none trimmed, so the six share one head size and baseline.
+
+# Scare box (2026-11-13)
+
+OpenAI built-in image generation via Codex, 2026-11-13. Every prompt shares the playable-night set's base prompt with one subject; references were the fog, firepit, ghost, animatronic, lanterns and guest-ghost icons. Exact prompts: the `scare-*` entries in `prompts.json`; originals in the private evidence folder.
+
+- `scare-flicker.webp` (a stuttering bulb), `scare-slam.webp` (a door swung ajar), `scare-fog.webp` (a low rolling fog bank): the three tiles in the decor tray's Scares group (`src/ui/BuildRail.tsx`), and the timeline's cue pins at 18 px (`src/ui/cueGlyphs.tsx`).
+
+Runtime copies are 256 x 256 with alpha kept, WebP (`cwebp -q 85 -alpha_q 100`).

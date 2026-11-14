@@ -114,11 +114,14 @@
 /* the decor tray: the room toys, a hairline, the yard things; each half's hint wraps to its own width */
 /* max-content: the rail is the tray's containing block and only a tile wide, so shrink-to-fit would wrap every label.
    It sits over the scene's anchored tags, like the looks tray. The halves share two grid rows (subgrid), so every label sits on one line whatever the tallest toy */
-.tray--decor { display: grid; grid-template-columns: auto auto auto; grid-template-rows: auto auto; column-gap: 12px; width: max-content; z-index: 8; }
+.tray--decor { display: grid; grid-template-columns: auto auto auto auto auto; grid-template-rows: auto auto; column-gap: 12px; width: max-content; z-index: 8; }
 .tray--decor .toy { white-space: nowrap; }
 .tray__half { display: grid; grid-row: span 2; grid-template-rows: subgrid; }
 .tray__rule { grid-row: span 2; width: 1px; margin: 6px 0 4px; background: rgba(255, 227, 207, .12); }
 .tray--decor .tray__hint { width: 0; min-width: 100%; white-space: normal; text-wrap: pretty; line-height: 1.35; }
+/* the scares: the room toys' tiles; a refusal reads in the hint's dim tone, the shop note on its own line */
+.tray__done--no { color: var(--peach-dim); }
+.tray__aside { display: block; margin-top: 2px; font-weight: 600; color: var(--peach-dim); opacity: .8; }
 /* the Flow lens pill sits beside the Flow tile, now under three tiles (the Yard tile joined Decor) */
 @media (min-width: 721px) { .rail .lens { top: calc(6px + 3 * var(--tile-pitch) + 16px); } }
 @media (min-width: 721px) and (max-height: 820px) { .rail .lens { top: calc(6px + 3 * var(--tile-pitch) + 12px); } }

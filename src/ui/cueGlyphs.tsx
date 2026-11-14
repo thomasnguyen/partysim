@@ -1,13 +1,20 @@
 // Each cue kind's glyph on the timeline: one row per kind in CUE (sim/types.ts), so a kind without one fails the build.
 import type { ReactNode } from 'react'
-import type { Cue, CueKind, ScareCue } from '../sim/types'
-import { EventGlyph } from './EventChip'
+import type { Cue, CueKind, ScareCue, ScareKind } from '../sim/types'
+import flickerArt from '../assets/icons/scare-flicker.webp'
+import slamArt from '../assets/icons/scare-slam.webp'
+import fogArt from '../assets/icons/scare-fog.webp'
+import { SCARE_NAME } from '../state/scareActions'
+
+/** each scare's tile art (src/assets/icons), shared by the Scares tray (ui/BuildRail.tsx) and the pins */
+export const SCARE_ART: Record<ScareKind, string> = { flicker: flickerArt, slam: slamArt, fog: fogArt }
 
 export const CUE_GLYPH: Record<CueKind, (c: Cue) => ReactNode> = {
-  scare: () => <EventGlyph icon="ghost" size={11} />,
+  // the tile's own art, a touch bigger than the bead so it reads as the toy sitting on it
+  scare: (c: ScareCue) => <img src={SCARE_ART[c.scare]} alt="" width={18} height={18} draggable={false} />,
 }
 
 /** what a cue is called, for its pin's label */
 export const CUE_LABEL: Record<CueKind, (c: Cue) => string> = {
-  scare: (c: ScareCue) => (c.scare === 'flicker' ? 'Flicker' : c.scare === 'slam' ? 'Door slam' : 'Fog roll'),
+  scare: (c: ScareCue) => SCARE_NAME[c.scare],
 }

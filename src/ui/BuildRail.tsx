@@ -1,4 +1,4 @@
-// The left build rail and its trays: decor (room toys and yard things), events, looks, shop, crowd flow, the plan editor, and Jack.
+// The left build rail and its trays: decor (room toys, yard things and scares), events, looks, shop, crowd flow, the plan editor, and Jack.
 import { useEffect, useRef, useState } from 'react'
 import { useToy } from '../state/store'
 import { useInsight } from '../insight/store'
@@ -10,6 +10,9 @@ import { LensPill } from './LensPill'
 import { addBar, addFood, addSpeaker, removeBars, removeFoods, removeSpeakers } from '../state/musicBeat'
 import { usePlaces } from '../state/placeDecor'
 import { useCohost } from '../state/cohost'
+import { SCARE_NAME, useScareBox } from '../state/scareActions'
+import type { ScareKind } from '../sim/types'
+import { SCARE_ART } from './cueGlyphs'
 import pumpkinPng from '../assets/icons/pumpkin.webp'
 import candlesPng from '../assets/icons/candles.webp'
 import ghostPng from '../assets/icons/ghost.webp'
@@ -32,6 +35,13 @@ const TOYS: { kind: PropKind; label: string; one: string; src: string; scale?: n
   { kind: 'candle', label: 'Candles', one: 'candle cluster', src: candlesPng },
   { kind: 'ghost', label: 'Ghosts', one: 'ghost', src: ghostPng },
   { kind: 'fog', label: 'Fog', one: 'fog puff', src: fogPng, scale: 1.2 },
+]
+
+/* The scare box: each scare, and what the hint says while it is held. Only a fog roll has a product to buy. */
+const SCARES: { kind: ScareKind; where: string; shop: string }[] = [
+  { kind: 'flicker', where: 'Tap a room', shop: 'Not on the shopping list yet' },
+  { kind: 'slam', where: 'Tap a room near its door', shop: 'Not on the shopping list yet' },
+  { kind: 'fog', where: 'Tap a room or the yard', shop: 'The shop adds a fog machine' },
 ]
 
 type Group = 'decor' | 'events' | 'looks' | null
@@ -58,6 +68,9 @@ export function BuildRail() {
   const shopOpen = useToy((s) => s.shopOpen)
   const setShopOpen = useToy((s) => s.setShopOpen)
   const jackOpen = useCohost((s) => s.open)
+  const scare = useScareBox((s) => s.held)
+  const scareNote = useScareBox((s) => s.note)
+  const holdScare = useScareBox((s) => s.hold)
   const [dropped, setDropped] = useState<{ text: string; id: string | null } | null>(null)
   // the toy the hint last named: a later change to the props (an undo, a look) never names it again
   const shownId = useRef<string | null>(null)
@@ -85,6 +98,27 @@ export function BuildRail() {
   }
   const undoId = dropped?.id ?? null
 
+  // a scare is held only while the decor tray is open; Escape puts it down
+  useEffect(() => {
+    if (open !== 'decor') useScareBox.getState().hold(null)
+  }, [open])
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && useScareBox.getState().held) useScareBox.getState().hold(null)
+    }
+    window.addEventListener('keydown', key)
+    return () => {
+      window.removeEventListener('keydown', key)
+      useScareBox.getState().hold(null)
+    }
+  }, [])
+  // the scare's note (set, or why not) stays a few seconds, like a dropped toy's
+  useEffect(() => {
+    if (!scareNote) return
+    const id = window.setTimeout(() => useScareBox.setState({ note: null }), 5000)
+    return () => window.clearTimeout(id)
+  }, [scareNote])
+
   // decorating (the Decor or Looks tray open): every room and yard shows its tag, bare ones with a hollow ring
   useEffect(() => {
     usePlaces.getState().setTags(open === 'decor' || open === 'looks')
@@ -98,6 +132,7 @@ export function BuildRail() {
         if (s.open && !was.open) {
           setOpen(null)
           if (useToy.getState().activeProp) useToy.getState().setActiveProp(null)
+          useScareBox.getState().hold(null)
         }
       }),
     [],
@@ -128,7 +163,7 @@ export function BuildRail() {
     <div className="rail" data-testid="build-rail" style={cssVars({ '--i': 3 })}>
       <div className="rail__tiles">
         {/* candles, not the pumpkin: Jack is the pumpkin at the foot of the rail */}
-        {tile(0, 'decor', 'Decor', <img src={candlesPng} alt="" draggable={false} />, !!activeProp || attractionSelected)}
+        {tile(0, 'decor', 'Decor', <img src={candlesPng} alt="" draggable={false} />, !!activeProp || attractionSelected || !!scare)}
         {tile(1, 'events', 'Events', <img src={ticketPng} alt="" draggable={false} />)}
         {tile(2, 'looks', 'Looks', <img src={ghostPng} alt="" draggable={false} />)}
         <span className="rail__gap" />
@@ -184,6 +219,7 @@ export function BuildRail() {
                   data-testid={`toy-${kind}`}
                   onClick={() => {
                     if (attractionSelected) selectAttraction(false)
+                    holdScare(null)
                     setActiveProp(activeProp === kind ? null : kind)
                   }}
                   style={cssVars({ '--i': i })}
@@ -216,6 +252,7 @@ export function BuildRail() {
                 style={cssVars({ '--i': 4 })}
                 onClick={() => {
                   if (activeProp) setActiveProp(null)
+                  holdScare(null)
                   selectAttraction(!attractionSelected)
                 }}
               >
@@ -277,6 +314,42 @@ export function BuildRail() {
                 : hasSpeaker || hasBar || hasFood2
                   ? 'Drag a speaker or a table to move it; the same night replays with it there.'
                   : 'The reaper fires when a guest wanders close. A speaker makes a dance floor; a second bar or food table splits the line.'}
+            </p>
+          </div>
+          <span className="tray__rule" aria-hidden="true" />
+          {/* the scares: pick one, tap where; it lands on the timeline at the playhead and plays on every replay */}
+          <div className="tray__half tray__half--scares" data-testid="tray-scares">
+            <div className="tray__items">
+              {SCARES.map(({ kind }, i) => (
+                <button
+                  key={kind}
+                  className={`toy toy--scare${scare === kind ? ' active' : ''}`}
+                  aria-pressed={scare === kind}
+                  data-testid={`scare-${kind}`}
+                  style={cssVars({ '--i': 8 + i })}
+                  onClick={() => {
+                    if (activeProp) setActiveProp(null)
+                    if (attractionSelected) selectAttraction(false)
+                    holdScare(scare === kind ? null : kind)
+                  }}
+                >
+                  <span className="toy__art"><img src={SCARE_ART[kind]} alt="" draggable={false} /></span>
+                  <span>{SCARE_NAME[kind]}</span>
+                </button>
+              ))}
+            </div>
+            <p className="tray__hint" data-testid="scare-hint" aria-live="polite">
+              {scareNote ? (
+                <span className={scareNote.ok ? 'tray__done' : 'tray__done tray__done--no'} key={scareNote.n}>
+                  {scareNote.text}
+                </span>
+              ) : scare ? (
+                <>
+                  {SCARES.find((s) => s.kind === scare)?.where} · Esc puts it down. <span className="tray__aside">{SCARES.find((s) => s.kind === scare)?.shop}</span>
+                </>
+              ) : (
+                'Pick a scare, then tap where. It plays at the playhead, and again on every replay.'
+              )}
             </p>
           </div>
         </div>
