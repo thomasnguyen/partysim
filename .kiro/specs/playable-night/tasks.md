@@ -246,7 +246,7 @@ it. Evidence goes under `docs/local/evidence/playable-night/<lane>/`. Phase 2 (r
 
 ## Lane trouble
 
-- [ ] 18. Trouble pins
+- [x] 18. Trouble pins
   - [x] 18.1 The cue kind, the pins and the ice (the slice)
     - `CUE.trouble`, `TroubleCue`, `CueInput`, `TroubleState`, `World.trouble`, `STORY.trouble`; W6c trouble state,
       the handler row, `stepTrouble`, one W25 line; `TROUBLE_*` in `sim/tuning.ts`; host getter; `addCue(c: CueInput)`;
@@ -267,10 +267,10 @@ it. Evidence goes under `docs/local/evidence/playable-night/<lane>/`. Phase 2 (r
   - [x] 18.5 Gatecrashers
     - `count` extra guests as one group, never past `MAX_GUESTS`; the tray says when the night is full.
     - _Requirements: 17.1_
-  - [ ] 18.6 Roll trouble
+  - [x] 18.6 Roll trouble
     - The seeded die; replays to here when its minute is behind the playhead.
     - _Requirements: 17.1, 17.2_
-  - [ ]* 18.7 Check Properties 1 and 2
+  - [x]* 18.7 Check Properties 1 and 2
     - `node scripts/sim-night.mjs --seeds 1031,7` against the base, and with `--cues` holding all five troubles;
       ms per step with all five against none.
     - **Validates: Requirements 17.1**

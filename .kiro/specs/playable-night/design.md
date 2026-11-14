@@ -502,16 +502,16 @@ export interface TroubleState { ice: boolean; power: boolean; rain: boolean; hus
     gate, one every gap, past the target (`g.count + earlyGone < want + crashIn`), never past `MAX_GUESTS`. The store
     sets `count = min(10, MAX_GUESTS - target)`; at 0 the tray refuses ("The night is full at 80"), under 10 it says how
     many fit. Their draws come from the world's `rng` like any arrival (the night after them differs; Property 1 holds).
-  - **Feed:** each trouble tells `TROUBLE_POSTS` (3) guests a `STORY.trouble` beat (arg = the kind byte), one every
-    `TROUBLE_POST_GAP` (2) minutes, picked from `troubleRng`; `feedWords.ts` posts it in a guest's voice (invented,
+  - **Feed:** each trouble tells `TROUBLE_POSTS` (3) guests a `STORY.trouble` beat (arg = the kind byte), the first 3
+    minutes in and one every `TROUBLE_POST_GAP` (4) minutes after (the feed drops beats older than 4 minutes), picked from `troubleRng`; `feedWords.ts` posts it in a guest's voice (invented,
     friendly, about this rehearsal), `guestStory.ts` tells it on the card.
   - **`troubleRng`:** `mulberry32(seed ^ 0x1b873593)`, drawn only by a trouble (rain's shelter spots, who posts), so
     the other streams' draws are untouched until a trouble changes what a guest does.
 - **The tray:** a fourth group in the Events library, **Trouble**, in its own column on the desktop (under Scares on
   the phone): five rows (art, name, what it does, its length) and a **Roll trouble** die. A row adds the cue at the
   playhead (the world's minute + `CUE_LEAD`), so it starts on the next step. The die picks the kind and a minute from
-  `mulberry32(seed ^ 0x2f6b...)` advanced by the troubles already on the timeline, so the same seed rolls the same
-  sequence; it lands in the night's middle (`TROUBLE_ROLL_FROM`..`TROUBLE_ROLL_TO` = 45..240) and, when that minute is
+  `mulberry32(seed * 0x2f6b4a1d ^ (k + 1) * 0x9e3779b1)`, k the troubles already on the timeline, so the same seed rolls
+  the same sequence; it lands in the night's middle (`TROUBLE_ROLL_FROM`..`TROUBLE_ROLL_TO` = 45..240) and, when that minute is
   behind the playhead, the night replays on the same seed to here so it plays. A hint line says what landed or why not.
 - **The timeline:** a trouble's pin is a cue pin in `--tone-trouble` with a thin bar for its span (`CUE_SPAN`);
   Remove works as for a scare.
