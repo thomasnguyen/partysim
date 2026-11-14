@@ -93,6 +93,9 @@ it. Evidence goes under `docs/local/evidence/playable-night/<lane>/`. Phase 2 (r
     - `convex/parties.ts` and `convex/schema.ts`: `night.cues` and `decor.arrangement` optional; `state/partySync.ts`
       retries without them on rejection; push to the dev deployment only.
     - Acceptance: reload keeps an arrangement and a cue (local); the hosted save succeeds on dev.
+    - Status: written, not pushed. Until `npx convex dev` pushes the two fields, the dev deployment rejects
+      `decor.arrangement` and the save retries without it; this device keeps its own copy (`hauntplan.night.extra`), so a
+      reload keeps the arrangement (seen). The cue half is checked once `cue-core` merges.
     - _Requirements: 1.7, 2.5_
   - [ ]* 5.4 Check Property 2 with an empty arrangement
     - **Property 2: No cue, no change** · add `--arrangement <json>` to `scripts/sim-night.mjs`
