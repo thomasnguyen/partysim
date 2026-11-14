@@ -85,11 +85,16 @@ the crowd goes instead.
    over 0.4 s, and start a Same_Seed_Replay.
 2. WHEN the host clicks a shut Interior_Door, THE Hauntplan SHALL open it and start a Same_Seed_Replay.
 3. WHILE a door is shut, THE World SHALL treat its opening as wall, and guests SHALL path round it.
-4. IF shutting a door would leave any room with no walkable route from the street, THEN THE Hauntplan SHALL refuse
-   it, shake the leaf, and name the room ("Shutting this leaves the study with no way in").
+4. IF shutting a door would cut the walkable route from the street to anything the night needs (a drinks table, a food
+   table in effect, the reaper, an event's gathering spot, a lawn, the speaker), THEN THE Hauntplan SHALL refuse it,
+   shake the leaf, and name what would be cut off ("Shutting this cuts the party off from the reaper").
+4a. WHEN a shut door leaves a room with no walkable route from the street, THE Hauntplan SHALL accept it, say the room
+   is off limits ("The garage is off limits tonight"), and THE World SHALL send no guest into that room all night.
 5. WHILE a door is shut, THE door's leaf SHALL stay closed whatever guests stand near it.
 6. THE front door, exterior doors and arches SHALL not be clickable as Interior_Doors.
-7. THE Replay_Note for a door SHALL count guests who talked in the room behind it by the minute.
+7. THE Replay_Note for a door SHALL count the guests standing, at the minute, in the rooms the door closes off, else in
+   the two rooms it joins and any it opens up. A room closed off that no guest stood in at the minute SHALL get the
+   door's tag alone, with no Replay_Note.
 
 ### Requirement 4: Push it back (Phase 1, feature 2)
 

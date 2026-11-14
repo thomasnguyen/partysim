@@ -17,6 +17,7 @@ import { interaction } from './interaction'
 import { EXTERIOR_GROW, FLOOR_Y, GROUND_Y, STAGE_Y } from '../layout/heights'
 import * as houseFx from './houseFx'
 import { SCARE_SLAM_S } from '../sim/tuning'
+import { toggleDoor, useDoorNote } from '../state/doorActions'
 
 function Rising({ wall, delay, dur }: { wall: BuiltWall; delay: number; dur: number }) {
   const ref = useRef<THREE.Mesh>(null)
@@ -347,42 +348,78 @@ function slamPose(t: number, open: number, dir: number, reduced: boolean) {
   return shudder + open * smoothstep(0.6, 1, k)
 }
 
-/** Animated door that opens when guests approach and closes after they pass through */
-function Door({ spec }: { spec: DoorSpec }) {
+/** a shut leaf swings home over this, seconds (Requirement 3.1); a refused one shakes for REFUSE_S */
+const SHUT_S = 0.4
+const REFUSE_S = 0.5
+/** a shut leaf's paint: the closed-door icon's plum, so a shut door reads apart from one merely closed */
+const LEAF_WOOD = new THREE.Color('#5c3a21')
+const LEAF_SHUT = new THREE.Color('#7a3a6a')
+
+/**
+ * A door's leaf: it opens when a guest comes near and closes after they pass. An interior door is the host's to shut for
+ * the night (state/doorActions.ts): clicked, it swings home and stays shut whoever stands at it; a refused click shakes it.
+ */
+function Door({ spec, shut }: { spec: DoorSpec; shut: boolean }) {
   const doorRef = useRef<THREE.Group>(null)
   const openRef = useRef(0) // 0 = closed, 1 = fully open
-
-  // Door position is already in world coordinates (from buildHouse.ts)
-  const doorX = spec.position[0]
-  const doorY = spec.position[2]
+  const leafMat = useMemo(() => new THREE.MeshStandardMaterial({ color: LEAF_WOOD, roughness: 0.8, metalness: 0.1 }), [])
+  useLayoutEffect(() => () => leafMat.dispose(), [leafMat])
+  // where the leaf stood when the host shut it and the seconds since (-1: no swing; it was shut on load); a frame's step
+  // is capped so the replay's rebuild hitch, which lands right after the click, cannot swallow the swing
+  const swing = useRef({ from: 0, t: -1, paint: shut ? 1 : 0 })
+  const wasShut = useRef(shut)
+  useLayoutEffect(() => {
+    if (wasShut.current === shut) return
+    wasShut.current = shut
+    // shutting a leaf already closed still shows the swing: it starts from ajar
+    if (shut) Object.assign(swing.current, { from: Math.max(openRef.current, 0.6), t: 0 })
+  }, [shut])
+  const [doorX, doorY] = spec.plan
 
   useFrame((_, dt) => {
     const world = simFrame.world
     if (!world || !doorRef.current) return
 
     const reduced = useToy.getState().reducedMotion
-    const g = world.guests
-    const alpha = simFrame.alpha
+    const sw = swing.current
+    if (sw.t >= 0) sw.t += Math.min(dt, 1 / 30)
+    sw.paint = damp(sw.paint, shut ? 1 : 0, 6, dt)
+    leafMat.color.copy(LEAF_WOOD).lerp(LEAF_SHUT, sw.paint)
 
-    // find nearest guest to this door (both in world coordinates)
-    let nearestDist = Infinity
-    for (let i = 0; i < g.count; i++) {
-      const px = g.px[i] + (g.x[i] - g.px[i]) * alpha
-      const py = g.py[i] + (g.y[i] - g.py[i]) * alpha
-      const dist = Math.hypot(px - doorX, py - doorY)
-      if (dist < nearestDist) nearestDist = dist
+    if (shut) {
+      // the host's shut: swung home over SHUT_S, a small latch bump, then held whoever stands near
+      const k = reduced || sw.t < 0 ? 1 : Math.min(1, sw.t / SHUT_S)
+      const ease = 1 - (1 - k) ** 3
+      openRef.current = sw.from * (1 - ease)
+    } else {
+      // find the guest nearest the door, both in plan space
+      const g = world.guests
+      const alpha = simFrame.alpha
+      let nearestDist = Infinity
+      for (let i = 0; i < g.count; i++) {
+        const px = g.px[i] + (g.x[i] - g.px[i]) * alpha
+        const py = g.py[i] + (g.y[i] - g.py[i]) * alpha
+        const dist = Math.hypot(px - doorX, py - doorY)
+        if (dist < nearestDist) nearestDist = dist
+      }
+      // open threshold: 2m, close threshold: 3m
+      const target = nearestDist < 2.0 ? 1 : nearestDist > 3.0 ? 0 : openRef.current
+      openRef.current = damp(openRef.current, target, reduced ? 8 : 4, dt)
     }
 
-    // open threshold: 2m, close threshold: 3m
-    const target = nearestDist < 2.0 ? 1 : nearestDist > 3.0 ? 0 : openRef.current
-
-    // smooth transition - faster when reduced motion
-    const speed = reduced ? 8 : 4
-    openRef.current = damp(openRef.current, target, speed, dt)
-
-    // animate: swing the door open around its hinge
     // swingDir determines which side swings open (1 = outward, -1 = inward)
-    const swingAngle = openRef.current * (Math.PI / 2) * spec.swingDir
+    let swingAngle = openRef.current * (Math.PI / 2) * spec.swingDir
+    // the latch: a shut leaf knocks a hair past the frame as it lands
+    if (shut && !reduced && sw.t >= 0) {
+      const t = sw.t - SHUT_S
+      if (t > 0 && t < 0.25) swingAngle -= spec.swingDir * 0.05 * Math.sin((t / 0.25) * Math.PI)
+    }
+    // a refused shut: the leaf shakes against the frame and settles where it was
+    const note = useDoorNote.getState().note
+    if (note && note.refused && note.key === spec.id && !reduced) {
+      const t = (performance.now() - note.t) / 1000
+      if (t >= 0 && t < REFUSE_S) swingAngle += spec.swingDir * 0.09 * Math.sin(t * 46) * (1 - t / REFUSE_S)
+    }
     // a scare's slam: the leaf bangs shut from ajar and shudders against the frame, then lets go
     const slammed = houseFx.doorSlam.get(spec.id)
     const since = slammed === undefined ? -1 : simFrame.clock - slammed
@@ -395,29 +432,52 @@ function Door({ spec }: { spec: DoorSpec }) {
     [spec.width, spec.height],
   )
 
+  // the leaf is 4 cm thin: the click lands on a box the size of the whole doorway, a little deep, and never reaches the
+  // floor under it. Only in stage 2, only for interior doors, and not while a toy is held (that click places the toy).
+  const takes = () => {
+    const s = useToy.getState()
+    return spec.interior && s.stage === 'plan' && s.phase === 'live' && !s.cinematic && !s.editing && !s.activeProp
+  }
+  const onClick = (e: ThreeEvent<MouseEvent>) => {
+    if (e.delta > 5 || !takes()) return
+    e.stopPropagation()
+    toggleDoor(spec.id)
+  }
+  const onMove = (e: ThreeEvent<PointerEvent>) => {
+    if (!takes()) return
+    e.stopPropagation()
+    interaction.hoverRoomId = null
+    document.body.style.cursor = 'pointer'
+  }
+  const onOut = () => {
+    document.body.style.cursor = ''
+  }
+
+  // spec.position is the opening's mid-height; the door stands on the floor (its leaf used to hang half a door up)
   return (
-    <group position={spec.position} rotation={[0, spec.yaw, 0]}>
+    <group position={[spec.position[0], FLOOR_Y, spec.position[2]]} rotation={[0, spec.yaw, 0]}>
       {/* Door frame (static) */}
-      <mesh position={[0, spec.height / 2, 0]} castShadow receiveShadow>
+      <mesh position={[0, spec.height, 0]} castShadow receiveShadow>
         <boxGeometry args={[spec.width + 0.1, 0.08, 0.1]} />
         <primitive object={mats.trim} attach="material" />
       </mesh>
+      {spec.interior && (
+        <mesh position={[0, spec.height / 2, 0]} visible={false} onClick={onClick} onPointerMove={onMove} onPointerOut={onOut}>
+          <boxGeometry args={[spec.width + 0.2, spec.height, 0.9]} />
+        </mesh>
+      )}
       {/* Animated door panel */}
       <group ref={doorRef} position={[-spec.width / 2 + 0.02, 0, 0]}>
         <mesh
           geometry={doorGeom}
+          material={leafMat}
           position={[spec.width / 2 - 0.02, spec.height / 2, 0]}
           castShadow
           receiveShadow
-        >
-          <meshStandardMaterial
-            color="#5c3a21"
-            roughness={0.8}
-            metalness={0.1}
-          />
-        </mesh>
+          raycast={() => null}
+        />
         {/* Door handle */}
-        <mesh position={[spec.width * 0.35, spec.height * 0.45, thickness / 2 + 0.01]}>
+        <mesh position={[spec.width * 0.35, spec.height * 0.45, thickness / 2 + 0.01]} raycast={() => null}>
           <sphereGeometry args={[0.03, 8, 8]} />
           <meshStandardMaterial color="#c9a868" roughness={0.3} metalness={0.8} />
         </mesh>
@@ -484,7 +544,7 @@ export function House({ layout }: { layout: Layout }) {
       </group>
       {/* Animated doors */}
       {built.doors.map((d) => (
-        <Door key={d.id} spec={d} />
+        <Door key={d.id} spec={d} shut={!!layout.arrangement?.doorsShut?.includes(d.id)} />
       ))}
     </group>
   )

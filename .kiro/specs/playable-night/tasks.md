@@ -129,27 +129,38 @@ it. Evidence goes under `docs/local/evidence/playable-night/<lane>/`. Phase 2 (r
 
 ## Lane `doors` (wave 2)
 
-- [ ] 9. Doors that shut
-  - [ ] 9.1 Shut doors are walls
+- [x] 9. Doors that shut
+  - [x] 9.1 Shut doors are walls
     - `scene/buildHouse.ts`: `DoorSpec.id` from `doorKey`, `DoorSpec.interior`. `sim/grid.ts` G1: openings whose key is
       in `layout.arrangement?.doorsShut` block like a solid piece.
     - _Requirements: 3.3_
-  - [ ] 9.2 Refuse a stranding
+  - [x] 9.2 Refuse a stranding
     - `sim/reach.ts` `strandedRooms(layout)`; `state/doorActions.ts` `toggleDoor(key)`: refuse when a room becomes
       unreachable, else `replaySameSeed` with `talkedIn` of the smaller room.
     - _Requirements: 3.1, 3.2, 3.4, 3.7_
-  - [ ] 9.3 The door in the scene
+  - [x] 9.3 The door in the scene
     - `scene/House.tsx` `Door`: click (stop propagation; a wider invisible hit box), shut pose over 0.4 s, refusal shake,
       plan-space distance test; `ui/DoorTag.tsx` + `doortag.css` (`door-tag`, `door-refused`).
     - Acceptance: a 5 s clip (boot house, seed 1031, `seekParty(120)`): the study's door shuts, guests path round, the
       Replay_Note; a still of a refusal naming the room.
     - _Requirements: 3.1, 3.2, 3.4, 3.5, 3.6_
-  - [ ]* 9.4 Check Property 4
+    - Evidence (boot house, seed 1031, 10:06 pm, Flow on): the garage door from the laundry shuts, "The garage is off
+      limits tonight": `boot-before.png`, `boot-450ms.png`, `boot-tag.png`, `boot-after.png`, `boot-shut-clip.mp4`,
+      `-2x.mp4`; both doors shut: `boot-both-shut.png`; a refusal (the reaper moved into the garage first):
+      `boot-refused.png`, `boot-refused-clip.mp4`; the Corner Cottage's entry-study door: `entry-*.png`,
+      `shut-door-clip*.mp4`; all in `docs/local/evidence/playable/doors/`.
+  - [x]* 9.4 Check Property 4
     - **Property 4: A shut door is a wall, and never strands a room**
     - 60 s at 4x with a door shut: no guest's cell is in the opening (`__debug.guestInfo`); `strandedRooms` before and after.
     - **Validates: Requirements 3.3, 3.4**
+    - Evidence (off-limits rule, `docs/local/evidence/playable/doors/property4-check.ts`): every interior door on the
+      four houses with the default night (seed 1031, 50 guests, 330 minutes) is accepted; 7 close a room off (both of the
+      boot house's, four on Lantern Court). Shut: 0 guest-steps in the opening, 0 crossings, 0 inside a closed-off room,
+      0 on a cell unreachable from the street, 0 A* failures (the same doors open: 105-1438 steps in it, 13-160
+      crossings). With the reaper moved into the boot house's garage both its doors are refused. With no arrangement,
+      `sim-night.mjs --seeds 1031,7` prints the same fingerprints as `lane/playable` (Property 2).
 
-- [ ] 10. Checkpoint - `npm run check` passes; Property 2 still holds with no door shut
+- [x] 10. Checkpoint - `npm run check` passes; Property 2 still holds with no door shut
   - Ensure the build and lint pass, ask the user if questions arise.
 
 ## Lane `push-back` (wave 2)

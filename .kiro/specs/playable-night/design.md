@@ -275,24 +275,38 @@ already does for `roomSettings`).
 ### Feature 1: Shut the door (lane `doors`)
 
 - **Files owned:** `src/sim/reach.ts` (new: `strandedRooms(layout: Layout): string[]`, the rooms with no reachable
-  floor cell, from `siteNav(layout).reachable`), `src/state/doorActions.ts` (new: `toggleDoor(key)`), `src/ui/DoorTag.tsx`
+  floor cell, from `siteNav(layout).reachable`; `cutOff(before, after, needs: Need[]): string[]`, the needs reachable
+  before and not after), `src/state/doorActions.ts` (new: `toggleDoor(key)`), `src/ui/DoorTag.tsx`
   + `doortag.css` (new), `src/scene/House.tsx` (`Door` only: click, shut pose, refusal shake), `src/scene/buildHouse.ts`
   (`DoorSpec.id` from `doorKey`, new `DoorSpec.interior`), `src/sim/grid.ts` region **G1 walls** (lines 111–125).
 - **Grid:** in G1, for a wall's openings whose `doorKey` is in `layout.arrangement?.doorsShut`, mark the opening's span
   in `blockedStatic` like a solid piece. Static, so the reachability flood in `siteNav` and `circleHitsStatic` see it.
-- **Refusal:** `toggleDoor` builds `arrange(base, { ...a, doorsShut: [...shut, key] })`, calls `strandedRooms`; any
-  room that was reachable before and is not now refuses (`door-refused`: "Shutting this leaves the <room> with no way in").
-  Cost: one `siteNav` build (~ a few ms) on a click, never in a frame loop.
-- **Replay:** `replaySameSeed(() => setArrangement(...), (w) => w.talkedIn(behind), { label: 'talked in the <room> by', at: doorPoint })`.
-  `behind` is the smaller of the two rooms the door joins.
+- **Refusal, and rooms off limits:** `toggleDoor` builds `arrange(base, { ...a, doorsShut: [...shut, key] })` and lists
+  what the night needs from the store: the house's drinks table, a second one, the food tables in effect
+  (`foodTablesOf`), the reaper, the speaker, every event's `eventSpotOf`, every lawn. A point counts as reached from a
+  reachable cell within 1.5 m on its own side of any wall; a lawn, from any reachable cell in it. Anything reachable
+  before and not after refuses (`door-refused`: "Shutting this cuts the party off from <the reaper>"). Otherwise the
+  shut is accepted even when `strandedRooms` grows: those rooms are off limits ("The garage is off limits tonight").
+  The World needs no change for them: every chooser of a goal (hangout rings, room and lawn spots, hunts, cozy talk,
+  gatherings, the food line) already keeps to `siteNav`'s reachable cells, the replay rebuilds the night from its start
+  so nobody is inside when it begins, and a path into the room cannot be found. Cost: a few `siteNav` builds (a few ms)
+  on a click, never in a frame loop.
+- **Replay:** `replaySameSeed(() => setArrangement(...), guestsIn(rooms), { label: 'guests in the <rooms> at', at: doorPoint })`.
+  `rooms` are the ones the door closes off (after is 0 by Property 4), else the two it joins and any it opens up;
+  `guestsIn` counts guests standing in them at the minute, read off the world's positions outside `step()`. A room
+  closed off that nobody stood in gets the tag alone (no note): on the boot house nobody walks into the laundry or the
+  garage even with the doors open, so a number there would read 0 → 0. (`talkedIn` read 0 → 0 for nearly every room
+  behind a door: indoor rooms rarely hold a circle.)
 - **Scene:** a shut door's leaf holds at 0; today's open-on-approach loop skips it. `Door` also fixes its distance test:
   guests are in plan space and `spec.position` is world space; compare in plan space (`toPlan`) so the leaf opens for
   the guest actually at it (today it can be off by the layout's centring offset).
-- **Test ids:** `door-tag` (the short-lived tag over a clicked door: "Shut all night · same seed replays" or "Open"),
+- **Test ids:** `door-tag` (the short-lived tag under a clicked door: "Shut all night · same seed replays", "The <room> is
+  off limits tonight", "Open · same seed replays" or "The <room> is open again"),
   `door-refused`. The leaf itself is a 3D mesh; scripts click it by screen point (see FEATURES gotcha for the reaper).
-- **Acceptance (1440x900, `/?stage=plan`, the boot house, seed 1031, `seekParty(120)`):** a 5 s clip: click the study's
-  inside door, the leaf swings shut, the Replay_Note reads "talked in the study by 10:00 pm A → B · same seed,
-  illustrative", guests walk round; a still of a refused door with its sentence.
+- **Acceptance (1440x900, `/?stage=plan`, the boot house, seed 1031, `seekParty(120)`):** a 5 s clip: click the
+  garage's door from the laundry, the leaf swings shut and turns plum, the tag reads "The garage is off limits
+  tonight", the night replays on the same seed; a still of a refused door with its sentence (the reaper moved into the
+  garage first, so shutting cuts the party off from it).
 
 ### Feature 2: Push it back (lane `push-back`)
 
@@ -458,10 +472,11 @@ next frame has run.
 
 **Validates: Requirements 2.1, 2.4, 2.5, 6.3**
 
-### Property 4: A shut door is a wall, and never strands a room
+### Property 4: A shut door is a wall, closes rooms off, and never cuts the party off
 
-*For any* accepted set of shut doors, no guest stands in or crosses a shut door's opening, and `strandedRooms` of the
-arranged layout is a subset of `strandedRooms` of the unarranged one.
+*For any* accepted set of shut doors, no guest stands in or crosses a shut door's opening, no guest is ever inside a
+room it closed off, no guest stands on a cell unreachable from the street, and everything the night needs (drinks and
+food tables, the reaper, the speaker, every event's spot, every lawn) stays reachable.
 
 **Validates: Requirements 3.3, 3.4**
 

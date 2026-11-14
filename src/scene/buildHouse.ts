@@ -6,6 +6,7 @@ import { WALL_DEFAULTS } from '../layout/types'
 import { alongWall, roomAt, toWorld, wallHeight, wallLength, wallPieces, wallThickness } from '../layout/derive'
 import { beam, bevelPrism, extrudeAcross, merge, wallPoint, type V2, type WallFrame } from './geometry'
 import { EXTERIOR_GROW } from '../layout/heights'
+import { doorKey, isInteriorDoor } from '../layout/arrange'
 
 const SLOPE_LEN = 1.25
 const JUNCTION_TOL = 0.35
@@ -23,6 +24,10 @@ export interface WindowSpec {
 export interface DoorSpec {
   id: string
   wallId: string
+  /** a door between two rooms (not the front or back door, not in an outside wall): the host may shut it for the night */
+  interior: boolean
+  /** plan-space centre of the opening, where guests are measured from */
+  plan: [number, number]
   /** world centre of the door opening */
   position: [number, number, number]
   yaw: number
@@ -213,8 +218,10 @@ export function buildHouse(layout: Layout): BuiltHouse {
         // determine swing direction: exterior doors swing outward
         const swingDir = wall.exterior ? 1 : -1
         doors.push({
-          id: `${wall.id}:${o.at}`,
+          id: doorKey(wall, o),
           wallId: wall.id,
+          interior: isInteriorDoor(wall, o) && !o.back,
+          plan: alongWall(wall, o.at),
           position: c,
           yaw: Math.atan2(f.nx, f.nz),
           width: o.width,

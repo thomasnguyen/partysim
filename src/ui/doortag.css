@@ -1,0 +1,45 @@
+/* The note over a clicked door (DoorTag.tsx): a small glass pill standing over the door on its anchor (hung below it when
+   there is no room above), the closed-door icon at its head. A refusal is the same pill with a lavender edge and a short shake; never red (it is a rule, not an error). */
+.door-anchor { z-index: 1; }
+.door-anchor > .door-tag { pointer-events: none; }
+.door-tag {
+  display: flex; align-items: center; gap: 7px; width: max-content; max-width: min(300px, calc(100vw - 48px));
+  padding: 5px 13px 5px 6px; border-radius: var(--r-pill);
+  background: var(--glass-fill); backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur);
+  box-shadow: var(--shadow-float), var(--glass-edge);
+  color: var(--peach); font-weight: 800; font-size: 13px; line-height: 1.25; text-shadow: 0 1px 2px rgba(0, 0, 0, .3);
+  transform: translate(-50%, calc(-100% - 12px));
+  transform-origin: 50% 100%;
+  /* it stands over the door, so it waits for the leaf's 0.4 s swing before it arrives */
+  animation: door-tag-in var(--dur-arrive) var(--ease-pop) 420ms both;
+}
+.door-anchor[data-below='1'] > .door-tag { transform: translate(-50%, 12px); transform-origin: 50% 0; }
+.door-tag__icon { width: 26px; height: 26px; flex: none; object-fit: contain; }
+.door-tag__text { text-wrap: balance; }
+.door-tag.refused {
+  padding-block: 7px; border-radius: var(--r-card);
+  box-shadow: var(--shadow-float), inset 0 0 0 1.5px rgba(207, 186, 255, .55);
+  animation: door-tag-in var(--dur-arrive) var(--ease-pop) both, door-tag-shake 420ms var(--ease-glide) 80ms both;
+}
+.door-tag.refused .door-anchor[data-below='1'] > .door-tag { transform: translate(-50%, 12px); transform-origin: 50% 0; }
+.door-tag__icon { width: 30px; height: 30px; }
+/* a short measure so the sentence breaks into two even lines with no slack at the pill's end */
+.door-tag.refused .door-tag__text { max-width: 24ch; }
+
+@keyframes door-tag-in {
+  from { opacity: 0; scale: .9; }
+  to { opacity: 1; scale: 1; }
+}
+@keyframes door-tag-shake {
+  0%, 100% { translate: 0 0; }
+  20% { translate: -5px 0; }
+  40% { translate: 4px 0; }
+  60% { translate: -3px 0; }
+  80% { translate: 1px 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .door-tag, .door-tag.refused { animation: none; }
+}
+@media (max-width: 720px) {
+  .door-tag { font-size: 12.5px; }
+}

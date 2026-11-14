@@ -1,6 +1,7 @@
 // Static + one dynamic layer of a 2D walk grid over the site. Pure TypeScript: it reads only the layout
 // model (src/layout) and the plinth/steps sizes in ./elevation.
 import type { Layout, Room, Site } from '../layout/types'
+import { doorKey } from '../layout/arrange'
 import { alongWall, courtStepsOf, gatesOf, inHouse, openingPoint, wallAngle, wallPieces, wallThickness } from '../layout/derive'
 import { PLINTH_MARGIN, STEPS_DEPTH, STEPS_HALF_W } from './elevation'
 import type { SimGrid } from './types'
@@ -110,18 +111,18 @@ export function buildGrid(layout: Layout, site: Site, extraObstacles: ExtraObsta
 
   // 1. walls: only the floor-level (bottom === 0) solid pieces block pedestrians;
   // openings (doors/arches) lack one, windows keep one up to the sill, so windows stay solid.
+  // A door the host shut for the night (layout.arrangement.doorsShut) blocks like a solid piece.
+  const shut = layout.arrangement?.doorsShut
   for (const w of layout.walls) {
     const half = wallThickness(w) / 2 + 0.12
     const angle = wallAngle(w)
-    for (const piece of wallPieces(w)) {
-      if (piece.bottom !== 0) continue
-      const [ax, ay] = alongWall(w, piece.start)
-      const [bx, by] = alongWall(w, piece.end)
-      const cx = (ax + bx) / 2
-      const cy = (ay + by) / 2
-      const halfAlong = Math.hypot(bx - ax, by - ay) / 2
-      markRect(blockedStatic, cx, cy, angle, halfAlong, half)
+    const solid = (start: number, end: number) => {
+      const [ax, ay] = alongWall(w, start)
+      const [bx, by] = alongWall(w, end)
+      markRect(blockedStatic, (ax + bx) / 2, (ay + by) / 2, angle, Math.hypot(bx - ax, by - ay) / 2, half)
     }
+    for (const piece of wallPieces(w)) if (piece.bottom === 0) solid(piece.start, piece.end)
+    if (shut?.length) for (const o of w.openings ?? []) if (o.kind === 'door' && shut.includes(doorKey(w, o))) solid(o.at - o.width / 2, o.at + o.width / 2)
   }
 
   // 2. plinth ring: footprint grown by PLINTH_MARGIN, minus the footprint, minus the two steps cut-outs and the
