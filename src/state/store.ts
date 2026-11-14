@@ -178,6 +178,8 @@ export interface ToyState {
   setActiveProp: (kind: PropKind | null) => void
   placeProp: (roomId: string, x: number, y: number) => void
   removeProp: (id: string) => void
+  /** carry a placed toy to a spot in a room (a drag); props have no sim effect, so nothing replays and the look stays */
+  moveProp: (id: string, roomId: string, x: number, y: number) => void
   clearRoom: (roomId: string) => void
   /** a room's light: bright, cozy or dark (state/roomLightBeat.ts replays the night with it) */
   setRoomLight: (roomId: string, light: RoomLight) => void
@@ -468,6 +470,7 @@ export const useToy = create<ToyState>((set, get) => ({
     set((s) => ({ props: [...s.props, prop], lastPlacedId: prop.id, selectedRoomId: roomId, closeUpRoomId: s.closeUpRoomId && roomId, lookId: null }))
   },
   removeProp: (id) => set((s) => ({ props: s.props.filter((p) => p.id !== id), lookId: null })),
+  moveProp: (id, roomId, x, y) => set((s) => ({ props: s.props.map((p) => (p.id === id ? { ...p, roomId, x, y } : p)) })),
   clearRoom: (roomId) => set((s) => ({ props: s.props.filter((p) => p.roomId !== roomId), lookId: null })),
   setRoomLight: (roomId, light) =>
     set((s) => (roomLight(s, roomId) === light ? {} : { roomSettings: { ...s.roomSettings, [roomId]: { light } } })),

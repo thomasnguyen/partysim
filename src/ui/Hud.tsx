@@ -25,6 +25,7 @@ import { StockDashboard } from './StockDashboard'
 import { PartyFeed } from './PartyFeed'
 import { EventTag } from './EventTag'
 import { GuestCard } from './GuestCard'
+import { BinNote } from './BinNote'
 import { Arrow } from './icons'
 import markPng from '../assets/brand/mark.png'
 import { TrailerExport } from '../trailer/TrailerExport'
@@ -174,6 +175,7 @@ export function Hud() {
             <FoodTag />
             <EventTag />
             <GuestCard />
+            <BinNote />
             <Vibe />
             <StockDashboard />
             {/* after the Vibe and the PlacePanel: an open readout or place panel hides the feed (feed.css, a sibling selector) */}

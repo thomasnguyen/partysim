@@ -1,0 +1,10 @@
+/* "Binned · Undo" over the spot a toy was carried off the house: a room tag's open pill with a hairline running down
+   the seconds Undo has left (BinNote.tsx sets --bin-ms) */
+.binnote { overflow: visible; }
+.binnote__time {
+  position: absolute; left: 16px; right: 16px; bottom: 3px; height: 1.5px; border-radius: 1px; pointer-events: none;
+  background: rgba(255, 227, 207, .32); transform-origin: 0 50%;
+  animation: binnote-time var(--bin-ms, 4000ms) linear both;
+}
+@keyframes binnote-time { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+@media (prefers-reduced-motion: reduce) { .binnote__time { display: none; } }
