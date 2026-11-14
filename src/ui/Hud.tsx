@@ -28,7 +28,7 @@ import { GuestCard } from './GuestCard'
 import { Arrow } from './icons'
 import markPng from '../assets/brand/mark.png'
 import { TrailerExport } from '../trailer/TrailerExport'
-import { Stages, StageCta } from './Stages'
+import { Stages } from './Stages'
 import { DUR_HERO } from './motion'
 import { cssVars } from './cssVars'
 import { useFirstSeconds } from './firstSeconds'
@@ -132,11 +132,8 @@ export function Hud() {
             <Editor />
           </Suspense>
         ) : stage !== 'plan' ? (
-          // stages 1 and 3 keep only the wordmark and the stepper; the stage brings its own screen and CTA
-          <div className="topright" style={cssVars({ '--i': 5 })}>
-            <SoundToggle />
-            <StageCta />
-          </div>
+          // stages 1 and 3 keep only the wordmark and Stages, which brings the stepper, the top-right buttons and the screen
+          null
         ) : (
           <>
             <div className="hero">
