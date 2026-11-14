@@ -17,16 +17,40 @@ import './setupSheet.css'
 /** marker radius in sheet px; the map's unit converts it to metres */
 const R = 7.5
 
-/** keep two markers that sit on the same spot from hiding each other: nudge the later one round a ring */
-function spread(ms: Marker[], unit: number): Marker[] {
+/** clear sheet px between two markers' discs, and between a disc and the map's edge: wider than the event ring's stroke */
+const GAP = 6
+
+/**
+ * place the markers in order, each at the free point nearest its own spot: its spot if no placed disc is within two radii
+ * plus GAP, else the first free point on rings of growing radius round it. Every candidate is clamped inside the frame
+ * before it is tested, so a placed disc never crosses the edge and never comes closer than GAP to another. No randomness:
+ * the same sheet always draws the same.
+ */
+function spread(ms: Marker[], unit: number, x0: number, y0: number, x1: number, y1: number): Marker[] {
+  const min = (R * 2 + GAP) * unit
+  const pad = (R + GAP) * unit
+  const clampX = (x: number) => Math.min(Math.max(x, x0 + pad), x1 - pad)
+  const clampY = (y: number) => Math.min(Math.max(y, y0 + pad), y1 - pad)
   const out: Marker[] = []
+  const free = (x: number, y: number) => out.every((o) => Math.hypot(o.x - x, o.y - y) >= min)
   for (const m of ms) {
-    let x = m.x
-    let y = m.y
-    for (let k = 0; k < 8 && out.some((o) => Math.hypot(o.x - x, o.y - y) < R * 2 * unit); k++) {
-      const a = k * (Math.PI / 4) + 0.6
-      x = m.x + Math.cos(a) * R * 2.1 * unit
-      y = m.y + Math.sin(a) * R * 2.1 * unit
+    const cx = clampX(m.x)
+    const cy = clampY(m.y)
+    let x = cx
+    let y = cy
+    // ring k sits k half-gaps out with 6k points on it; 60 rings reach past any map's far corner
+    for (let k = 1; k <= 60 && !free(x, y); k++) {
+      const steps = 6 * k
+      for (let i = 0; i < steps; i++) {
+        const a = 0.6 + (i / steps) * Math.PI * 2
+        const qx = clampX(cx + Math.cos(a) * k * min * 0.5)
+        const qy = clampY(cy + Math.sin(a) * k * min * 0.5)
+        if (free(qx, qy)) {
+          x = qx
+          y = qy
+          break
+        }
+      }
     }
     out.push({ ...m, x, y })
   }
@@ -63,7 +87,7 @@ function PlanMap({ markers }: { markers: Marker[] }) {
   const scale = Math.min((4.9 * 96) / w, (3.9 * 96) / h)
   const px = 1 / scale
   const inks = inkLines(layout)
-  const placed = useMemo(() => spread(markers, px), [markers, px])
+  const placed = useMemo(() => spread(markers, px, x0, y0, x0 + w, y0 + h), [markers, px, x0, y0, w, h])
   return (
     <svg className="sheet__map" width={w * scale} height={h * scale} viewBox={`${x0} ${y0} ${w} ${h}`} preserveAspectRatio="xMidYMid meet" role="img" aria-label={`Plan of ${layout.name} with numbered set-up spots`} data-testid="setup-sheet-map">
       <rect className="sheet__yard" x={site.x} y={site.y} width={site.w} height={site.d} />
