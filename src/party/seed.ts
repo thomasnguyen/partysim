@@ -55,7 +55,7 @@ export const buildSeedDocs = (): { collection: Collection; doc: Doc }[] => {
 
   const replies: [string, Answer, string, number][] = [
     [OZZIE, 'going', 'Swamp thing, with real moss', 52],
-    [MABEL, 'going', 'A very tired vampire', 47],
+    [MABEL, 'going', 'The Moth Queen', 47],
     [JUNIPER, 'going', 'Haunted houseplant', 40],
     [RUFUS, 'going', "Frankenstein's intern", 31],
     [PETRA, 'going', 'Victorian ghost bride', 22],
