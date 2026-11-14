@@ -10,6 +10,7 @@ import { useCollection } from '../party/db'
 import type { ReplyDoc } from '../party/seed'
 import { Arrow, Check, Link } from './icons'
 import { PosterButton } from './PosterButton'
+import { SoundToggle } from './SoundToggle'
 import { SetupSheetButton } from './SetupSheet'
 import { REDUCED } from './media'
 import { DUR_ARRIVE, EASE_GLIDE } from './motion'
@@ -68,8 +69,6 @@ export function Stages() {
 
   return (
     <>
-      {stage === 'setup' && <Setup />}
-      {stage === 'invite' && <InviteStage />}
       <nav className="stepper" aria-label="Stages" data-testid="stage-stepper" ref={nav} style={cssVars({ '--i': 1 })}>
         {STAGES.map((s, i) => {
           const on = s.id === stage
@@ -97,6 +96,16 @@ export function Stages() {
           )
         })}
       </nav>
+      {/* stages 1 and 3: the stepper, the top-right buttons, then the stage's own screen, so Tab reaches the CTA before the
+          sheet's or the phone's controls. Every piece is absolutely placed, so the order moves nothing on screen */}
+      {stage !== 'plan' && (
+        <div className="topright" style={cssVars({ '--i': 5 })}>
+          <SoundToggle />
+          <StageCta />
+        </div>
+      )}
+      {stage === 'setup' && <Setup />}
+      {stage === 'invite' && <InviteStage />}
     </>
   )
 }
@@ -168,7 +177,7 @@ function useStepperGlide(ref: React.RefObject<HTMLElement | null>) {
 }
 
 /** the one bright thing, same corner in every stage: forward in stage 1, the link in stage 3 */
-export function StageCta() {
+function StageCta() {
   const stage = useToy((s) => s.stage)
   const setStage = useToy((s) => s.setStage)
   const copied = useInvite((s) => s.copied)
