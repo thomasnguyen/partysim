@@ -31,25 +31,25 @@ it. Evidence goes under `docs/local/evidence/playable-night/<lane>/`. Phase 2 (r
     - Add `--cues <json>` to `scripts/sim-night.mjs`; run twice with three scare cues (one of each kind), and once with none against `2a9bd8a`.
     - **Validates: Requirements 1.1, 1.2, 1.6**
 
-- [ ] 2. Cues in the store and on the timeline
-  - [ ] 2.1 Store
+- [x] 2. Cues in the store and on the timeline
+  - [x] 2.1 Store
     - `party.cues`, `party.selectedCueId` (`initialParty`), `addCue` (clamp, cap 64, returns `''` when full), `removeCue`
       (remove, restart, seek back), `selectCue`; `PartySnapshot.night.cues?` and the `snapshotOf` night line.
     - Acceptance: in the console, `__toyStore.getState().addCue({ kind: 'scare', scare: 'fog', at: 120, x, y, roomId: null, door: null })`
       then `seekParty(125)`: guests near (x, y) read `startled` at minute 120; the same after `restartParty()` and a seek.
     - _Requirements: 1.1, 1.2, 1.5, 1.7, 1.8_
-  - [ ] 2.2 Cue_Pins
+  - [x] 2.2 Cue_Pins
     - `ui/CuePins.tsx`, `ui/cuepins.css`, `ui/cueGlyphs.tsx` (ghost glyph for now); one mount line in `ui/Timeline.tsx`
       inside `.tl__pins`; click selects, `cue-pin-remove` removes.
     - Acceptance: a 1440x900 still with two cue pins under the event pins, one selected with Remove.
     - _Requirements: 1.3, 1.4_
-  - [ ] 2.3 The house's hooks for scares
+  - [x] 2.3 The house's hooks for scares
     - `scene/houseFx.ts` (`roomFlicker`, `doorSlam`); `scene/House.tsx` `RoomGlow` and `Door` read them (no visible
       change while both are zero).
     - Acceptance: setting `roomFlicker[i] = 1` from the console dims room i's lamp at night; a still.
     - _Requirements: 7.2, 7.3_
 
-- [ ] 3. Checkpoint - `npm run check` and `npm run unused` pass, `?perf` simMs under 1 ms at 50 guests
+- [x] 3. Checkpoint - `npm run check` and `npm run unused` pass, `?perf` simMs under 1 ms at 50 guests
   - Ensure the build and lint pass, ask the user if questions arise.
 
 ## Lane `arrange-core` (wave 1)

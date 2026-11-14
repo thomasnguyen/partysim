@@ -1,0 +1,22 @@
+/* the host's cues: small round moon-toned beads hung under the event pins, at their minute */
+.cue-pins { position: absolute; left: 0; right: 0; top: 29px; height: 16px; pointer-events: none; }
+.cue-pin { --pin: var(--tone-scare); position: absolute; top: 0; left: 0; width: 0; height: 16px; transform: translateX(var(--x)); }
+.cue-pin.sel { z-index: 3; }
+.cue-pin__dot {
+  position: absolute; left: -8px; top: 0; width: 16px; height: 16px; padding: 0; border: 0; border-radius: 50%;
+  display: grid; place-items: center; color: var(--pin); cursor: pointer; pointer-events: auto;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--pin) 30%, var(--plum)), color-mix(in srgb, var(--pin) 10%, var(--plum-deep)));
+  box-shadow: 0 0 0 1.25px color-mix(in srgb, var(--pin) 80%, var(--plum)), 0 3px 6px rgba(0,0,0,.45);
+  transition: transform var(--dur-quick) var(--ease-glide), background var(--dur-quick) var(--ease-glide), color var(--dur-quick) var(--ease-glide);
+}
+.cue-pin__dot:hover, .cue-pin__dot:focus-visible { transform: scale(1.18); }
+.cue-pin.sel .cue-pin__dot { transform: scale(1.18); background: var(--pin); color: var(--ink); z-index: 2; }
+.cue-pin__remove {
+  position: absolute; left: 12px; top: -2px; white-space: nowrap; pointer-events: auto; cursor: pointer;
+  font: 600 11px/1 var(--font); color: var(--cream); padding: 4px 8px; border: 0; border-radius: 999px;
+  background: color-mix(in srgb, var(--plum-deep) 88%, transparent); box-shadow: 0 0 0 1px color-mix(in srgb, var(--pin) 55%, transparent), 0 4px 10px rgba(0,0,0,.45);
+  animation: cue-remove-in var(--dur-quick) var(--ease-glide) backwards; z-index: 3;
+}
+.cue-pin__remove:hover, .cue-pin__remove:focus-visible { color: var(--ink); background: var(--pin); }
+@keyframes cue-remove-in { from { opacity: 0; transform: translateX(-4px); } }
+@media (prefers-reduced-motion: reduce) { .cue-pin__remove { animation: none; } }
