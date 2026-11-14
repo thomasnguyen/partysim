@@ -444,6 +444,46 @@ export const isPushed = (layout: Layout, roomId: string): boolean
 - **Find my limit (17).** Needs `insight/field.ts` made instance-able so a headless ladder of worlds does not clobber
   the live field.
 
+### Feature: Paint the night (lane paint)
+
+Requirement 11. The host holds a light (Bright, Cozy or Dark) and sweeps it over room floors; every room the stroke
+crosses takes that light at once, and the release runs one Same_Seed_Replay for all of them.
+
+- **Files owned:** `src/state/lightBrush.ts` (new: `useLightBrush` `{ held: RoomLight | null, note, hold }`, the stroke:
+  `beginStroke`, `paintRoom`, `endStroke`), `src/scene/PaintFx.tsx` (new: the catch plane while the brush is held, the
+  mark under the pointer, one floor wash per room), `src/ui/LightBrush.tsx` + `src/ui/lightbrush.css` (new: the tray
+  group `tray-lights`), `src/assets/icons/light-brush.webp` (from `docs/local/evidence/playable/art/light-brush.png`).
+  Small, local edits: `src/ui/BuildRail.tsx` (a hairline and the group after `tray-scares`), `src/ui/rail.css` (the
+  decor tray's grid takes two more columns), `src/scene/Scene.tsx` (one mount line beside `ScareFx`),
+  `src/state/roomLightBeat.ts` (the measure over many rooms, `commitPaint`), `src/state/sameSeed.ts` +
+  `src/ui/ReplayNote.tsx` (an optional plain sentence when the number reads 0 → 0), `src/sim/world.ts` + `sim/types.ts` +
+  `sim/host.ts` (`World.talkedInAny(roomIds)`, read only, after `talkedIn`). `House.tsx` is not touched: `RoomGlow` and
+  `WindowPane` already ease each room to `roomSettings`.
+- **Store fields:** none new in `useToy`; the stroke writes `roomSettings` through `setRoomLight` room by room, so the
+  lamps, the windows and the room tag's light pill agree at every moment. `useLightBrush` (new small feature store).
+- **The stroke:** pointer down on the catch plane pauses the night (the world holds still, so the before number is the
+  night as it was), turns the orbit off, and paints the room under it; each move paints every room along the segment
+  from the last point (sampled every 0.25 m, so a fast sweep skips none). Pointer up turns the orbit back on and, if any
+  room changed, runs `commitPaint(roomIds, light)`: one `replaySameSeed` with a no-op change (the lights are already
+  in), reading `talkedInAny` over the changed rooms, resuming play if it was playing. A click is a one-room stroke.
+  Escape, picking the held swatch again, picking a toy, a scare or the reaper, or closing the tray puts the brush down.
+- **The note:** past minute 20 the Replay_Note floats over the changed room nearest their middle: "talked in the living
+  room or family room by 9:40 pm 12 → 15". When the replay lands on 0 → 0 it reads a plain sentence instead: "The same
+  night replays with the hall dark." Before minute 20 there is no number; the tray's hint names what was painted.
+- **Visible:** while the brush is held each room's floor carries a soft wash of its light (bright: `--sun-core`, cozy:
+  the room pill's candle amber `#f2a35e`, dark: `--sky-late`), so the map of lights reads by day; a room the brush
+  just took blooms its wash for 360 ms (`--dur-arrive`, ease-pop shape). A soft disc in the held light follows the
+  pointer on the floor. At night `RoomGlow` / `WindowPane` ease the lamp and the panes as the brush passes. Put the brush
+  down and the washes fade (`--dur-stage`); the flip then shows exactly the painted rooms lit the chosen way.
+- **Test ids:** `tray-lights`, `brush-bright`, `brush-cozy`, `brush-dark`, `brush-hint`; `replay-note` from Phase 1.
+- **Acceptance:** on the boot house at `/?stage=plan`, 1440x900: one stroke sweeps cozy across two rooms, a second dark
+  across the hall, the Replay_Note reads its sentence, the flip to night shows those rooms cozy and dark; still frames by
+  day and by night, before and after, under `docs/local/evidence/playable/paint/`. A night with no paint is unchanged
+  (`node scripts/sim-night.mjs --seeds 1031` against `lane/playable`).
+- **Properties:** one stroke, one replay (the generation bumps once per release, never per room); painted is lit (after
+  release, `roomSettings[id].light` is the brush's light for every room the stroke crossed and unchanged for every
+  other); no paint, no change (Property 2).
+
 ## Data Models
 
 | Where | Field | Type | Owner lane |

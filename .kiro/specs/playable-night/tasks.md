@@ -243,3 +243,20 @@ it. Evidence goes under `docs/local/evidence/playable-night/<lane>/`. Phase 2 (r
     `.kiro/steering/structure.md` recipes: "A cue kind" (one row in `CUE`, a type in `Cue`, a handler, a glyph);
     roadmap row to `in review`; a line in `docs/local/status.md`; visible choices in `.design/decisions.md`.
   - _Requirements: 1.1, 2.1, 3.1, 4.1, 5.1, 6.1, 7.1_
+
+## Lane paint
+
+- [ ] 18. Paint the night
+  - [ ] 18.1 The brush and the stroke
+    - `state/lightBrush.ts` (`useLightBrush`, the stroke), `scene/PaintFx.tsx` (catch plane, pointer mark, floor
+      washes; mounted in `scene/Scene.tsx`), `ui/LightBrush.tsx` + `lightbrush.css` (`tray-lights`, `brush-bright`,
+      `brush-cozy`, `brush-dark`, `brush-hint`) after `tray-scares` in `ui/BuildRail.tsx`; `light-brush.webp` into
+      `src/assets/icons/` per its README. The orbit holds still while a stroke is down; the night pauses under it.
+    - _Requirements: 11.1_
+  - [ ] 18.2 One replay on release
+    - `World.talkedInAny(roomIds)`; `commitPaint` in `state/roomLightBeat.ts` through `replaySameSeed`; the
+      Replay_Note's plain sentence for 0 → 0 (`ReplayBeat.plain`).
+    - Acceptance: a clip on the boot house at 1440x900: cozy across two rooms, dark across the hall, the note, the flip
+      to night; day and night stills before and after under `docs/local/evidence/playable/paint/`; `sim-night.mjs
+      --seeds 1031` unchanged against `lane/playable`.
+    - _Requirements: 11.1, 11.2_
