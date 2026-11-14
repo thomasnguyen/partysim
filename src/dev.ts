@@ -82,6 +82,8 @@ declare global {
     __crown?: typeof crownFx
     /** the trailer store; evidence scripts seek a take by moving startedAt (src/trailer/store.ts) */
     __trailer?: typeof useTrailer
+    /** the trailer take's host scare (trailer/store.ts), for evidence scripts */
+    __takeScare?: () => unknown
     /** the plan-ink cut's clock; the probe sets `paused` and moves `t` to shoot exact frames (src/scene/PlanInk.tsx) */
     __ink?: typeof inkRun
     /** RSVP walk-ins: how many wait, and each walker's Date.now() when its reply was heard and first drawn (src/scene/RsvpWalkIns.tsx) */
@@ -97,7 +99,7 @@ declare global {
   }
 }
 
-type DevGlobal = '__toyStore' | '__insight' | '__insightDebug' | '__heat' | '__looks' | '__emotes' | '__arrivalClock' | '__rig' | '__audio' | '__audition' | '__preview' | '__inspect' | '__music' | '__trailer' | '__walkIns' | '__walkIn' | '__ink' | '__crown' | '__roomLight' | '__feed' | '__cohost'
+type DevGlobal = '__toyStore' | '__insight' | '__insightDebug' | '__heat' | '__looks' | '__emotes' | '__arrivalClock' | '__rig' | '__audio' | '__audition' | '__preview' | '__inspect' | '__music' | '__trailer' | '__takeScare' | '__walkIns' | '__walkIn' | '__ink' | '__crown' | '__roomLight' | '__feed' | '__cohost'
 
 /** put a debugging handle on window, in dev builds only */
 export function exposeDev<K extends DevGlobal>(name: K, value: Window[K]): void {

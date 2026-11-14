@@ -444,6 +444,36 @@ export const isPushed = (layout: Layout, roomId: string): boolean
 - **Find my limit (17).** Needs `insight/field.ts` made instance-able so a headless ladder of worlds does not clobber
   the live field.
 
+### Feature: Your scare is in the trailer (lane scare-trailer)
+
+- **Files owned:** `src/trailer/store.ts` (which scare, the take's minute, the take's cue list), `src/trailer/flight.ts`
+  (the scare beat's shot), `src/trailer/framing.ts` (`rectBox`), `src/trailer/TrailerSim.tsx` (keeps the take's cue
+  list on the world), `src/scene/CameraRig.tsx` (passes the scare to `planFlight`), and one guarded line in
+  `src/scene/SimDriver.tsx` (it stops re-syncing `party.cues` while the take owns the world's cues); `src/dev.ts` gains
+  `__takeScare` (the pick, the take minute and the world's cue log, for evidence scripts).
+- **Which scare:** when the take begins, before any seek, the live world's `cueLog` is read: of the scare cues that fired
+  this run, the one with the most `hits`; a tie goes to the earliest `firedAt`. No scare cue with a hit: the reaper, as today.
+  The pick holds for the session (a restart into record mode keeps it).
+- **The trailer clock in party minutes:** before `LIGHTS_OUT_AT`, `trailerSimRate` is 1, so a take that starts at party
+  minute `m0` is at `m0 + t * MINUTES_PER_SECOND` at trailer time `t`. The take starts at
+  `max(0, cue.at - SCARE_FIRE_AT * MINUTES_PER_SECOND)` (unless a DJ set picks the minute, as today), so the beat lands on
+  the rehearsal's own crowd round the scare. The seek's frames and dropped frames make that drift a little, so the cue
+  is re-timed, not trusted: from the take's start the world carries the host's cues without the picked one, and at
+  `SCARE_FIRE_AT` (the frame the reaper used to be fired on) it gets the picked cue again, same id, `at` set to the
+  world's minute plus `CUE_LEAD` (0.01), so it fires on the next step. `scene/ScareFx.tsx` finds it by id and plays it.
+  The party record is never touched: the list lives on the world only, and the session seeks the night back on exit.
+- **The shot:** the scare beat keeps its cut, its push and its timing. The target and zoom come from `frameBox`: a room
+  scare (flicker, or a fog roll in a room) frames the room's box, floor to wall top; a yard fog roll frames its reach
+  ring (`SCARE_FOG_R`); a slam frames its reach ring round the door (`SCARE_SLAM_R`). Indoors the camera stays on the
+  home azimuth (the cutaway's low walls face it) and drops to the room close-up's angle (`POL0 - 6°`), so the near walls
+  hide nothing; outdoors it keeps the beat's low angle.
+- **Unchanged:** the riser and the low hit (`audio/trailer.ts`), the pumpkins' stare, the vignette, the cards.
+- **Acceptance:** on the boot house at 1440x900, a flicker in a busy room and a fog roll on the lawn played through; the
+  trailer's scare beat cuts to the one that startled more guests and it plays there with the guests jumping, on screen and
+  in the saved MP4; with no scares, the trailer is today's.
+- **Property:** no scares (or none with a hit): the trailer is frame-for-frame today's (same take minute, same flight, the
+  reaper fired at `SCARE_FIRE_AT`, `party.cues` synced to the world as before).
+
 ## Data Models
 
 | Where | Field | Type | Owner lane |
