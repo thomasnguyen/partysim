@@ -122,8 +122,8 @@ button.tag:hover .tag__plus { color: var(--peach); transform: rotate(90deg); }
   button.tag:active { transform: translate(-50%, calc(-100% - var(--tag-lift))); }
 }
 
-/* on a phone the room's bar has no width for three words: the light switch keeps its glyphs */
+/* on a phone the room's bar has no width for three words: the light switch and Push it back keep their glyphs */
 @media (max-width: 720px) {
-  .tag__seglabel { display: none; }
+  .tag__seglabel, .tag__pushlabel { display: none; }
   .tag__seg button { padding: 0 10px; }
 }
