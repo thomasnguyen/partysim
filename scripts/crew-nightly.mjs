@@ -86,7 +86,7 @@ const JOBS = [
     agent: 'hauntplan-reviewer',
     timeout: 1500,
     message: [
-      'Run `node scripts/crew-pr.mjs --needs-review`. It prints the lanes to review, newest first (worktree at .claude/worktrees/<lane>, branch lane/<lane>). Review the first three it prints, in that order, and no others.',
+      'Run `node scripts/crew-pr.mjs --needs-review`. It prints the lanes to review, newest first (worktree at .claude/worktrees/<lane>, branch lane/<lane>). Skip, without opening it, any lane whose id has no brief on GitHub (`git show origin/main:.kiro/roadmap/p1/<id>.md` or `p2/<id>.md` prints nothing): those belong to other sessions. Review the first three backlog lanes it prints, in that order, and no others.',
       'For each: read its acceptance (the spec, or its row in .kiro/roadmap/p1.md or p2.md and its brief .kiro/roadmap/p1/<id>.md or p2/<id>.md) and the diff against main, and run `npm run check` inside the lane.',
       'Then inside the lane run `node scripts/shots.mjs` (it reuses the Builder\'s saved screen; if there is none, pass --url and --click for the acceptance moment) and `node scripts/shots.mjs --phone --tag phone --url "<same path>"`. Open compare.png and compare-phone.png: the after half must show the acceptance, and nothing else in the frame may be worse than before.',
       'Write the verdict to docs/local/evidence/<lane>/review.md: its first line is PASS or FAIL, never HOLD (the owner wants a PR for every lane that passes; publishing is the Ferryman\'s job, not yours), then one line per finding with file:line and the screenshot it shows in (compare.png or compare-phone.png).',
