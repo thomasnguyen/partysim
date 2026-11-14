@@ -109,22 +109,22 @@ it. Evidence goes under `docs/local/evidence/playable-night/<lane>/`. Phase 2 (r
 
 ## Lane `move-decor` (wave 1)
 
-- [ ] 7. Drag a placed toy
-  - [ ] 7.1 The gesture
+- [x] 7. Drag a placed toy
+  - [x] 7.1 The gesture
     - `scene/propDrag.ts` (floor-plane raycast, 5 px slop, controls off while held); `Placed` in
       `scene/props/PropsLayer.tsx` lifts the toy under the pointer while held; a click without a drag behaves as today.
     - _Requirements: 5.1, 5.2_
-  - [ ] 7.2 The drop and the bin
+  - [x] 7.2 The drop and the bin
     - Store `moveProp(id, roomId, x, y)` (sets `lastPlacedId`); a drop outside every room calls `removeProp` and
       `ui/BinNote.tsx` (+ `binnote.css`, mounted in `ui/Hud.tsx`) shows "Binned · Undo" for 4 s; Undo re-adds the same toy.
     - Acceptance: a 5 s clip at 1440x900: a candle from the living room to the kitchen (both place subtotals change),
       a ghost onto the lawn, "Binned · Undo", Undo.
     - _Requirements: 5.1, 5.3, 5.4, 5.5, 5.6_
-  - [ ]* 7.3 Check Property 6 in the dev console
+  - [x]* 7.3 Check Property 6 in the dev console
     - **Property 6: The shop adds up after a move**
     - **Validates: Requirements 5.3, 5.4, 5.5**
 
-- [ ] 8. Checkpoint - `npm run check` and `npm run unused` pass; a 390x844 still shows the tray still works
+- [x] 8. Checkpoint - `npm run check` and `npm run unused` pass; a 390x844 still shows the tray still works
   - Ensure the build and lint pass, ask the user if questions arise.
 
 ## Lane `doors` (wave 2)
