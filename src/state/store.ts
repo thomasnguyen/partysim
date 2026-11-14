@@ -15,11 +15,13 @@ import { partyDb } from '../party/db'
 import { currentLeader, ensureContestSeed, type Leader } from '../party/contest'
 import { MAX_GUESTS, PARTY_IDLE_MIN, PARTY_LENGTH_MIN, PARTY_START_MIN, defaultEvents, fromPreset, type PartyEvent, type PartySummary, type PresetId } from '../sim/types'
 import { NOTES_MAX } from '../sim/games'
+import { MAX_CUES, type Cue } from '../sim/types'
+import { simFrame } from '../sim/host'
 
 /** what partySync.ts saves and restores: the house, the night and the decor. See shared-party-record design.md. */
 export interface PartySnapshot {
   house: { sample: string } | { plan: HousePlan }
-  night: { date: string; startMin: number; target: number; events: PartyEvent[]; attraction: { x: number; y: number; yaw: number } }
+  night: { date: string; startMin: number; target: number; events: PartyEvent[]; attraction: { x: number; y: number; yaw: number }; cues?: Cue[] }
   /** `roomSettings`: each room's light by room id (absent in snapshots saved before rooms had lights) */
   decor: { lookId: LookId | null; decorLevel: 0 | 1 | 2 | 3; props: PlacedProp[]; yardProps: PlacedYardProp[]; budget: number; roomSettings?: Record<string, RoomSettings> }
 }
@@ -68,6 +70,10 @@ export interface PartyState {
   guestNames: string[]
   /** the costume contest's vote leader, crowned in the party when the contest ends; null = the night picks */
   contestLeader: Leader | null
+  /** the host's cues (scares at a minute); survive restart and reseed, cleared by a house change */
+  cues: Cue[]
+  /** the cue pin whose Remove is showing */
+  selectedCueId: string | null
 }
 
 export interface ToyState {
@@ -104,6 +110,11 @@ export interface ToyState {
   /** a typed guest list: up to MAX_GUESTS names, and the guest count follows it (an empty list keeps the count) */
   setGuestNames: (names: string[]) => void
   setContestLeader: (leader: Leader | null) => void
+  /** add a cue (its minute clamped to the night); returns its id, or '' when the night already holds MAX_CUES */
+  addCue: (c: Omit<Cue, 'id'>) => string
+  /** delete a cue and replay the night to this minute on the same seed without it */
+  removeCue: (id: string) => void
+  selectCue: (id: string | null) => void
 
   /**
    * The storey the scene renders and guests walk: levelOf(house, 0). Everything that existed before
@@ -275,6 +286,8 @@ const initialParty = (layout: Layout, seed: number, events: PartyEvent[] = defau
   startMin: PARTY_START_MIN,
   guestNames: [],
   contestLeader: null,
+  cues: [],
+  selectedCueId: null,
 })
 
 /** what the host planned survives a house change */
@@ -329,6 +342,8 @@ const freeAt = (events: PartyEvent[], at: number, duration: number) => {
 }
 const patchEvent = (events: PartyEvent[], id: string, f: (e: PartyEvent) => PartyEvent) => events.map((e) => (e.id === id ? f(e) : e))
 
+let cueCounter = 0
+const newCueId = () => `cue-${Date.now().toString(36)}${(cueCounter++).toString(36)}`
 export const useToy = create<ToyState>((set, get) => ({
   party: { ...initialParty(initialLayout, 1031), contestLeader: bootLeader() },
   playParty: () => set((s) => ({ party: { ...s.party, playing: true } })),
@@ -403,6 +418,24 @@ export const useToy = create<ToyState>((set, get) => ({
   },
   setContestLeader: (leader) => set((s) => ({ party: { ...s.party, contestLeader: leader } })),
   endSeek: (summary) => set((s) => ({ party: { ...s.party, summary, minute: summary.minute, seeking: false, seekTo: null } })),
+  addCue: (c) => {
+    if (get().party.cues.length >= MAX_CUES) return ''
+    const cue: Cue = { ...c, id: newCueId(), at: Math.max(0, Math.min(PARTY_LENGTH_MIN, c.at)) }
+    set((s) => ({ party: { ...s.party, cues: [...s.party.cues, cue] } }))
+    return cue.id
+  },
+  removeCue: (id) => {
+    const s0 = get()
+    if (!s0.party.cues.some((c) => c.id === id)) return
+    const minute = simFrame.world ? simFrame.world.minute : s0.party.minute
+    const resume = s0.party.playing
+    set((s) => ({ party: { ...s.party, cues: s.party.cues.filter((c) => c.id !== id), selectedCueId: s.party.selectedCueId === id ? null : s.party.selectedCueId } }))
+    // same seed, new generation: the night rebuilds without the cue and replays back to where the host was
+    get().restartParty()
+    if (!resume) get().pauseParty()
+    get().seekParty(minute)
+  },
+  selectCue: (id) => set((s) => ({ party: { ...s.party, selectedCueId: id } })),
 
   layout: initialLayout,
   house: boot.house,
@@ -574,7 +607,7 @@ export const roomLight = (s: ToyState, roomId: string): RoomLight => s.roomSetti
 /** the snapshot partySync.ts saves: the house (the user's own plan, else which sample), the night, the decor */
 export const snapshotOf = (s: ToyState): PartySnapshot => ({
   house: s.plan ? { plan: s.plan } : { sample: s.house.id },
-  night: { date: s.party.date, startMin: s.party.startMin, target: s.party.target, events: s.party.events, attraction: s.party.attraction },
+  night: { date: s.party.date, startMin: s.party.startMin, target: s.party.target, events: s.party.events, attraction: s.party.attraction, ...(s.party.cues.length ? { cues: s.party.cues } : {}) },
   decor: { lookId: s.lookId, decorLevel: s.decorLevel, props: s.props, yardProps: s.yardProps, budget: s.budget, roomSettings: s.roomSettings },
 })
 

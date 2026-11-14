@@ -462,6 +462,10 @@ export interface World {
   talkedIn(roomId: string): number
   /** where the fire pit stands (null: none); its ring blocks walking and no circle forms on it */
   setFirePit(at: { x: number; y: number } | null): void
+  /** the host's cues: copies into preallocated arrays, sorted by `at`; a cue already in this run's past never fires now */
+  setCues(cues: readonly Cue[]): void
+  /** which cues fired this run, when, and how many guests each startled */
+  readonly cueLog: CueLog
 }
 
 export const makeGuestBuffers = (): GuestBuffers => ({
@@ -485,3 +489,41 @@ export const makeGuestBuffers = (): GuestBuffers => ({
   talk: new Uint8Array(MAX_GUESTS),
   plate: new Uint8Array(MAX_GUESTS),
 })
+
+/* ---------- host cues ---------- */
+/** the cue kind byte; each value is its key's index. Phase 2 appends rows (door, drop, track, trouble). */
+export const CUE = { scare: 0 } as const
+export type CueKind = keyof typeof CUE
+export const MAX_CUES = 64
+
+interface CueBase {
+  id: string
+  kind: CueKind
+  /** party minute it fires: on the first step whose minute passes it */
+  at: number
+}
+export type ScareKind = 'flicker' | 'slam' | 'fog'
+export interface ScareCue extends CueBase {
+  kind: 'scare'
+  scare: ScareKind
+  /** plan point: the tap (flicker, fog) or the door's centre (slam) */
+  x: number
+  y: number
+  /** the room tapped, or null in the yard */
+  roomId: string | null
+  /** slam only: the Door_Key */
+  door: string | null
+}
+/** every cue; Phase 2: | DoorCue | DropCue | TrackCue | TroubleCue */
+export type Cue = ScareCue
+
+/** what the World says about its cues, read by the scene and the trailer (no allocation to read) */
+export interface CueLog {
+  readonly n: number
+  /** the cue ids in fire order (index k below) */
+  readonly ids: readonly string[]
+  /** world.time when cue k fired this run, or -1 */
+  readonly firedAt: Float32Array
+  /** guests cue k startled */
+  readonly hits: Int16Array
+}

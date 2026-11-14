@@ -260,3 +260,15 @@ export const VIEW_POL = 0.72
 /** two guests walking into each other each step this far (metres per step) to their own right, so a doorway used both
  *  ways (in for a plate, out with one) flows instead of jamming */
 export const PASS_STEP = 0.02
+
+/* ---------- host scares (cues) ---------- */
+/** a door slam startles guests this far (metres) from the door */
+export const SCARE_SLAM_R = 2.5
+/** a fog roll startles guests this far (metres) from where it was set off */
+export const SCARE_FOG_R = 3
+/** how long each scare plays on screen (seconds): the lamp's stutter, the leaf's bang, the fog bank's roll */
+/** @public read by scene/ScareFx.tsx (the scare-box lane) */
+export const SCARE_FLICKER_S = 3
+export const SCARE_SLAM_S = 1.2
+/** @public read by scene/ScareFx.tsx (the scare-box lane) */
+export const SCARE_FOG_S = 4
