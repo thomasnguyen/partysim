@@ -85,6 +85,8 @@ function GuestCard({ to, date, startMin, events, cover, live, where }: { to: str
   // how close the night is, read before anything else; the date itself is the line under the name
   const away = nightsAway(date)
   const kicker = away > 1 ? `You're invited · ${away} nights away` : away === 1 ? "You're invited · tomorrow night" : away === 0 ? "Tonight. You're invited" : 'You were invited'
+  // the night is over: the card says so and drops the calendar pill and the RSVP ask; the party record below stays
+  const past = away < 0
   // the night into the guest's calendar: a .ics made on the phone, with a reminder the day before and no address
   const saveToCalendar = () => {
     const ics = icsFor({
@@ -105,7 +107,7 @@ function GuestCard({ to, date, startMin, events, cover, live, where }: { to: str
     window.setTimeout(() => URL.revokeObjectURL(url), 1000)
   }
   return (
-    <article ref={card} className={`gcard${live ? ' gcard--live' : ''}`} data-testid="guest-card">
+    <article ref={card} className={`gcard${live ? ' gcard--live' : ''}${past ? ' is-past' : ''}`} data-testid="guest-card">
       <div className="gcard__cover">
         {!live && (cover ? <img src={cover} alt="The house at night" draggable={false} /> : <span className="gcard__shimmer" aria-hidden="true" />)}
         {/* the title lines keep a compositor layer only while they blur in (invite.css); after that it goes */}
@@ -125,7 +127,9 @@ function GuestCard({ to, date, startMin, events, cover, live, where }: { to: str
         </button>
       </div>
       <div className="gcard__body">
-        <h2 style={cssVars({ '--i': 0 })}>Coming to your house.</h2>
+        <h2 style={cssVars({ '--i': 0 })} data-testid="guest-headline">
+          {past ? 'This party has happened.' : 'Coming to your house.'}
+        </h2>
         <p className="gcard__when" style={cssVars({ '--i': 1 })}>
           {dateLine(date, startMin)}
         </p>

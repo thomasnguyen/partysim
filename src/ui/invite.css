@@ -195,6 +195,8 @@
 }
 .gcard__cal:active { transform: scale(.97); }
 .gcard__cal svg { width: 16px; height: 16px; }
+/* a party whose date has passed (Invite.tsx `past`): no calendar pill and no RSVP ask; .gcard__ask is trailer-end-ask's line, if merged */
+.gcard.is-past .gcard__cal, .gcard.is-past .gcard__rsvp, .gcard.is-past .gcard__ask { display: none; }
 /* the host's Where line under the date, with its Map link */
 .gcard__where { margin: -4px 0 0; font-size: 13px; font-weight: 700; line-height: 1.35; color: var(--peach-dim); overflow-wrap: anywhere; }
 .gcard__where a { color: var(--peach); text-decoration: underline; text-underline-offset: 2px; }
