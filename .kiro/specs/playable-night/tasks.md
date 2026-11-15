@@ -1,8 +1,8 @@
 # Implementation Plan
 
-Phase 1 only. Grouped by lane; the wave is in each heading. Each lane works in its own worktree cut from
-`lane/playable` after the previous wave merged, and edits only the files and regions `design.md` "The lane plan" gives
-it. Evidence goes under `docs/local/evidence/playable-night/<lane>/`. Phase 2 (requirements 8 to 19) has no tasks yet.
+Phase 1 is grouped by lane; the wave is in each heading. Each lane works in its own worktree cut from the playable
+integration lane after the previous wave merged, and edits only the files and regions `design.md` "The lane plan" gives
+it. Evidence goes under `docs/local/evidence/playable-night/<lane>/`. The last task scopes the remaining Phase 2 work.
 
 ## Lane `cue-core` (wave 1)
 
@@ -101,7 +101,7 @@ it. Evidence goes under `docs/local/evidence/playable-night/<lane>/`. Phase 2 (r
     - **Property 2: No cue, no change** · add `--arrangement <json>` to `scripts/sim-night.mjs`
     - **Validates: Requirements 2.4**
     - Evidence: `node scripts/sim-night.mjs --seeds 1031,7` with no flag and with `--arrangement '{}'` print the same
-      nights as `--root` on `lane/playable` (41507a6) for all four houses (ms per step aside); a moved drinks table,
+      nights as `--root` on the recorded integration baseline (41507a6) for all four houses (ms per step aside); a moved drinks table,
       table and fire pit change the night and still replay.
 
 - [x] 6. Checkpoint - `npm run check` and `npm run unused` pass
@@ -158,7 +158,7 @@ it. Evidence goes under `docs/local/evidence/playable-night/<lane>/`. Phase 2 (r
       boot house's, four on Lantern Court). Shut: 0 guest-steps in the opening, 0 crossings, 0 inside a closed-off room,
       0 on a cell unreachable from the street, 0 A* failures (the same doors open: 105-1438 steps in it, 13-160
       crossings). With the reaper moved into the boot house's garage both its doors are refused. With no arrangement,
-      `sim-night.mjs --seeds 1031,7` prints the same fingerprints as `lane/playable` (Property 2).
+      `sim-night.mjs --seeds 1031,7` prints the same fingerprints as the integration baseline (Property 2).
 
 - [x] 10. Checkpoint - `npm run check` passes; Property 2 still holds with no door shut
   - Ensure the build and lint pass, ask the user if questions arise.
@@ -257,7 +257,7 @@ it. Evidence goes under `docs/local/evidence/playable-night/<lane>/`. Phase 2 (r
     - `flight.ts` `FlightInput.scare`; the beat frames the room (or the reach ring) with `frameBox`, home azimuth and the
       room close-up's angle indoors; `CameraRig.tsx` passes it.
     - Acceptance: boot house, 1440x900: a clip of the scare beat going to the host's scare, the same beat from the saved
-      MP4, and the no-scare trailer beside `lane/playable`'s. Evidence in `docs/local/evidence/playable/scare-trailer/`.
+      MP4, and the no-scare trailer beside the integration baseline. Evidence in `docs/local/evidence/playable/scare-trailer/`.
     - _Requirements: 9.1, 9.2_
 
 ## Lane last-take
@@ -273,7 +273,7 @@ it. Evidence goes under `docs/local/evidence/playable-night/<lane>/`. Phase 2 (r
       `scene/Scene.tsx`.
     - Acceptance: clips and stills on the boot house at 1440x900 for a drinks table move and a fire pit move (or a pushed
       room) under `docs/local/evidence/playable/last-take/`; `?perf` calls +1 while showing; `sim-night --seeds 1031`
-      identical to `lane/playable`.
+      identical to the integration baseline.
     - _Requirements: 16.1_
 
 ## Lane paint
@@ -290,7 +290,7 @@ it. Evidence goes under `docs/local/evidence/playable-night/<lane>/`. Phase 2 (r
       Replay_Note's plain sentence for 0 → 0 (`ReplayBeat.plain`).
     - Acceptance: a clip on the boot house at 1440x900: cozy across two rooms, dark across the hall, the note, the flip
       to night; day and night stills before and after under `docs/local/evidence/playable/paint/`; `sim-night.mjs
-      --seeds 1031` unchanged against `lane/playable`.
+      --seeds 1031` unchanged against the integration baseline.
     - _Requirements: 11.1, 11.2_
 
 ## Lane pickup
@@ -345,3 +345,8 @@ it. Evidence goes under `docs/local/evidence/playable-night/<lane>/`. Phase 2 (r
     - `node scripts/sim-night.mjs --seeds 1031,7` against the base, and with `--cues` holding all five troubles;
       ms per step with all five against none.
     - **Validates: Requirements 17.1**
+
+## Remaining Phase 2 scope
+
+- [ ] 19. Plan and implement the remaining Phase 2 interactions only after their source ownership, replay effect and visual evidence plan are agreed. These features are not implemented by this spec's checked Phase 1 work.
+  - _Requirements: 8.1, 8.2, 8.3, 12.1, 12.2, 13.1, 14.1, 15.1, 18.1, 18.2, 19.1_

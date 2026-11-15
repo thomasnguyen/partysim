@@ -41,3 +41,8 @@ require a shell, a browser, or static host access that Kiro must not perform.
     a fresh phone RSVP changed the host from 6 Going / 9 answered to 7 / 10 without reload.
     Screenshots: `docs/local/evidence/public-launch/`. Owner URL review is pending.
   - _Requirements: 2.1, 2.2, 2.3, 2.4, 2.5, 4.1_
+
+- [ ] 6. **Owner step:** confirm the remaining deployment boundaries.
+  - Open because this needs the production Convex and static-host accounts. Confirm that lint remains clean after
+    production configuration, and that a schema change still requires the owner's explicit production deploy.
+  - _Requirements: 3.4, 4.2_

@@ -41,7 +41,7 @@ stage 3 "Save poster" click (Invite.tsx)
 composePoster(input)        src/trailer/poster.ts   1080x1920 2D canvas, pure except for canvas drawing
    │  uses paint.ts          shared: cover fit, vignette, grain tile, card text with shadows, fit-to-width
    ▼
-toBlob('image/png')  ──▶ downloadBlob(blob, name)   the same download as recorder.ts
+toBlob as PNG  ──▶ downloadBlob(blob, name)   the same download as recorder.ts
 ```
 
 Layers: `poster.ts` is a domain-side module that reads the pure party data and the addressee passed in as
@@ -132,6 +132,10 @@ opaque with a linear alpha mask, so the house appears to come up out of the sky.
 6. `composePoster`, then `toBlob` as PNG, then download.
 
 ## Correctness properties
+
+**Runnable coverage:** `node scripts/sim-props.mjs` does not cover poster composition or image output. The poster
+properties are checked by rendering the named inputs, inspecting the resulting image at real size, and recording the
+file and source evidence with the task.
 
 These are the properties the tasks check. Each one names how it is checked by looking.
 

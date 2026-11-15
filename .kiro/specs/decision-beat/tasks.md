@@ -17,7 +17,7 @@
 - [x] 4. The fix and the replay
   - `src/insight/store.ts`: `FIXES` / `fixOf`, `Beat`, `fix()`, the `replay()` loop (2.6 s, reduced motion jumps)
   - Remove the earlier Vibe-score before/after (`beforeScore`, `afterScore`, `captureBefore`) and its popover chip
-  - _Requirements: 3.1–3.6, 4.2, 4.6_
+  - _Requirements: 3.1, 3.2, 3.3, 3.4, 3.5, 3.6, 4.2, 4.6_
 
 - [x] 5. The tag
   - `src/ui/InsightTag.tsx`: count caption, generic chip, the beat's verdict, count row and caption; when the beat stands
@@ -25,7 +25,7 @@
   - _Requirements: 2.1, 2.4, 4.1, 4.3, 4.4, 4.5, 5.1, 5.2_
 
 - [x] 6. Look at it
-  - One `look.mjs` run on Corner Cottage at 9:15 pm, seed 1031: `1-problem.png` (22 stuck), `2-tap.png` (replaying,
+  - One local capture run on Corner Cottage at 9:15 pm, seed 1031: `1-problem.png` (22 stuck), `2-tap.png` (replaying,
     8:17 pm, 22 → 0), `3-replayed.png` (22 → 4), in `docs/local/evidence/decision-beat/`
   - Also read on Long Bungalow (27 → 21) and the default house (11 → 6)
   - `npm run check` passes with zero warnings

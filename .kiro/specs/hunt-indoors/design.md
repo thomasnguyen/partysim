@@ -42,6 +42,10 @@ Measured: 1.8 left the owner's house at 23 % (6/26), 2.4 at 31 % (8/26) for seed
 
 ## Correctness Properties
 
+**Runnable coverage:** `node scripts/sim-props.mjs` checks the base pure-world replay only; it does not arrange and
+seek a hunt, so it is not evidence for Properties 1–3. The recorded hunt runs below check Properties 1 and 3; the
+before-and-after fingerprint comparison checks Property 2. The dash itself is checked by looking.
+
 *A property is a characteristic or behavior that should hold true across all valid executions of a system-essentially, a formal statement about what the system should do. Properties serve as the bridge between human-readable specifications and machine-verifiable correctness guarantees.*
 
 ### Property 1: The house fills as the lights go out

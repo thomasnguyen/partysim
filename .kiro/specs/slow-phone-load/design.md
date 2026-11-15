@@ -12,7 +12,7 @@ index.html ── modulepreload (vite.config.ts preloadApp) ──▶ App chunk 
     │
     └─ Entry chunk (main.tsx: store, houseStorage, partySync, boot, inviteLink)
           ├─ bootLocalPlan()  ── house query leaves at once
-          ├─ import('react-dom/client'), import('./App')          (already in flight from the preloads)
+          ├─ dynamically load the React DOM client and `src/App.tsx`          (already in flight from the preloads)
           ├─ import('./ui/Hud') or import('./ui/Invite')          (one page, by isGuestBoot())
           └─ all three + the house known ─▶ createRoot(...).render(<App Page={...} />)
                                              └─ on 'hauntplan:scene-ready': import('./editor/Editor') (host)
@@ -42,11 +42,14 @@ None changes.
 
 ## Correctness Properties
 
+**Runnable coverage:** `node scripts/sim-props.mjs` covers only the pure party world, not loading waterfalls or
+browser chunks. Properties 1–4 are checked by the network probe and real browser walks described below.
+
 *A property is a characteristic or behavior that should hold true across all valid executions of a system-essentially, a formal statement about what the system should do. Properties serve as the bridge between human-readable specifications and machine-verifiable correctness guarantees.*
 
 ### Property 1: The house query does not wait for the app
 
-*For any* first load of the production build, the Convex `api/query` request starts before the App chunk's response ends.
+*For any* first load of the production build, the Convex house query starts before the App chunk's response ends.
 
 **Validates: Requirements 1.3**
 

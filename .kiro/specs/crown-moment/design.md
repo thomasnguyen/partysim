@@ -145,6 +145,11 @@ record. The sim's `winner()` is read as it is.
 
 ## Correctness Properties
 
+**Runnable coverage:** `node scripts/sim-props.mjs` establishes the pure world's repeatable replay that Property 1
+depends on, but it does not mount the Crown scene and therefore does not prove the moment leaves that world alone.
+Compare the same seed with and without the mounted moment for Property 1. Properties 2–7 are checked by the filmed
+moment, reduced-motion take, and frame-path inspection described below.
+
 1. **Same seed, same night.** The sim is not written to and the rng is not drawn from. Check: the summary at minute 180 is
    equal with and without the moment (task 6).
 2. **Bounded moment.** Wait ≤ 0.507 s, Hang 1.0 s, Arc 1.4 s. Total ≤ 2.907 s, which fits inside the 3.0 s winner window and

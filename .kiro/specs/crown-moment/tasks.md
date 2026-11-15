@@ -1,6 +1,6 @@
 # Implementation Plan
 
-Rules for every task: work only in this worktree (`lane/crown-moment`). Stage only the files you changed, by name. Commit
+Rules for every task: work only in the crown-moment lane. Stage only the files you changed, by name. Commit
 after each task with a one-sentence message about what the viewer sees. Evidence goes to `docs/local/evidence/crown-moment/`
 and is never committed. Open every screenshot and write one line on what it shows before ticking a task. `npm run check`
 must pass with zero warnings after each task.
@@ -25,7 +25,7 @@ must pass with zero warnings after each task.
     goes wait-less to `arc`, which holds the cups and never moves the camera (crownArc returns 0 when still).
 
 - [x] 3. Crowd: hang the winner and the confetti, ripple the cups
-  - Checked by the lead: the clip shows the confetti holding and the cheer ripple across the crowd (`docs/local/evidence/crown-moment/lead-sheet.png`, `clip/`)
+  - Checked by the lead: the saved capture shows the confetti holding and the cheer ripple across the crowd (`docs/local/evidence/crown-moment/lead-sheet.png`).
   - `src/scene/Crowd.tsx`: during `hang`, `hop = 1` for the winner and skip the confetti integration and `confettiAge` step. During
     `arc`, raise cups for guests within 4 m of the winner with a 0.25 s rise after distance / 4 m/s. Under still, raise them
     instantly for the winner window and keep the reduced hop at 0. Check the winner index before using it.
@@ -53,15 +53,15 @@ must pass with zero warnings after each task.
     A sim-only Node run was attempted and its script write to docs/local was denied by a permission rule; not retried.
 
 - [x] 6. Film the moment at 1440x900 on the owner's house
-  - Filmed by the lead on the owner's house at 1440x900: `clip/*.webm`, `lead-a..d.png`, `lead-sheet.png`
-  - Write `docs/local/evidence/crown-moment/film.mjs` (or use `look.mjs` steps): `seekParty(168)`, `playParty()`, poll `window.__crown`
+  - Filmed by the lead on the owner's house at 1440x900: saved clip and lead stills in `docs/local/evidence/crown-moment/`.
+  - Write `docs/local/evidence/crown-moment/film.mjs` (or use the local capture steps): `seekParty(168)`, `playParty()`, poll `window.__crown`
     every 50 ms and take screenshots at the hang, the arc and the ripple peak. Save the log to `docs/local/evidence/crown-moment/timing.json`.
   - Acceptance: the log shows the moment under 4 s from the crown edge; screenshots show the hang (confetti in the air, winner at the
     top), the arc (camera off its framing) and the ripple (cups raised in rings). Each screenshot is described in one line in REPORT.md.
-  - _Requirements: 2.1, 3.1, 4.1, 5.1 (traces to the roadmap row)_
+  - _Requirements: 2.1, 3.1, 4.1, 5.1_
 
 - [x] 7. Film reduced motion
-  - Filmed by the lead with reduced motion: still=true, no hang, arc 0 for ~3 s (`clip-reduced/`)
+  - Filmed by the lead with reduced motion: still=true, no hang, arc 0 for about 3 s; captures are under `docs/local/evidence/crown-moment/reduced/`.
   - Repeat task 6 with `prefers-reduced-motion: reduce` (emulated via `browser_emulate_media` or the look tool). Save screenshots and
     the camera log under `docs/local/evidence/crown-moment/reduced/`.
   - Acceptance: cups are raised for nearby guests with no motion, the winner does not hop, and the logged camera pose is constant
@@ -75,3 +75,8 @@ must pass with zero warnings after each task.
     trailer's own contest, which is out of scope, and how the crowd outside the radius looks during the hang).
   - Acceptance: REPORT.md exists and says plainly what is not verified. The roadmap row is not edited and `docs/local/status.md` is not edited.
   - _Requirements: 5.1, 6.3, 7.2_
+
+- [ ] 9. Confirm the moment leaves no scene residue.
+  - Open because this needs a fresh live run through the end of the winner window. Check that the camera offset is zero
+    and every raised cup is down before ticking.
+  - _Requirements: 8.3_

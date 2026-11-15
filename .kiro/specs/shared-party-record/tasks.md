@@ -64,7 +64,7 @@
   - `npm run build` passes; one line in `docs/local/status.md`
   - _Requirements: 2.1, 2.2_
   - `npm run build` and `npm run lint` pass. The visual two-browser check is not done (this session has no
-    browser), but `convex.ts`/`parties.ts` were hand-verified against the real dev deployment with
+    browser), but `convex/parties.ts` was hand-verified against the real dev deployment with
     `npx convex run`: `docs.add` writes and is idempotent on a duplicate `docId`, a malformed body throws and
     rolls back, `docs.seedOnce` seeds once and a second call with different docs is a true no-op, `parties.save`
     then `parties.get` round-trips a snapshot exactly. Test rows live under party ids `smoketest`/`smoketest2`
@@ -80,3 +80,8 @@
   - Round trip and seed-once hand-checked via `npx convex run` (see task 8). Isolation (two party ids never see
     each other's docs) follows directly from `by_party_collection`/`by_party_doc` always scoping on `partyId`,
     but wasn't separately exercised.
+
+- [ ] 10. Exercise offline rendering and reconnect.
+  - Open because this requires a browser with network control and two live clients. Confirm the last known list stays
+    visible offline and synchronises after the connection returns.
+  - _Requirements: 2.3_

@@ -47,7 +47,7 @@ Line ranges drift as lanes merge; a lane is told the **region name** and finds i
 
 | Region | Lines | Anchor | What lives there |
 |---|---|---|---|
-| W1 imports | 1–185 | file head | layout, sim modules, `./tuning` (13–154), `./types` (155–185) |
+| W1 imports | 1–185 | file head | layout, sim modules, `src/sim/tuning.ts` (13–154), `src/sim/types.ts` (155–185) |
 | W2 module constants | 186–200 | `VOICED_GRIPES`, `PURPOSE`, `TABLES`, `MOOD` | |
 | W3 per-guest fields | 201–319 | `const FIELDS = {`, `GUEST_SPAWN`, `allocFields` | one row per private per-guest array |
 | W4 helpers | 320–330 | `navigating`, `sameGuest` | |
@@ -418,8 +418,8 @@ export const isPushed = (layout: Layout, roomId: string): boolean
 
 ### Phase 2 (not started): one paragraph each
 
-- **Free furniture (8).** Move the planner (`Planner` and `furnish` decisions) out of `scene/Furniture.tsx` into a pure
-  `layout/furniture.ts` (`furnishRoom(layout, room): FurniturePiece[]` with key, kind, x, y, yaw, footprint, movable),
+- **Free furniture (8).** Move the planner (`Planner` and `furnish` decisions) out of `src/scene/Furniture.tsx` into a pure
+  furniture module (`furnishRoom(layout, room): FurniturePiece[]` with key, kind, x, y, yaw, footprint, movable),
   read by the scene (render by kind), `sim/grid.ts` (exact footprints, replacing `ROOM_FURNITURE_FRACTION`) and
   `shop/looks.ts` (replacing its `Spans` copy, which already disagrees: it furnishes a garage like a living room).
   First a no-visible-change move, then `arrangement.furniture` overrides with drag and 45° turns. Absorbs Push it back
@@ -440,7 +440,7 @@ export const isPushed = (layout: Layout, roomId: string): boolean
 - **The last take (14).** `SimDriver` copies the old world's guest positions when a same-seed generation replaces it;
   `scene/LastTake.tsx` draws them faint for 4 s on arrival.
 - **Trouble pins (15).** `trouble` cue kinds (ice, power, neighbour, rain, gatecrash) with a duration; pins only.
-- **Host's wishes (16).** `insight/wishes.ts` judged every step beside `accumulate(world)`, so seeks keep the minute a wish broke.
+- **Host's wishes (16).** A wishes module judges every step beside `accumulate(world)`, so seeks keep the minute a wish broke.
 - **Find my limit (17).** Needs `insight/field.ts` made instance-able so a headless ladder of worlds does not clobber
   the live field.
 
@@ -500,7 +500,7 @@ export const isPushed = (layout: Layout, roomId: string): boolean
 - **Test ids:** none (scene only).
 - **Acceptance:** on the boot house at `/?stage=plan`, 1440x900: at a busy minute, move the drinks table; the old line's
   guests stand faint in lavender beside the new one and fade within 4 s. Once more for the fire pit or a pushed-back room.
-- **Properties:** the sim is unchanged (`node scripts/sim-night.mjs --seeds 1031` matches `lane/playable`); no
+- **Properties:** the sim is unchanged (`node scripts/sim-night.mjs --seeds 1031` matches the integration baseline); no
   allocation in the frame loop.
 - **Perf budget:** +1 draw call while showing, 0 otherwise; frame time within 1 ms of the same view without ghosts;
   about 2.4k triangles a ghost.
@@ -540,7 +540,7 @@ crosses takes that light at once, and the release runs one Same_Seed_Replay for 
 - **Acceptance:** on the boot house at `/?stage=plan`, 1440x900: one stroke sweeps cozy across two rooms, a second dark
   across the hall, the Replay_Note reads its sentence, the flip to night shows those rooms cozy and dark; still frames by
   day and by night, before and after, under `docs/local/evidence/playable/paint/`. A night with no paint is unchanged
-  (`node scripts/sim-night.mjs --seeds 1031` against `lane/playable`).
+  (`node scripts/sim-night.mjs --seeds 1031` against the integration baseline).
 - **Properties:** one stroke, one replay (the generation bumps once per release, never per room); painted is lit (after
   release, `roomSettings[id].light` is the brush's light for every room the stroke crossed and unchanged for every
   other); no paint, no change (Property 2).
@@ -697,6 +697,12 @@ No sim per-guest field is added in Phase 1.
 
 ## Correctness Properties
 
+**Runnable coverage:** `node scripts/sim-props.mjs` checks Property 1 for the shipped sample layouts and seeds, and
+the headless parts of Property 4: an accepted shut door blocks its opening, preserves every default night need's
+route, and leaves guests on reachable, unblocked cells. It prints one PASS or FAIL line per check and exits non-zero
+on failure. Properties 2, 3, 5–7, and the visible path around a door remain checked by the replay, console reads,
+and real-size evidence below.
+
 *A property is a characteristic or behavior that should hold true across all valid executions of a system-essentially, a formal statement about what the system should do. Properties serve as the bridge between human-readable specifications and machine-verifiable correctness guarantees.*
 
 ### Property 1: Same seed and same cues replay the same night
@@ -776,8 +782,8 @@ No test framework (AGENTS.md). Each property is checked by hand and recorded in 
 
 ## The lane plan
 
-Two waves, at most four lanes each. A lead merges a whole wave into `lane/playable` before the next starts; each lane
-is cut from `lane/playable` after the previous wave's merge.
+Two waves, at most four lanes each. A lead merges a whole wave into the playable integration lane before the next starts; each lane
+is cut from that integration lane after the previous wave's merge.
 
 | Lane | Wave | Features | Owns (whole files) | Appends to (named regions only) | Depends on |
 |---|---|---|---|---|---|

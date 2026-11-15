@@ -7,7 +7,7 @@
   - Done: House_Up median 3G 8.74 s phone / 8.78 s desktop, 4G 3.95 / 3.98 s, none 1.22 / 1.29 s.
 
 - [x] 2. Ask for the house from a small entry
-  - `src/main.tsx`: drop the static `App` and `react-dom/client` imports; start them as dynamic imports beside `bootLocalPlan()`; mount when both and the existing race settle
+  - `src/main.tsx`: drop the static App and React DOM client imports; start them as dynamic imports beside `bootLocalPlan()`; mount when both and the existing race settle
   - `vite.config.ts`: `preloadApp()` adds modulepreload links for the App chunk so it downloads beside the entry
   - Acceptance: the Convex query leaves before the App chunk finishes, on 3G
   - _Requirements: 1.3, 1.4, 3.2_

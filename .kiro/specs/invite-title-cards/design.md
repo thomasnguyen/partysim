@@ -57,6 +57,9 @@ screen and export stay identical.
 
 ## Correctness
 
+**Runnable coverage:** `node scripts/sim-props.mjs` does not cover card layout. This name-and-viewport property is
+checked by rendering the card at the stated sizes; the trailer's visual timing remains a filmed, by-eye check.
+
 This is the one place in the project where a property check earns its place, because the input space is
 every name a host might type and the failure is visible to the person it is addressed to. The property:
 

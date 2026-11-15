@@ -197,7 +197,7 @@ export function stockSummary(rows: readonly StockRow[], shopTotal: number, budge
 - A cell is `priced` when `entry` exists, `entry.price` is a positive finite number.
 - `stale` is `ageDays > CHECK_FRESH_DAYS`. A future `checkedOn` gives a negative age, so it is not stale. The dashboard shows the date as written; a typo is the owner's to fix.
 - `counted` is the first cell in `RETAILERS` order that has the lowest price among cells with `entry.stock === 'in'`, `!stale`, and `priced`.
-- A line whose `packs` is not an integer count cannot happen (`shop/shopList` produces whole packs), so `countedCost` uses `packs` directly.
+- A line whose `packs` is not an integer count cannot happen (`src/ui/ShopList.tsx` produces whole packs), so `countedCost` uses `packs` directly.
 
 ### View
 

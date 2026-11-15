@@ -12,7 +12,7 @@ Two lanes build it against the contract in `src/cohost/types.ts` and `src/state/
 
 - **brain**: `convex/cohost*.ts`, `convex/schema.ts` (one table), `src/cohost/*`, the inside of `src/state/cohost.ts`.
 - **face**: `src/ui/Cohost.tsx`, `src/ui/cohost.css`, `src/ui/BuildRail.tsx`, `src/ui/rail.css`, the mount in
-  `src/ui/Hud.tsx`, `src/assets/icons/jack.png` and its `prompts.json` entry, the docs.
+  `src/ui/Hud.tsx`, `src/assets/icons/jack.webp` and its `prompts.json` entry, the docs.
 
 ## Architecture
 
@@ -112,6 +112,10 @@ Convex: `cohostDays: defineTable({ day: v.string(), calls: v.number() }).index('
 Nothing about Jack is stored in the party record or `localStorage`.
 
 ## Correctness Properties
+
+**Runnable coverage:** `node scripts/sim-props.mjs` does not cover these properties: they concern reply parsing,
+store undo, and the backend. Properties 1–3 are checked with the named dev handles below; Properties 4–6 require
+the backend and are checked by hand on the dev deployment. Keep their evidence with the task, not a fabricated run.
 
 *A property is a characteristic or behavior that should hold true across all valid executions of a system-essentially, a formal statement about what the system should do. Properties serve as the bridge between human-readable specifications and machine-verifiable correctness guarantees.*
 

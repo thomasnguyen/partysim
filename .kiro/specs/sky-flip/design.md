@@ -133,6 +133,9 @@ Nothing is persisted. The hold is a way of looking at the night, not part of the
 
 ## Correctness Properties
 
+**Runnable coverage:** `node scripts/sim-props.mjs` does not mount the store, scene, or audio engine, so it does not
+prove Properties 1–6. The state, lamp, and sound checks remain the dev-console and filmed checks below.
+
 *A property is a characteristic or behavior that should hold true across all valid executions of a system-essentially, a formal statement about what the system should do. Properties serve as the bridge between human-readable specifications and machine-verifiable correctness guarantees.*
 
 ### Property 1: The night is untouched

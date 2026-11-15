@@ -1,44 +1,14 @@
-# Design: Stranger's first minute
+# Design: stranger's first minute
 
-## Current state
+The entry chooses one page before the app mounts: host HUD for the normal route, guest page for an invite URL, and the
+setup sheet only for its explicit route. The store defaults to the Night stage. Once the scene reports ready, the HUD's
+first-seconds hook holds the house, pitch, and one Preview my invite action before the rest of the planner settles.
 
-The app already boots to the right place:
+The CTA sets the cinematic flag. At the end of a non-recorded host preview, the cinematic layer moves the host to the
+Invite stage. The phone uses the same flow through the Canvas phone tier; it is not a second screen.
 
-1. **Entry point**: `src/App.tsx` mounts `Hud` (not `GuestPage`) when `?invite=1` is absent
-2. **Default stage**: `bootStage()` in `src/state/store.ts` returns `'plan'` (The Night) unless `?stage=` overrides it
-3. **House**: `bootLocalPlan()` loads the saved plan, else the owner's real floor plan from Convex (`convex/homeHouse.ts`); the sample cottage (`defaultLayoutId` in `src/layout/samples.ts`) only when no backend answers
-4. **"Preview my invite"**: The CTA button is in the top-right corner of `Hud.tsx`, test id `preview-invite`
+## Verification
 
-## What needs evaluation
-
-This is an **evaluation task**, not a code change. The question is whether the current flow works for a stranger, not whether we need to build something new.
-
-### Desktop (1440x900)
-
-- [ ] Does the house appear within 2 seconds?
-- [ ] Is the "Preview my invite" button visible without scrolling?
-- [ ] Does clicking it start the trailer?
-- [ ] Are there any confusing elements (dead buttons, empty states)?
-
-### Phone (390x844)
-
-- [ ] Does the phone tier load correctly (capped DPR, no shadows)?
-- [ ] Is the button reachable with a thumb (bottom half of screen or clearly visible)?
-- [ ] Does the timeline fit the viewport?
-- [ ] Does the trailer play smoothly?
-
-## Decision
-
-**No code changes expected.** The spec exists to verify the current experience meets the acceptance criteria. If gaps are found during evaluation, they become follow-up tasks.
-
-## Files owned by this spec
-
-- `.kiro/specs/stranger-first-minute/*` (this spec)
-- No source files owned (evaluation only)
-
-## Evidence to collect
-
-1. Desktop screenshot at 1440x900: initial load with house and "Preview my invite" visible
-2. Desktop screenshot: trailer playing after clicking the button
-3. Phone screenshot at 390x844: initial load
-4. Phone screenshot: trailer playing
+`node scripts/sim-props.mjs` does not decide boot perception, layout overflow, or trailer readability. The code path
+is traced in the checked tasks. The desktop and phone walkthrough remains open until a fresh browser session records
+screenshots and a trailer clip at the two stated sizes.

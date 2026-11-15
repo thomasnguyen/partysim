@@ -60,7 +60,7 @@ Features.tsx FrontDoor leaf group (ref)
   useFrame: rotation.y from 0.62 to ~1.9 over ~0.9 s      
 ```
 
-The door's open state lives in a small feature store, `src/ui/door/doorStore.ts` (or beside `DoorLayer`), so
+The door's open state lives beside the scene state in `src/state/door.ts`, so
 the swing and the layer share it without the main store growing. The main store gets one field only:
 `doorShot: boolean`, the flag the camera reads. The door store holds `phase: 'closed' | 'opening' | 'open'` and
 `openedAt` (performance.now() at the tap, 0 when closed).
@@ -73,7 +73,7 @@ Read the stores inside `useFrame` with `useX.getState()`, never with a hook. Do 
 
 `src/state/store.ts`: add `doorShot: boolean` and `setDoorShot(on: boolean)`. Default false. The host never sets it.
 
-`src/ui/door/doorStore.ts` (new):
+`src/state/door.ts`:
 
 ```ts
 // the guest's front door: closed until the tap, then swinging, then open
@@ -136,6 +136,10 @@ open: `DoorLayer` is only mounted once per page load, and `useDoor` stays `'open
 
 These are checked by looking (see the testing strategy). Each one is worded so a screenshot or a store read can
 prove it or disprove it.
+
+**Runnable coverage:** `node scripts/sim-props.mjs` does not cover this guest-page animation. Properties 1–7 are
+checked by the stated phone and host runs, including a reduced-motion take; the script's simulation checks are not
+evidence for this door.
 
 1. **The door is the first screen.** On `/?invite=1&to=Mabel` at load, the door layer is visible, the guest card is
    not, and the cinematic flag is false.

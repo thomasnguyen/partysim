@@ -19,7 +19,7 @@
     - _Requirements: 2.1_
 
 - [x] 3. Apply `fitCard`'s `px` in `src/ui/Cinematic.tsx` (inline font size per card) and in `src/trailer/recorder.ts` (replacing the direct `cardFontPx` call; keep the hot-card ratio)
-  - Seen in both: on screen, and in the host's Save trailer MP4 (1280x720, 22.0 s) at 14.6 s, "MABEL. / SATURDAY, NOVEMBER 14." (`docs/local/evidence/name-card/export-14.6.png`, `export.mp4`, recorded by `mp4.mjs`)
+  - Seen in both: on screen, and in the host's saved trailer MP4 (1280x720, 22.0 s) at 14.6 s, with the fictional invitee and date card fully visible (`docs/local/evidence/name-card/export-14.6.png`, `docs/local/evidence/name-card/export.mp4`).
   - _Requirements: 3.1, 3.2_
 
 - [ ] 4. Feed the name: `useInvite.to` in stage 3, `partyDb.me()` on the guest page, read once per take
@@ -31,5 +31,5 @@
   - _Requirements: 1.1, 2.1, 3.1_
   - Verified 2026-11-11: three names (Jo, Priya, Maximiliano-Alejandro Fernández de la Cruz) captured at 1440x900 and 390x844 in `docs/local/evidence/tc-verify/`. Name cards show at 14s trailer time with correct text. `npm run check` clean.
 
-- [ ]* 6. `scripts/fit-check.mjs`: the fit property from `design.md` over a few hundred generated names at 390 and 1440 in a headless page; prints failures with the name and the widest line
+- [ ]* 6. Check the fit property from `design.md` with representative short, long and accented fictitious names at 390 and 1440. Record the widest line and any failure in local evidence.
   - _Requirements: 2.1, 2.2, 2.3, 2.4_

@@ -21,7 +21,7 @@ Out of scope (files other sessions own): the textures and HUD icons fetched at m
 
 - **PartySim**: the web app in this repository.
 - **Entry_Chunk**: the script `index.html` loads (`src/main.tsx` and its static imports).
-- **App_Chunk**: the chunk holding `src/App.tsx` (the Canvas, the scene, three.js) and `react-dom/client`.
+- **App_Chunk**: the chunk holding `src/App.tsx` (the Canvas, the scene, three.js) and the React DOM client.
 - **Page_Chunk**: the page on top of the canvas: `Hud` (host) or `GuestPage` (guest, `?invite=1`).
 - **Loader**: the doorway in `index.html` (`data-testid="boot"`), taken down by `src/ui/boot.ts`.
 - **House_Up**: the first frame with the house on the canvas (`hauntplan:scene-ready`, and the canvas centre has

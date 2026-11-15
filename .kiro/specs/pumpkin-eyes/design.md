@@ -8,7 +8,7 @@ sine relax. Fully on the lens by 15.47 s, back by 16.6 s.
 
 ## The turn (one uniform, in the vertex shader)
 
-`propMats.carved` (shared by `Pumpkin.tsx` and the instanced gate pumpkins in `decor/Decor.tsx`) gets an
+`propMats.carved` (shared by `Pumpkin.tsx` and the instanced gate pumpkins in `src/scene/decor/Decor.tsx`) gets an
 `onBeforeCompile` with one uniform, `uStare`. In the vertex shader the camera's +Z (from `viewMatrix`) is taken
 into the pumpkin's own space with `transpose(mat3(modelMatrix [* instanceMatrix]))`; its azimuth is the yaw
 that puts the face (which faces +Z) on the camera. Position and normal turn about the local upright axis by

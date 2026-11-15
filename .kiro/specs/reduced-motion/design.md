@@ -39,6 +39,10 @@ None. No new store field; no sim change.
 
 ## Correctness Properties
 
+**Runnable coverage:** `node scripts/sim-props.mjs` cannot decide motion, camera, or luminance properties. Properties
+1–4 are checked by the reduced-motion recordings and samples named below; inspect those frames and keep the readout
+with the task.
+
 *A property is a characteristic or behavior that should hold true across all valid executions of a system-essentially, a formal statement about what the system should do. Properties serve as the bridge between human-readable specifications and machine-verifiable correctness guarantees.*
 
 ### Property 1: Held still
@@ -77,5 +81,5 @@ this spec does not change that.
 No test framework. A playwright-core script (`docs/local/evidence/reduced-motion/film.mjs`) boots `/?stage=plan` on
 the owner's house twice, `reducedMotion: 'reduce'` and `'no-preference'`, drives each Moment through the dev handles
 in `docs/FEATURES.md`, keeps a still of each, records a clip, and writes Still_Drift, camera samples and luminance
-samples to `readout.json`. Requirements 2.1, 2.3 and 2.5 are checked by looking at the stills and clips at 1440x900.
+samples to `docs/local/evidence/reduced-motion/readout.json`. Requirements 2.1, 2.3 and 2.5 are checked by looking at the stills and clips at 1440x900.
 `npm run check` passes after each task and `npm run unused` reports nothing new.

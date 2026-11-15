@@ -15,7 +15,7 @@
 
 - [x] 3. Film every moment with and without reduced motion
   - [x] 3.1 Write `docs/local/evidence/reduced-motion/film.mjs`: both modes, each Moment, a still, a clip, the read-out.
-    - Acceptance: `readout.json` with Still_Drift, camera and luminance samples per Moment per mode.
+    - Acceptance: `docs/local/evidence/reduced-motion/readout.json` with Still_Drift, camera and luminance samples per Moment per mode.
     - _Requirements: 1.1, 1.2, 1.3, 1.5, 2.1, 2.2, 2.4, 2.5_
   - [x]* 3.2 Check Properties 1 to 4 against the read-out
     - **Property 1: Held still** **Property 2: No camera move** **Property 3: No flash** **Property 4: Parked car**
@@ -23,7 +23,7 @@
     - Checked (reduced / full): camera samples that moved: close-up 0/9, plan ink 0/9, trailer 0/18, flip 0/0. Paused
       Still_Drift: speaker 0.014/0.99, DJ set 0.03/2.7, arrival 0.001/0.08. Largest luminance jump: flash twist 6 %/28 %,
       flicker 6 %/40 %, lights-out 6 %/6 %, trailer scare (clock pinned) 3.4 %/63 %. Flip: lands by 300 ms / eases over
-      2.8 s. Read-outs `all/readout.json`, `all2/readout.json`.
+      2.8 s. Read-outs `docs/local/evidence/reduced-motion/all/readout.json`, `docs/local/evidence/reduced-motion/all2/readout.json`.
       - Tried 24 frames at 60 ms on the twists: full motion showed no flash, because the pop comes every 3 to 5 s; 60
         frames caught it. Tried seekParty(116) after addEvent(…, 110): the twist was not live, because the timeline
         placed the game at 11:30 pm; the script now seeks to the event's own `at`.

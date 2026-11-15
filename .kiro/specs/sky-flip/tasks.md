@@ -64,3 +64,8 @@
     `docs/local/status.md`; stills and the clip under `docs/local/evidence/sky-flip/`
   - The `docs/local/status.md` line is the lead's to write when the lane merges
   - _Requirements: 4.1, 4.3_
+
+- [ ] 7. Recheck the sound gap and guest-state boundary.
+  - Open because this requires a fresh filmed tap sequence and a state read while the party is live. Confirm one
+    rate-limited flip sound and unchanged guest state before ticking.
+  - _Requirements: 1.6, 2.3_

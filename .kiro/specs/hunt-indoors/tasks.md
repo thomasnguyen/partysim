@@ -22,13 +22,13 @@
 
 - [x]* 3. Check Property 3: run the lane twice, fingerprints equal
   - **Property 3: Same seed, same dash**
-  - Result: two runs of seed 1031 on all three houses write byte-identical JSON (`after-1031.json`, `after-1031-rerun.json`).
+  - Result: two runs of seed 1031 on all three houses wrote byte-identical JSON in the local evidence folder.
   - **Validates: Requirements 2.3**
 
 - [x] 4. Look at the dash on the owner's house
   - A clip at 1440x900 from the hunt's start to +4, and stills at +0.5 and +3; no wall-walkers; `?perf` simMs.
   - Acceptance: hunters hurry in through the back door and spread over the rooms; simMs under 1 ms.
-  - Result: `look/still-plus-{0,1.5,3,6}.png`, `look/dash-clip.mp4`, `look/dash-strip.png`: the house goes dark and the
+  - Result: the local stills, clip and strip show the house going dark and the
     hunters cross the patio into the dining room and kitchen through the back door with glow sticks; no wall-walkers
     seen. `?perf` during the dash at 50 guests: 60 fps, simMs 0.03.
   - _Requirements: 3.1, 3.2_
@@ -45,3 +45,8 @@
 - [x] 7. Checkpoint - `npm run check` passes and `npm run unused` reports nothing new
   - Ensure the build and lint pass, ask the user if questions arise.
   - Result: `npm run check` clean (zero warnings). `npm run unused` lists the same pre-existing types and knip hints as before; none in this change.
+
+- [ ] 8. Re-run the six hunt rows and baseline comparison.
+  - Open because the prior evidence is not available in this worktree. Recreate the lights-out counts and the no-hunt
+    and classic-hunt fingerprints before marking the checks done.
+  - _Requirements: 1.7, 2.1, 2.2_

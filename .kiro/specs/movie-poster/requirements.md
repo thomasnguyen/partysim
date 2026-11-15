@@ -45,7 +45,7 @@ The poster is a picture, not a record. It draws no real person's face or photo a
 #### Acceptance Criteria
 
 1. THE PartySim app SHALL produce a PNG whose pixel size is exactly 1080 by 1920.
-2. THE PartySim app SHALL compose the poster on a canvas of 1080 by 1920 pixels and SHALL encode it with `canvas.toBlob` as `image/png`.
+2. THE PartySim app SHALL compose the poster on a canvas of 1080 by 1920 pixels and SHALL encode it with `canvas.toBlob` as PNG.
 3. THE PartySim app SHALL NOT draw the poster at a size that depends on the window size, the device pixel ratio or the canvas size.
 
 ### Requirement 3: Composition

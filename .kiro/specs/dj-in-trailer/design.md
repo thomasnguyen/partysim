@@ -38,6 +38,10 @@ No new state. `FlightInput` gains one optional field.
 
 ## Correctness Properties
 
+**Runnable coverage:** `node scripts/sim-props.mjs` does not cover these trailer and camera properties. Properties 1
+and 4 are checked from the live take's clocks; Property 2 is checked by the no-set branch and still; Property 3 is
+checked by projecting the booth in the live camera. Those checks stay by eye or through the dev handles below.
+
 *A property is a characteristic or behavior that should hold true across all valid executions of a system-essentially, a formal statement about what the system should do. Properties serve as the bridge between human-readable specifications and machine-verifiable correctness guarantees.*
 
 ### Property 1: The set plays through the party beat

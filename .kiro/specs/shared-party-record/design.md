@@ -122,6 +122,10 @@ Client: `src/state/partySync.ts` (a store-layer module, imported for its side ef
 
 ## Correctness properties worth checking by hand
 
+**Runnable coverage:** `node scripts/sim-props.mjs` does not cover the adapter or a live deployment. Round trip,
+isolation, and seed-once are checked with the two-browser dev-deployment run below; record the observed party ids and
+counts only in private evidence.
+
 - Round trip: for any doc the local adapter accepts, the hosted adapter returns an equal doc from `list`.
 - Isolation: two party ids never see each other's docs.
 - Seed once: opening a hosted party N times leaves exactly one seed.

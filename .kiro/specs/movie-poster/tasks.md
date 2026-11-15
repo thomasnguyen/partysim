@@ -1,6 +1,6 @@
 # Tasks: the movie poster
 
-Work only in this worktree on `lane/movie-poster`. Commit after each task. Each task ends with `npm run check`
+Work only in this worktree on the movie-poster lane. Commit after each task. Each task ends with `npm run check`
 passing with zero warnings. Evidence goes under `docs/local/evidence/movie-poster/` and is never committed.
 
 - [x] 1. Move the title-card text and grain helpers out of the recorder without changing their output
@@ -73,3 +73,8 @@ passing with zero warnings. Evidence goes under `docs/local/evidence/movie-poste
   - Confirm "Save trailer" still downloads an MP4 (as in task 2).
   - Write `docs/local/evidence/movie-poster/REPORT.md`: what the viewer sees now, the `npm run check` result, the commits, the screenshots that prove each acceptance criterion with one line on what each shows, and what was not verified.
   - _Requirements: 10.1, 10.2, 10.5, 8.2_
+
+- [ ] 12. Recheck the unused layout and export failure paths.
+  - Open because these paths need a fresh running-app save. Confirm the poster handles a missing canvas and a failed
+    blob without downloading, then inspect the matching feedback.
+  - _Requirements: 3.7, 9.1_

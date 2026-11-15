@@ -2,7 +2,7 @@
 
 ## Request path
 
-`Setup` sample/upload button → `src/state/readPlan.ts` → `convex/planReader.read` → `convex/planReaderQuota.reserve` → `convex/planReaderProxy.readViaProxy` → dedicated Cloudflare Worker → Workers AI Scout → editable draft.
+`Setup` sample/upload button → `src/state/readPlan.ts` → `convex/planReader.ts` → `convex/planReaderQuota.ts` → `convex/planReaderProxy.ts` → dedicated Cloudflare Worker → Workers AI Scout → editable draft.
 
 The existing proxy already handles image messages, JSON reply repair, and conversion to `RawPlanRead`. This spec adds a budget gate and deployment configuration; it does not rewrite the reader.
 

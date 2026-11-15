@@ -159,6 +159,10 @@ Build a read-only host dashboard that shows hand-entered Home Depot, Lowe's, and
 
 ## Notes
 
+- [ ] 9. Confirm the source stock file does not contain a local store label that changes the dashboard claim.
+  - Open because the current stock rows must be read with their original check notes before this can be marked done.
+  - _Requirements: 1.6_
+
 - Tasks marked with `*` are optional and can be skipped.
 - The shop sheet's prices, total, and budget do not change. The dashboard only reads them.
 - The design's Correctness Properties section is absent by design, so no property-based test tasks exist.

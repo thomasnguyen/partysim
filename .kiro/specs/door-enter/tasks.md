@@ -1,12 +1,12 @@
 # Implementation plan: the invite is a door you enter
 
-Work only in the lane (`lane/door-enter`). Commit after each task, with one plain sentence about what changed for the
+Work only in the door-enter lane. Commit after each task, with one plain sentence about what changed for the
 viewer. Never commit images: evidence goes in `docs/local/evidence/door-enter/`. Look with
 `node docs/local/evidence/fleet/look.mjs --lane . --port <PORT> ...` and open every screenshot before ticking a task.
 
 - [x] 1. The door store and the store flag
   - `doorShot: boolean` and `setDoorShot` in `src/state/store.ts`, default false
-  - `src/ui/door/doorStore.ts`: `phase` (`closed | opening | open`), `openedAt`, `open()` as a no-op unless closed
+  - `src/state/door.ts`: `phase` (`closed | opening | open`), `openedAt`, `open()` as a no-op unless closed
   - `npm run check` passes; `npm run unused` reports nothing new
   - _Requirements: 2.1, 2.6, 8.1_
 
@@ -83,3 +83,8 @@ viewer. Never commit images: evidence goes in `docs/local/evidence/door-enter/`.
   - The lead's checks above stand in for the report; Kiro could not write to docs/local in its sandbox
   - `docs/local/evidence/door-enter/REPORT.md`: what the viewer sees now, the `npm run check` result, the commits, the screenshots that prove each acceptance criterion (what each shows), and what was not verified (real-phone audio, real-device motion)
   - _Requirements: 1.1, 2.1, 4.1, 8.2_
+
+- [ ] 13. Recheck the single-tap guard during an opening.
+  - Open because the existing screenshots do not preserve the second tap's timing. Confirm it does not reset the
+    original opening timestamp in a fresh phone recording.
+  - _Requirements: 1.6_
