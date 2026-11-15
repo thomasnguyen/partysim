@@ -47,10 +47,11 @@ docs/SPEC.md         the original brainstorm (not the product); docs/kiroween/ t
 .kiro/               steering, specs, hooks, agents, skills, settings. Committed in full.
 ```
 
-## Read first
+## Boundaries
 
-`ARCHITECTURE.md` (data flow, layers, stores, frame order, glossary, couplings) and `docs/FEATURES.md`
-(every feature: how to reach it, test ids, the code behind it, gotchas). The import rule: `layout` <
+The architecture map is available through the `features` steering file when the task needs data flow,
+stores, frame order, glossary or couplings. Use the feature map when a task needs routes, test ids or
+the states a viewer can reach. The import rule: `layout` <
 `sim` < domain (`party`, `shop`, `insight`, pure `trailer`/`editor` modules) < stores < views (`scene`, `ui`).
 Nothing imports upward; `npm run lint` flags it.
 
@@ -100,15 +101,11 @@ so do not tree-shake, lazy-load or re-order them without reading that line.
 
 ## Naming
 
-- Components `PascalCase.tsx`, modules `camelCase.ts`, CSS `feature.css`, test ids and CSS classes
-  `kebab-case` with BEM-ish `block__part` for inner elements.
+- Components use PascalCase names, modules use camelCase names, and CSS uses feature names. Test ids and CSS
+  classes use kebab-case, with BEM-ish `block__part` for inner elements.
 - A file's first comment line says what it is, not who owns it. A parallel session gets its file scope in
   its brief.
 - A shared number or rule lives in one place and everyone imports it: heights in `layout/heights.ts`, yard
   zones in `layout/derive.ts`, costumes and table sizes in `sim/types.ts`, clock text in `sim/clock.ts`,
   window globals in `src/dev.ts`.
 - Comments explain why, not what. Short. No banners.
-
-## The architecture map, live
-
-#[[file:ARCHITECTURE.md]]

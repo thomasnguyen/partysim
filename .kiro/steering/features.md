@@ -1,12 +1,14 @@
 ---
 inclusion: auto
 name: features
-description: The feature map. Use when changing, demoing, filming, scripting or checking a user-facing feature; when you need a route, a data-testid, a feature's states, the files and store fields behind it, or the local storage keys.
+description: Load when a change needs PartySim's data flow, layer boundaries, store ownership, frame order, glossary, couplings, feature routes, test ids, or user-facing states.
 ---
 
-# Feature map
+# Feature and architecture map
 
-Every user-facing feature: how to reach it, how to drive it, which code is behind it, what trips people up.
-When you change a feature's route, test ids or entry files, update `docs/FEATURES.md` in the same commit.
+Use this map to find the single home for a concept before changing it. If the map and the code disagree,
+follow the code and correct the map in the same change.
+
+#[[file:ARCHITECTURE.md]]
 
 #[[file:docs/FEATURES.md]]
