@@ -48,7 +48,15 @@ function useReply(w: Who) {
       // the look this phone picked rides along, so the figure that walks up the host's path wears it
       const look = sameName(by, partyDb.me()) ? myVariant() : null
       const picked = look !== null && Number.isInteger(look) ? { look } : {}
-      if (cur) partyDb.update<ReplyDoc>('replies', cur.id, { answer: a, costume, ...picked })
+      if (cur) {
+        // the first-answer time is `at`, never sent here; a different answer counts as a change
+        if (cur.answer === a) {
+          if (picked.look === undefined || picked.look === cur.look) return
+          partyDb.update<ReplyDoc>('replies', cur.id, { costume, ...picked })
+          return
+        }
+        partyDb.update<ReplyDoc>('replies', cur.id, { answer: a, costume, ...picked, changes: (Number.isFinite(cur.changes) ? (cur.changes ?? 0) : 0) + 1, changedAt: new Date().toISOString() })
+      }
       else partyDb.add<ReplyDoc>('replies', { by, answer: a, costume, ...picked })
     })
   return { answer: mine?.answer ?? null, setAnswer: answer }
