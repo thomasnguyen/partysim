@@ -525,6 +525,7 @@
 @media (max-width: 720px) {
   .inv__left { display: contents; }
   .inv__left > .invnum { order: 2; flex: none; margin: 12px var(--pad) 0; }
+  .inv__left > .inv__ghost { order: 3; flex: none; align-self: flex-start; margin: 12px var(--pad) 0; }
   .pulse, .pulse.is-open { position: static; flex: none; order: 2; width: auto; max-height: none; overflow: visible; margin: 16px var(--pad) 0; padding-bottom: 14px; -webkit-mask-image: none; mask-image: none; animation-name: pulse-fade; }
   @keyframes pulse-fade { from { opacity: 0; } to { opacity: 1; } }
 }
