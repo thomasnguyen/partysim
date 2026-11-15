@@ -56,11 +56,11 @@ Built with Kiro for [Kiroween 2026](https://kiroween.devpost.com/), Costume Cont
 
 ## How Kiro was used
 
-Three Kiro surfaces built it: the **Kiro IDE** (its 12 commits are tagged `[Kiro IDE]`), **Kiro CLI** (its spec mode wrote [the front door's spec](.kiro/specs/door-enter)), and the **Kiro Crew** (the scheduled builds below). Everything Kiro reads is in [`/.kiro`](.kiro):
+Three Kiro surfaces built it: the **Kiro IDE** (its commits are tagged `[Kiro IDE]`), **Kiro CLI** (its spec mode wrote [the front door's spec](.kiro/specs/door-enter)), and the **Kiro Crew** (the scheduled builds below). Everything Kiro reads is in [`/.kiro`](.kiro):
 
 | What | Count | Where |
 |---|---|---|
-| Specs | 30 (318 of 355 tasks ticked) | [`.kiro/specs`](.kiro/specs) |
+| Specs | 30 (318 of 341 tasks ticked) | [`.kiro/specs`](.kiro/specs) |
 | Steering files | 12, in all four inclusion modes | [`.kiro/steering`](.kiro/steering) |
 | Hooks | 9, in 5 files | [`.kiro/hooks`](.kiro/hooks) |
 | Custom agents | 8, each with its own write scope | [`.kiro/agents`](.kiro/agents) |
@@ -75,7 +75,7 @@ Build and lint passed on three overnight builds that were wrong on screen, so ev
 - **Hooks** lint on every save, build after each spec task, refuse writes to env files, and check on stop that `/.kiro` stays committed.
 - **The reviewer** ([`reviewer.json`](.kiro/agents/reviewer.json)) can't edit code. It answers PASS or FAIL per acceptance line, with the pictures attached.
 - **A seeded night** lets a picture prove a fix changed nothing else: the same seed replays the same numbers.
-- **Correctness properties** are stated in 11 of the 30 specs (for example, "a shut door never cuts the party off"). [`scripts/sim-night.mjs`](scripts/sim-night.mjs) replays seeded nights headless to check them.
+- **Correctness properties** are stated in 12 of the 30 specs (for example, "a shut door never cuts the party off"). There is no property-testing library: [`scripts/sim-night.mjs`](scripts/sim-night.mjs) checks that a seed replays the same night, and the rest are checked by hand.
 
 ### The Crew
 
