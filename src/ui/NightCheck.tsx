@@ -9,11 +9,11 @@ import { startPrediction, type NightCheck as Night } from '../insight/predict'
 import './nightcheck.css'
 
 const NOTES_KEY = 'night-notes'
-type NoteId = 'busiest' | 'drinks' | 'home'
+export type NoteId = 'busiest' | 'drinks' | 'home'
 type Notes = Record<NoteId, string>
 const NO_NOTES: Notes = { busiest: '', drinks: '', home: '' }
 /** host-only: kept on this device, never in the party record guests read; bad JSON reads as empty */
-const readNotes = (): Notes => {
+export const readNotes = (): Notes => {
   try {
     const v: unknown = JSON.parse(partyDb.pref(NOTES_KEY) ?? '{}')
     const o = v !== null && typeof v === 'object' ? (v as Record<string, unknown>) : {}
@@ -42,7 +42,7 @@ export function nightLines(n: Night, startMin: number) {
 }
 
 /** the inputs the live world was built with, so the card answers for the night on screen */
-function inputsNow() {
+export function inputsNow() {
   const s = useToy.getState()
   const live = simFrame.world as WorldHandle | null
   if (!live) return null
@@ -64,7 +64,7 @@ function inputsNow() {
 }
 
 /** step this long, then yield: well under a 16 ms frame */
-const SLICE_MS = 6
+export const SLICE_MS = 6
 
 export function NightCheck() {
   const startMin = useToy((s) => s.party.startMin)
