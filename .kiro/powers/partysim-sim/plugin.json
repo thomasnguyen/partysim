@@ -1,0 +1,9 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "partysim-sim",
+  "version": "1.0.0",
+  "description": "Work safely on PartySim's seeded guest simulation: load its local rules, replay the shipped nights, and check deterministic reachability properties before handoff.",
+  "author": { "name": "PartySim" },
+  "keywords": ["simulation", "guests", "seed", "replay", "reachability", "doors", "performance", "PartySim"],
+  "license": "MIT"
+}
