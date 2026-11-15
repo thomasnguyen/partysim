@@ -1,0 +1,8 @@
+/* stage 3's invite numbers: captions on the glass, no fill, no chart */
+.invnum {
+  display: flex; flex-direction: column; gap: 5px; padding: 12px 14px; border-radius: var(--r-card);
+  background: var(--glass-hover); backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur); box-shadow: var(--glass-edge);
+}
+.invnum p { margin: 0; font-size: 12.5px; font-weight: 600; line-height: 1.4; color: var(--peach-dim); }
+.invnum .invnum__head { font-size: 12px; font-weight: 850; letter-spacing: .08em; text-transform: uppercase; color: var(--peach); }
+.invnum .invnum__fine { margin-top: 2px; font-size: 11.5px; color: var(--peach-faint); }

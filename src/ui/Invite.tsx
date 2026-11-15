@@ -24,6 +24,7 @@ import { cssVars } from './cssVars'
 import { REDUCED, matches } from './media'
 import { hasRestoredNight } from '../state/partySync'
 import { Pulse } from './GuestHost'
+import { InviteNumbers } from './InviteNumbers'
 import { DoorLayer } from './DoorLayer'
 import { GuestPoster } from './PosterButton'
 import { useDoor } from '../state/door'
@@ -204,7 +205,7 @@ function GuestCard({ to, date, startMin, events, cover, live, where }: { to: str
         {whoOpen && <WhoList me={w.who} />}
         <GuestSections w={w} startMin={startMin} />
         <GuestPoster name={to} />
-        <p className="gcard__fine">{HOSTED ? 'No account. The host sees your replies as you tap.' : 'No account. Your replies stay on this device for now.'}</p>
+        <p className="gcard__fine">{HOSTED ? 'No account. The host sees your replies as you tap.' : 'No account. Your replies stay on this device for now.'} The host can see when you open this.</p>
         {live && (
           <p className="gcard__brand">
             <img src={markPng} alt="" draggable={false} /> Made with PartySim
@@ -334,6 +335,7 @@ export function InviteStage() {
               </button>
             )}
           </div>
+          <InviteNumbers />
         </aside>
         <Pulse />
       </div>
