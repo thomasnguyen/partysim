@@ -1,5 +1,6 @@
 # clear-demo-guests: one tap removes the invented guests before the real invites go out
 - **Why:** `ensureSeed` fills every new party with nine invented guests, six potluck slots, polls, sign-ups, wall posts and a contest. For the demo that is right. For the real party the host's Replies panel starts at "5 going" with people who do not exist, and the guests' Bring list shows slots already claimed by them.
+- **Owner decided, 14 Nov:** the invented demo guests stay for anyone trying the app (the seed is unchanged). The host removes them with one tap before real invites go out; this row is that tap.
 - **Size:** S · **After:** `invite-timing` task 1 (the `seed: true` flag on every seeded doc). Check `git grep "seed: true" src/party/seed.ts` on main; if it is not there, set this row to `blocked` and stop.
 - **Read first:**
   - `src/party/seed.ts`: `buildSeedDocs`, `ensureSeed`; `src/party/contest.ts`: `buildContestSeedDocs`.
