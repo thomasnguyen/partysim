@@ -1,8 +1,8 @@
 // Stage 3's "Pulse" beside the phone: the same party record the guest page writes,
 // read live (a second tab on this browser updates it through the db's storage events). Closed, it is one line per
 // feature and fits at 1440x900; "See all" opens the detail in place.
-import { useState, type FormEvent, type ReactNode } from 'react'
-import { HOSTED, partyDb, useCollection } from '../party/db'
+import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
+import { HOSTED, partyDb, useCollection, type Collection, type Doc } from '../party/db'
 import type { CommentDoc, PollDoc, ReplyDoc, SlotDoc, VoteDoc } from '../party/seed'
 import { useToy } from '../state/store'
 import { ContestTop3, CrownSwitch, useContestBoard } from './Contest'
@@ -89,6 +89,41 @@ function AskPolls({ polls }: { polls: PollDoc[] }) {
         </button>
       </form>
     </div>
+  )
+}
+
+/** every collection the seed fills; `opens` is the invite's own record, never seeded */
+const SEEDED: Collection[] = ['replies', 'comments', 'potluck', 'polls', 'votes', 'signups', 'contest']
+const isSeed = (d: Doc) => d.seed === true
+
+/** the invented demo guests, one tap to remove; a doc without the flag is the host's or a real guest's and stays */
+function ClearDemo() {
+  const lists = [
+    useCollection('replies'),
+    useCollection('comments'),
+    useCollection('potluck'),
+    useCollection('polls'),
+    useCollection('votes'),
+    useCollection('signups'),
+    useCollection('contest'),
+  ]
+  const flagged = SEEDED.flatMap((c, i) => lists[i].filter(isSeed).map((d) => ({ c, id: d.id })))
+  const [armed, setArmed] = useState(false)
+  useEffect(() => {
+    if (!armed) return
+    const t = window.setTimeout(() => setArmed(false), 4000)
+    return () => window.clearTimeout(t)
+  }, [armed])
+  if (!flagged.length) return null
+  const tap = () => {
+    if (!armed) return setArmed(true)
+    for (const f of flagged) partyDb.remove(f.c, f.id)
+    setArmed(false)
+  }
+  return (
+    <button type="button" className={`pulse__clear${armed ? ' is-armed' : ''}`} onClick={tap} data-testid="invite-clear-demo">
+      {armed ? 'Remove the demo guests, slots, polls and posts? Tap again' : 'Clear the demo guests'}
+    </button>
   )
 }
 
@@ -186,6 +221,7 @@ export function Pulse() {
         </span>
         <small>{replies.length} answered</small>
       </p>
+      <ClearDemo />
 
       <div className="pulse__counts">
         {KINDS.map((k, i) => {
