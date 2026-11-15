@@ -1,71 +1,134 @@
-# PartySim
+<h1 align="center"><img src="https://raw.githubusercontent.com/thomasnguyen/partysim-media/main/loops/readme-banner.jpg" alt="PartySim: your house, haunted" width="880"></h1>
 
-Your party invite is a horror movie trailer set in your own house.
+**Simulate your Halloween party in a haunted 3D model of your own house.**
 
-A host imports or draws a floor plan, adds photos of each room, and the app generates a haunted 3D toy version. They plan the night—guests, events, scares, music—then watch it play out with 50 simulated guests. The shop shows real products with prices within budget. The trailer exports as MP4. Each guest gets a phone-first link: trailer, RSVP, potluck, polls, costume contest and wall.
+**[Open the app](https://hauntplan-kiro.netlify.app/)** · [A guest's invite](https://hauntplan-kiro.netlify.app/?invite=1&to=Mabel) · [Video](https://youtu.be/TODO) · [The `.kiro` folder](.kiro)
 
-**Live app:** [hauntplan-kiro.netlify.app](https://hauntplan-kiro.netlify.app/)
+![Night falls on the house, Flow names the drinks line and a second table fixes it, then a guest's RSVP walks up the path](https://raw.githubusercontent.com/thomasnguyen/partysim-media/main/loops/h0-hero-880.avif)
 
-Built for [Kiroween 2026](https://kiroween.devpost.com/).
+Built with Kiro for [Kiroween 2026](https://kiroween.devpost.com/), Costume Contest category.
 
-## Features
+### Try it in a minute
 
-### Host journey
+1. [Open the app](https://hauntplan-kiro.netlify.app/) on a laptop. The house is a real floor plan, already at the party.
+2. Tap the sun in the top pill. The house turns over to night, room by room.
+3. Tap **Flow** on the left. One sentence names the night's worst spot; tap its fix and the same night replays.
+4. Tap **Shop**. Every prop in the house is a real product with a price.
+5. Tap **Preview my invite**. That is what each guest gets on their phone.
 
-- **Your house.** Start from one of two fictional samples (Corner Cottage or Long Bungalow), or import a floor plan as JSON. The editor fixes rooms, walls, doors and yard margins.
-- **Room photos.** Drop or upload four photos (front yard, living room, dining room, backyard). The app shows them alongside AI-rendered previews of each room in the chosen decor look.
-- **The night.** Play, pause and scrub through an 8 pm to 2 am timeline. Up to 80 guests arrive, queue for drinks, join events, get scared by the reaper, and leave.
-- **Events.** Add games, moments and scares from the library. Each has a pitch, run-by, bring list, prize and music cue. The camera leans into the action when an event starts.
-- **Vibe and insight.** A readout shows the party's overall mood. The insight tag points at the worst problem with a one-tap fix you can replay.
-- **Decor and shop.** Three looks (Graveyard, Apothecary, Carnivale) apply to the whole house. The catalog shows real products with prices; the budget totals against your target.
-- **Trailer export.** A cinematic camera flight with title cards, saved as an MP4 with audio.
-- **Invite link.** A phone-first guest page with the trailer, RSVP, potluck sign-up, polls, costume contest and wall.
+## What it does
 
-### Guest journey
+**1. It simulates the night.**
 
-Open an invite link on any phone. The trailer plays, then the guest can:
+- Up to 80 guests arrive with friends, queue for drinks, talk in circles, dance and jump when the reaper moves. Each has a mood and a reason when it drops.
+- Flow, a heat map of the crowd, shows where people pile up. One sentence names the worst spot and offers a one-tap fix.
+- The night replays on the same seed (the same guests making the same choices), so before and after compare fairly. The numbers are illustrative.
 
-- RSVP (Going / Can't go)
-- Claim a potluck slot
-- Vote in the host's polls
-- Enter the costume contest
-- Post on the wall
+![Flow names the drinks line, one tap adds a second drinks table, and the same night replays](https://raw.githubusercontent.com/thomasnguyen/partysim-media/main/loops/r2-the-fix-label.avif)
 
-Guests see the same 3D house at night, but no HUD or editing tools.
+**2. You play with it.**
 
-## Run locally
+- Set a room's light, shut a door, push furniture to the wall, drag the drinks table and the fire pit.
+- Place scare cues on the timeline (flicker a room, slam a door, roll fog) and add trouble (the ice runs out, the power trips).
+- Decor goes onto a shopping list of real products with prices, buy links and a total against your budget.
+
+![Point at a line on the shopping list and its pumpkins lift and glow in the house](https://raw.githubusercontent.com/thomasnguyen/partysim-media/main/loops/r7-shop-glow-label.avif)
+
+**3. The night becomes the invite.**
+
+- Each guest gets a link with their name on it. A 22-second trailer flies through the house.
+- On a phone, with no account, guests RSVP, claim a potluck slot, vote, enter the costume contest and post on the wall.
+- When a guest taps Going, a figure with their name walks up the path on the host's screen.
+
+<p align="center"><img src="https://raw.githubusercontent.com/thomasnguyen/partysim-media/main/loops/r3-door.avif" width="360" alt="A guest's phone: their name on the front door, a tap, and the door swings open into the trailer"></p>
+
+**4. It starts from your floor plan.** Upload a picture of a floor plan and its walls, rooms and doors are read from the drawn wall lines; anything uncertain is listed to check. Or draw one, or use one of three invented samples.
+
+![A sample floor plan draws itself and the walls rise out of it; then a house gets its photos, a look dresses it, the list adds up, and night falls](https://raw.githubusercontent.com/thomasnguyen/partysim-media/main/loops/s0-setup-v2-label.avif)
+
+## How Kiro was used
+
+Three Kiro surfaces built it: the **Kiro IDE** (its 12 commits are tagged `[Kiro IDE]`), **Kiro CLI** (its spec mode wrote [the front door's spec](.kiro/specs/door-enter)), and the **Kiro Crew** (the scheduled builds below). Everything Kiro reads is in [`/.kiro`](.kiro):
+
+| What | Count | Where |
+|---|---|---|
+| Specs | 30 (318 of 355 tasks ticked) | [`.kiro/specs`](.kiro/specs) |
+| Steering files | 12, in all four inclusion modes | [`.kiro/steering`](.kiro/steering) |
+| Hooks | 9, in 5 files | [`.kiro/hooks`](.kiro/hooks) |
+| Custom agents | 8, each with its own write scope | [`.kiro/agents`](.kiro/agents) |
+| Powers | 2: Netlify Deployment (from the Kiro catalog) and a read-only Convex power | [`.kiro/powers`](.kiro/powers) |
+| MCP servers | 1 (Playwright, for screenshots) | [`mcp.json`](.kiro/settings/mcp.json) |
+| Roadmap briefs | 65 one-page briefs | [`.kiro/roadmap`](.kiro/roadmap) |
+
+Build and lint passed on three overnight builds that were wrong on screen, so every change is judged on pictures:
+
+- **Specs and briefs** end in acceptance lines a screenshot can settle. Bigger features get a spec; small fixes get a one-page brief.
+- **Steering** says [verify by looking](.kiro/steering/verify.md): a before and an after picture.
+- **Hooks** lint on every save, build after each spec task, refuse writes to env files, and check on stop that `/.kiro` stays committed.
+- **The reviewer** ([`reviewer.json`](.kiro/agents/reviewer.json)) can't edit code. It answers PASS or FAIL per acceptance line, with the pictures attached.
+- **A seeded night** lets a picture prove a fix changed nothing else: the same seed replays the same numbers.
+- **Correctness properties** are stated in 11 of the 30 specs (for example, "a shut door never cuts the party off"). [`scripts/sim-night.mjs`](scripts/sim-night.mjs) replays seeded nights headless to check them.
+
+### The Crew
+
+![The Kiro Crew: Dracula writes the brief, Frankenstein builds, the Grim Reaper passes or fails it on pictures, the Ferryman opens the pull request](https://raw.githubusercontent.com/thomasnguyen/partysim-media/main/loops/crew.png)
+
+A [Kiro Crew](docs/kiroween/kiro-crew.md) of eight Bots named for monsters works through the roadmap on a schedule, each build in its own git worktree (its own copy of the repo).
+
+![Kiro Crew's run log, 13 November, 10:20 to 11:25 pm: Frankenstein looks for a row to build every 15 minutes, the Grim Reaper judges, the Ferryman opens pull requests every 30 minutes](https://raw.githubusercontent.com/thomasnguyen/partysim-media/main/loops/crew-log.jpg)
+
+The Crew opened 59 pull requests, and all 59 are on `main`. Frankenstein built 39 of them. Two examples:
+
+- **[Pull request #6](https://github.com/thomasnguyen/hauntplan-kiro/pull/6).** Adding a second drinks table made the wait go from 3 minutes to 8, because guests walking to a table were not counted in its line. The brief spelled out the fix, Frankenstein applied it, and the Grim Reaper's picture shows 3 → 2 on the same night.
+- **A number that told the wrong story.** With the food moved out to the lawn, the replay still counted guests stuck where the table used to stand. [Pull request #58](https://github.com/thomasnguyen/hauntplan-kiro/pull/58) counts plates served instead: 33 → 48 on the same night. The Grim Reaper passed it on a main-vs-branch picture.
+
+### What Kiro did not do
+
+Kiro did not write every line. PartySim started as a fast prototype and moved into this repository on 9 November 2026. The Crew's work is credited on [its pull requests](https://github.com/thomasnguyen/hauntplan-kiro/pulls?q=is%3Apr), not in commit trailers: 11 commits carry a Kiro co-author line, and some Kiro work carries none (the front door is one). Much of the rest was written with other AI help. The Crew moves a roadmap row only as far as "in review".
+
+## What's next
+
+The guest logic is not about Halloween: friends, talk circles, lines, boredom between events, light, music and the layout work for any party. Weddings are first (Holly Trang, who art-directed PartySim, plans them), then birthdays, holiday parties and dinners at home.
+
+## Run it locally
+
+Needs Node 22 or newer.
 
 ```bash
 npm install
 npm run dev        # http://localhost:5173
 ```
 
-URL shortcuts for testing:
-- `/?stage=setup` — host stage 1 (house, photos, night settings)
-- `/?stage=invite` — host stage 3 (invite link and reply pulse)
-- `/?invite=1&to=Mabel` — guest page preview
-- `/?perf` — performance probe
-
-The shared party record uses [Convex](https://convex.dev). Without `VITE_CONVEX_URL` the app stores everything in the browser. Run the backend with `npm run convex` alongside `npm run dev`.
-
-## Stack
-
-- React 19, TypeScript
-- three.js via React Three Fiber for 3D
-- zustand for state
-- Vite for build
-- plain CSS with CSS variables for theming
-- Convex for the backend (production deployment at https://abundant-jay-632.convex.cloud)
-
-See [ARCHITECTURE.md](ARCHITECTURE.md) for how it fits together. Agent and Kiro instructions are in [AGENTS.md](AGENTS.md) and [docs/kiroween/.kiro/](docs/kiroween/.kiro/).
-
-## Build and lint
+With no backend the app uses a sample house and keeps the party record in the browser. For the shared record, run [Convex](https://convex.dev) in a second terminal:
 
 ```bash
-npm run build      # typecheck + production bundle
-npm run lint       # oxlint with type awareness
+npm run convex     # convex dev: asks you to log in the first time
 ```
+
+It writes `CONVEX_DEPLOYMENT` and `VITE_CONVEX_URL` to `.env.local`; restart `npm run dev` after.
+
+Optional, set with `npx convex env set`: `AI_PROXY_URL`, `AI_PROXY_TOKEN`, `PLAN_READER_MODEL`, `COHOST_MODEL`. Without them the plan reader is off and Jack the co-host answers from a script.
+
+```bash
+npm run check      # build and lint
+```
+
+## Project map
+
+```
+src/
+  layout/ editor/   the floor plan
+  sim/              the simulation, pure TypeScript
+  scene/            the 3D house and guests
+  insight/ shop/    the fix, the shopping list
+  trailer/ party/   the invite, the guest's replies
+  ui/               host stages and guest page
+convex/             backend
+.kiro/              specs, steering, hooks, agents, powers, roadmap
+```
+
+See [ARCHITECTURE.md](ARCHITECTURE.md) and [docs/FEATURES.md](docs/FEATURES.md).
 
 ## License
 
-MIT
+[MIT](LICENSE)
