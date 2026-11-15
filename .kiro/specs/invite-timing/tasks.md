@@ -25,7 +25,7 @@ task ends with `npm run check`, and the last ones are checked by looking.
   - [x] 3.1 New file src/party/opens.ts: `recordOpen(name, firstLoadAt)` with the pref guard, wrapped so it never throws into the page
     - the doc holds only `by` and `at`
     - _Requirements: 1.1, 1.2, 1.6, 6.1, 6.2_
-  - [x] 3.2 `GuestPage` in `src/ui/Invite.tsx` calls it from an effect, once per mount, only when `isGuestBoot()` is true; a name typed late fires it with the original load time
+  - [x] 3.2 `GuestCard` (under `live && isGuestBoot()`) in `src/ui/Invite.tsx` calls it from an effect, once per mount, only when `isGuestBoot()` is true; a name typed late fires it with the original load time
     - the stage 3 phone frame (`GuestCard` alone) records nothing
     - _Requirements: 1.3, 1.5, 6.3, 6.4, 6.5_
   - [x] 3.3 A second device adds its own doc; check the summary will take the earliest
@@ -56,9 +56,11 @@ task ends with `npm run check`, and the last ones are checked by looking.
     - _Requirements: 5.3, 3.7_
   - [x] 7.2 An old-shaped record (replies only): the card says "not recorded" for the median and counts the answers
     - _Requirements: 5.1, 5.2_
-  - [ ] 7.3 Dev deployment, two browsers: open the guest link on the phone width, tap Going then Maybe; the laptop's card changes without a reload
+  - [x] 7.3 Dev deployment, two browsers: open the guest link on the phone width, tap Going then Maybe; the laptop's card changes without a reload
+    - Verified headless: Playwright, party `kiro-p3-test-*`; the card appeared on open and read "1 answered: 1 going", then "1 maybe. 1 changed their answer." with no reload. `docs/local/evidence/invite-timing/hosted-two-browser.json` and the two screenshots.
     - _Requirements: 1.1, 2.2, 3.9_
-  - [ ] 7.4 Console: `partyDb.list('opens')` shows only `id`, `at`, `by`; the network tab shows no request to any other host
+  - [x] 7.4 Console: `partyDb.list('opens')` shows only `id`, `at`, `by`; the network tab shows no request to any other host
+    - Verified headless (evidence file opens-check, under docs/local/evidence/invite-timing): the open doc has only `id`, `at`, `by`; requests went to localhost and the app's own Convex host only. A scripted browser, not the devtools network tab.
     - _Requirements: 6.1, 6.2, 6.5_
   - [x] 7.5 Log the result and one honest miss in `docs/local/status.md`; roadmap row to `in review`, never `done`
     - _Requirements: 3.8_

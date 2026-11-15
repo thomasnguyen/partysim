@@ -39,9 +39,9 @@ export interface ReplyDoc extends Doc {
 
 ### Recording the open
 
-`GuestPage` (`src/ui/Invite.tsx`) calls `recordOpen` from an effect, once per mount. The host's stage 3 phone frame
-renders `GuestCard` directly, not `GuestPage`, so it never records (Requirement 1.5). The effect runs only when
-`isGuestBoot()` is true.
+`GuestCard` (`src/ui/Invite.tsx`) calls `recordOpen` from an effect, once per mount, only under `live && isGuestBoot()`.
+The host's stage 3 phone frame renders `GuestCard` without `live`, so it never records (Requirement 1.5). `GuestCard`
+holds the guest's name, so a name typed late still records with the original load time.
 
 ```
 firstLoadAt = module-level new Date().toISOString() taken when the guest page first renders
