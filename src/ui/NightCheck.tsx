@@ -35,7 +35,7 @@ export function nightLines(n: Night, startMin: number) {
   const drinks = n.drinks.line > 0 ? `${n.drinks.line} ${n.drinks.line === 1 ? 'guest' : 'guests'}${wait}` : `no line${wait}`
   const home = n.firstHome.minute === null ? 'nobody leaves before the end' : `about ${clock(startMin + n.firstHome.minute)}`
   return {
-    busiest: { label: `Busiest place at ${at}`, text: busiest },
+    busiest: { label: `Where it jams at ${at}`, text: busiest },
     drinks: { label: `Drinks line at ${at}`, text: drinks },
     home: { label: 'First guest heading home', text: home },
   }

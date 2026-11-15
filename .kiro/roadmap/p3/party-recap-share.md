@@ -11,7 +11,7 @@
      Half answered within 11 min of opening it.
      2 of 6 potluck slots claimed, 5 poll votes, 3 wall posts.
      The rehearsal said, and the night said:
-     Busiest place at 10 pm: the side gate (about 9:40 pm). Night: <the host's note, or "no note">
+     Where it jams at 10 pm: the side gate (about 9:40 pm). Night: <the host's note, or "no note">
      Drinks line at 10 pm: 6 guests, about 4 min each. Night: <note>
      First guest home: about 11:20 pm. Night: <note>
      The rehearsal is an illustrative simulation, not a forecast.
