@@ -2,7 +2,7 @@
   "format": "kiro-session-export-v1",
   "metadata": {
     "session_id": "a5c5cd44-5292-436c-a386-5ba441f7d35e",
-    "cwd": "/Users/thomasnguyen/Desktop/hauntplan-kiro",
+    "cwd": "~/Desktop/hauntplan-kiro",
     "created_at": "2026-11-10T03:40:36.979482Z",
     "updated_at": "2026-11-10T03:41:35.769729Z",
     "title": "Bootstrap a local COPY of the existing Hauntplan app into this repository. This is not a rewrite and must not be represented as Kiro-authored imple...",
@@ -172,7 +172,7 @@
                   },
                   {
                     "kind": "text",
-                    "data": "**Result: success.**\n\n- The archive of commit `127649c0` was extracted into `/Users/thomasnguyen/Desktop/hauntplan-kiro` (tracked files only — no `.git`, `.env.local`, `docs/local`, or `node_modules`).\n- `npm run build` passed: TypeScript compiled clean, Vite bundled 864 modules, output in `dist/`. No errors; one pre-existing warning about `__dirname` in `vite.config.ts` and a chunk-size advisory, both cosmetic and from the source as-is."
+                    "data": "**Result: success.**\n\n- The archive of commit `127649c0` was extracted into `~/Desktop/hauntplan-kiro` (tracked files only — no `.git`, `.env.local`, `docs/local`, or `node_modules`).\n- `npm run build` passed: TypeScript compiled clean, Vite bundled 864 modules, output in `dist/`. No errors; one pre-existing warning about `__dirname` in `vite.config.ts` and a chunk-size advisory, both cosmetic and from the source as-is."
                   }
                 ],
                 "meta": {
@@ -251,7 +251,7 @@
       "permissions": {
         "filesystem": {
           "allowed_read_paths": [
-            "/Users/thomasnguyen/Desktop/hauntplan-kiro"
+            "~/Desktop/hauntplan-kiro"
           ],
           "allowed_write_paths": [],
           "denied_read_paths": [],
@@ -274,7 +274,7 @@
         "content": [
           {
             "kind": "text",
-            "data": "Bootstrap a local COPY of the existing Hauntplan app into this repository. This is not a rewrite and must not be represented as Kiro-authored implementation. Source: /Users/thomasnguyen/Desktop/comingtoyourhouse at commit 127649c0de4b0bdad1fd486fe03dfedf8f3b1cda. Run exactly: git -C /Users/thomasnguyen/Desktop/comingtoyourhouse archive 127649c0de4b0bdad1fd486fe03dfedf8f3b1cda | tar -x -C /Users/thomasnguyen/Desktop/hauntplan-kiro . It copies tracked files only; never copy .git, .env.local, docs/local, or node_modules. Then run npm run build in this directory. Do not edit source files, commit, push or deploy. Report the result and stop."
+            "data": "Bootstrap a local COPY of the existing Hauntplan app into this repository. This is not a rewrite and must not be represented as Kiro-authored implementation. Source: ~/Desktop/comingtoyourhouse at commit 127649c0de4b0bdad1fd486fe03dfedf8f3b1cda. Run exactly: git -C ~/Desktop/comingtoyourhouse archive 127649c0de4b0bdad1fd486fe03dfedf8f3b1cda | tar -x -C ~/Desktop/hauntplan-kiro . It copies tracked files only; never copy .git, .env.local, docs/local, or node_modules. Then run npm run build in this directory. Do not edit source files, commit, push or deploy. Report the result and stop."
           }
         ],
         "meta": {
@@ -444,7 +444,7 @@
               "name": "shell",
               "input": {
                 "__tool_use_purpose": "Bootstrap the Hauntplan app by archiving and extracting from the source repo",
-                "command": "git -C /Users/thomasnguyen/Desktop/comingtoyourhouse archive 127649c0de4b0bdad1fd486fe03dfedf8f3b1cda | tar -x -C /Users/thomasnguyen/Desktop/hauntplan-kiro ."
+                "command": "git -C ~/Desktop/comingtoyourhouse archive 127649c0de4b0bdad1fd486fe03dfedf8f3b1cda | tar -x -C ~/Desktop/hauntplan-kiro ."
               }
             }
           }
@@ -482,7 +482,7 @@
               "kind": {
                 "BuiltIn": {
                   "ExecuteCmd": {
-                    "command": "git -C /Users/thomasnguyen/Desktop/comingtoyourhouse archive 127649c0de4b0bdad1fd486fe03dfedf8f3b1cda | tar -x -C /Users/thomasnguyen/Desktop/hauntplan-kiro .",
+                    "command": "git -C ~/Desktop/comingtoyourhouse archive 127649c0de4b0bdad1fd486fe03dfedf8f3b1cda | tar -x -C ~/Desktop/hauntplan-kiro .",
                     "working_dir": null
                   }
                 }
@@ -667,7 +667,7 @@
               "name": "shell",
               "input": {
                 "__tool_use_purpose": "Bootstrap without the trailing dot argument",
-                "command": "git -C /Users/thomasnguyen/Desktop/comingtoyourhouse archive 127649c0de4b0bdad1fd486fe03dfedf8f3b1cda | tar -x -C /Users/thomasnguyen/Desktop/hauntplan-kiro"
+                "command": "git -C ~/Desktop/comingtoyourhouse archive 127649c0de4b0bdad1fd486fe03dfedf8f3b1cda | tar -x -C ~/Desktop/hauntplan-kiro"
               }
             }
           }
@@ -705,7 +705,7 @@
               "kind": {
                 "BuiltIn": {
                   "ExecuteCmd": {
-                    "command": "git -C /Users/thomasnguyen/Desktop/comingtoyourhouse archive 127649c0de4b0bdad1fd486fe03dfedf8f3b1cda | tar -x -C /Users/thomasnguyen/Desktop/hauntplan-kiro",
+                    "command": "git -C ~/Desktop/comingtoyourhouse archive 127649c0de4b0bdad1fd486fe03dfedf8f3b1cda | tar -x -C ~/Desktop/hauntplan-kiro",
                     "working_dir": null
                   }
                 }
@@ -890,7 +890,7 @@
               "name": "shell",
               "input": {
                 "__tool_use_purpose": "Run npm run build to verify the extracted app compiles",
-                "command": "cd /Users/thomasnguyen/Desktop/hauntplan-kiro && npm run build 2>&1"
+                "command": "cd ~/Desktop/hauntplan-kiro && npm run build 2>&1"
               }
             }
           }
@@ -928,7 +928,7 @@
               "kind": {
                 "BuiltIn": {
                   "ExecuteCmd": {
-                    "command": "cd /Users/thomasnguyen/Desktop/hauntplan-kiro && npm run build 2>&1",
+                    "command": "cd ~/Desktop/hauntplan-kiro && npm run build 2>&1",
                     "working_dir": null
                   }
                 }
@@ -1104,7 +1104,7 @@
           },
           {
             "kind": "text",
-            "data": "**Result: success.**\n\n- The archive of commit `127649c0` was extracted into `/Users/thomasnguyen/Desktop/hauntplan-kiro` (tracked files only — no `.git`, `.env.local`, `docs/local`, or `node_modules`).\n- `npm run build` passed: TypeScript compiled clean, Vite bundled 864 modules, output in `dist/`. No errors; one pre-existing warning about `__dirname` in `vite.config.ts` and a chunk-size advisory, both cosmetic and from the source as-is."
+            "data": "**Result: success.**\n\n- The archive of commit `127649c0` was extracted into `~/Desktop/hauntplan-kiro` (tracked files only — no `.git`, `.env.local`, `docs/local`, or `node_modules`).\n- `npm run build` passed: TypeScript compiled clean, Vite bundled 864 modules, output in `dist/`. No errors; one pre-existing warning about `__dirname` in `vite.config.ts` and a chunk-size advisory, both cosmetic and from the source as-is."
           }
         ]
       }

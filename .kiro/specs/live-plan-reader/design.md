@@ -14,7 +14,7 @@ The proxy may make one repair request for a malformed model reply. Four reads ca
 
 ## Deployment
 
-Deploy the existing `/Users/thomasnguyen/Desktop/ai-proxy` source as `hauntplan-ai-proxy` under the same Cloudflare account. Register the existing locally stored PartySim token in that Worker using its SHA-256 hash in `PROJECT_TOKEN_HASHES`. The RoomDone `ai-proxy` Worker is not modified. Set the dedicated Worker's URL and token in PartySim's production Convex environment. Deploy Convex functions before exposing the reader. Netlify only needs the existing public `VITE_CONVEX_URL`.
+Deploy the existing `~/Desktop/ai-proxy` source as `hauntplan-ai-proxy` under the same Cloudflare account. Register the existing locally stored PartySim token in that Worker using its SHA-256 hash in `PROJECT_TOKEN_HASHES`. The RoomDone `ai-proxy` Worker is not modified. Set the dedicated Worker's URL and token in PartySim's production Convex environment. Deploy Convex functions before exposing the reader. Netlify only needs the existing public `VITE_CONVEX_URL`.
 
 ## Verification
 
