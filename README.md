@@ -26,6 +26,10 @@ Built with Kiro for [Kiroween 2026](https://kiroween.devpost.com/), Costume Cont
 
 ![Flow names the drinks line, one tap adds a second drinks table, and the same night replays](https://raw.githubusercontent.com/thomasnguyen/partysim-media/main/loops/r2-the-fix-label.avif)
 
+- **Ask Jack.** Jack, the co-host, reads the night and answers in plain words, with a fix you can tap and replay.
+
+<p align="center"><img src="https://raw.githubusercontent.com/thomasnguyen/partysim-media/main/loops/r9-jack-story.avif" width="420" alt="Ask Jack, the co-host, what's wrong with the night: he names the dining room at 10 pm and offers to put out path lights and replay the same night"></p>
+
 **2. You play with it.**
 
 - Set a room's light, shut a door, push furniture to the wall, drag the drinks table and the fire pit.
