@@ -82,10 +82,6 @@ The Crew opened 59 pull requests, and all 59 are on `main`. Frankenstein built 3
 - **[Pull request #6](https://github.com/thomasnguyen/hauntplan-kiro/pull/6).** Adding a second drinks table made the wait go from 3 minutes to 8, because guests walking to a table were not counted in its line. The brief spelled out the fix, Frankenstein applied it, and the Grim Reaper's picture shows 3 → 2 on the same night.
 - **A number that told the wrong story.** With the food moved out to the lawn, the replay still counted guests stuck where the table used to stand. [Pull request #58](https://github.com/thomasnguyen/hauntplan-kiro/pull/58) counts plates served instead: 33 → 48 on the same night. The Grim Reaper passed it on a main-vs-branch picture.
 
-### What Kiro did not do
-
-Kiro did not write every line. PartySim started as a fast prototype and moved into this repository on 9 November 2026. The Crew's work is credited on [its pull requests](https://github.com/thomasnguyen/hauntplan-kiro/pulls?q=is%3Apr), not in commit trailers: 11 commits carry a Kiro co-author line, and some Kiro work carries none (the front door is one). Much of the rest was written with other AI help. The Crew moves a roadmap row only as far as "in review".
-
 ## What's next
 
 The guest logic is not about Halloween: friends, talk circles, lines, boredom between events, light, music and the layout work for any party. Weddings are first (Holly Trang, who art-directed PartySim, plans them), then birthdays, holiday parties and dinners at home.
