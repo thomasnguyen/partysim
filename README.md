@@ -26,6 +26,10 @@ Built with Kiro for [Kiroween 2026](https://kiroween.devpost.com/), Costume Cont
 
 ![Flow names the drinks line, one tap adds a second drinks table, and the same night replays](https://raw.githubusercontent.com/thomasnguyen/partysim-media/main/loops/r2-the-fix-label.avif)
 
+- **Every guest has a brain.** Thirst, hunger, space and fun, the friends they came with, and a memory of their night. They post about it as it happens; every post is a real moment from the simulation.
+
+![The party feed: guests post about their night as it plays, "40 minutes in the drinks line. 40." with +10 feel the same, "the reaper got me and i screamed and i LOVED it", "just met Flora by the drinks table"](https://raw.githubusercontent.com/thomasnguyen/partysim-media/main/loops/r10-feed-label.avif)
+
 - **Ask Jack.** Jack, the co-host, reads the night and answers in plain words, with a fix you can tap and replay.
 
 <p align="center"><img src="https://raw.githubusercontent.com/thomasnguyen/partysim-media/main/loops/r9-jack-story.avif" width="420" alt="Ask Jack, the co-host, what's wrong with the night: he names the dining room at 10 pm and offers to put out path lights and replay the same night"></p>
