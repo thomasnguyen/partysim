@@ -9,7 +9,7 @@ import { startPrediction, type NightCheck as Night } from '../insight/predict'
 import './nightcheck.css'
 
 const NOTES_KEY = 'night-notes'
-export type NoteId = 'busiest' | 'drinks' | 'home'
+type NoteId = 'busiest' | 'drinks' | 'home'
 type Notes = Record<NoteId, string>
 const NO_NOTES: Notes = { busiest: '', drinks: '', home: '' }
 /** host-only: kept on this device, never in the party record guests read; bad JSON reads as empty */
