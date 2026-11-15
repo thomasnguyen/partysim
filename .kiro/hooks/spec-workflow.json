@@ -1,0 +1,67 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Check the Kiro map at session start",
+      "description": "A session starts with one source of truth for steering, skills, agents and their paths.",
+      "trigger": "SessionStart",
+      "action": {
+        "type": "command",
+        "command": "node scripts/check-agent-files.mjs"
+      },
+      "timeout": 30
+    },
+    {
+      "name": "Keep specs traceable before a task",
+      "description": "A spec task starts only when task links, criterion ownership and cited paths are intact.",
+      "trigger": "PreTaskExec",
+      "action": {
+        "type": "command",
+        "command": "node scripts/spec-trace.mjs"
+      },
+      "timeout": 30
+    },
+    {
+      "name": "Keep specs traceable when saved",
+      "description": "Saving a spec checks every spec rather than leaving a broken requirement link for the next task.",
+      "trigger": "PostFileSave",
+      "matcher": "^\\.kiro/specs/.*\\.md$",
+      "action": {
+        "type": "command",
+        "command": "node scripts/spec-trace.mjs"
+      },
+      "timeout": 30
+    },
+    {
+      "name": "Check new Kiro files",
+      "description": "A newly created steering, hook, agent, power or spec file must join the repository map cleanly.",
+      "trigger": "PostFileCreate",
+      "matcher": "^\\.kiro/(steering|hooks|agents|powers|specs)/",
+      "action": {
+        "type": "command",
+        "command": "node scripts/check-agent-files.mjs"
+      },
+      "timeout": 30
+    },
+    {
+      "name": "Start requests with traceable specs",
+      "description": "Before a new request, surface a broken spec link while it is still small enough to fix.",
+      "trigger": "UserPromptSubmit",
+      "action": {
+        "type": "command",
+        "command": "node scripts/spec-trace.mjs"
+      },
+      "timeout": 30
+    },
+    {
+      "name": "Replay pure simulation properties at handoff",
+      "description": "A completed turn replays deterministic nights and checks accepted doors do not strand the default party.",
+      "trigger": "Stop",
+      "action": {
+        "type": "command",
+        "command": "node scripts/sim-props.mjs"
+      },
+      "timeout": 45
+    }
+  ]
+}
