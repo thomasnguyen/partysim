@@ -380,10 +380,13 @@
 .wall__meta time { margin-left: 4px; font-size: 12px; font-weight: 650; color: var(--peach-faint); }
 .wall__text { margin: 0; font-size: 14px; font-weight: 600; line-height: 1.38; color: var(--peach-dim); overflow-wrap: anywhere; }
 
-/* ---------- stage 3: Pulse, left of the phone, its top on the phone's top ---------- */
-.pulse {
+/* ---------- stage 3: Pulse and the invite numbers, one column left of the phone, its top on the phone's top ---------- */
+.inv__left {
   position: absolute; right: calc(100% + 34px); top: calc(50% - min(332px, 50%)); width: 284px;
-  max-height: calc(50% + min(332px, 50%)); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none;
+  max-height: calc(50% + min(332px, 50%)); display: flex; flex-direction: column; gap: 12px;
+}
+.pulse {
+  position: relative; flex: 0 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none;
   display: flex; flex-direction: column; gap: 12px; padding: 15px 16px 14px; border-radius: 20px;
   background: var(--glass-hover); backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur);
   box-shadow: 0 18px 48px rgba(0, 0, 0, .45), var(--glass-edge);
@@ -516,11 +519,13 @@
 
 /* the panel is wider than the gap at 1280: tuck it closer */
 @media (max-width: 1320px) and (min-width: 721px) {
-  .pulse { right: calc(100% + 22px); width: 260px; }
+  .inv__left { right: calc(100% + 22px); width: 260px; }
 }
 /* the phone: Pulse sits under the full-bleed card, the same compact card */
 @media (max-width: 720px) {
-  .pulse, .pulse.is-open { position: static; order: 2; width: auto; max-height: none; overflow: visible; margin: 16px var(--pad) 0; padding-bottom: 14px; -webkit-mask-image: none; mask-image: none; animation-name: pulse-fade; }
+  .inv__left { display: contents; }
+  .inv__left > .invnum { order: 2; flex: none; margin: 12px var(--pad) 0; }
+  .pulse, .pulse.is-open { position: static; flex: none; order: 2; width: auto; max-height: none; overflow: visible; margin: 16px var(--pad) 0; padding-bottom: 14px; -webkit-mask-image: none; mask-image: none; animation-name: pulse-fade; }
   @keyframes pulse-fade { from { opacity: 0; } to { opacity: 1; } }
 }
 

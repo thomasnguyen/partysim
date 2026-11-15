@@ -18,11 +18,13 @@ import { HOSTED, partyDb, useCollection } from '../party/db'
 import { ensureSeed, type ReplyDoc } from '../party/seed'
 import { GuestSections, JumpStrip, WhoChip, WhoList } from './GuestSheet'
 import { firstOf, myVariant, sameName, useWho, type Who } from './guestKit'
-import { allInviteLinks, copyText, inviteLink, inviteMessage, readLink, useAddressee, useInvite } from './inviteLink'
+import { recordOpen } from '../party/opens'
+import { allInviteLinks, copyText, inviteLink, isGuestBoot, inviteMessage, readLink, useAddressee, useInvite } from './inviteLink'
 import { cssVars } from './cssVars'
 import { REDUCED, matches } from './media'
 import { hasRestoredNight } from '../state/partySync'
 import { Pulse } from './GuestHost'
+import { InviteNumbers } from './InviteNumbers'
 import { DoorLayer } from './DoorLayer'
 import { GuestPoster } from './PosterButton'
 import { useDoor } from '../state/door'
@@ -31,6 +33,9 @@ import './invite.css'
 /* ---------- replies: the party record (src/party/db.ts) ---------- */
 
 type Answer = ReplyDoc['answer']
+
+/** when this page first rendered; a name typed later is still opened at this time */
+const firstLoadAt = new Date().toISOString()
 
 /** the guest's reply, read live from the party; the costume comes from their contest entry (one costume per guest) */
 function useReply(w: Who) {
@@ -44,7 +49,15 @@ function useReply(w: Who) {
       // the look this phone picked rides along, so the figure that walks up the host's path wears it
       const look = sameName(by, partyDb.me()) ? myVariant() : null
       const picked = look !== null && Number.isInteger(look) ? { look } : {}
-      if (cur) partyDb.update<ReplyDoc>('replies', cur.id, { answer: a, costume, ...picked })
+      if (cur) {
+        // the first-answer time is `at`, never sent here; a different answer counts as a change
+        if (cur.answer === a) {
+          if (picked.look === undefined || picked.look === cur.look) return
+          partyDb.update<ReplyDoc>('replies', cur.id, { costume, ...picked })
+          return
+        }
+        partyDb.update<ReplyDoc>('replies', cur.id, { answer: a, costume, ...picked, changes: (Number.isFinite(cur.changes) ? (cur.changes ?? 0) : 0) + 1, changedAt: new Date().toISOString() })
+      }
       else partyDb.add<ReplyDoc>('replies', { by, answer: a, costume, ...picked })
     })
   return { answer: mine?.answer ?? null, setAnswer: answer }
@@ -67,6 +80,10 @@ const shoutDate = (iso: string) => {
 function GuestCard({ to, date, startMin, events, cover, live, where }: { to: string; date: string; startMin: number; events: string | null; cover?: string | null; live?: boolean; where?: string }) {
   const w = useWho(to)
   const reply = useReply(w)
+  // only the guest's own page (live) records an open; the host's phone frame never does
+  useEffect(() => {
+    if (live && isGuestBoot() && w.who) recordOpen(w.who, firstLoadAt)
+  }, [live, w.who])
   const card = useRef<HTMLElement>(null)
   const stick = useRef<HTMLDivElement>(null)
   const [whoOpen, setWhoOpen] = useState(false)
@@ -188,7 +205,7 @@ function GuestCard({ to, date, startMin, events, cover, live, where }: { to: str
         {whoOpen && <WhoList me={w.who} />}
         <GuestSections w={w} startMin={startMin} />
         <GuestPoster name={to} />
-        <p className="gcard__fine">{HOSTED ? 'No account. The host sees your replies as you tap.' : 'No account. Your replies stay on this device for now.'}</p>
+        <p className="gcard__fine">{HOSTED ? 'No account. The host sees your replies as you tap.' : 'No account. Your replies stay on this device for now.'} The host can see when you open this.</p>
         {live && (
           <p className="gcard__brand">
             <img src={markPng} alt="" draggable={false} /> Made with PartySim
@@ -319,7 +336,10 @@ export function InviteStage() {
             )}
           </div>
         </aside>
-        <Pulse />
+        <div className="inv__left">
+          <Pulse />
+          <InviteNumbers />
+        </div>
       </div>
     </div>
   )

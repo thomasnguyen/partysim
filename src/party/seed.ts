@@ -11,7 +11,13 @@ export interface ReplyDoc extends Doc {
   costume: string
   /** the look the guest picked on this device (a COSTUMES index), when they picked one; else a name wears its hashed look */
   look?: number
+  /** later taps that set a different answer; absent in records saved before this field */
+  changes?: number
+  /** ISO time of the latest change */
+  changedAt?: string
 }
+/** `opens`: a guest's first load of their invite on one device; `by` is the name, `at` the load time. Nothing else is stored */
+export type OpenDoc = Doc
 /** `potluck`: a slot the host (by 'host') or a guest added; `claimedBy` is a first name or null */
 export interface SlotDoc extends Doc {
   item: string
@@ -49,7 +55,7 @@ export const buildSeedDocs = (): { collection: Collection; doc: Doc }[] => {
   /** every doc gets its id here, so a poll's votes can reference it before either is written anywhere */
   const push = <T extends Doc>(collection: Collection, doc: Omit<T, 'id'>): string => {
     const id = newDocId()
-    docs.push({ collection, doc: { id, ...doc } as unknown as Doc })
+    docs.push({ collection, doc: { id, seed: true, ...doc } as unknown as Doc })
     return id
   }
 

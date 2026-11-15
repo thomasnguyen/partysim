@@ -1,7 +1,7 @@
 // The party record every guest-side feature writes to.
 // Imported for its side effect: at load it listens for the browser's storage event, so another tab's writes reach subscribers.
 //
-// One party = one record with named collections (replies, comments, potluck, polls, contest, votes, signups).
+// One party = one record with named collections (replies, comments, potluck, polls, contest, votes, signups, opens).
 // Today it is localStorage on whichever device opened the page, seeded with invented guests so a demo
 // never looks empty; later a Convex adapter implements the same calls and nothing above changes.
 // Keys: `hauntplan.party.<partyId>.<collection>` (and `.<pref>` for this device's settings). The party id comes
@@ -9,7 +9,7 @@
 import { resolvePartyId } from './partyId'
 import { createConvexDb } from './convexDb'
 
-export type Collection = 'replies' | 'comments' | 'potluck' | 'polls' | 'contest' | 'votes' | 'signups'
+export type Collection = 'replies' | 'comments' | 'potluck' | 'polls' | 'contest' | 'votes' | 'signups' | 'opens'
 
 export interface Doc {
   id: string
