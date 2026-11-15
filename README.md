@@ -60,11 +60,11 @@ Three Kiro surfaces built it: the **Kiro IDE** (its commits are tagged `[Kiro ID
 
 | What | Count | Where |
 |---|---|---|
-| Specs | 30 (318 of 341 tasks ticked) | [`.kiro/specs`](.kiro/specs) |
+| Specs | 30 (311 of 347 tasks ticked) | [`.kiro/specs`](.kiro/specs) |
 | Steering files | 12, in all four inclusion modes | [`.kiro/steering`](.kiro/steering) |
-| Hooks | 9, in 5 files | [`.kiro/hooks`](.kiro/hooks) |
+| Hooks | 15, in 6 files, on 8 kinds of trigger | [`.kiro/hooks`](.kiro/hooks) |
 | Custom agents | 8, each with its own write scope | [`.kiro/agents`](.kiro/agents) |
-| Powers | 2: Netlify Deployment (from the Kiro catalog) and a read-only Convex power | [`.kiro/powers`](.kiro/powers) |
+| Powers | 3: Netlify Deployment (from the Kiro catalog), a read-only Convex power, and partysim-sim (the simulation's rules and property check) | [`.kiro/powers`](.kiro/powers) |
 | MCP servers | 1 (Playwright, for screenshots) | [`mcp.json`](.kiro/settings/mcp.json) |
 | Roadmap briefs | 65 one-page briefs | [`.kiro/roadmap`](.kiro/roadmap) |
 
@@ -72,10 +72,10 @@ Build and lint passed on three overnight builds that were wrong on screen, so ev
 
 - **Specs and briefs** end in acceptance lines a screenshot can settle. Bigger features get a spec; small fixes get a one-page brief.
 - **Steering** says [verify by looking](.kiro/steering/verify.md): a before and an after picture.
-- **Hooks** lint on every save, build after each spec task, refuse writes to env files, and check on stop that `/.kiro` stays committed.
+- **Hooks** lint on every save, build after each spec task, refuse writes to env files, trace every spec before a task runs, replay the simulation's properties when an agent stops, and check that `/.kiro` stays committed.
 - **The reviewer** ([`reviewer.json`](.kiro/agents/reviewer.json)) can't edit code. It answers PASS or FAIL per acceptance line, with the pictures attached.
 - **A seeded night** lets a picture prove a fix changed nothing else: the same seed replays the same numbers.
-- **Correctness properties** are stated in 12 of the 30 specs (for example, "a shut door never cuts the party off"). There is no property-testing library: [`scripts/sim-night.mjs`](scripts/sim-night.mjs) checks that a seed replays the same night, and the rest are checked by hand.
+- **Correctness properties** are stated in 13 of the 30 specs (for example, "a shut door never cuts the party off"). There is no property-testing library: [`scripts/sim-props.mjs`](scripts/sim-props.mjs) replays seeded nights headless and checks three of them, and a hook runs it when an agent stops. The rest are checked by hand.
 
 ### The Crew
 
