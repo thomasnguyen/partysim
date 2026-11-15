@@ -1,0 +1,19 @@
+/* The Check on the night card (NightCheck.tsx): three lines under the run of show's events. On paper each line gets a
+   blank ruled box to its right, so a pen fits. */
+.nightcheck { display: flex; flex-direction: column; gap: 6px; padding: 10px 4px 2px; border-top: 1px solid rgba(255, 227, 207, .14); }
+.nightcheck__title { margin: 0; font-size: 11.5px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--peach-dim); }
+.nightcheck__list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 5px; }
+.nightcheck__line { font-size: 13px; font-weight: 650; line-height: 1.35; color: var(--peach); text-wrap: pretty; }
+.nightcheck__line b { font-weight: 850; }
+.nightcheck__box { display: none; }
+.nightcheck__cap { margin: 0; font-size: 11.5px; font-weight: 650; color: var(--peach-faint); }
+@media print {
+  .ros .nightcheck { break-inside: avoid; border-top: 1px dashed var(--pen); padding: 12pt 0 0; gap: 8pt; }
+  .ros .nightcheck__title { font-size: 15pt; letter-spacing: 0; text-transform: none; }
+  .ros .nightcheck__list { gap: 8pt; }
+  .ros .nightcheck__row { display: grid; grid-template-columns: 1fr 2.6in; column-gap: 12pt; align-items: stretch; }
+  .ros .nightcheck__line { font-size: 11pt; }
+  .ros .nightcheck__box { display: block; min-height: 0.6in; border: 1px solid var(--pen); border-radius: 3pt; padding: 3pt 5pt; }
+  .ros .nightcheck__box i { font-style: normal; font-size: 8pt; font-weight: 700; }
+  .ros .nightcheck__cap { font-size: 9pt; }
+}
