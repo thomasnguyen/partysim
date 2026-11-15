@@ -8,6 +8,7 @@ import { useToy } from '../state/store'
 import { ContestTop3, CrownSwitch, useContestBoard } from './Contest'
 import { Disc, countVotes, firstOf, gamesOf, sameName, timeAgo, useFresh, useReady, useSignups } from './guestKit'
 import { cssVars } from './cssVars'
+import { DoorList } from './DoorList'
 import { X } from './icons'
 import { inviteLink } from './inviteLink'
 import { dateLabel, formatClock } from '../sim/clock'
@@ -244,6 +245,8 @@ export function Pulse() {
           {waiting.length ? `Waiting on ${waiting.length} · ${waiting.slice(0, 3).join(', ')}` : 'Everyone on the list has answered'}
         </p>
       )}
+
+      <DoorList replies={replies} names={names} />
 
       <ul className="pulse__lines">
         {lines.map((l, i) => (

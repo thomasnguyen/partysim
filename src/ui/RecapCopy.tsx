@@ -7,6 +7,7 @@ import { useCollection } from '../party/db'
 import type { CommentDoc, OpenDoc, ReplyDoc, SlotDoc, VoteDoc } from '../party/seed'
 import { inviteSummary } from '../party/inviteStats'
 import { recapText } from '../party/recap'
+import { readDoorTicks } from '../party/doorList'
 import { startPrediction, type NightCheck as Night } from '../insight/predict'
 import { inputsNow, nightLines, readNotes, SLICE_MS } from './NightCheck'
 import { copyText } from './inviteLink'
@@ -53,6 +54,7 @@ export function RecapCopy() {
     return recapText({
       dateText: dateLabel(date),
       summary,
+      came: readDoorTicks().length,
       check: l
         ? [
             { ...l.busiest, note: notes.busiest },

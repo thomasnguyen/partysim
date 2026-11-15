@@ -8,7 +8,7 @@ export interface RecapCheckLine {
   note: string
 }
 
-export function recapText(input: { dateText: string; summary: InviteSummary | null; check: readonly RecapCheckLine[] | null }): string | null {
+export function recapText(input: { dateText: string; summary: InviteSummary | null; check: readonly RecapCheckLine[] | null; /** door ticks: how many ticked; null or 0 when none */ came?: number | null }): string | null {
   const { summary: s, check } = input
   const lines = [`The night of ${input.dateText}`]
   if (s) {
@@ -24,6 +24,7 @@ export function recapText(input: { dateText: string; summary: InviteSummary | nu
     ].filter(Boolean)
     lines.push(`${bits.join(', ')}.`)
   }
+  if (s && input.came) lines.push(`${s.going} said going, ${input.came} came.`)
   if (check && check.length) {
     lines.push('The rehearsal said, and the night said:')
     for (const c of check) lines.push(`${c.label}: ${c.text}. Night: ${c.note.trim() || 'no note'}`)

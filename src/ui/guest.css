@@ -544,3 +544,14 @@
 }
 .pulse__clear:hover, .pulse__clear.is-armed { color: var(--peach); }
 .pulse__clear:active { transform: scale(.97); }
+
+/* Pulse: At the door */
+.doorlist { flex: none; display: flex; flex-direction: column; gap: 6px; padding-top: 10px; box-shadow: 0 -1px 0 rgba(255, 227, 207, .07); }
+.doorlist__toggle { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; padding: 0 2px; background: none; border: 0; color: var(--peach); font: inherit; font-size: 13px; font-weight: 800; cursor: pointer; }
+.doorlist__toggle small { font-size: 12px; font-weight: 700; color: var(--peach-dim); }
+.doorlist__body { display: flex; flex-direction: column; gap: 2px; }
+.doorlist__row { display: flex; align-items: center; gap: 9px; min-height: 44px; font-size: 13px; cursor: pointer; }
+.doorlist__row input { width: 20px; height: 20px; accent-color: var(--orange); flex: none; }
+.doorlist__row .disc { width: 20px; height: 20px; font-size: 10px; box-shadow: none; }
+.doorlist__row b { font-weight: 800; color: var(--peach); }
+.doorlist__row small { font-size: 12px; font-weight: 700; color: var(--peach-faint); }

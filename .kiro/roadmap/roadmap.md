@@ -105,7 +105,7 @@ need: record the invite, keep the setup, start clean, predict the night, compare
 | A "Check on the night" card of the simulation's predictions for this house, printable beside the run of show | `in review` | none (`p3/night-check-card`) | Three predictions with a time each and an "illustrative" caption; the printed sheet has a blank "What happened" column |
 | After the party the host writes what really happened against each prediction | `in review` | none (`p3/night-notes`) | A note per prediction survives a reload and is kept on this device only |
 | A post-party recap the host can copy: the invite numbers and the predictions against the night | `idea` | none (`p3/party-recap-share`) | "Copy recap" says "Copied" only when the clipboard write landed; the text has no guest names |
-| On the night the host ticks who arrived | `idea` | none (`p3/door-list`) | "2 of 5 here" under the Going list, kept across a reload |
+| On the night the host ticks who arrived | `in review` | none (`p3/door-list`) | "2 of 5 here" under the Going list, kept across a reload |
 
 ## Done
 
