@@ -1,20 +1,25 @@
 // A vision model's reading of a floor plan picture (rooms and openings in image pixels) -> a draft HousePlan.
 //
-// Pure: no DOM, no store. The steps, in order:
-// 1. turn the picture (in quarter turns) so the front door faces down, the plan model's south;
-// 2. cluster room edges into shared wall lines, then snap each line onto the dark wall band in the picture;
-// 3. take the scale from the room size labels against the snapped rectangles (wall thickness measured, not
-//    assumed), else the printed total area, else the model's estimate;
-// 4. to metres with the ground floor's top-left wall corner at plan (0, 0), so the picture lines up under the
+// Pure: no DOM, no store. The reader names the rooms and says roughly where they are; the picture's ink says
+// exactly where the walls and doors are. The steps, in order:
+// 1. stretch the reading onto the drawing's walls (small models box the rooms over the whole picture);
+// 2. the rooms as the drawing encloses them (drawnRooms.ts), each named by the reader room that fits it best,
+//    with the drawing's doors; when the walls cannot be read from the ink, the reader's own rectangles;
+// 3. turn the picture (in quarter turns) so the front door faces down, the plan model's south;
+// 4. without the drawing's rooms: cluster the reading's edges into wall lines, snapped onto the dark wall bands;
+// 5. take the scale from the room size labels against the rectangles (wall thickness measured, not assumed),
+//    else the printed total area, else the model's estimate;
+// 6. to metres with the ground floor's top-left wall corner at plan (0, 0), so the picture lines up under the
 //    editor by construction (Underlay.originPx / pxPerMeter);
-// 5. make the rooms tile: overlaps split, slivers absorbed, enclosed gaps filled;
-// 6. openings re-attached by geometry, fitted to their walls; exactly one front and one back door;
+// 7. make the rooms tile: overlaps split, slivers absorbed, enclosed gaps filled;
+// 8. openings re-attached by geometry, fitted to their walls; exactly one front and one back door;
 //    every room reachable; then compile, and whatever is still fatal becomes a doubt.
 import type { RawOpening, RawPlanRead, RawRoom } from '../../convex/planReaderPrompt'
 import type { HousePlan, PlanOpening, PlanRoom, Side } from '../layout/plan'
 import { HOUSE_PLAN_VERSION, SITE_DEFAULTS } from '../layout/plan'
 import type { RoomKind } from '../layout/types'
 import { compilePlan } from './compile'
+import { inkAlong, inkBox, roomsFromDrawing, wallIn, type Mask, type Rect } from './drawnRooms'
 import { MIN_ROOM, sideLine } from './geom'
 
 /** RGBA pixels of the exact image the model read */
@@ -40,13 +45,6 @@ const r2 = (v: number) => Math.round(v * 100) / 100
 
 /* ---------- pixels ---------- */
 
-interface Mask {
-  w: number
-  h: number
-  /** 1 where the picture is dark enough to be a wall */
-  dark: Uint8Array
-}
-
 const maskOf = (p: Pixels): Mask => {
   const n = p.width * p.height
   const dark = new Uint8Array(n)
@@ -70,26 +68,7 @@ const turnMask = (m: Mask): Mask => {
  * sized as a typical house. Used for the tracing paper when the reader is off or fails.
  */
 export function guessUnderlay(p: Pixels): { pxPerMeter: number; originPx: { x: number; y: number } } {
-  const m = maskOf(p)
-  const cols = new Uint32Array(m.w)
-  const rows = new Uint32Array(m.h)
-  for (let y = 0; y < m.h; y++) for (let x = 0; x < m.w; x++) if (m.dark[y * m.w + x]) {
-        cols[x]++
-        rows[y]++
-      }
-  // a wall run, not a stray letter: a column needs ink over a tenth of the picture's height
-  const span = (a: Uint32Array, need: number) => {
-    let lo = -1
-    let hi = -1
-    for (let i = 0; i < a.length; i++) {
-      if (a[i] < need) continue
-      if (lo < 0) lo = i
-      hi = i
-    }
-    return lo < 0 ? [0, a.length] : [lo, hi]
-  }
-  const [x0, x1] = span(cols, m.h * 0.1)
-  const [y0, y1] = span(rows, m.w * 0.1)
+  const { x0, x1, y0, y1 } = inkBox(maskOf(p))
   const long = Math.max(x1 - x0, y1 - y0, 1)
   return { pxPerMeter: long / GUESS_HOUSE_M, originPx: { x: x0, y: y0 } }
 }
@@ -103,6 +82,9 @@ const turnRead = (rooms: RawRoom[], openings: RawOpening[], h: number) => ({
   rooms: rooms.map((r) => ({ ...r, x0: h - r.y1, x1: h - r.y0, y0: r.x0, y1: r.x1, label_w_m: r.label_d_m, label_d_m: r.label_w_m })),
   openings: openings.map((o) => ({ ...o, side: TURN_SIDE[o.side], at: o.side === 'n' || o.side === 's' ? o.at : h - o.at })),
 })
+
+/** after one clockwise quarter turn, which rectangle edge each edge has become */
+const TURN_EDGE: Record<string, string> = { y1: 'x0', y0: 'x1', x0: 'y0', x1: 'y1' }
 
 /** quarter turns that bring a door on `side` (facing outward) to the bottom */
 const turnsFor = (side: Side) => ({ s: 0, w: 3, n: 2, e: 1 })[side]
@@ -179,13 +161,6 @@ function bandAt(m: Mask, vertical: boolean, c: number, spans: [number, number][]
   return pick
 }
 
-interface Rect {
-  x0: number
-  y0: number
-  x1: number
-  y1: number
-}
-
 /** cluster every level's room edges into lines and snap each line onto its wall band; returns band widths */
 function snapToWalls(rooms: (RawRoom & Rect)[], m: Mask, tol: number, reach: number): Map<string, number> {
   const widths = new Map<string, number>()
@@ -214,6 +189,102 @@ function snapToWalls(rooms: (RawRoom & Rect)[], m: Mask, tol: number, reach: num
     }
   }
   return widths
+}
+
+/* ---------- the reading onto the drawing ---------- */
+
+/** a per-axis stretch: v -> p0 + (v - u0) * k */
+interface Stretch {
+  u0: number
+  p0: number
+  k: number
+}
+const along = (s: Stretch, v: number) => s.p0 + (v - s.u0) * s.k
+
+/** how well the rectangles' sides lie on drawn walls once stretched: inked length over total length */
+function wallScore(rooms: Rect[], m: Mask, sx: Stretch, sy: Stretch): number {
+  let ink = 0
+  let len = 0
+  for (const r of rooms) {
+    const x0 = along(sx, r.x0)
+    const x1 = along(sx, r.x1)
+    const y0 = along(sy, r.y0)
+    const y1 = along(sy, r.y1)
+    const w = x1 - x0
+    const h = y1 - y0
+    ink += h * (inkAlong(m, true, x0, y0, y1) + inkAlong(m, true, x1, y0, y1)) + w * (inkAlong(m, false, y0, x0, x1) + inkAlong(m, false, y1, x0, x1))
+    len += 2 * (w + h)
+  }
+  return len ? ink / len : 0
+}
+
+/**
+ * Small vision models box the rooms in the right order and proportion but often stretched over the whole picture,
+ * the margins and title included. Find the stretch per axis that lays the rectangles' sides on the drawn walls:
+ * the reading as it is, and the reading's outline fitted inside the drawing's outer walls, each nudged to where the
+ * most of its sides sit on ink. The reading moves only when that is clearly better, so a careful reading is kept.
+ */
+function fitToDrawing(rooms: Rect[], m: Mask): { sx: Stretch; sy: Stretch } {
+  const ux0 = Math.min(...rooms.map((r) => r.x0))
+  const ux1 = Math.max(...rooms.map((r) => r.x1))
+  const uy0 = Math.min(...rooms.map((r) => r.y0))
+  const uy1 = Math.max(...rooms.map((r) => r.y1))
+  const same = { sx: { u0: ux0, p0: ux0, k: 1 }, sy: { u0: uy0, p0: uy0, k: 1 } }
+  if (ux1 - ux0 < 8 || uy1 - uy0 < 8) return same
+  const box = inkBox(m)
+  if (box.x1 - box.x0 < 8 || box.y1 - box.y0 < 8) return same
+  // the reading's outline runs along the middle of the outer walls: half a wall in from the ink's edge
+  const hw = (vertical: boolean, from: number, dir: 1 | -1) => wallIn(m, vertical, from, dir, vertical ? box.y0 : box.x0, vertical ? box.y1 : box.x1) / 2
+  const inside = {
+    x0: box.x0 + hw(true, box.x0, 1),
+    x1: box.x1 - hw(true, box.x1, -1),
+    y0: box.y0 + hw(false, box.y0, 1),
+    y1: box.y1 - hw(false, box.y1, -1),
+  }
+  const stretch = (u0: number, u1: number, p0: number, p1: number): Stretch => ({ u0, p0, k: (p1 - p0) / (u1 - u0) })
+  const fitted = { sx: stretch(ux0, ux1, inside.x0, inside.x1), sy: stretch(uy0, uy1, inside.y0, inside.y1) }
+
+  /** move each end of one axis's outline a few px at a time, keeping whatever lays more sides on walls */
+  const nudge = (fit: { sx: Stretch; sy: Stretch }) => {
+    let best = { ...fit, score: wallScore(rooms, m, fit.sx, fit.sy) }
+    for (const axis of ['sx', 'sy', 'sx', 'sy'] as const) {
+      const [u0, u1] = axis === 'sx' ? [ux0, ux1] : [uy0, uy1]
+      const s = best[axis]
+      const p0 = along(s, u0)
+      const p1 = along(s, u1)
+      const reach = Math.max(6, 0.05 * (p1 - p0))
+      for (const [range, step] of [
+        [reach, Math.max(1, reach / 12)],
+        [3, 1],
+      ]) {
+        const c0 = along(best[axis], u0)
+        const c1 = along(best[axis], u1)
+        for (let d0 = -range; d0 <= range; d0 += step) {
+          for (let d1 = -range; d1 <= range; d1 += step) {
+            if (c1 + d1 - (c0 + d0) < 8) continue
+            const trial = { ...best, [axis]: stretch(u0, u1, c0 + d0, c1 + d1) }
+            const score = wallScore(rooms, m, trial.sx, trial.sy)
+            if (score > best.score + 1e-6) best = { ...trial, score }
+          }
+        }
+      }
+    }
+    return best
+  }
+  const kept = nudge(same)
+  const moved = nudge(fitted)
+  return moved.score > kept.score + 0.05 ? moved : kept
+}
+
+/** the reading stretched onto the drawing: rooms, and where along its wall each opening sits */
+function stretchRead(rooms: (RawRoom & Rect)[], openings: RawOpening[], sx: Stretch, sy: Stretch) {
+  return {
+    rooms: rooms.map((r) => ({ ...r, x0: along(sx, r.x0), x1: along(sx, r.x1), y0: along(sy, r.y0), y1: along(sy, r.y1) })),
+    openings: openings.map((o) => {
+      const s = o.side === 'n' || o.side === 's' ? sx : sy
+      return { ...o, at: along(s, o.at), width: o.width * s.k }
+    }),
+  }
 }
 
 /* ---------- scale ---------- */
@@ -587,7 +658,29 @@ export function draftFromRead(raw: RawPlanRead, pixels: Pixels): Draft {
   if (levels.some((l) => l > groundLevel + 1)) doubts.push('Only the main floor and the one above it are kept; the other floors on the drawing were left out.')
   let openings: RawOpening[] = raw.openings.filter((o) => idOf.has(o.room)).map((o) => ({ ...o, room: idOf.get(o.room)!, to: o.to === 'outside' ? 'outside' : (idOf.get(o.to) ?? 'outside') }))
 
-  // 1. turn so the front door faces down
+  // 1. the reading laid onto the drawing's walls, when the reader boxed the rooms stretched or shifted
+  if (rooms.length) {
+    const { sx, sy } = fitToDrawing(rooms, mask)
+    const s = stretchRead(rooms, openings, sx, sy)
+    rooms = s.rooms
+    openings = s.openings
+  }
+
+  // 2. the rooms as the drawing encloses them, named by the reading, with the drawing's doors
+  const guess = scaleOf(rooms, new Map(), raw, guessUnderlay(pixels).pxPerMeter).ppm
+  let drawn = roomsFromDrawing(mask, rooms, openings, guess)
+  // door widths are judged in metres: once the drawn rooms give a truer scale, judge them again with it
+  const truer = drawn && scaleOf(drawn.rooms, drawn.widths, raw, guess)
+  if (truer && truer.source === 'label' && Math.abs(truer.ppm - guess) / guess > 0.08) drawn = roomsFromDrawing(mask, rooms, openings, truer.ppm) ?? drawn
+  let widths = new Map<string, number>()
+  if (drawn) {
+    rooms = drawn.rooms
+    openings = drawn.openings
+    widths = drawn.widths
+    doubts.push(...drawn.notes)
+  }
+
+  // 3. turn so the front door faces down
   let turns = 0
   const front = openings.find((o) => o.front && rooms.find((r) => r.id === o.room)?.level === 0)
   if (front) {
@@ -598,21 +691,25 @@ export function draftFromRead(raw: RawPlanRead, pixels: Pixels): Draft {
       openings = t.openings
       mask = turnMask(mask)
       ;[W, H] = [H, W]
+      widths = new Map([...widths].map(([key, v]) => {
+        const [i, f] = key.split(':')
+        return [`${i}:${TURN_EDGE[f]}`, v]
+      }))
     }
     if (turns) doubts.push(`The picture was turned ${turns === 2 ? 'upside down' : 'a quarter turn'} so the front door faces the street.`)
   }
 
-  // 2. one wall line per shared edge, snapped onto the drawn wall
-  const prelim = scaleOf(rooms, new Map(), raw, guessUnderlay(pixels).pxPerMeter)
-  const widths = snapToWalls(rooms, mask, 0.3 * prelim.ppm, Math.max(6, 0.6 * prelim.ppm))
-  // 3. the scale, now from the snapped rectangles and measured walls
+  // 4. without the drawing's rooms: one wall line per shared edge of the reading, snapped onto the drawn wall
+  const prelim = scaleOf(rooms, widths, raw, guessUnderlay(pixels).pxPerMeter)
+  if (!drawn) widths = snapToWalls(rooms, mask, 0.3 * prelim.ppm, Math.max(6, 0.6 * prelim.ppm))
+  // 5. the scale, now from the snapped rectangles and measured walls
   const scale = scaleOf(rooms, widths, raw, prelim.ppm)
   const ppm = scale.ppm
   if (scale.odd.length) doubts.push(`The size label${scale.odd.length > 1 ? 's' : ''} for ${scale.odd.join(', ')} ${scale.odd.length > 1 ? "don't" : "doesn't"} match the drawing; check ${scale.odd.length > 1 ? 'those rooms' : 'that room'}.`)
   // the reader often says so itself
   if (scale.source !== 'label' && !raw.doubts.some((d) => /\bscale\b/i.test(d))) doubts.push(scale.source === 'area' ? 'No room sizes were printed, so the scale comes from the total area.' : 'No sizes were printed, so the scale is a guess; drag a wall to a size you know.')
 
-  // 4. metres, the ground floor's top-left wall corner at plan (0, 0)
+  // 6. metres, the ground floor's top-left wall corner at plan (0, 0)
   const ground = rooms.filter((r) => r.level === 0)
   const base = ground.length ? ground : rooms
   const ox = Math.min(...base.map((r) => r.x0))
@@ -628,7 +725,7 @@ export function draftFromRead(raw: RawPlanRead, pixels: Pixels): Draft {
     return { id: r.id, name: r.name || 'Room', kind: r.kind, level: r.level, x0: r2((r.x0 - ox - dx) / ppm), y0: r2((r.y0 - oy - dy) / ppm), x1: r2((r.x1 - ox - dx) / ppm), y1: r2((r.y1 - oy - dy) / ppm), label: r.label, from: [r.id] }
   })
 
-  // 5. tile
+  // 7. tile
   unifyLines(m, 0.12)
   for (let pass = 0; pass < 12 && splitOverlaps(m); pass++) unifyLines(m, 0.05)
   doubts.push(...absorbSlivers(m))
@@ -651,7 +748,7 @@ export function draftFromRead(raw: RawPlanRead, pixels: Pixels): Draft {
     note: r.label ? `Label on the drawing: ${r.label}` : 'Read from the floor plan picture; no size label',
   }))
 
-  // 6. openings, re-attached to whatever room now sits on each side of the wall at that spot
+  // 8. openings, re-attached to whatever room now sits on each side of the wall at that spot
   const placed: Placed[] = []
   let oid = 0
   const place = (o: Omit<PlanOpening, 'id' | 't'>, axis: 'h' | 'v', c: number, u: number) => {
@@ -715,7 +812,8 @@ export function draftFromRead(raw: RawPlanRead, pixels: Pixels): Draft {
   const fronts = outsideDoors().filter((p) => p.o.front)
   for (const p of fronts.slice(1)) delete p.o.front
   let frontDoor: Placed | undefined = fronts[0]
-  const pref = (kinds: RoomKind[], side: Side) => (p: Placed) => (kinds.includes(roomOf(p).kind) ? 2 : 0) + (p.o.side === side ? 1 : 0)
+  // the side first: a drawn door on the street side is likelier the front than a door from a room the reader named
+  const pref = (kinds: RoomKind[], side: Side) => (p: Placed) => (p.o.side === side ? 2 : 0) + (kinds.includes(roomOf(p).kind) ? 1 : 0)
   if (!frontDoor) {
     frontDoor = outsideDoors().filter((p) => !p.o.back && roomOf(p).kind !== 'garage').sort((p, q) => pref(['entry', 'hall', 'living'], 's')(q) - pref(['entry', 'hall', 'living'], 's')(p))[0]
     if (frontDoor) {

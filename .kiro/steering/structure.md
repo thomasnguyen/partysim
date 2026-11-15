@@ -11,7 +11,7 @@ src/
   layout/            the plan model: types, three fictional samples, derive (levels, site, yard zones, courts), heights,
                      validate, ink (the plan's lines as the sheet draws them)
   editor/            plan editor: PlanEditor, ops (undo/redo), compile (plan -> Layout), geom, glyphs, readDraft
-                     (a floor plan picture's reading -> HousePlan)
+                     (a floor plan picture's reading -> HousePlan), drawnRooms (the rooms and doors its ink draws)
   plan/              Plan.tsx, the 2D thumbnail
   scene/             three.js world: Scene, House, Yard, Furniture, Features, Lighting, Atmosphere,
                      CameraRig (host camera + trailer flight), Crowd (instanced guests), Animatronic,

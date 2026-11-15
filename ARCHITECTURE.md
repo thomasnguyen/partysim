@@ -38,7 +38,7 @@ two allowances: `party/db.ts` exports the `useCollection` React hook, and the tr
 |---|---|---|
 | 1. Plan model (pure) | `layout/` | nothing in `src/` |
 | 2. Simulation (pure) | `sim/` | `layout/` |
-| 3. Domain (pure) | `party/`, `shop/catalog.ts`, `shop/decorPlan.ts` (where decorations go), `shop/places.ts` (decor and the list by place), `insight/analyze.ts` + `field.ts`, `trailer/timeline.ts` + `framing.ts` + `flight.ts`, `editor/compile.ts` + `ops.ts` + `geom.ts` + `readDraft.ts`, `cohost/` (Jack's context text, cards, reply check, script) | layers 1–2 |
+| 3. Domain (pure) | `party/`, `shop/catalog.ts`, `shop/decorPlan.ts` (where decorations go), `shop/places.ts` (decor and the list by place), `insight/analyze.ts` + `field.ts`, `trailer/timeline.ts` + `framing.ts` + `flight.ts`, `editor/compile.ts` + `ops.ts` + `geom.ts` + `readDraft.ts` + `drawnRooms.ts`, `cohost/` (Jack's context text, cards, reply check, script) | layers 1–2 |
 | 4. Stores | `state/store.ts` and the feature stores below | layers 1–3, other stores |
 | 5. Views | `scene/` (inside the Canvas), `ui/` (DOM), `editor/*.tsx`, `trailer/*.tsx` | anything below |
 
@@ -119,7 +119,7 @@ During the trailer, `trailer/TrailerSim.tsx` steps the world instead of `SimDriv
 | The DJ at the speaker: faint across the yard, up when the camera is in close (`scene/DjEar.tsx` writes `env.djNear`) or the DJ set is on or selected; the scene's beat follows its audio clock (`env.beatShift`) | `audio/dj.ts`, ticked from `audio/party.ts` |
 | Device-local party settings and device id | `PartyDb.pref` / `deviceId` in `party/db.ts` |
 | Jack the co-host: what he may do (the Action list), the night as text, his cards' numbers, the reply check, the scripted fallback, the model call | `CohostAction` in `cohost/types.ts`; `cohost/context.ts`, `cards.ts`, `validate.ts`, `scripted.ts`; `convex/cohost.ts` + `cohostPrompt.ts` + `cohostQuota.ts`; the panel `ui/Cohost.tsx` |
-| Reading a floor plan picture: the prompt and answer shape; the model call; reading -> HousePlan; file -> underlay | `convex/planReaderPrompt.ts`; `convex/planReader.ts`; `editor/readDraft.ts`; `state/readPlan.ts` (the contract the upload UI codes against) |
+| Reading a floor plan picture: the prompt and answer shape; the model call; reading -> HousePlan; the rooms, walls and doors as the picture draws them; file -> underlay | `convex/planReaderPrompt.ts`; `convex/planReader.ts`; `editor/readDraft.ts`; `editor/drawnRooms.ts`; `state/readPlan.ts` (the contract the upload UI codes against) |
 
 If you need one of these, import it. If you are about to type a number, colour or id that already exists
 somewhere, stop and import that instead.
