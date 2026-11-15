@@ -93,6 +93,11 @@ export function inviteSummary(input: {
   }
 }
 
+// A median of one answer is that guest's own time, so it is not "half of them".
+export function oneAnswerLine(ms: number): string {
+  return ms < 60_000 ? 'They answered in under a minute.' : `They answered within ${formatSpan(ms)} of opening it.`
+}
+
 export function formatSpan(ms: number): string {
   const min = ms / 60_000
   if (ms < 60_000) return 'under a minute'

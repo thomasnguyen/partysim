@@ -4,7 +4,7 @@ import { useToy } from '../state/store'
 import { nightsAway } from '../sim/clock'
 import { useCollection } from '../party/db'
 import type { CommentDoc, OpenDoc, ReplyDoc, SlotDoc, VoteDoc } from '../party/seed'
-import { formatSpan, inviteSummary } from '../party/inviteStats'
+import { formatSpan, inviteSummary, oneAnswerLine } from '../party/inviteStats'
 import './invitenumbers.css'
 
 export function InviteNumbers() {
@@ -29,7 +29,7 @@ export function InviteNumbers() {
         {s.answered} answered{answers ? `: ${answers}` : ''}.{s.changed > 0 && ` ${s.changed} changed their answer.`}
       </p>
       <p data-testid="invite-numbers-median">
-        {s.medianMs === null ? 'Opening to answering: not recorded.' : `Half of them answered within ${formatSpan(s.medianMs)} of opening it (over ${s.medianOver} ${s.medianOver === 1 ? 'guest' : 'guests'}).`}
+        {s.medianMs === null ? 'Opening to answering: not recorded.' : s.medianOver === 1 ? oneAnswerLine(s.medianMs) : `Half of them answered within ${formatSpan(s.medianMs)} of opening it (over ${s.medianOver} ${s.medianOver === 1 ? 'guest' : 'guests'}).`}
       </p>
       <p data-testid="invite-numbers-activity">
         {s.potluckSlots > 0 && `${s.potluckClaimed} of ${s.potluckSlots} potluck slots claimed · `}{s.pollVotes} poll {s.pollVotes === 1 ? 'vote' : 'votes'} · {s.wallPosts} wall {s.wallPosts === 1 ? 'post' : 'posts'}.

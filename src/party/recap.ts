@@ -1,5 +1,5 @@
 // The after-party message the host can send: the invite's figures and the rehearsal beside what the night said. Plain text, counts only.
-import { formatSpan, type InviteSummary } from './inviteStats'
+import { formatSpan, oneAnswerLine, type InviteSummary } from './inviteStats'
 
 export interface RecapCheckLine {
   label: string
@@ -16,7 +16,7 @@ export function recapText(input: { dateText: string; summary: InviteSummary | nu
     const opened = s.opened === 0 ? 'opens not recorded' : s.invited ? `${s.opened} of ${s.invited} opened it` : `${s.opened} opened it`
     const changed = s.changed > 0 ? `, ${s.changed} changed their mind` : ''
     lines.push(`The invite: ${opened}, ${s.answered} answered${answers ? ` (${answers})` : ''}${changed}.`)
-    lines.push(s.medianMs === null ? 'Opening to answering: not recorded.' : `Half answered within ${formatSpan(s.medianMs)} of opening it.`)
+    lines.push(s.medianMs === null ? 'Opening to answering: not recorded.' : s.medianOver === 1 ? oneAnswerLine(s.medianMs) : `Half answered within ${formatSpan(s.medianMs)} of opening it.`)
     const bits = [
       s.potluckSlots > 0 ? `${s.potluckClaimed} of ${s.potluckSlots} potluck slots claimed` : '',
       `${s.pollVotes} poll ${s.pollVotes === 1 ? 'vote' : 'votes'}`,
