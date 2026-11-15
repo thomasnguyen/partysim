@@ -18,7 +18,8 @@ import { HOSTED, partyDb, useCollection } from '../party/db'
 import { ensureSeed, type ReplyDoc } from '../party/seed'
 import { GuestSections, JumpStrip, WhoChip, WhoList } from './GuestSheet'
 import { firstOf, myVariant, sameName, useWho, type Who } from './guestKit'
-import { allInviteLinks, copyText, inviteLink, inviteMessage, readLink, useAddressee, useInvite } from './inviteLink'
+import { recordOpen } from '../party/opens'
+import { allInviteLinks, copyText, inviteLink, isGuestBoot, inviteMessage, readLink, useAddressee, useInvite } from './inviteLink'
 import { cssVars } from './cssVars'
 import { REDUCED, matches } from './media'
 import { hasRestoredNight } from '../state/partySync'
@@ -31,6 +32,9 @@ import './invite.css'
 /* ---------- replies: the party record (src/party/db.ts) ---------- */
 
 type Answer = ReplyDoc['answer']
+
+/** when this page first rendered; a name typed later is still opened at this time */
+const firstLoadAt = new Date().toISOString()
 
 /** the guest's reply, read live from the party; the costume comes from their contest entry (one costume per guest) */
 function useReply(w: Who) {
@@ -67,6 +71,10 @@ const shoutDate = (iso: string) => {
 function GuestCard({ to, date, startMin, events, cover, live, where }: { to: string; date: string; startMin: number; events: string | null; cover?: string | null; live?: boolean; where?: string }) {
   const w = useWho(to)
   const reply = useReply(w)
+  // only the guest's own page (live) records an open; the host's phone frame never does
+  useEffect(() => {
+    if (live && isGuestBoot() && w.who) recordOpen(w.who, firstLoadAt)
+  }, [live, w.who])
   const card = useRef<HTMLElement>(null)
   const stick = useRef<HTMLDivElement>(null)
   const [whoOpen, setWhoOpen] = useState(false)
