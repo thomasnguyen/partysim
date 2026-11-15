@@ -335,9 +335,11 @@ export function InviteStage() {
               </button>
             )}
           </div>
-          <InviteNumbers />
         </aside>
-        <Pulse />
+        <div className="inv__left">
+          <Pulse />
+          <InviteNumbers />
+        </div>
       </div>
     </div>
   )

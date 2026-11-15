@@ -32,7 +32,7 @@ export function InviteNumbers() {
         {s.medianMs === null ? 'Opening to answering: not recorded.' : `Half of them answered within ${formatSpan(s.medianMs)} of opening it (over ${s.medianOver} ${s.medianOver === 1 ? 'guest' : 'guests'}).`}
       </p>
       <p data-testid="invite-numbers-activity">
-        {s.potluckClaimed} of {s.potluckSlots} potluck slots claimed · {s.pollVotes} poll {s.pollVotes === 1 ? 'vote' : 'votes'} · {s.wallPosts} wall {s.wallPosts === 1 ? 'post' : 'posts'}.
+        {s.potluckSlots > 0 && `${s.potluckClaimed} of ${s.potluckSlots} potluck slots claimed · `}{s.pollVotes} poll {s.pollVotes === 1 ? 'vote' : 'votes'} · {s.wallPosts} wall {s.wallPosts === 1 ? 'post' : 'posts'}.
       </p>
       <p className="invnum__fine">Times come from the guests' own phones, so they are approximate.</p>
     </section>
