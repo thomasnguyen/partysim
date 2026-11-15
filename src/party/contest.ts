@@ -132,11 +132,11 @@ export function buildContestSeedDocs(): { collection: Collection; doc: Doc }[] {
     const entryId = newDocId()
     // the seeded winner (Hazel, index 0) gets a sample photo so the stage shows it
     const photo = i === 0 ? SEED_WINNER_PHOTO : undefined
-    docs.push({ collection: 'contest', doc: { id: entryId, by, costume: SEED_COSTUMES[i], device: `seed-${i}`, at, ...(photo ? { photo } : {}) } })
+    docs.push({ collection: 'contest', doc: { id: entryId, seed: true, by, costume: SEED_COSTUMES[i], device: `seed-${i}`, at, ...(photo ? { photo } : {}) } })
     for (let k = 0; k < SEED_VOTES[i]; k++, v++) {
       docs.push({
         collection: 'votes',
-        doc: { id: newDocId(), by: voters[v % voters.length].split(' ')[0], kind: 'contest', entryId, device: `seed-v${v}`, at },
+        doc: { id: newDocId(), seed: true, by: voters[v % voters.length].split(' ')[0], kind: 'contest', entryId, device: `seed-v${v}`, at },
       })
     }
   })
