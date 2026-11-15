@@ -30,6 +30,25 @@ const writeLocalSnapshot = (snapshot: PartySnapshot) => {
   }
 }
 
+const guestsKey = () => `hauntplan.guests.${partyDb.partyId}`
+/** the host's guest list: this device only, never in the party record guests can read */
+const readGuests = (): string[] => {
+  try {
+    const v: unknown = JSON.parse(localStorage.getItem(guestsKey()) ?? '[]')
+    return Array.isArray(v) ? v.filter((n): n is string => typeof n === 'string') : []
+  } catch {
+    return []
+  }
+}
+const writeGuests = (names: string[]) => {
+  try {
+    if (names.length) localStorage.setItem(guestsKey(), JSON.stringify(names))
+    else localStorage.removeItem(guestsKey())
+  } catch {
+    /* private mode: the list lasts the session */
+  }
+}
+
 interface Extras {
   partyId: string
   cues?: PartySnapshot['night']['cues']
@@ -70,9 +89,13 @@ export const hasRestoredNight = () => restored
  */
 export async function restorePartyNight(ownerHouseBooted = false) {
   const snapshot = client ? await client.query(api.parties.get, { partyId: partyDb.partyId }) : readLocalSnapshot()
-  if (!snapshot) return
-  useToy.getState().restoreNight(client ? withExtras(snapshot as PartySnapshot) : (snapshot as PartySnapshot), ownerHouseBooted && !isGuestBoot())
-  restored = true
+  if (snapshot) {
+    useToy.getState().restoreNight(client ? withExtras(snapshot as PartySnapshot) : (snapshot as PartySnapshot), ownerHouseBooted && !isGuestBoot())
+    restored = true
+  }
+  // set directly, not through setGuestNames: the restored target stays what the night saved
+  const names = isGuestBoot() ? [] : readGuests()
+  if (names.length) useToy.setState((s) => ({ party: { ...s.party, guestNames: names } }))
 }
 
 let saveTimer = 0
@@ -111,5 +134,8 @@ export function startPartySync() {
     if (a.every((v, i) => Object.is(v, b[i]))) return
     window.clearTimeout(saveTimer)
     saveTimer = window.setTimeout(save, DEBOUNCE_MS)
+  })
+  useToy.subscribe((state, prev) => {
+    if (state.party.guestNames !== prev.party.guestNames) writeGuests(state.party.guestNames)
   })
 }

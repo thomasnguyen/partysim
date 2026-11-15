@@ -25,6 +25,7 @@ import { REDUCED, matches } from './media'
 import { hasRestoredNight } from '../state/partySync'
 import { Pulse } from './GuestHost'
 import { InviteNumbers } from './InviteNumbers'
+import { RecapCopy } from './RecapCopy'
 import { DoorLayer } from './DoorLayer'
 import { GuestPoster } from './PosterButton'
 import { useDoor } from '../state/door'
@@ -339,6 +340,7 @@ export function InviteStage() {
         <div className="inv__left">
           <Pulse />
           <InviteNumbers />
+          <RecapCopy />
         </div>
       </div>
     </div>

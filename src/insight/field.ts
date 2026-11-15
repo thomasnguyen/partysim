@@ -211,6 +211,48 @@ export function accumulate(world: World | null) {
 }
 
 /**
+ * A private heat field for a second, throwaway world (insight/predict.ts), run in slices. Each `run` swaps the private
+ * field in, calls `fn`, and puts the live one back exactly as it was, so the live Flow heatmap keeps its history
+ * between slices and the private one keeps its own.
+ */
+export function scratchHeat() {
+  let mineHeat: HeatField = { ...heat, n: -1, world: null, heldFor: new Float32Array(ID_BITS), lens: LENSES.map(() => EMPTY) }
+  // a size no grid has, so reset() allocates fresh arrays instead of clearing the live ones
+  let mineFed: typeof fed = FED.map(() => EMPTY)
+  let mineSrc: typeof src = FED.map(() => new Uint8Array(0))
+  let mineSrc2: typeof src2 = FED.map(() => new Uint8Array(0))
+  return {
+    run<T>(fn: () => T): T {
+      const live = { ...heat }
+      const liveFed = fed.slice()
+      const liveSrc = src.slice()
+      const liveSrc2 = src2.slice()
+      Object.assign(heat, mineHeat)
+      for (let j = 0; j < FED_N; j++) {
+        fed[j] = mineFed[j]
+        src[j] = mineSrc[j]
+        src2[j] = mineSrc2[j]
+      }
+      try {
+        return fn()
+      } finally {
+        mineHeat = { ...heat }
+        mineFed = fed.slice()
+        mineSrc = src.slice()
+        mineSrc2 = src2.slice()
+        Object.assign(heat, live)
+        for (let j = 0; j < FED_N; j++) {
+          fed[j] = liveFed[j]
+          src[j] = liveSrc[j]
+          src2[j] = liveSrc2[j]
+        }
+        heat.version++
+      }
+    },
+  }
+}
+
+/**
  * Masked separable blur of `src` into `dst` (5-tap binomial, walkable cells only, renormalised so walls neither
  * darken nor bleed). Uses heat.tmp as scratch.
  */

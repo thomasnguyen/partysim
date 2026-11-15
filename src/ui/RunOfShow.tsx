@@ -14,6 +14,7 @@ import { EventGlyph, eventTone } from './EventChip'
 import { useShopLines } from './shopLines'
 import { Check, Link } from './icons'
 import { cssVars } from './cssVars'
+import { NightCheck } from './NightCheck'
 import { copyText } from './inviteLink'
 import './runofshow.css'
 
@@ -171,6 +172,7 @@ export function RunOfShow({ onDone }: { onDone: () => void }) {
           )
         })}
       </ol>
+      <NightCheck />
       <div className="ros__cards" data-testid="ros-cards">
         {sorted.map((ev) => {
           const rules = rulesOf(ev)

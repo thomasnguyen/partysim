@@ -5,7 +5,7 @@
   - `src/state/partySync.ts`: `restorePartyNight`, `startPartySync` (it returns early on a guest boot), `snapshotKey`, and the `EXTRA_KEY` pattern (`keepExtras`, `withExtras`): a device-local copy of fields the backend does not take.
   - `src/state/store.ts`: `setGuestNames` (it also sets `target` to the list length), `PartyState.guestNames`, `keepPlan`.
   - `src/ui/Setup.tsx`: the `setup-guest-names` textarea and what it calls on blur.
-- **Decision already made:** the list lives on this device only, in `localStorage`, keyed by party id: `hauntplan.guests.<partyId>`. It is not sent to Convex. The party record is readable by every guest whose link carries the party id, and the whole list (including people who never answer) is the host's business. If the owner wants it on every device, that is a separate decision.
+- **Owner decided, 14 Nov:** host-only data (this guest list, the night notes, the door ticks) stays on the host's device and never goes in the party record guests can read. The list lives in `localStorage`, keyed by party id: `hauntplan.guests.<partyId>`. It is not sent to Convex.
 - **Before you change code, shoot the before:** `node scripts/shots.mjs --url "/?stage=setup" --eval "__toyStore.getState().setGuestNames(['Mabel','Ozzie','Juniper','Basil'])" --eval "location.reload()" --only before` (the names are gone after the reload).
 - **Steps:**
   1. In `partySync.ts` add two small functions beside `readLocalSnapshot`: `readGuests(): string[]` (JSON array of strings from `hauntplan.guests.<partyId>`, else `[]`, never throws) and `writeGuests(names: string[])` (same key, try/catch for private mode; remove the key when the list is empty).

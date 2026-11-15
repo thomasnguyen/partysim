@@ -1,7 +1,7 @@
 # door-list: on the night, the host ticks who arrived
 - **Why:** the recap can say "5 said going" but not how many came. The host stands at the door on the night and can tick names as people arrive, on their phone.
 - **Size:** M · **After:** `guest-list-kept` and `invite-timing` (both on main; else `blocked`)
-- **Open question for the owner, decided here for now:** ticks stay on the host's device (`partyDb.pref('door-ticks')`, a JSON array of guest keys), not in the party record, because the record is readable by every guest. The owner may want them on a second phone (a co-host at the door); that needs a decision about who can read it.
+- **Owner decided, 14 Nov:** host-only data (the guest list, the night notes, these door ticks) stays on the host's device and never goes in the party record guests can read. Ticks go in `partyDb.pref('door-ticks')`, a JSON array of guest keys. No second-phone sync.
 - **Read first:** `src/ui/GuestHost.tsx` (`Pulse`, the Replies panel and `waiting`), `src/ui/guestKit.tsx` (`whoKey`, `sameName`), `src/party/inviteStats.ts`, the `PREP_KEY` pref pattern in `src/ui/RunOfShow.tsx`.
 - **Before you change code, shoot the before:** `node scripts/shots.mjs --url "/?stage=invite" --phone --only before`
 - **Steps:**

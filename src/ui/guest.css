@@ -525,6 +525,7 @@
 @media (max-width: 720px) {
   .inv__left { display: contents; }
   .inv__left > .invnum { order: 2; flex: none; margin: 12px var(--pad) 0; }
+  .inv__left > .inv__ghost { order: 3; flex: none; align-self: flex-start; margin: 12px var(--pad) 0; }
   .pulse, .pulse.is-open { position: static; flex: none; order: 2; width: auto; max-height: none; overflow: visible; margin: 16px var(--pad) 0; padding-bottom: 14px; -webkit-mask-image: none; mask-image: none; animation-name: pulse-fade; }
   @keyframes pulse-fade { from { opacity: 0; } to { opacity: 1; } }
 }
@@ -536,3 +537,22 @@
   .gsec.is-pending { opacity: 1; }
   .poll__fill, .jump__ring, .pulse__more, .pulse__morein, .pulse__meter i, .game__more, .game__morein, .game__how svg, .game__glyph { transition: none; }
 }
+
+.pulse__clear {
+  align-self: flex-start; margin: 6px 0 0; padding: 4px 0; border: 0; background: none; cursor: pointer;
+  font: inherit; font-size: 12.5px; font-weight: 700; color: var(--peach-faint); text-decoration: underline; text-underline-offset: 3px;
+  transition: color var(--dur-quick) var(--ease-glide), transform var(--dur-quick) var(--ease-glide);
+}
+.pulse__clear:hover, .pulse__clear.is-armed { color: var(--peach); }
+.pulse__clear:active { transform: scale(.97); }
+
+/* Pulse: At the door */
+.doorlist { flex: none; display: flex; flex-direction: column; gap: 6px; padding-top: 10px; box-shadow: 0 -1px 0 rgba(255, 227, 207, .07); }
+.doorlist__toggle { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; padding: 0 2px; background: none; border: 0; color: var(--peach); font: inherit; font-size: 13px; font-weight: 800; cursor: pointer; }
+.doorlist__toggle small { font-size: 12px; font-weight: 700; color: var(--peach-dim); }
+.doorlist__body { display: flex; flex-direction: column; gap: 2px; }
+.doorlist__row { display: flex; align-items: center; gap: 9px; min-height: 44px; font-size: 13px; cursor: pointer; }
+.doorlist__row input { width: 20px; height: 20px; accent-color: var(--orange); flex: none; }
+.doorlist__row .disc { width: 20px; height: 20px; font-size: 10px; box-shadow: none; }
+.doorlist__row b { font-weight: 800; color: var(--peach); }
+.doorlist__row small { font-size: 12px; font-weight: 700; color: var(--peach-faint); }
