@@ -5,7 +5,7 @@ The copied PartySim app has its own public repo, backend and live URL. The origi
 
 | Service | Current state (2026-11-09) |
 |---|---|
-| GitHub | [thomasnguyen/hauntplan-kiro](https://github.com/thomasnguyen/hauntplan-kiro) is public. GitHub detects the MIT license. The original code's provenance is in [PORT.md](PORT.md). |
+| GitHub | [thomasnguyen/partysim](https://github.com/thomasnguyen/partysim) is public. GitHub detects the MIT license. The original code's provenance is in [PORT.md](PORT.md). |
 | Netlify | [hauntplan-kiro.netlify.app](https://hauntplan-kiro.netlify.app) is live. Site ID: `ccfb3f64-8f4f-48d8-a4a9-c283e38bae30`. It builds `main` with `npm run build`, publishes `dist`, and uses Node 20. A read-only GitHub deploy key and push webhook are configured for automatic builds. |
 | Convex | The separate `hauntplan-kiro` project has dev deployment `fastidious-quail-387` and production deployment `abundant-jay-632`. Netlify's `VITE_CONVEX_URL` is `https://abundant-jay-632.convex.cloud`. The local `.env.local` points to this project's dev deployment. |
 | Cloudflare | `hauntplan-ai-proxy` is deployed in the same account from the existing `ai-proxy` source at `https://hauntplan-ai-proxy.corgi-quest.workers.dev`. Its only secret is PartySim's token hash. The RoomDone Worker is unchanged. |
