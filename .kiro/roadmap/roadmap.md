@@ -100,7 +100,7 @@ need: record the invite, keep the setup, start clean, predict the night, compare
 | Item | Status | Spec | Acceptance |
 |---|---|---|---|
 | The invite records when each guest opened and answered, and the host reads a "the invite" card in stage 3 | `ready` | `invite-timing` | Stage 3 shows opened, answered (going / maybe / can't), changed their mind, the median time to answer, potluck claims, poll votes and wall posts, all from the party record; old records without timestamps still load |
-| The guest list survives a reload; the rest of the night's setup is checked to survive too | `idea` | none (`p3/guest-list-kept`) | Reload and the same names are in `setup-guest-names`; the drinks tables, food, speaker and events are still in the house |
+| The guest list survives a reload; the rest of the night's setup is checked to survive too | `in review` | none (`p3/guest-list-kept`) | Reload and the same names are in `setup-guest-names`; the drinks tables, food, speaker and events are still in the house |
 | One tap clears the invented demo guests before the real invites go out | `idea` | none (`p3/clear-demo-guests`) | Replies reads "0 going" and the guest page's Bring list holds only the host's slots |
 | A "Check on the night" card of the simulation's predictions for this house, printable beside the run of show | `idea` | none (`p3/night-check-card`) | Three predictions with a time each and an "illustrative" caption; the printed sheet has a blank "What happened" column |
 | After the party the host writes what really happened against each prediction | `idea` | none (`p3/night-notes`) | A note per prediction survives a reload and is kept on this device only |
