@@ -1,0 +1,21 @@
+# invite-timing: when each guest opened and answered, and a "the invite" card
+- **Why:** the next real party is the first test of the invite. Afterwards the host cannot tell who opened the link, who answered, how fast, or who changed their mind. The party record keeps none of that.
+- **Size:** L · **After:** none · **Overlaps lane:** `src/ui/Invite.tsx` (several p2 rows edit it; merge their hunks, do not drop them)
+- **The spec is the brief:** `.kiro/specs/invite-timing/` (requirements.md, design.md, tasks.md). Do tasks 1 to 7 in order, one commit each. The design names every file, the shape of every doc, the card's copy and the hand-computed fixture to check against.
+- **Read first:**
+  - `.kiro/specs/invite-timing/design.md`, all of it.
+  - `convex/_generated/ai/guidelines.md` before touching `convex/docs.ts`.
+  - `src/party/db.ts` (`Collection`, `createLocalDb`), `src/party/convexDb.ts` (the hosted adapter), `src/party/seed.ts` (`ReplyDoc`, `buildSeedDocs`), `src/party/contest.ts` (`buildContestSeedDocs`).
+  - `src/ui/Invite.tsx`: `useReply` (the answer write), `GuestPage`, and `<Pulse />` in stage 3. `src/ui/guestKit.tsx`: `useWho`, `whoKey`, `sameName`.
+- **Before you change code, shoot the before:** `node scripts/shots.mjs --url "/?stage=invite" --only before` and, for the phone, `node scripts/shots.mjs --url "/?invite=1&to=Mabel" --phone --click guest-door --press Escape --only before`.
+- **Steps:** the seven tasks in `tasks.md`. Summary: add the `opens` collection and the two optional reply fields; flag seed docs; validate in `convex/docs.ts`; `recordOpen` in a new `src/party/opens.ts`; `inviteSummary` in a new `src/party/inviteStats.ts`; the card in a new `src/ui/InviteNumbers.tsx`; one foot sentence on the guest page.
+- **Check:** `npm run check` passes. Open the shots:
+  - 1440x900 `/?stage=invite`, after entering the design's fixture in the console: `invite-numbers` shows 3 opened, 3 answered (2 going, 1 can't), 1 changed, median 3 min over 2 guests, under the Replies panel, with no orange fill.
+  - 390x844 guest page, scrolled to its foot: "The host can see when you open this." on one block, not clipped.
+  - `partyDb.list('opens')` in the console: every doc has only `id`, `at`, `by`.
+- **Watch out:**
+  - `GuestCard` is rendered in two places: the host's phone frame (records nothing) and `GuestPage` (records). The effect belongs in `GuestPage`.
+  - Only the dev deployment gets the new validator. Do not run `npx convex deploy`. Say in your report that the production push is the owner's.
+  - The guest list (`invitedNames`) is empty after a reload until `guest-list-kept` lands; the card then says "N opened" with no "of M". That is correct, not a bug.
+  - Do not write `at` in the reply `update`. The first-answer time is that field.
+- **Do not touch:** `src/sim/**`, `src/scene/**`, the trailer, `convex/schema.ts`, `convex/parties.ts`, any collection's existing validator rule except the two reply additions, `.kiro/roadmap/north_star.md`.
