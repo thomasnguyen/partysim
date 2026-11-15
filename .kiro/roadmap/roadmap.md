@@ -92,6 +92,21 @@ Built by Kiro (Haiku 5.5) from its own specs; checked by eye before review.
 |---|---|---|---|
 | Ask Jack: a jack-o'-lantern co-host at the rail's foot answers questions about the night from the rehearsal and does the one thing he suggests in a tap; Decor and Yard become one tray | `in review` | `cohost-jack` | At 1440x900 the nudge names the night's jam; tapping it opens Jack, his reply and card, and the button changes the night (Done); with the backend off he still answers the three starters; no Jack on a phone or during the trailer |
 
+## Phase 4 · The real party
+
+The next Halloween party is the first real test of PartySim. The rows live in `p3.md` (briefs in `p3/`), in order of
+need: record the invite, keep the setup, start clean, predict the night, compare it, share the recap.
+
+| Item | Status | Spec | Acceptance |
+|---|---|---|---|
+| The invite records when each guest opened and answered, and the host reads a "the invite" card in stage 3 | `ready` | `invite-timing` | Stage 3 shows opened, answered (going / maybe / can't), changed their mind, the median time to answer, potluck claims, poll votes and wall posts, all from the party record; old records without timestamps still load |
+| The guest list survives a reload; the rest of the night's setup is checked to survive too | `idea` | none (`p3/guest-list-kept`) | Reload and the same names are in `setup-guest-names`; the drinks tables, food, speaker and events are still in the house |
+| One tap clears the invented demo guests before the real invites go out | `idea` | none (`p3/clear-demo-guests`) | Replies reads "0 going" and the guest page's Bring list holds only the host's slots |
+| A "Check on the night" card of the simulation's predictions for this house, printable beside the run of show | `idea` | none (`p3/night-check-card`) | Three predictions with a time each and an "illustrative" caption; the printed sheet has a blank "What happened" column |
+| After the party the host writes what really happened against each prediction | `idea` | none (`p3/night-notes`) | A note per prediction survives a reload and is kept on this device only |
+| A post-party recap the host can copy: the invite numbers and the predictions against the night | `idea` | none (`p3/party-recap-share`) | "Copy recap" says "Copied" only when the clipboard write landed; the text has no guest names |
+| On the night the host ticks who arrived | `idea` | none (`p3/door-list`) | "2 of 5 here" under the Going list, kept across a reload |
+
 ## Done
 
 - Three-stage host flow; plan editor; two sample houses.
