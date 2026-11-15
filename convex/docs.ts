@@ -1,10 +1,10 @@
-// The shared party record's seven collections. See .kiro/specs/shared-party-record/design.md.
+// The shared party record's eight collections. See .kiro/specs/shared-party-record/design.md.
 // `body` validation here mirrors the TypeScript shapes in src/party/seed.ts and src/party/contest.ts by hand,
 // since the schema's `body` column is `v.any()` (the shape differs per collection).
 import { mutation, query } from './_generated/server'
 import { v } from 'convex/values'
 
-const COLLECTIONS = ['replies', 'comments', 'potluck', 'polls', 'contest', 'votes', 'signups'] as const
+const COLLECTIONS = ['replies', 'comments', 'potluck', 'polls', 'contest', 'votes', 'signups', 'opens'] as const
 type Collection = (typeof COLLECTIONS)[number]
 const collectionValidator = v.union(...COLLECTIONS.map((c) => v.literal(c)))
 
@@ -16,6 +16,11 @@ function assertValidBody(collection: Collection, body: Body) {
   switch (collection) {
     case 'replies':
       if (!['going', 'maybe', 'cant'].includes(body.answer as string) || !isStr(body, 'costume')) throw new Error('bad reply')
+      if (body.changes !== undefined && typeof body.changes !== 'number') throw new Error('bad reply')
+      if (body.changedAt !== undefined && typeof body.changedAt !== 'string') throw new Error('bad reply')
+      return
+    case 'opens':
+      // `by` and `at` are the row's own columns; an open carries nothing else, and the summary ignores any other field
       return
     case 'comments':
       if (!isStr(body, 'text')) throw new Error('bad comment')
