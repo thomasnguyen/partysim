@@ -2,10 +2,27 @@
 // Computed once, when the run of show opens, from a private second world (insight/predict.ts); it never touches the live one.
 import { useEffect, useState } from 'react'
 import { useToy } from '../state/store'
+import { partyDb } from '../party/db'
 import { formatClock } from '../sim/clock'
 import { simFrame, type HostInputs, type WorldHandle } from '../sim/host'
 import { startPrediction, type NightCheck as Night } from '../insight/predict'
 import './nightcheck.css'
+
+const NOTES_KEY = 'night-notes'
+type NoteId = 'busiest' | 'drinks' | 'home'
+type Notes = Record<NoteId, string>
+const NO_NOTES: Notes = { busiest: '', drinks: '', home: '' }
+/** host-only: kept on this device, never in the party record guests read; bad JSON reads as empty */
+const readNotes = (): Notes => {
+  try {
+    const v: unknown = JSON.parse(partyDb.pref(NOTES_KEY) ?? '{}')
+    const o = v !== null && typeof v === 'object' ? (v as Record<string, unknown>) : {}
+    const pick = (k: NoteId) => (typeof o[k] === 'string' ? o[k].slice(0, 80) : '')
+    return { busiest: pick('busiest'), drinks: pick('drinks'), home: pick('home') }
+  } catch {
+    return NO_NOTES
+  }
+}
 
 const clock = (m: number) => formatClock(m, { minutes: 'nonzero' })
 
@@ -58,6 +75,9 @@ export function NightCheck() {
   const roomSettings = useToy((s) => s.roomSettings)
   const generation = useToy((s) => s.party.generation)
   const [night, setNight] = useState<Night | null>(null)
+  // held here, above the async card, so a recompute never drops what the host typed
+  const [notes, setNotes] = useState<Notes>(readNotes)
+  const save = (next: Notes) => partyDb.setPref(NOTES_KEY, JSON.stringify(next))
   useEffect(() => {
     const inputs = inputsNow()
     if (!inputs) return
@@ -103,13 +123,28 @@ export function NightCheck() {
             <span className="nightcheck__line">
               <b>{line.label}:</b> {line.text}
             </span>
+            <input
+              className="nightcheck__note"
+              data-testid={`night-note-${id.slice('night-check-'.length)}`}
+              type="text"
+              maxLength={80}
+              placeholder="What happened"
+              aria-label={`${line.label}: what happened`}
+              value={notes[id.slice('night-check-'.length) as NoteId]}
+              onChange={(e) => setNotes({ ...notes, [id.slice('night-check-'.length)]: e.target.value })}
+              onBlur={() => save(notes)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') save(notes)
+              }}
+            />
             <span className="nightcheck__box" aria-hidden="true">
-              <i>What happened</i>
+              {notes[id.slice('night-check-'.length) as NoteId] ? notes[id.slice('night-check-'.length) as NoteId] : <i>What happened</i>}
             </span>
           </li>
         ))}
       </ul>
       <p className="nightcheck__cap">Illustrative simulation of this house, not a forecast.</p>
+      <p className="nightcheck__cap">Notes stay on this device.</p>
     </section>
   )
 }
