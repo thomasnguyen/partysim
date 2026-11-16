@@ -64,7 +64,7 @@ event or the reaper is on screen; tags in `ui/` read it). `ui/` may import pure 
 | `useInspect` | `state/inspect.ts` | the guest whose card is open (by stable id), the guest under the pointer, the lens |
 | `usePlaces` | `state/placeDecor.ts` | the yard whose place panel is open, whether every place shows its tag, which places a tap dressed (and their undo) |
 | `usePlaySpeed` | `state/playSpeed.ts` | how fast the host's night plays (1x, 4x, 8x); `scene/SimDriver.tsx` scales its step budget by it, capped at `FAST_STEP_BUDGET_MS` a frame past 6 steps |
-| `useGuide` | `ui/guideStep.ts` | the first-visit guide's step (arrive, jump, fix, fixed, over); the first-seconds hold waits on it |
+| `useGuide` | `ui/guideStep.ts` | the first-visit guide's step (arrive, jump, fix, fixed, try, over); the first-seconds hold waits on the first four |
 | `useStockView` | `ui/stockView.ts` | whether the host's stock check sheet is open (from the shop sheet's Check stock chip) |
 
 Read inside `useFrame` with `useX.getState()`, never with a hook. Don't `setState` inside `useFrame`; the one

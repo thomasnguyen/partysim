@@ -1,6 +1,7 @@
 // The first-visit guide: one line under the pitch that walks a stranger through one night. The guests walk up, the
-// night skips ahead to its snag, the house offers the one-tap fix, the same night replays with it, then the invite.
-// Once per device; it quits the moment the visitor goes their own way, and never puts up more than this line.
+// night skips ahead to its snag, the house offers the one-tap fix, the same night replays with it, then the planner is
+// theirs, with a small "Try one" card (TryOne.tsx) once they pause. Once per device; it hands over the moment the
+// visitor goes their own way, and never puts up more than one thing at a time.
 import { useEffect } from 'react'
 import { useToy } from '../state/store'
 import { fixOf, useInsight } from '../insight/store'
@@ -8,6 +9,7 @@ import { useCohost } from '../state/cohost'
 import { partyDb } from '../party/db'
 import { clockLabel } from '../sim/clock'
 import { guiding, useGuide, type GuideStep } from './guideStep'
+import { TryOne } from './TryOne'
 import './guide.css'
 
 const PREF = 'guide-done'
@@ -27,10 +29,14 @@ const easeInOut = (t: number) => (t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 
 const frame = () => new Promise<void>((r) => requestAnimationFrame(() => r()))
 const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms))
 
-function finish() {
-  if (useGuide.getState().step === 'over') return
-  set('over')
+const over = () => set('over')
+
+/** the walk-through is over (done, or the visitor left it): the night plays on and the "Try one" card waits its turn */
+function handOver() {
+  if (!guiding(useGuide.getState().step)) return
+  set('try')
   partyDb.setPref(PREF, '1')
+  useToy.getState().playParty()
 }
 
 /** fast-forward to `minute` in view, then wait for the sim to arrive; false if the visitor left the guide on the way */
@@ -85,8 +91,9 @@ function useLine(step: GuideStep): string | null {
     case 'fix':
       return beat ? 'Same guests, same night, replayed with the fix.' : `Paused at ${clock}. Try the fix on the house.`
     case 'fixed':
-      return 'Next: the invite your guests get.'
+      return 'Same night, fixed. Now it’s yours.'
     case 'off':
+    case 'try':
     case 'over':
       return null
   }
@@ -126,9 +133,8 @@ export function Guide({ hold, ready, reveal }: { hold: boolean; ready: boolean; 
           // the guide says what Jack's nudge would, so his stays down this page load
           useCohost.getState().dismissNudge()
         } else {
-          useToy.getState().playParty()
           useInsight.getState().setShow(false)
-          finish()
+          handOver()
           reveal()
         }
       })
@@ -140,8 +146,7 @@ export function Guide({ hold, ready, reveal }: { hold: boolean; ready: boolean; 
   useEffect(() => {
     if (step !== 'arrive' && step !== 'jump') return
     const quit = () => {
-      if (useGuide.getState().step === 'jump') useToy.getState().playParty()
-      finish()
+      handOver()
       // the hold's own listener may be gone by the time this event reaches it (ending the guide re-runs its effect)
       reveal()
     }
@@ -164,28 +169,25 @@ export function Guide({ hold, ready, reveal }: { hold: boolean; ready: boolean; 
     if (step !== 'fixed') return
     const t = window.setTimeout(() => {
       reveal()
-      useToy.getState().playParty()
+      handOver()
     }, FIXED_HOLD_MS)
     return () => window.clearTimeout(t)
   }, [step, reveal])
 
-  // the fix's tag goes when Flow is turned off, and the guide with it; the invite or another stage ends it too
+  // a press elsewhere on the snag lets the planner in: the visitor is exploring, so the walk-through hands over (the
+  // fix's tag stays on the house for whenever they want it)
+  const beatOn = useInsight((s) => !!s.beat)
+  useEffect(() => {
+    if (step === 'fix' && !hold && !beatOn) handOver()
+  }, [step, hold, beatOn])
+
+  // the fix's tag goes when Flow is turned off, and the walk-through with it; the invite or another stage ends it too
   useEffect(() => {
     if (!guiding(step)) return
-    if (stage !== 'plan' || cinematic || ((step === 'fix' || step === 'fixed') && !show)) finish()
+    if (stage !== 'plan' || cinematic || ((step === 'fix' || step === 'fixed') && !show)) handOver()
   }, [step, stage, cinematic, show])
 
-  // once the planner is up after the fix, the next press anywhere but the invite means the visitor has the idea
-  useEffect(() => {
-    if (step !== 'fixed' || hold) return
-    const done = (e: Event) => {
-      if (e.target instanceof Element && e.target.closest('.cta')) return
-      finish()
-    }
-    window.addEventListener('pointerdown', done, { capture: true })
-    return () => window.removeEventListener('pointerdown', done, { capture: true })
-  }, [step, hold])
-
+  if (step === 'try') return <TryOne onDone={over} />
   if (!line) return null
   return (
     <div className={`guide guide--${step}`} data-testid="guide-line" role="status">

@@ -4,13 +4,15 @@ import { exposeDev } from '../dev'
 
 /**
  * off: not started (or not wanted). arrive: the guests walk up. jump: the night fast-forwards to its snag.
- * fix: paused on the snag, its one-tap fix offered (and replaying once tapped). fixed: the replay landed, the invite is next.
- * over: done, or the visitor went their own way.
+ * fix: paused on the snag, its one-tap fix offered (and replaying once tapped). fixed: the replay landed.
+ * try: the planner is up; once the visitor pauses, a small card offers three things to try, and doing any one closes it.
+ * over: done.
  */
-export type GuideStep = 'off' | 'arrive' | 'jump' | 'fix' | 'fixed' | 'over'
+export type GuideStep = 'off' | 'arrive' | 'jump' | 'fix' | 'fixed' | 'try' | 'over'
 
 export const useGuide = create<{ step: GuideStep }>(() => ({ step: 'off' }))
 
-export const guiding = (step: GuideStep) => step !== 'off' && step !== 'over'
+/** the steps the first-seconds hold waits on */
+export const guiding = (step: GuideStep) => step === 'arrive' || step === 'jump' || step === 'fix' || step === 'fixed'
 
 exposeDev('__guide', useGuide)

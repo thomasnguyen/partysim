@@ -1,5 +1,6 @@
 /* The first-visit guide (Guide.tsx): one glass line under the pitch, with a live dot. It swaps its words in place;
-   the only other thing it touches is a breath on the fix it points at, then on the invite button. */
+   the only other thing it touches is a breath on the fix it points at. Then the "Try one" card (TryOne.tsx) takes
+   the same slot. */
 .guide {
   display: flex; width: fit-content; align-items: center; gap: 9px; margin: 14px 0 0;
   padding: 8px 14px 8px 11px; border-radius: var(--r-pill);
@@ -11,9 +12,10 @@
   animation: guide-in var(--dur-arrive) var(--ease-pop) both;
   transition: translate var(--dur-stage) var(--ease-glide);
 }
-/* once the planner is up, the line steps right of the rail (rail.css: --pad + 128 px down, 92 px wide) */
+/* once the planner is up, the line (and the card after it) steps right of the rail (rail.css: --pad + 128 px down, 92 px wide) */
 @media (min-width: 721px) {
   .hud:not(.first-hold) .guide { translate: 104px 0; }
+  .try { translate: 104px 0; }
 }
 .guide__dot {
   flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--sun);
@@ -37,8 +39,52 @@
   0% { box-shadow: inset 0 0 0 1px rgba(255, 138, 61, .5), 0 0 0 0 rgba(255, 138, 61, .5); }
   70%, 100% { box-shadow: inset 0 0 0 1px rgba(255, 138, 61, .5), 0 0 0 9px rgba(255, 138, 61, 0); }
 }
-/* then the invite: two bumps once the planner has settled in (the doubled class outranks the reveal's animation: none) */
-.hud[data-guide='fixed'] .topright > .cta.cta { animation: cta-nudge 640ms var(--ease-glide) 2.2s 2; }
+
+/* "Try one": three chips on one glass card. A picked chip takes a ring and a tick, the others step back, the eyebrow
+   says so, and the card folds up and away. */
+.try {
+  width: fit-content; margin: 14px 0 0; padding: 9px 10px 10px; border-radius: var(--r-card);
+  background: var(--glass-fill); backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur);
+  box-shadow: var(--shadow-float), var(--glass-edge);
+  pointer-events: auto; transform-origin: 0 0;
+  /* backwards, not both: a filled transform would hold the fold and the chips' hover still */
+  animation: guide-in var(--dur-arrive) var(--ease-pop) backwards;
+  transition: opacity var(--dur-arrive) var(--ease-glide), transform var(--dur-arrive) var(--ease-glide);
+}
+.try.is-leaving { opacity: 0; transform: translateY(-8px) scale(.97); }
+.try__head { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 22px; padding: 0 2px 0 6px; }
+.try__eyebrow {
+  font-size: 11px; line-height: 14px; font-weight: 850; letter-spacing: .07em; text-transform: uppercase; color: var(--peach-faint);
+  animation: guide-swap var(--dur-arrive) var(--ease-glide) both;
+}
+.try.is-picked .try__eyebrow { color: var(--sun-core); }
+.try__close {
+  display: grid; place-items: center; width: 22px; height: 22px; border: 0; border-radius: 50%; padding: 0;
+  background: none; color: var(--peach-faint); cursor: pointer;
+  transition: background var(--dur-quick) var(--ease-glide), color var(--dur-quick) var(--ease-glide);
+}
+.try__close:hover { background: var(--chip); color: var(--peach); }
+.try__row { display: flex; gap: 6px; margin-top: 6px; }
+.try__chip {
+  position: relative; display: flex; align-items: center; gap: 7px; padding: 5px 13px 5px 6px; border: 0; border-radius: 12px;
+  background: var(--chip); color: var(--peach); font: inherit; font-size: 13.5px; line-height: 18px; font-weight: 800;
+  white-space: nowrap; cursor: pointer;
+  animation: guide-in var(--dur-arrive) var(--ease-pop) backwards; animation-delay: calc(120ms + var(--i, 0) * 50ms);
+  transition: background var(--dur-quick) var(--ease-glide), transform var(--dur-quick) var(--ease-glide), opacity var(--dur-base) var(--ease-glide);
+}
+.try__chip img { width: 28px; height: 28px; object-fit: contain; filter: drop-shadow(0 2px 4px rgba(0, 0, 0, .4)); transition: transform var(--dur-base) var(--ease-glide); }
+.try__chip:hover:not(:disabled) { background: var(--chip-hover); transform: translateY(-1px); }
+.try__chip:hover:not(:disabled) img { transform: rotate(-6deg) scale(1.08); }
+.try__chip:active:not(:disabled) { transform: scale(1.04, .95); transition-duration: var(--dur-instant); }
+.try__chip:disabled { cursor: default; }
+.try.is-picked .try__chip:not(.is-on) { opacity: .38; }
+.try__chip.is-on { box-shadow: inset 0 0 0 1.5px var(--sun); }
+.try__tick {
+  position: absolute; top: -5px; right: -5px; display: grid; place-items: center; width: 17px; height: 17px; border-radius: 50%;
+  background: var(--sun); color: var(--plum-deep); box-shadow: 0 2px 6px rgba(0, 0, 0, .35);
+  animation: try-tick var(--dur-arrive) var(--ease-snap) both;
+}
+@keyframes try-tick { from { opacity: 0; transform: scale(.3); } to { opacity: 1; transform: none; } }
 
 /* a phone has no sky beside the house: the line stands at the foot of the screen, over the timeline's slot, and once
    the night has its snag the pitch steps aside (it has been read by then) so the tags over the yard have the top */
@@ -49,8 +95,13 @@
     padding: 7px 13px 7px 10px; gap: 8px; font-size: 13px; line-height: 17px; transform-origin: 50% 100%;
   }
   .hero h1, .hero p { transition: opacity var(--dur-arrive) var(--ease-glide); }
-  .hud:is([data-guide='fix'], [data-guide='fixed']) .hero :is(h1, p) { opacity: 0; }
+  .hud:is([data-guide='fix'], [data-guide='fixed'], [data-guide='try']) .hero :is(h1, p) { opacity: 0; }
+  /* the card stands where the line stood, over the plan thumb's row; its chips stack the art over the words */
+  .try { position: fixed; left: var(--pad); right: var(--pad); bottom: calc(var(--pad) + 172px); width: auto; margin: 0; transform-origin: 50% 100%; }
+  .try__row { gap: 5px; }
+  .try__chip { flex: 1; flex-direction: column; gap: 2px; padding: 7px 4px 6px; font-size: 12px; line-height: 15px; }
+  .try__chip img { width: 30px; height: 30px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .guide, .guide__text, .guide__dot, .hud[data-guide='fix'] .insight-tag__act { animation: none; transition: none; }
+  .guide, .guide__text, .guide__dot, .hud[data-guide='fix'] .insight-tag__act, .try, .try__eyebrow, .try__chip, .try__tick { animation: none; transition: none; }
 }
