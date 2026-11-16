@@ -199,7 +199,8 @@ html:has(#boot:not(.landed)) .hero { opacity: 0; }
 
 /* A stranger's first seconds (ui/firstSeconds.ts): the house, the pitch and the one button hold the screen alone.
    visibility, not opacity, so the settle keyframes (which win over opacity) cannot show what is held back. */
-.hud.first-hold > :not(.wordmark, .hero, .topright),
+/* the first-visit guide's fix (Guide.tsx) is the one tag that may stand over the house during the hold */
+.hud.first-hold > :not(.wordmark, .hero, .topright, .insight-anchor),
 .hud.first-hold .topright > :not(.cta, .first-cap) { visibility: hidden; }
 /* the button breathes once, after the pitch has had time to be read; the list keeps its settle entrance */
 .hud.first-hold:not(.settle-pre) .topright > .cta {

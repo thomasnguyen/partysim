@@ -1,0 +1,56 @@
+/* The first-visit guide (Guide.tsx): one glass line under the pitch, with a live dot. It swaps its words in place;
+   the only other thing it touches is a breath on the fix it points at, then on the invite button. */
+.guide {
+  display: flex; width: fit-content; align-items: center; gap: 9px; margin: 14px 0 0;
+  padding: 8px 14px 8px 11px; border-radius: var(--r-pill);
+  background: var(--glass-fill); backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur);
+  box-shadow: var(--shadow-float), var(--glass-edge);
+  font-size: 14px; line-height: 18px; font-weight: 800; color: var(--peach); letter-spacing: -0.004em;
+  font-variant-numeric: tabular-nums;
+  transform-origin: 0 50%;
+  animation: guide-in var(--dur-arrive) var(--ease-pop) both;
+  transition: translate var(--dur-stage) var(--ease-glide);
+}
+/* once the planner is up, the line steps right of the rail (rail.css: --pad + 128 px down, 92 px wide) */
+@media (min-width: 721px) {
+  .hud:not(.first-hold) .guide { translate: 104px 0; }
+}
+.guide__dot {
+  flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--sun);
+  animation: guide-live 1.8s var(--ease-glide) infinite;
+}
+.guide__text { display: block; animation: guide-swap var(--dur-arrive) var(--ease-glide) both; }
+/* the fast-forward ticks its clock in place: no swap per minute */
+.guide--jump .guide__dot { background: var(--moon); animation-duration: .9s; }
+.guide--fixed .guide__dot { background: var(--peach); animation: none; }
+
+@keyframes guide-in { from { opacity: 0; transform: translateY(8px) scale(.96); } to { opacity: 1; transform: none; } }
+@keyframes guide-swap { from { opacity: 0; transform: translateY(5px); filter: blur(3px); } to { opacity: 1; transform: none; filter: none; } }
+@keyframes guide-live {
+  0% { box-shadow: 0 0 0 0 rgba(255, 201, 63, .55); }
+  70%, 100% { box-shadow: 0 0 0 7px rgba(255, 201, 63, 0); }
+}
+
+/* the fix the line points at breathes until it is tapped */
+.hud[data-guide='fix'] .insight-tag__act { animation: guide-ring 1.6s var(--ease-glide) .6s infinite; }
+@keyframes guide-ring {
+  0% { box-shadow: inset 0 0 0 1px rgba(255, 138, 61, .5), 0 0 0 0 rgba(255, 138, 61, .5); }
+  70%, 100% { box-shadow: inset 0 0 0 1px rgba(255, 138, 61, .5), 0 0 0 9px rgba(255, 138, 61, 0); }
+}
+/* then the invite: two bumps once the planner has settled in (the doubled class outranks the reveal's animation: none) */
+.hud[data-guide='fixed'] .topright > .cta.cta { animation: cta-nudge 640ms var(--ease-glide) 2.2s 2; }
+
+/* a phone has no sky beside the house: the line stands at the foot of the screen, over the timeline's slot, and once
+   the night has its snag the pitch steps aside (it has been read by then) so the tags over the yard have the top */
+@media (max-width: 720px) {
+  .guide {
+    position: fixed; left: 50%; bottom: calc(var(--pad) + 150px); translate: -50% 0;
+    width: max-content; max-width: calc(100vw - 2 * var(--pad));
+    padding: 7px 13px 7px 10px; gap: 8px; font-size: 13px; line-height: 17px; transform-origin: 50% 100%;
+  }
+  .hero h1, .hero p { transition: opacity var(--dur-arrive) var(--ease-glide); }
+  .hud:is([data-guide='fix'], [data-guide='fixed']) .hero :is(h1, p) { opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .guide, .guide__text, .guide__dot, .hud[data-guide='fix'] .insight-tag__act { animation: none; transition: none; }
+}

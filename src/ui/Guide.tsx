@@ -1,0 +1,198 @@
+// The first-visit guide: one line under the pitch that walks a stranger through one night. The guests walk up, the
+// night skips ahead to its snag, the house offers the one-tap fix, the same night replays with it, then the invite.
+// Once per device; it quits the moment the visitor goes their own way, and never puts up more than this line.
+import { useEffect } from 'react'
+import { useToy } from '../state/store'
+import { fixOf, useInsight } from '../insight/store'
+import { useCohost } from '../state/cohost'
+import { partyDb } from '../party/db'
+import { clockLabel } from '../sim/clock'
+import { guiding, useGuide, type GuideStep } from './guideStep'
+import './guide.css'
+
+const PREF = 'guide-done'
+/** `?guide` runs it again on a device that has seen it */
+const forced = new URLSearchParams(window.location.search).has('guide')
+/** the guests walk up this long before the night skips ahead (ms, from the house being up) */
+const ARRIVE_MS = 5200
+/** the fast-forward to the snag (ms); the sim catches up a little after on a slow machine */
+const JUMP_MS = 2800
+/** party minutes to try, in order, for a snag the sim can fix: 9:30 pm on an 8 pm night, then 10:30 */
+const SNAGS = [90, 150]
+/** the replay's verdict holds the screen alone this long before the planner settles in around it (ms) */
+const FIXED_HOLD_MS = 1600
+
+const set = (step: GuideStep) => useGuide.setState({ step })
+const easeInOut = (t: number) => (t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2)
+const frame = () => new Promise<void>((r) => requestAnimationFrame(() => r()))
+const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms))
+
+function finish() {
+  if (useGuide.getState().step === 'over') return
+  set('over')
+  partyDb.setPref(PREF, '1')
+}
+
+/** fast-forward to `minute` in view, then wait for the sim to arrive; false if the visitor left the guide on the way */
+async function skipTo(minute: number): Promise<boolean> {
+  const toy = useToy.getState()
+  const from = toy.party.minute
+  const quick = toy.reducedMotion || minute <= from
+  const t0 = performance.now()
+  for (;;) {
+    if (useGuide.getState().step !== 'jump') return false
+    const t = quick ? 1 : Math.min(1, (performance.now() - t0) / JUMP_MS)
+    useToy.getState().seekParty(from + (minute - from) * easeInOut(t))
+    if (t >= 1) break
+    await frame()
+  }
+  while (useToy.getState().party.seeking) {
+    if (useGuide.getState().step !== 'jump') return false
+    await frame()
+  }
+  return true
+}
+
+/** skip ahead to the first snag the sim has a fix for and pause on it; false when the night has none to offer */
+async function jump(): Promise<boolean> {
+  set('jump')
+  for (const minute of SNAGS) {
+    if (!(await skipTo(minute))) return false
+    useToy.getState().pauseParty()
+    const ins = useInsight.getState()
+    ins.setShow(true)
+    // the heat field picks up the new world on its next steps; give it a beat before reading it
+    await sleep(350)
+    if (useGuide.getState().step !== 'jump') return false
+    if (fixOf(ins.analyze().action)) return true
+    useToy.getState().playParty()
+  }
+  return false
+}
+
+/** what the line says now */
+function useLine(step: GuideStep): string | null {
+  const target = useToy((s) => s.party.target)
+  const minute = useToy((s) => s.party.minute)
+  const startMin = useToy((s) => s.party.startMin)
+  const beat = useInsight((s) => s.beat)
+  const clock = clockLabel(minute, startMin)
+  switch (step) {
+    case 'arrive':
+      return target > 0 ? `${target} guests are on their way. Watch the front door.` : 'The night is about to start.'
+    case 'jump':
+      return `Skipping ahead · ${clock}`
+    case 'fix':
+      return beat ? 'Same guests, same night, replayed with the fix.' : `Paused at ${clock}. Try the fix on the house.`
+    case 'fixed':
+      return 'Next: the invite your guests get.'
+    case 'off':
+    case 'over':
+      return null
+  }
+}
+
+/**
+ * The guide's line, inside the hero under the pitch. `hold` is the first-seconds hold (only the house, the pitch and the
+ * one button), `ready` is the house being up, `reveal` lets the planner settle in around the house.
+ */
+export function Guide({ hold, ready, reveal }: { hold: boolean; ready: boolean; reveal: () => void }) {
+  const step = useGuide((s) => s.step)
+  const live = useToy((s) => s.phase === 'live')
+  const stage = useToy((s) => s.stage)
+  const cinematic = useToy((s) => s.cinematic)
+  const show = useInsight((s) => s.show)
+  const beatDone = useInsight((s) => !!s.beat?.done)
+  const line = useLine(step)
+
+  // start with the hold, once per device
+  useEffect(() => {
+    if (step !== 'off' || !hold || !ready) return
+    if (!forced && partyDb.pref(PREF) === '1') {
+      set('over')
+      return
+    }
+    set('arrive')
+  }, [step, hold, ready])
+
+  // the guests walk up, then the night skips to its snag; no snag to fix and the planner simply settles in
+  useEffect(() => {
+    if (step !== 'arrive' || !live) return
+    const t = window.setTimeout(() => {
+      void jump().then((found) => {
+        if (useGuide.getState().step !== 'jump') return
+        if (found) {
+          set('fix')
+          // the guide says what Jack's nudge would, so his stays down this page load
+          useCohost.getState().dismissNudge()
+        } else {
+          useToy.getState().playParty()
+          useInsight.getState().setShow(false)
+          finish()
+          reveal()
+        }
+      })
+    }, ARRIVE_MS)
+    return () => window.clearTimeout(t)
+  }, [step, live, reveal])
+
+  // before the snag, any press, scroll or key means the visitor is exploring: the guide gets out of the way
+  useEffect(() => {
+    if (step !== 'arrive' && step !== 'jump') return
+    const quit = () => {
+      if (useGuide.getState().step === 'jump') useToy.getState().playParty()
+      finish()
+      // the hold's own listener may be gone by the time this event reaches it (ending the guide re-runs its effect)
+      reveal()
+    }
+    const opts = { capture: true } as const
+    window.addEventListener('pointerdown', quit, opts)
+    window.addEventListener('wheel', quit, opts)
+    window.addEventListener('keydown', quit, opts)
+    return () => {
+      window.removeEventListener('pointerdown', quit, opts)
+      window.removeEventListener('wheel', quit, opts)
+      window.removeEventListener('keydown', quit, opts)
+    }
+  }, [step, reveal])
+
+  // the replay landed: let the verdict stand alone a moment, then the planner settles in and the night plays on
+  useEffect(() => {
+    if (step === 'fix' && beatDone) set('fixed')
+  }, [step, beatDone])
+  useEffect(() => {
+    if (step !== 'fixed') return
+    const t = window.setTimeout(() => {
+      reveal()
+      useToy.getState().playParty()
+    }, FIXED_HOLD_MS)
+    return () => window.clearTimeout(t)
+  }, [step, reveal])
+
+  // the fix's tag goes when Flow is turned off, and the guide with it; the invite or another stage ends it too
+  useEffect(() => {
+    if (!guiding(step)) return
+    if (stage !== 'plan' || cinematic || ((step === 'fix' || step === 'fixed') && !show)) finish()
+  }, [step, stage, cinematic, show])
+
+  // once the planner is up after the fix, the next press anywhere but the invite means the visitor has the idea
+  useEffect(() => {
+    if (step !== 'fixed' || hold) return
+    const done = (e: Event) => {
+      if (e.target instanceof Element && e.target.closest('.cta')) return
+      finish()
+    }
+    window.addEventListener('pointerdown', done, { capture: true })
+    return () => window.removeEventListener('pointerdown', done, { capture: true })
+  }, [step, hold])
+
+  if (!line) return null
+  return (
+    <div className={`guide guide--${step}`} data-testid="guide-line" role="status">
+      <span className="guide__dot" aria-hidden="true" />
+      <span key={step === 'jump' ? 'jump' : line} className="guide__text">
+        {line}
+      </span>
+    </div>
+  )
+}

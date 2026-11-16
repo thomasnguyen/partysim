@@ -19,6 +19,7 @@ import type { useTrailer } from './trailer/store'
 import type { inkRun } from './scene/PlanInk'
 import type { crownFx } from './scene/env'
 import type { CohostDev } from './state/cohost'
+import type { useGuide } from './ui/guideStep'
 
 interface PerfSample {
   fps: number
@@ -49,6 +50,8 @@ declare global {
     /* ---- dev only, through exposeDev ---- */
     __toyStore?: typeof useToy
     __insight?: typeof useInsight
+    /** the first-visit guide's step (ui/guideStep.ts) */
+    __guide?: typeof useGuide
     __door?: typeof useDoor
     __insightDebug?: InsightDebug
     __heat?: HeatField
@@ -101,7 +104,7 @@ declare global {
   }
 }
 
-type DevGlobal = '__toyStore' | '__insight' | '__insightDebug' | '__heat' | '__looks' | '__emotes' | '__arrivalClock' | '__rig' | '__audio' | '__audition' | '__preview' | '__inspect' | '__music' | '__trailer' | '__takeScare' | '__walkIns' | '__walkIn' | '__ink' | '__crown' | '__roomLight' | '__feed' | '__cohost' | '__door'
+type DevGlobal = '__toyStore' | '__insight' | '__insightDebug' | '__heat' | '__looks' | '__emotes' | '__arrivalClock' | '__rig' | '__audio' | '__audition' | '__preview' | '__inspect' | '__music' | '__trailer' | '__takeScare' | '__walkIns' | '__walkIn' | '__ink' | '__crown' | '__roomLight' | '__feed' | '__cohost' | '__door' | '__guide'
 
 /** put a debugging handle on window, in dev builds only */
 export function exposeDev<K extends DevGlobal>(name: K, value: Window[K]): void {
