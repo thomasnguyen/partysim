@@ -1,4 +1,5 @@
-/* The crowd-flow sentence, standing over the place it is about (InsightTag.tsx, anchored by AnchorFrame). */
+/* The pill over a place: the yard captions and replay notes (YardTag.tsx, ReplayNote.tsx) use the pill, the count and the
+   pin below; the crowd-flow sentence (InsightTag.tsx) is the card of tiers at the foot of this file. */
 .insight-anchor > .insight-tag { pointer-events: none; }
 .insight-tag {
   display: flex; flex-direction: column; align-items: center;
@@ -22,11 +23,6 @@
   background: var(--peach); box-shadow: 0 0 0 3px rgba(22, 10, 19, .55), 0 0 0 9px rgba(255, 227, 207, .16);
 }
 
-/* a real bottleneck: the edge and the pin take the pumpkin, the stem warms */
-.insight-tag.hot .insight-tag__pill { box-shadow: var(--shadow-float), inset 0 0 0 1.5px rgba(255, 138, 61, .62); }
-.insight-tag.hot .insight-tag__pin { background: rgba(255, 138, 61, .6); }
-.insight-tag.hot .insight-tag__pin::after { background: var(--pumpkin); }
-
 @keyframes insight-in {
   from { opacity: 0; transform: translate(-50%, -100%) translateY(8px) scale(.9); }
   to { opacity: 1; transform: translate(-50%, -100%); }
@@ -35,16 +31,6 @@
 @media (max-width: 720px) {
   .insight-tag__pill { font-size: 12.5px; padding: 8px 12px 9px; max-width: min(260px, calc(100vw - 48px)); }
 }
-
-/* the advice as a tap: one chip under the sentence; the only thing in the pill that takes the pointer */
-.insight-tag__act {
-  pointer-events: auto; display: flex; width: fit-content; margin: 8px auto 0; align-items: center; gap: 6px;
-  padding: 6px 12px; border-radius: var(--r-pill); background: var(--chip); color: var(--peach);
-  font-size: 13px; font-weight: 800; box-shadow: inset 0 0 0 1px rgba(255, 138, 61, .5);
-  transition: background var(--dur-quick) var(--ease-glide), transform var(--dur-quick) var(--ease-glide);
-}
-.insight-tag__act:hover { background: var(--chip-hover); transform: translateY(-1px); }
-.insight-tag__act:active { transform: scale(1.06, .94); }
 
 /* the jam's own count and the decision beat: captions, never hero numbers (12-13 px, the sentence stays the headline) */
 .insight-tag__line { display: block; }
@@ -76,8 +62,140 @@
   .insight-tag__line, .insight-tag.beat .insight-tag__now, .insight-tag__now.better { animation: none; }
 }
 
-/* the Flow sentence alone stands on a long stem: it is the biggest pill and the crowd it is about must stay in view */
-.insight-anchor:not(.yard-anchor) .insight-tag__pin { height: 58px; }
+
+/* ---------- the Flow sentence (InsightTag.tsx): one card, three tiers ----------
+   What is wrong (the headline, led by a mark), the evidence (a caption), and the fix (the one thing that takes a tap).
+   After the tap the same card holds the replay: the verdict, then the count before and after as two numbers and two bars.
+   --mark is the state's colour: lavender for a snag, pumpkin for a hard one (a live pin), gold for a good result. */
+.insight-tag.flow { --mark: var(--moon); --lead: 28px; }
+.insight-tag.flow.hot { --mark: var(--pumpkin); }
+.insight-tag.flow[data-mark='busy'] { --mark: var(--peach); }
+.insight-tag.flow[data-mark='good'] { --mark: var(--sun); }
+.insight-tag.flow[data-mark='flat'] { --mark: var(--moon); }
+
+.insight-tag__card {
+  width: min(332px, calc(100vw - 32px)); border-radius: var(--r-card);
+  background: var(--glass-fill-hover); backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur);
+  box-shadow: var(--shadow-float), var(--glass-edge);
+  color: var(--peach); text-align: left; text-shadow: 0 1px 2px rgba(0, 0, 0, .3);
+}
+.insight-tag__card p { margin: 0; }
+.insight-tag__body { display: grid; gap: 5px; padding: 13px 16px 12px 14px; }
+.insight-tag__body > *, .insight-tag__act { animation: insight-swap var(--dur-arrive) var(--ease-glide) calc(var(--i, 0) * 40ms) backwards; }
+.insight-tag__body > :nth-child(2) { --i: 1; }
+.insight-tag__body > :nth-child(3) { --i: 2; }
+.insight-tag__act { --i: 3; }
+
+/* the headline: the trouble in words, or the replay's verdict */
+.insight-tag__say {
+  position: relative; padding-left: var(--lead);
+  font-weight: 850; font-size: 15.5px; line-height: 1.26; letter-spacing: -.005em; text-wrap: pretty;
+}
+.insight-tag.beat .insight-tag__say { text-wrap: balance; }
+/* the rough time breaks onto its own line before it splits: the trouble first, when second */
+.insight-tag__when { display: inline-block; color: var(--peach-dim); font-weight: 750; white-space: nowrap; }
+/* its mark: a small disc in the state's colour, holding a dot (a snag), the replay turning, a tick or a dash */
+.insight-tag__mark {
+  position: absolute; left: 0; top: 0; width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center;
+  color: var(--mark); text-shadow: none;
+  background: color-mix(in srgb, var(--mark) 15%, transparent);
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--mark) 46%, transparent);
+}
+.insight-tag__mark svg { width: 11px; height: 11px; }
+.insight-tag__mark:empty::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--mark); }
+.insight-tag[data-mark='busy'] .insight-tag__mark svg { animation: insight-turn calc(var(--dur-hero) * 1.4) linear infinite; }
+.insight-tag[data-mark='good'] .insight-tag__mark { animation: count-land var(--dur-arrive) var(--ease-pop) both; }
+
+/* the evidence and the advice with no tap: captions under the headline, on its left edge */
+.insight-tag__proof, .insight-tag__fine, .insight-tag__tip { padding-left: var(--lead); }
+.insight-tag__proof { color: var(--peach-dim); font-weight: 650; font-size: 12.5px; line-height: 1.35; text-wrap: balance; }
+/* the minute and the caveat stay together when the line has to break */
+.insight-tag__ill { white-space: nowrap; }
+.insight-tag__proof b { color: var(--peach); font-weight: 850; font-size: 13.5px; font-variant-numeric: tabular-nums; }
+.insight-tag__tip { position: relative; margin-top: 3px; color: var(--peach); font-weight: 750; font-size: 13.5px; line-height: 1.3; text-wrap: balance; }
+/* the advice leads with an arrow in the mark's column: do this next */
+.insight-tag__tip svg { position: absolute; left: 3px; top: 2px; width: 14px; height: 14px; color: var(--peach-faint); }
+.insight-tag__fine { color: var(--peach-faint); font-weight: 600; font-size: 11.5px; line-height: 1.3; }
+
+/* the fix: the card's lower third, the one thing in it that takes the pointer. A ring and a warm wash, never a solid
+   fill (the CTA keeps the only saturated one). Its text starts on the headline's left edge */
+.insight-tag__act {
+  pointer-events: auto; display: flex; align-items: center; gap: 8px; width: calc(100% - 12px); margin: 0 6px 6px;
+  padding: 9px 12px 10px 8px; border-radius: calc(var(--r-card) - 6px); text-align: left; color: var(--peach);
+  background: linear-gradient(180deg, rgba(255, 138, 61, .2), rgba(255, 138, 61, .09));
+  box-shadow: inset 0 0 0 1.5px rgba(255, 138, 61, .62), inset 0 2px 0 rgba(255, 214, 180, .1);
+  transition: transform var(--dur-quick) var(--ease-glide);
+}
+/* hover warms the wash: a layer faded by opacity, not an animated background */
+.insight-tag__act { position: relative; }
+.insight-tag__act::before {
+  content: ''; position: absolute; inset: 0; border-radius: inherit; background: rgba(255, 138, 61, .14); opacity: 0;
+  transition: opacity var(--dur-quick) var(--ease-glide); pointer-events: none;
+}
+.insight-tag__act:hover::before { opacity: 1; }
+.insight-tag__act:hover { transform: translateY(-1px); }
+.insight-tag__act:active { transform: scale(1.03, .96); transition-duration: var(--dur-instant); }
+.insight-tag__actmark {
+  flex: none; width: 20px; height: 20px; display: grid; place-items: center; color: var(--pumpkin);
+  transition: transform var(--dur-stage) var(--ease-glide);
+}
+.insight-tag__act:hover .insight-tag__actmark { transform: rotate(-360deg); }
+.insight-tag__actsay { display: grid; gap: 1px; min-width: 0; }
+.insight-tag__actsay b { font-weight: 850; font-size: 14.5px; line-height: 1.22; text-wrap: balance; }
+.insight-tag__actsay small { color: var(--peach-dim); font-weight: 650; font-size: 12px; line-height: 1.3; }
+
+/* the count, before and after: what was counted, the two numbers, and each as a bar on the same scale. Captions, not
+   hero numbers; the bars carry the difference */
+.insight-tag__tally {
+  display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 6px 10px;
+  margin-top: 3px; padding-left: var(--lead);
+}
+.insight-tag__what { color: var(--peach-dim); font-weight: 650; font-size: 12.5px; }
+.insight-tag__nums { display: inline-flex; align-items: baseline; gap: 6px; font-weight: 850; font-size: 14.5px; font-variant-numeric: tabular-nums; }
+.insight-tag__nums i { font-style: normal; font-weight: 700; color: var(--peach-faint); }
+.insight-tag__before { color: var(--peach-dim); }
+.insight-tag__after { display: inline-block; min-width: 2ch; text-align: right; color: var(--mark); animation: count-tick var(--dur-quick) var(--ease-glide) both; }
+.insight-tag[data-mark='good'] .insight-tag__after { animation: count-land var(--dur-arrive) var(--ease-pop) both; }
+.insight-tag[data-mark='good'] .insight-tag__before { text-decoration: line-through; text-decoration-color: rgba(255, 227, 207, .45); }
+.insight-tag__bars { grid-column: 1 / -1; display: grid; gap: 3px; margin-bottom: 2px; }
+.insight-tag__bars i {
+  height: 6px; border-radius: 3px; transform-origin: 0 50%; background: rgba(255, 227, 207, .36);
+  transition: transform var(--dur-arrive) var(--ease-glide);
+}
+.insight-tag__bars i + i { background: var(--mark); }
+
+/* the foot: a stem that lifts the card clear of the crowd it is about, standing in a ring drawn flat on the ground */
+.insight-tag__foot {
+  position: relative; width: 2px; height: 56px; border-radius: 1px;
+  background: linear-gradient(rgba(255, 227, 207, .16), color-mix(in srgb, var(--mark) 80%, transparent));
+  transform-origin: 50% 0; animation: tether-in var(--dur-arrive) var(--ease-glide) var(--dur-instant) both;
+}
+.insight-tag__foot::before, .insight-tag__foot::after {
+  content: ''; position: absolute; left: 50%; bottom: -8px; width: 30px; height: 16px; margin-left: -15px; border-radius: 50%;
+}
+.insight-tag__foot::before {
+  background: radial-gradient(circle, var(--mark) 0 2.5px, transparent 3.5px), color-mix(in srgb, var(--mark) 14%, rgba(22, 10, 19, .42));
+  box-shadow: inset 0 0 0 2px var(--mark), 0 2px 6px rgba(0, 0, 0, .35);
+}
+/* a live snag sends a slow ring out across the ground; a result stands still */
+.insight-tag__foot::after { box-shadow: inset 0 0 0 1.5px var(--mark); opacity: 0; }
+.insight-tag[data-mark='snag'] .insight-tag__foot::after { animation: insight-ring calc(var(--dur-hero) * 2.6) var(--ease-glide) var(--dur-stage) infinite; }
+/* held off its point: no foot pointing at nothing */
+.insight-anchor[data-held='1'] .insight-tag__foot { visibility: hidden; }
+
+@keyframes insight-turn { to { transform: rotate(-360deg); } }
+@keyframes insight-ring {
+  0% { opacity: .75; transform: scale(1); }
+  60%, 100% { opacity: 0; transform: scale(2.3); }
+}
+
 @media (max-width: 720px) {
-  .insight-anchor:not(.yard-anchor) .insight-tag__pin { height: 34px; }
+  .insight-tag__card { width: min(312px, calc(100vw - 32px)); }
+  .insight-tag__say { font-size: 14.5px; }
+  .insight-tag__foot { height: 34px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .insight-tag__body > *, .insight-tag__act, .insight-tag__mark, .insight-tag__mark svg, .insight-tag__after, .insight-tag__foot::after { animation: none !important; }
+  .insight-tag__act, .insight-tag__actmark, .insight-tag__bars i { transition: none; }
+  .insight-tag__act:hover, .insight-tag__act:hover .insight-tag__actmark { transform: none; }
 }
