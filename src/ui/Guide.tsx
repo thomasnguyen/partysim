@@ -3,6 +3,7 @@
 // theirs, with a small "Try one" card (TryOne.tsx) once they pause. Once per device; it hands over the moment the
 // visitor goes their own way, and never puts up more than one thing at a time.
 import { useEffect, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { useToy } from '../state/store'
 import { fixOf, standingBeat, useInsight } from '../insight/store'
 import { useCohost } from '../state/cohost'
@@ -19,10 +20,13 @@ import './guide.css'
 const PREF = 'guide-done'
 /** `?guide` runs it again on a device that has seen it */
 const forced = new URLSearchParams(window.location.search).has('guide')
-/** the night skips ahead this soon after the house has risen and the camera arrived (ms): long enough to read the pitch */
-const ARRIVE_MS = 1100
-/** the fast-forward to the snag (ms); the sim catches up a little after on a slow machine */
-const JUMP_MS = 2400
+/** the night cuts ahead this soon after the house has risen and the camera arrived (ms): long enough to read the pitch
+ *  and see the first guests at the gate */
+const ARRIVE_MS = 2200
+/** the title card's fade in (ms, guide.css .guide-cut): the seek starts once the house is covered */
+const CUT_IN_MS = 300
+/** the card stands at least this long (ms), however fast the sim catches up under it */
+const CUT_HOLD_MS = 1300
 /** party minutes to try, in order, for a snag the sim can fix: 9:30 pm on an 8 pm night, then 10:30 */
 const SNAGS = [90, 150]
 /** the replay's verdict holds the screen alone this long before the planner settles in around it (ms) */
@@ -34,7 +38,6 @@ let flowLent = false
 const said = { title: '', line: '' }
 
 const set = (step: GuideStep) => useGuide.setState({ step })
-const easeInOut = (t: number) => (t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2)
 const frame = () => new Promise<void>((r) => requestAnimationFrame(() => r()))
 const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms))
 
@@ -50,18 +53,13 @@ function handOver() {
 
 /** fast-forward to `minute` in view, then wait for the sim to arrive; false if the visitor left the guide on the way */
 async function skipTo(minute: number): Promise<boolean> {
-  const toy = useToy.getState()
-  const from = toy.party.minute
-  const quick = toy.reducedMotion || minute <= from
   const t0 = performance.now()
-  for (;;) {
-    if (useGuide.getState().step !== 'jump') return false
-    const t = quick ? 1 : Math.min(1, (performance.now() - t0) / JUMP_MS)
-    useToy.getState().seekParty(from + (minute - from) * easeInOut(t))
-    if (t >= 1) break
-    await frame()
-  }
-  while (useToy.getState().party.seeking) {
+  useGuide.setState({ cutTo: minute })
+  // the card covers the house before the night moves, so the seek's in-between frames are never seen
+  await sleep(useToy.getState().reducedMotion ? 0 : CUT_IN_MS)
+  if (useGuide.getState().step !== 'jump') return false
+  useToy.getState().seekParty(minute)
+  while (useToy.getState().party.seeking || performance.now() - t0 < CUT_HOLD_MS) {
     if (useGuide.getState().step !== 'jump') return false
     await frame()
   }
@@ -97,7 +95,7 @@ function useLine(step: GuideStep): string | null {
     case 'arrive':
       return target > 0 ? `${target} guests are on their way.` : 'The night is about to start.'
     case 'jump':
-      return `Skipping ahead · ${clock}`
+      return 'Later that night…'
     case 'fix':
       return beat ? 'Replaying the same night with the fix…' : `Paused at ${clock}. Try the fix on the house.`
     case 'fixed':
@@ -298,11 +296,34 @@ export function Guide({ hold, ready, reveal }: { hold: boolean; ready: boolean; 
   if (step === 'try') return <TryOne onDone={over} />
   if (!line) return null
   return (
-    <div className={`guide guide--${step}`} data-testid="guide-line" role="status">
-      <span className="guide__dot" aria-hidden="true" />
-      <span key={step === 'jump' ? 'jump' : line} className="guide__text">
-        {line}
-      </span>
-    </div>
+    <>
+      <div className={`guide guide--${step}`} data-testid="guide-line" role="status">
+        <span className="guide__dot" aria-hidden="true" />
+        <span key={step === 'jump' ? 'jump' : line} className="guide__text">
+          {line}
+        </span>
+      </div>
+      {(step === 'arrive' || step === 'jump' || step === 'fix') && <GuideCut on={step === 'jump'} />}
+    </>
+  )
+}
+
+/**
+ * The cut: a title card over the whole screen, like a film's intertitle, while the night jumps ahead under it. It is
+ * mounted from the guests' arrival to the snag so its fade in and out are plain transitions on `on`.
+ */
+function GuideCut({ on }: { on: boolean }) {
+  const cutTo = useGuide((s) => s.cutTo)
+  const startMin = useToy((s) => s.party.startMin)
+  return createPortal(
+    <div className={`guide-cut${on ? ' is-on' : ''}`} data-testid="guide-cut" aria-hidden={!on}>
+      {cutTo !== null && (
+        <div key={cutTo} className="guide-cut__card">
+          <span className="guide-cut__eyebrow">Later that night</span>
+          <span className="guide-cut__time">{clockLabel(cutTo, startMin)}</span>
+        </div>
+      )}
+    </div>,
+    document.body,
   )
 }
