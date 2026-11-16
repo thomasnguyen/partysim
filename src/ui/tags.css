@@ -1,6 +1,18 @@
 /* The tag pill over a place (a room, the reaper, an event, a photo pin's anchor), positioned by AnchorFrame each frame. */
 .tag-anchor { position: absolute; left: 0; top: 0; will-change: transform; pointer-events: none; }
 .tag-anchor > * { pointer-events: auto; }
+/* a shy tag (the closed room tag, a photo pin, a table's live caption) waits out of sight until the pointer comes near
+   its place (near.ts adds .is-near) or the keyboard reaches it, so one thing at most stands over the house. It keeps its
+   box and its clicks while hidden: a script's click still lands, and the pointer arriving shows it first.
+   !important because the pills' own entrance animations hold their opacity; only where something can hover. */
+@media (hover: hover) and (pointer: fine) {
+  .tag-anchor.shy > * {
+    transition: opacity var(--dur-base) var(--ease-glide), background var(--dur-quick) var(--ease-glide), color var(--dur-quick) var(--ease-glide),
+      transform var(--dur-base) var(--ease-pop), translate var(--dur-quick) var(--ease-glide), scale var(--dur-quick) var(--ease-glide);
+  }
+  /* leaving waits a beat, so a pointer crossing the yard does not flicker every tag it passes */
+  .tag-anchor.shy:not(.is-near, :focus-within) > * { opacity: 0 !important; transition-delay: 320ms, 0s, 0s, 0s, 0s, 0s; }
+}
 /* a tag with controls stands above the photo pins (their anchors are DOM-later siblings) and under the timeline bar */
 .tag-anchor:has(> .tag) { z-index: 1; }
 /* held off its point at the band's edge (the room tag's flip in RoomTags.tsx): no tether or dot pointing at nothing */

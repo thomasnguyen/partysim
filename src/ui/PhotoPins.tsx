@@ -9,14 +9,21 @@ import { registerAnchor, type Anchor } from './anchorBridge'
 import { Camera } from './icons'
 import { PHONE, useMedia } from './media'
 import { cssVars } from './cssVars'
+import { useNear } from './near'
+import { usePlaces } from '../state/placeDecor'
 import './tags.css'
 import './photopins.css'
 
 /** a preview made in the last hour earns the gold ring */
 const FRESH_MS = 60 * 60 * 1000
 
+/** a pin shows while the pointer is this near it (px), or anywhere over its room */
+const NEAR = 84
+
 interface PinSpec {
   kind: PhotoRoom
+  /** the room it stands in; a yard's pin has none */
+  roomId?: string
   label: string
   point: [number, number]
   height: number
@@ -59,7 +66,7 @@ function pinsFor(layout: Layout, previews: Previews, now: number, phone: boolean
       const m = Math.min(0.5, room.w / 4, room.d / 4)
       // on a phone the tag fills most of its room, so the tagged room's pin steps to the south-west corner
       const sw = phone && room.id === tagged?.id
-      out.push({ kind, label: room.name, point: sw ? [room.x + 0.1, room.y + room.d - 0.1] : [room.x + room.w - m, room.y + m], height: sw ? 0.5 : 1.4, fresh })
+      out.push({ kind, roomId: room.id, label: room.name, point: sw ? [room.x + 0.1, room.y + room.d - 0.1] : [room.x + room.w - m, room.y + m], height: sw ? 0.5 : 1.4, fresh })
     }
   }
   // yards first, then rooms: the stagger reads outside-in
@@ -70,7 +77,9 @@ function pinsFor(layout: Layout, previews: Previews, now: number, phone: boolean
 /**
  * Photo pins on the map: a small glass camera over every room and yard that has a haunted photo, of the
  * owner's real house (dev only) or of a sample house that ships generated ones. Click one and the
- * before/after lightbox opens. A house with no manifest renders nothing.
+ * before/after lightbox opens. A house with no manifest renders nothing. A pin waits out of sight until the pointer comes
+ * near it or over its room; all of them show while the Decor or Looks tray is open, a fresh one always, and on a touch
+ * screen they always show.
  */
 export function PhotoPins() {
   const layout = useToy((s) => s.layout)
@@ -90,20 +99,23 @@ export function PhotoPins() {
   const phone = useMedia(PHONE)
   const pins = useMemo(() => (previews ? pinsFor(layout, previews, now, phone) : []), [layout, previews, now, phone])
   const show = phase === 'live' && !cinematic && !active && !editing
+  // decorating is when a photo of the room dressed up is wanted: every pin is out
+  const decorating = usePlaces((s) => s.tags)
   if (!show || !pins.length) return null
   return (
     <>
       {pins.map((p, i) => (
-        <Pin key={`${layout.id}:${p.kind}`} spec={p} i={i} />
+        <Pin key={`${layout.id}:${p.kind}`} spec={p} i={i} out={decorating || p.fresh} />
       ))}
     </>
   )
 }
 
-function Pin({ spec, i }: { spec: PinSpec; i: number }) {
+function Pin({ spec, i, out }: { spec: PinSpec; i: number; out: boolean }) {
   const ref = useRef<HTMLDivElement>(null)
   const anchor = useRef<Anchor>({ el: null, point: null, height: spec.height })
   const [x, y] = spec.point
+  const near = useNear(ref, NEAR, spec.roomId)
 
   useLayoutEffect(() => {
     const a = anchor.current
@@ -119,7 +131,7 @@ function Pin({ spec, i }: { spec: PinSpec; i: number }) {
   }, [x, y, spec.height])
 
   return (
-    <div ref={ref} className="tag-anchor" style={{ opacity: 0 }}>
+    <div ref={ref} className={`tag-anchor${out ? '' : ' shy'}${near ? ' is-near' : ''}`} style={{ opacity: 0 }}>
       <button
         className={`ppin${spec.fresh ? ' fresh' : ''}`}
         style={cssVars({ '--i': i })}

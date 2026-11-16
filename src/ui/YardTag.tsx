@@ -1,6 +1,7 @@
 // Captions over the music, drinks and food yard props, anchored through anchorBridge.ts: the dance floor over the
 // speaker, the drinks line over the second table, the food line over the food table, and after a change the same seed
 // replayed to the same minute with the number before and after. Captions, never hero numbers; every one says illustrative.
+// The live caption shows only while the pointer is near its prop (near.ts); a comparison stands on its own.
 import { useLayoutEffect, useMemo, useRef } from 'react'
 import { foodTablesOf } from '../sim/places'
 import { useToy } from '../state/store'
@@ -11,12 +12,15 @@ import type { PartySummary } from '../sim/types'
 import type { YardPropKind } from '../layout/types'
 import { registerAnchor, type Anchor } from './anchorBridge'
 import { PHONE, useMedia } from './media'
+import { useNear } from './near'
 import './tags.css'
 import './insight.css'
 import './yardtag.css'
 
 /** a finished comparison stands this many party minutes while the night plays on */
 const BEAT_STANDS = 20
+/** the live caption shows while the pointer is this near it or its prop (px) */
+const NEAR = 96
 
 interface Copy {
   /** the comparison's count line ("guests who danced by 9:55 pm") */
@@ -117,6 +121,8 @@ function PropTag({ kind, spot }: { kind: BeatKind; spot: { x: number; y: number 
   // speaker's own caption steps aside for it
   const loudSaid = useInsight((s) => kind === 'dance' && s.show && (s.kind === 'loud' || s.beat?.measure === 'loud'))
   const ref = useRef<HTMLDivElement>(null)
+  // the live count is a caption, not news: it waits until the pointer comes to its prop. A comparison always shows.
+  const near = useNear(ref, NEAR)
   const c = COPY[kind]
 
   const beat =
@@ -141,7 +147,7 @@ function PropTag({ kind, spot }: { kind: BeatKind; spot: { x: number; y: number 
   const better = !!beat?.done && (beat.after - beat.before) * c.better > 0
   const [title, note] = c.live(sum)
   return (
-    <div ref={ref} className="tag-anchor insight-anchor yard-anchor" style={{ opacity: 0 }}>
+    <div ref={ref} className={`tag-anchor insight-anchor yard-anchor${beat ? '' : ' shy'}${near ? ' is-near' : ''}`} style={{ opacity: 0 }}>
       <div className={`insight-tag${beat ? ' beat' : ''}`} data-testid={`${c.testid}-tag`} role="status">
         {beat ? (
           <div className="insight-tag__pill" data-testid={`${c.testid}-beat`} data-done={beat.done}>

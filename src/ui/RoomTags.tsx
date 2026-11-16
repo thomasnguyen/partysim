@@ -13,6 +13,7 @@ import { setRoomLight, useRoomLight } from '../state/roomLightBeat'
 import type { RoomLight } from '../layout/types'
 import { clockLabel } from '../sim/clock'
 import { cssVars } from './cssVars'
+import { useNear } from './near'
 import { canPushBack, isPushed } from '../layout/pushBack'
 import { togglePushBack } from '../state/pushBackActions'
 import './tags.css'
@@ -22,6 +23,8 @@ const LIGHTS: { id: RoomLight; label: string }[] = [
   { id: 'cozy', label: 'Cozy' },
   { id: 'dark', label: 'Dark' },
 ]
+/** the closed tag shows while the pointer is this near it (px), or anywhere over its room */
+const NEAR = 64
 /** a finished comparison stands this many party minutes while the night plays on */
 const BEAT_STANDS = 20
 /** the tag stays between the stepper and the timeline: when the camera frames an event low on the screen, the room's
@@ -77,7 +80,8 @@ function LightControl({ roomId }: { roomId: string }) {
 
 /**
  * HUD room tag, positioned over the room's centre by RoomAnchor (inside the Canvas).
- * Closed: one inviting "Living room +" pill; a tap frames that room close up. Open: the selected room's controls, with
+ * Closed: one inviting "Living room +" pill, shown while the pointer is over that room or near the tag (always on a
+ * touch screen); a tap frames that room close up. Open: the selected room's controls, with
  * a way in to its close-up. In a close-up the tag rides over the room's back wall and leads with Back.
  * Also hosts the photo lightbox, which anything can open with openPreview(roomKind); the way in
  * is the photo pins on the map (PhotoPins).
@@ -146,13 +150,15 @@ export function RoomTags() {
   )
   const count = room ? props.filter((p) => p.roomId === room.id).length : 0
   const open = !!selected || inside
+  // the closed tag is an invitation, not news: it waits until the pointer comes to its room (always there on touch)
+  const near = useNear(ref, NEAR, room?.id)
   if (!show || !room || (placeTags && !open)) return <>{veilEl}<PhotoPreview /></>
 
   return (
     <>
       {veilEl}
       <PhotoPreview />
-      <div ref={ref} className="tag-anchor" style={{ opacity: 0 }}>
+      <div ref={ref} className={`tag-anchor${open ? '' : ' shy'}${near ? ' is-near' : ''}`} style={{ opacity: 0 }}>
       {open ? (
         <div className={`tag open${inside ? ' inside' : ''}`} data-testid="room-controls" key={room.id}>
           {inside && (
