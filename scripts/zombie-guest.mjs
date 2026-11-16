@@ -84,6 +84,18 @@ await step('open-invite', async () => {
 if (steps[0].ok) steps[0].note = `guest page clear of the loader ${steps[0].ms} ms after navigation started`
 
 if (steps[0].ok) {
+  await step('door', async () => {
+    if (!(await shown('guest-door', 3000))) return { ok: false, note: 'no door button found' }
+    
+    const button = byId('guest-door').first()
+    await button.tap()
+    
+    // door animation: the button disables during the swing (900ms), then the door disappears
+    // wait for the button to disappear (phase === 'open' unmounts DoorLayer)
+    const doorDone = await button.waitFor({ state: 'hidden', timeout: 2000 }).then(() => true, () => false)
+    
+    return { ok: doorDone, note: doorDone ? 'door opened' : 'door did not open within 2s' }
+  })
   await step('rsvp-going', async () => {
     if (!(await shown('rsvp-going'))) return { ok: false, note: 'no rsvp-going button visible without scrolling' }
     await byId('rsvp-going').first().tap()
