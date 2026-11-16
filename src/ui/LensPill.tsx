@@ -23,6 +23,8 @@ export function LensPill({ tucked }: { tucked: boolean }) {
   const setLens = useInsight((s) => s.setLens)
   const summary = useToy((s) => s.party.summary)
   const hasSpeaker = useToy((s) => s.yardProps.some((p) => p.kind === 'speaker'))
+  // an even night has no tag over the house (InsightTag.tsx): the Flow lens says so here, in the sentence's own words
+  const even = useInsight((s) => (s.lens === 'flow' && s.place === null ? (s.sentence.split(';')[1]?.replace(/\.$/, '').trim() ?? '') : ''))
 
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
@@ -91,7 +93,7 @@ export function LensPill({ tucked }: { tucked: boolean }) {
           <span>No speaker out yet; put one in the yard</span>
         ) : (
           <span>
-            {l.shows}
+            {even ? <span data-testid="lens-even">{even.charAt(0).toUpperCase() + even.slice(1)}</span> : l.shows}
             {count !== null && (
               <>
                 {' · '}

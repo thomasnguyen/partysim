@@ -2,6 +2,7 @@
 // draggable to pin the event somewhere else in the yard.
 import { useLayoutEffect, useRef, useState } from 'react'
 import { useToy } from '../state/store'
+import { useInsightNews } from '../insight/store'
 import type { PartyEvent } from '../sim/types'
 import { twistOf } from '../sim/games'
 import { detailOf, lightsSays } from '../sim/runOfShow'
@@ -40,7 +41,11 @@ export function EventTag() {
   const live = !!hit?.live
   // the winner's moment: the crowd draws its own crowned name tag in the scene; this one steps aside for it
   const crowning = !!ev && live && !drag && summary?.activeEvent !== ev.id && winnerOf(events, summary) === ev
-  const show = phase === 'live' && !cinematic && !placing && !!ev && !crowning
+  // one tag over the house at a time: while Flow names a problem, the event that is merely on steps aside (one the
+  // host picked, hovers on the timeline or drags keeps its tag)
+  const news = useInsightNews()
+  const yields = news && !drag && !!ev && ev.id !== selected && ev.id !== focus
+  const show = phase === 'live' && !cinematic && !placing && !!ev && !crowning && !yields
   const spot = ev ? eventSpotOf(ev, layout, attraction, yardProps) : null
   const twist = ev ? twistOf(ev) : undefined
   // the house mark shows only while the twist is doing something to the house: the game is the one on now

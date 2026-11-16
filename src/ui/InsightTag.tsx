@@ -1,7 +1,7 @@
 // The crowd-flow sentence (insight/), said over the place it is about through anchorBridge.ts.
 import { useLayoutEffect, useRef, useState } from 'react'
 import { useToy } from '../state/store'
-import { fixOf, useInsight, type Beat } from '../insight/store'
+import { fixOf, standingBeat, useInsight, type Beat } from '../insight/store'
 import { lastDebug } from '../insight/analyze'
 import { clockLabel } from '../sim/clock'
 import { insightAnchor } from './anchorBridge'
@@ -11,8 +11,6 @@ import './insight.css'
 
 /** a new spot has to be this far (plan metres) from the pinned one before the pill moves */
 const HOLD = 2
-/** a finished comparison stands this many party minutes while the night plays on, then the live sentence returns */
-const BEAT_STANDS = 20
 
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
 
@@ -65,9 +63,9 @@ function verdict(b: Beat) {
 }
 
 /**
- * The crowd-flow sentence, said over the place it is about. While Flow is on, a glass pill stands over
- * the jam the sentence names (or over the busiest spot when the night flows evenly), with a pin at its
- * foot. It holds still until the trouble moves somewhere else, then pops in at the new spot.
+ * The crowd-flow sentence, said over the place it is about. While Flow is on and the night has a problem, a glass card
+ * stands over the jam the sentence names, with a pin at its foot; an even night gets no card. It holds still until the
+ * trouble moves somewhere else, then pops in at the new spot.
  */
 export function InsightTag() {
   const show = useInsight((s) => s.show)
@@ -91,10 +89,8 @@ export function InsightTag() {
   const ref = useRef<HTMLDivElement>(null)
   const [pin, setPin] = useState<[number, number] | null>(null)
 
-  // the beat holds its spot while its replay runs, and after it until the night moves on (a seek, a restart,
-  // another house, or BEAT_STANDS minutes of play)
-  const beat =
-    beatNow && beatNow.generation === generation && (!beatNow.done || (!seeking && minute >= beatNow.minute - 1 && minute <= beatNow.minute + BEAT_STANDS)) ? beatNow : null
+  // the beat holds its spot while its replay runs, and after it until the night moves on
+  const beat = standingBeat(beatNow, generation, minute, seeking)
   // the sentence's own jam cell when it names a place (analyze() leaves it in lastDebug on the same run),
   // else the hottest spot in the picture
   const cell = beat ? beat : place ? lastDebug.cell : null
@@ -106,7 +102,8 @@ export function InsightTag() {
     setPin([tx, ty])
   }
 
-  const visible = show && phase === 'live' && !cinematic && !editing && !!pin && !!sentence
+  // no news, no card: an even night says so in the lens strip's caption (LensPill.tsx), not over the house
+  const visible = show && phase === 'live' && !cinematic && !editing && !!pin && !!sentence && (!!beat || !!place)
 
   useLayoutEffect(() => {
     insightAnchor.el = visible ? ref.current : null
@@ -124,7 +121,7 @@ export function InsightTag() {
   const [problem, advice] = tiers(sentence)
   const when = WHEN.exec(problem)
   const top = Math.max(beat?.before ?? 0, beat?.after ?? 0, 1)
-  const mark = beat ? (!beat.done ? 'busy' : better ? 'good' : 'flat') : place ? 'snag' : 'good'
+  const mark = beat ? (!beat.done ? 'busy' : better ? 'good' : 'flat') : 'snag'
   return (
     <div ref={ref} className="tag-anchor insight-anchor" style={{ opacity: 0 }}>
       <div className={`insight-tag flow${hotJam ? ' hot' : ''}${beat ? ' beat' : ''}`} key={`${pin[0]},${pin[1]}`} data-testid="insight-sentence" data-mark={mark} role="status">
@@ -182,7 +179,6 @@ export function InsightTag() {
                   {advice}.
                 </p>
               )}
-              {!place && advice && <p className="insight-tag__proof">{advice}.</p>}
             </div>
             {f && (
               <button type="button" className="insight-tag__act" data-testid={`insight-action-${action.id}`} onClick={fix}>

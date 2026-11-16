@@ -108,6 +108,14 @@ export interface Beat {
   generation: number
 }
 
+/** a finished comparison stands this many party minutes while the night plays on, then the live sentence returns */
+const BEAT_STANDS = 20
+
+/** the beat while it holds the tag: as its replay runs, and after it until the night moves on (a seek, a restart,
+ *  another house, or BEAT_STANDS minutes of play) */
+export const standingBeat = (b: Beat | null, generation: number, minute: number, seeking: boolean): Beat | null =>
+  b && b.generation === generation && (!b.done || (!seeking && minute >= b.minute - 1 && minute <= b.minute + BEAT_STANDS)) ? b : null
+
 export interface InsightState {
   /** what the sentence is about: a jam, or the music drowning out the talk */
   kind: InsightResult['kind']
@@ -213,3 +221,12 @@ export const useInsight = create<InsightState>((set, get) => ({
 exposeDev('__insight', useInsight)
 exposeDev('__insightDebug', lastDebug)
 exposeDev('__heat', heat)
+
+/** has Flow something to say over the house: a problem at a place, or a comparison still standing? An even night is no news, so no tag */
+export function useInsightNews(): boolean {
+  const show = useInsight((s) => s.show)
+  const place = useInsight((s) => s.place)
+  const beat = useInsight((s) => s.beat)
+  const stands = useToy((s) => standingBeat(beat, s.party.generation, s.party.minute, s.party.seeking) !== null)
+  return show && (place !== null || stands)
+}
