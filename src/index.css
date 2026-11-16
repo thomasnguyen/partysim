@@ -158,6 +158,10 @@ html:has(#boot:not(.landed)) .hero { opacity: 0; }
 }
 .hero p { margin: 5px 0 0 1px; font-size: 14px; line-height: 18px; color: var(--peach-dim); font-weight: 700; letter-spacing: -0.003em; text-shadow: 0 1px 12px rgba(0, 0, 0, .4); }
 
+/* the pitch has been read: it fades once the guide hands over or the visitor's first action lands, then leaves the
+   DOM for this page load (HeroText in ui/Guide.tsx) */
+.hero :is(h1, p).is-away { opacity: 0; transition: opacity var(--dur-stage) var(--ease-glide); }
+
 /* the one personality move: the house lands first, then the chrome settles in around it as one choreography,
    once per load. Each piece carries --i (Hud.tsx, BuildRail.tsx; a wrapper's --i reaches its children); the order is
    stepper (the wordmark is the loader's landing spot and arrives with it), title, line, rail column, rail tiles one by one, the top-right cluster with the vibe, the plan
@@ -195,6 +199,13 @@ html:has(#boot:not(.landed)) .hero { opacity: 0; }
 @keyframes settle-tile {
   from { opacity: 0; transform: translateY(10px) scale(.9); }
   to { opacity: 1; transform: none; }
+}
+
+/* The pointer has rested (ui/calm.ts sets data-idle after 6 s): the chrome dims so the party is the picture, and the
+   next move brings it back at once (the rule simply stops matching, so nothing eases back in). The glass dims itself,
+   never through a wrapper, for the same reason as the settle above. Tags over the house are not chrome: they stay. */
+.hud[data-idle] :is(.wordmark, .hero, .stepper > *, .rail__tiles, .topright > *, .plan > *, .vibe > *, .tl > *, .feed > *) {
+  opacity: .36; transition: opacity var(--dur-hero) var(--ease-glide);
 }
 
 /* A stranger's first seconds (ui/firstSeconds.ts): the house, the pitch and the one button hold the screen alone.
@@ -235,6 +246,9 @@ html:has(#boot:not(.landed)) .hero { opacity: 0; }
 @media (min-width: 721px) and (max-width: 1280px) {
   .topright > .trailer-export { width: 46px; padding: 0; gap: 0; justify-content: center; font-size: 0; }
 }
+/* on the night it is always the glyph: saving is a second thought here (the trailer itself offers it as it plays),
+   and the row keeps one sentence, the invite */
+.hud[data-stage='plan'] .topright > .trailer-export { width: 46px; padding: 0; gap: 0; justify-content: center; font-size: 0; }
 .cta {
   position: relative; isolation: isolate; overflow: hidden;
   display: inline-flex; align-items: center; gap: 10px;

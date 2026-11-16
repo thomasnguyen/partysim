@@ -1,5 +1,5 @@
 // The host's HUD over the house: the wordmark and hero, the stages, the rail and Jack, the tags, the timeline and the trailer layer.
-import { lazy, Suspense, useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { useToy } from '../state/store'
 import { usePlaces } from '../state/placeDecor'
 import { useInspect } from '../state/inspect'
@@ -38,6 +38,7 @@ import { cssVars } from './cssVars'
 import { useFirstSeconds } from './firstSeconds'
 import { Guide, HeroText } from './Guide'
 import { useGuide } from './guideStep'
+import { useIdleChrome, useStarted } from './calm'
 
 /** the plan editor is its own chunk; main.tsx fetches it once the house is up, so opening it never waits */
 const Editor = lazy(() => import('../editor/Editor').then((m) => ({ default: m.Editor })))
@@ -89,6 +90,10 @@ export function Hud() {
   const first = useFirstSeconds(settle !== 'pre')
   // the reveal replays the settle choreography for everything the hold kept back
   const guideStep = useGuide((s) => s.step)
+  // the pitch steps aside at the visitor's first real action, and the chrome dims while the pointer rests
+  useStarted(first.phase === 'done')
+  const hud = useRef<HTMLDivElement>(null)
+  useIdleChrome(hud)
   const settleClass = first.phase === 'reveal' ? ' settle-on' : settle === 'off' ? '' : ` settle-${settle}`
 
   // Escape puts a toy down, then closes the room, in that order.
@@ -127,7 +132,7 @@ export function Hud() {
   return (
     <>
       <div className="stage-fx" aria-hidden="true" />
-      <div className={`hud${editing ? ' editing' : ''}${settleClass}${first.phase === 'done' ? '' : ` first-${first.phase}`}`} data-stage={stage} data-guide={guideStep} aria-hidden={cinematic} style={cinematic ? { opacity: 0, transition: 'opacity var(--dur-stage) var(--ease-glide)' } : { transition: 'opacity var(--dur-stage) var(--ease-glide)' }}>
+      <div ref={hud} className={`hud${editing ? ' editing' : ''}${settleClass}${first.phase === 'done' ? '' : ` first-${first.phase}`}`} data-stage={stage} data-guide={guideStep} aria-hidden={cinematic} style={cinematic ? { opacity: 0, transition: 'opacity var(--dur-stage) var(--ease-glide)' } : { transition: 'opacity var(--dur-stage) var(--ease-glide)' }}>
         <a className="wordmark" href="#" onClick={(e) => { e.preventDefault(); if (!editing) setStage('plan') }} aria-label="PartySim, back to the night" data-testid="wordmark" style={cssVars({ '--i': 0 })}>
           <img className="wordmark__mark" src={markPng} alt="" draggable={false} />
           <span className="wordmark__text"><span>Party</span><span className="wordmark__sim">Sim</span></span>

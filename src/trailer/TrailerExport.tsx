@@ -1,4 +1,4 @@
-// "Save trailer" beside the CTA: plays the invite trailer in record mode and downloads it at the end.
+// "Save trailer" beside the CTA (its glyph alone on the night, index.css): plays the invite trailer in record mode and downloads it at the end.
 import { useLayoutEffect, useRef, useState, useEffect } from 'react'
 import { useToy } from '../state/store'
 import { recordSupported, useTrailer } from './store'
@@ -44,7 +44,7 @@ export function TrailerExport() {
       data-testid="trailer-export"
       style={{ right: right ?? undefined, visibility: right === null ? 'hidden' : undefined }}
       onClick={() => play(true)}
-      title="Plays the trailer and saves it as a video"
+      title={done ? 'Trailer saved' : 'Save trailer: plays it and saves it as a video'}
     >
       <Save /> {done ? 'Trailer saved' : 'Save trailer'}
     </button>

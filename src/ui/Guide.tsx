@@ -2,15 +2,17 @@
 // night skips ahead to its snag, the house offers the one-tap fix, the same night replays with it, then the planner is
 // theirs, with a small "Try one" card (TryOne.tsx) once they pause. Once per device; it hands over the moment the
 // visitor goes their own way, and never puts up more than one thing at a time.
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { useToy } from '../state/store'
-import { fixOf, useInsight } from '../insight/store'
+import { fixOf, standingBeat, useInsight } from '../insight/store'
 import { useCohost } from '../state/cohost'
 import { partyDb } from '../party/db'
 import { clockLabel } from '../sim/clock'
 import { guiding, useGuide, type GuideStep } from './guideStep'
 import { TryOne } from './TryOne'
 import { cssVars } from './cssVars'
+import { useCalm } from './calm'
+import { DUR_STAGE } from './motion'
 import type { Beat } from '../insight/store'
 import './guide.css'
 
@@ -25,6 +27,11 @@ const JUMP_MS = 2400
 const SNAGS = [90, 150]
 /** the replay's verdict holds the screen alone this long before the planner settles in around it (ms) */
 const FIXED_HOLD_MS = 1600
+
+/** the guide switched Flow on to show the snag (the visitor did not): it switches it off again once the fix has had its moment */
+let flowLent = false
+/** the hero's words as last shown, so they fade as they stood instead of swapping on their way out */
+const said = { title: '', line: '' }
 
 const set = (step: GuideStep) => useGuide.setState({ step })
 const easeInOut = (t: number) => (t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2)
@@ -68,6 +75,7 @@ async function jump(): Promise<boolean> {
     if (!(await skipTo(minute))) return false
     useToy.getState().pauseParty()
     const ins = useInsight.getState()
+    if (!ins.show) flowLent = true
     ins.setShow(true)
     // the heat field picks up the new world on its next steps; give it a beat before reading it
     await sleep(350)
@@ -122,10 +130,18 @@ const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1)
 
 /**
  * The hero's title and line. While the guide runs, the title says what is happening on the house now, from the sim's
- * own numbers; otherwise it says what the product does, in three steps.
+ * own numbers; otherwise it says what the product does, in three steps. It steps aside for good (this page load) once
+ * the guide has handed the planner over or the visitor has done something in it (calm.ts).
  */
 export function HeroText() {
   const step = useGuide((s) => s.step)
+  const away = useCalm((s) => s.started) || step === 'try'
+  const [gone, setGone] = useState(away)
+  useEffect(() => {
+    if (!away || gone) return
+    const t = window.setTimeout(() => setGone(true), DUR_STAGE)
+    return () => window.clearTimeout(t)
+  }, [away, gone])
   const target = useToy((s) => s.party.target)
   const sentence = useInsight((s) => s.sentence)
   const beat = useInsight((s) => s.beat)
@@ -145,14 +161,24 @@ export function HeroText() {
     title = beat.done ? `Fixed: ${countWords(beat)}.` : 'Same guests, same night, one change.'
     line = `Replayed on the same seed with ${beat.fix}. Illustrative, not a forecast.`
   }
+  if (away) {
+    title = said.title || title
+    line = said.line || line
+  }
+  useEffect(() => {
+    if (away) return
+    said.title = title
+    said.line = line
+  }, [away, title, line])
+  if (gone) return null
   return (
     <>
-      <h1 style={cssVars({ '--i': 2 })}>
+      <h1 className={away ? 'is-away' : undefined} style={cssVars({ '--i': 2 })}>
         <span key={title} className="hero__swap">
           {title}
         </span>
       </h1>
-      <p style={cssVars({ '--i': 3 })}>
+      <p className={away ? 'is-away' : undefined} style={cssVars({ '--i': 3 })}>
         <span key={line} className="hero__swap">
           {line}
         </span>
@@ -200,6 +226,7 @@ export function Guide({ hold, ready, reveal }: { hold: boolean; ready: boolean; 
           // the guide says what Jack's nudge would, so his stays down this page load
           useCohost.getState().dismissNudge()
         } else {
+          flowLent = false
           useInsight.getState().setShow(false)
           handOver()
           reveal()
@@ -253,6 +280,20 @@ export function Guide({ hold, ready, reveal }: { hold: boolean; ready: boolean; 
     if (!guiding(step)) return
     if (stage !== 'plan' || cinematic || ((step === 'fix' || step === 'fixed') && !show)) handOver()
   }, [step, stage, cinematic, show])
+
+  // the guide cleans up after itself: the comparison stands its while over the house, then Flow, its heatmap and its
+  // lens strip go with it. A visitor who has switched Flow off, or picked another lens, has made it theirs: hands off.
+  const beat = useInsight((s) => s.beat)
+  const lens = useInsight((s) => s.lens)
+  const stands = useToy((s) => standingBeat(beat, s.party.generation, s.party.minute, s.party.seeking) !== null)
+  useEffect(() => {
+    if (!flowLent) return
+    if (!show || lens !== 'flow') flowLent = false
+    else if (!guiding(step) && beat?.done && !stands) {
+      flowLent = false
+      useInsight.getState().setShow(false)
+    }
+  }, [step, show, lens, beat, stands])
 
   if (step === 'try') return <TryOne onDone={over} />
   if (!line) return null
