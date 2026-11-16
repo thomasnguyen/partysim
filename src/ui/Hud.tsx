@@ -36,7 +36,7 @@ import { Stages } from './Stages'
 import { DUR_HERO } from './motion'
 import { cssVars } from './cssVars'
 import { useFirstSeconds } from './firstSeconds'
-import { Guide } from './Guide'
+import { Guide, HeroText } from './Guide'
 import { useGuide } from './guideStep'
 
 /** the plan editor is its own chunk; main.tsx fetches it once the house is up, so opening it never waits */
@@ -144,8 +144,7 @@ export function Hud() {
         ) : (
           <>
             <div className="hero">
-              <h1 style={cssVars({ '--i': 2 })}>Your party invite is a horror movie trailer.</h1>
-              <p style={cssVars({ '--i': 3 })}>Set in your real house, with each guest&rsquo;s name on it.</p>
+              <HeroText />
               <Guide hold={first.phase === 'hold'} ready={settle !== 'pre'} reveal={first.reveal} />
             </div>
             <BuildRail />

@@ -26,6 +26,9 @@
 .guide--jump .guide__dot { background: var(--moon); animation-duration: .9s; }
 .guide--fixed .guide__dot { background: var(--peach); animation: none; }
 
+/* the hero's title and line swap their words in place as the guide moves on (HeroText in Guide.tsx) */
+.hero__swap { display: inline-block; animation: guide-swap var(--dur-arrive) var(--ease-glide) backwards; }
+
 @keyframes guide-in { from { opacity: 0; transform: translateY(8px) scale(.96); } to { opacity: 1; transform: none; } }
 @keyframes guide-swap { from { opacity: 0; transform: translateY(5px); filter: blur(3px); } to { opacity: 1; transform: none; filter: none; } }
 @keyframes guide-live {
@@ -103,5 +106,5 @@
   .try__chip img { width: 30px; height: 30px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .guide, .guide__text, .guide__dot, .hud[data-guide='fix'] .insight-tag__act, .try, .try__eyebrow, .try__chip, .try__tick { animation: none; transition: none; }
+  .hero__swap, .guide, .guide__text, .guide__dot, .hud[data-guide='fix'] .insight-tag__act, .try, .try__eyebrow, .try__chip, .try__tick { animation: none; transition: none; }
 }

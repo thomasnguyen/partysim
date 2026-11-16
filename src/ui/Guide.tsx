@@ -1,4 +1,4 @@
-// The first-visit guide: one line under the pitch that walks a stranger through one night. The guests walk up, the
+// The first-visit guide: the hero's title narrates one night (HeroText) and one line under it says what to do. The guests walk up, the
 // night skips ahead to its snag, the house offers the one-tap fix, the same night replays with it, then the planner is
 // theirs, with a small "Try one" card (TryOne.tsx) once they pause. Once per device; it hands over the moment the
 // visitor goes their own way, and never puts up more than one thing at a time.
@@ -10,15 +10,17 @@ import { partyDb } from '../party/db'
 import { clockLabel } from '../sim/clock'
 import { guiding, useGuide, type GuideStep } from './guideStep'
 import { TryOne } from './TryOne'
+import { cssVars } from './cssVars'
+import type { Beat } from '../insight/store'
 import './guide.css'
 
 const PREF = 'guide-done'
 /** `?guide` runs it again on a device that has seen it */
 const forced = new URLSearchParams(window.location.search).has('guide')
-/** the guests walk up this long before the night skips ahead (ms, from the house being up) */
-const ARRIVE_MS = 5200
+/** the night skips ahead this soon after the house has risen and the camera arrived (ms): long enough to read the pitch */
+const ARRIVE_MS = 1100
 /** the fast-forward to the snag (ms); the sim catches up a little after on a slow machine */
-const JUMP_MS = 2800
+const JUMP_MS = 2400
 /** party minutes to try, in order, for a snag the sim can fix: 9:30 pm on an 8 pm night, then 10:30 */
 const SNAGS = [90, 150]
 /** the replay's verdict holds the screen alone this long before the planner settles in around it (ms) */
@@ -85,18 +87,78 @@ function useLine(step: GuideStep): string | null {
   const clock = clockLabel(minute, startMin)
   switch (step) {
     case 'arrive':
-      return target > 0 ? `${target} guests are on their way. Watch the front door.` : 'The night is about to start.'
+      return target > 0 ? `${target} guests are on their way.` : 'The night is about to start.'
     case 'jump':
       return `Skipping ahead · ${clock}`
     case 'fix':
-      return beat ? 'Same guests, same night, replayed with the fix.' : `Paused at ${clock}. Try the fix on the house.`
+      return beat ? 'Replaying the same night with the fix…' : `Paused at ${clock}. Try the fix on the house.`
     case 'fixed':
-      return 'Same night, fixed. Now it’s yours.'
+      return 'Now it’s yours.'
     case 'off':
     case 'try':
     case 'over':
       return null
   }
+}
+
+/** the replay's count in words: what fell or rose, in the decision beat's own measure */
+function countWords(b: Beat): string {
+  const n = `${b.before} → ${b.after}`
+  switch (b.measure) {
+    case 'wait':
+      return `${n} minutes a drink`
+    case 'stuck':
+      return `${n} guests stuck`
+    case 'fed':
+      return `${n} plates served`
+    case 'loud':
+      return `${n} guests drowned out`
+    case 'talk':
+      return `${n} guests talking`
+  }
+}
+
+const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1)
+
+/**
+ * The hero's title and line. While the guide runs, the title says what is happening on the house now, from the sim's
+ * own numbers; otherwise it says what the product does, in three steps.
+ */
+export function HeroText() {
+  const step = useGuide((s) => s.step)
+  const target = useToy((s) => s.party.target)
+  const sentence = useInsight((s) => s.sentence)
+  const beat = useInsight((s) => s.beat)
+  const guests = target > 0 ? `${target} tiny guests` : 'tiny guests'
+  // before the guide starts, a visitor it will run for sees the hook first, not the summary it ends on
+  const pitch = step === 'arrive' || step === 'jump' || (step === 'off' && (forced || partyDb.pref(PREF) !== '1'))
+  let title = 'Plan your Halloween party in your real house.'
+  let line = `Rehearse it with ${guests}, fix what jams, then send the trailer invite.`
+  if (pitch) {
+    title = 'Your party invite is a horror movie trailer.'
+    line = `First, rehearse the night in your real house with ${guests}.`
+  } else if (step === 'fix' && !beat) {
+    // the insight's sentence is "<what goes wrong>; <the fix>": the title takes the first half
+    title = `${cap(sentence.split(';')[0]?.trim() ?? sentence)}.`.replace(/\.\.$/, '.')
+    line = 'The rehearsal found where the night jams. One tap tries a fix.'
+  } else if ((step === 'fix' || step === 'fixed') && beat) {
+    title = beat.done ? `Fixed: ${countWords(beat)}.` : 'Same guests, same night, one change.'
+    line = `Replayed on the same seed with ${beat.fix}. Illustrative, not a forecast.`
+  }
+  return (
+    <>
+      <h1 style={cssVars({ '--i': 2 })}>
+        <span key={title} className="hero__swap">
+          {title}
+        </span>
+      </h1>
+      <p style={cssVars({ '--i': 3 })}>
+        <span key={line} className="hero__swap">
+          {line}
+        </span>
+      </p>
+    </>
+  )
 }
 
 /**
@@ -114,7 +176,12 @@ export function Guide({ hold, ready, reveal }: { hold: boolean; ready: boolean; 
 
   // start with the hold, once per device
   useEffect(() => {
-    if (step !== 'off' || !hold || !ready) return
+    if (step !== 'off' || !ready) return
+    // no hold this load (a deep link, ?intro=off, back from another stage): no guide either
+    if (!hold) {
+      set('over')
+      return
+    }
     if (!forced && partyDb.pref(PREF) === '1') {
       set('over')
       return
