@@ -1,5 +1,6 @@
-/* The party feed (PartyFeed.tsx): the guests speak in paper speech bubbles under a bat below the Vibe pill. What the
-   host controls is glass; what the guests say is paper. Desktop only. */
+/* The party feed (PartyFeed.tsx): the guests speak in paper speech bubbles under a bat below the Vibe pill, one voice
+   at a time; the last few open under it while the pointer is on the feed. What the host controls is glass; what the
+   guests say is paper. Desktop only. */
 .feed {
   position: absolute; top: calc(var(--pad) + 120px); right: var(--pad); z-index: 6;
   width: 252px; display: grid; justify-items: end; gap: 12px;
@@ -41,6 +42,9 @@
 
 .feed__list { list-style: none; margin: 0; padding: 0; width: 100%; display: grid; gap: 10px; }
 .feed__post { opacity: .94; transform-origin: 100% 0; transition: opacity var(--dur-arrive) var(--ease-glide), scale var(--dur-arrive) var(--ease-glide); }
+/* read back (the pointer is on the feed): the posts that have had their say open under the voice, one after another */
+.feed__post.past .feed__who { animation-delay: calc(var(--n, 0) * 40ms); }
+.feed__post.past .feed__bubble { animation-delay: calc(90ms + var(--n, 0) * 40ms); }
 /* the older post steps back: a touch smaller and quieter */
 .feed__post:nth-child(n+2) { opacity: .82; scale: .93; }
 .feed__post:hover { opacity: 1; }

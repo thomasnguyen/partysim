@@ -332,7 +332,7 @@ export function Timeline() {
 
         <button
           type="button"
-          className={`tl__tally${tallyOpen ? ' open' : ''}`}
+          className={`tl__tally${tallyOpen ? ' open' : ''}${leaving > 0 || startled > 0 ? ' news' : ''}`}
           data-popover-root="tally"
           aria-live="polite"
           data-testid="party-tally"

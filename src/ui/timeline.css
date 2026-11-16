@@ -350,6 +350,12 @@
   transition: background var(--dur-quick) var(--ease-glide), color var(--dur-quick) var(--ease-glide);
 }
 .tl__tally:hover, .tl__tally.open { background: rgba(24, 10, 20, .62); color: var(--peach); }
+/* "80 here · 6 scares" repeats the invited pill and the Vibe: it waits until the pointer is on the timeline, unless it
+   has news (guests leaving or startled). It keeps its box, so a script still reads and clicks it. */
+@media (hover: hover) and (pointer: fine) {
+  .tl__tally { transition: opacity var(--dur-base) var(--ease-glide), background var(--dur-quick) var(--ease-glide), color var(--dur-quick) var(--ease-glide); }
+  .tl:not(:hover, :focus-within) .tl__tally:not(.news, .open) { opacity: 0; }
+}
 .tl__tally b { color: var(--peach); font-weight: 850; font-size: 13px; font-variant-numeric: tabular-nums; }
 .tl__tally em { font-style: normal; color: var(--pumpkin); font-weight: 800; }
 .tl__tally i { display: inline-block; width: 3px; height: 3px; border-radius: 50%; background: var(--peach-faint); margin-right: 7px; }

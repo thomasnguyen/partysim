@@ -1,7 +1,9 @@
 // The party feed: the guests say how their night is going in paper speech bubbles, under a bat below the Vibe pill. Each post is a
 // real beat from the sim's story log (World.story) in the guest's own voice; the most interesting beat wins each slot,
 // and a guest who just posted waits their turn. A complaint carries how many other guests share that gripe right now.
-// Tap a post to open that guest's card; tap the bat to mute the feed (kept on this device). Polls the world at 4 Hz.
+// One voice at a time: a post stands a few seconds and fades on its own, then waits behind the bat; point at the feed
+// (or tab into it) to read the last few back. Tap a post to open that guest's card; tap the bat to mute the feed (kept
+// on this device). Polls the world at 4 Hz.
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useToy } from '../state/store'
 import { useInspect } from '../state/inspect'
@@ -29,12 +31,16 @@ import './feed.css'
 /** the guest a post comes from, one toy bust per row of COSTUMES */
 const FACES = [witchPng, pumpkinPng, ghostPng, vampirePng, skeletonPng, catPng]
 
-/** posts on screen at once */
-const SHOWN = 2
-/** real seconds between posts at most, so the feed reads as chatter, not a log */
-const GAP = 4
-/** real seconds a post stays while the party plays (it holds while paused) */
-const LIFE = 11
+/** posts speaking at once: one voice */
+const SHOWN = 1
+/** posts kept behind the bat to read back */
+const KEEP = 4
+/** real seconds between posts at least: longer than a post's life, so the corner falls quiet between voices */
+const GAP = 12
+/** real seconds a post stays while the party plays (it holds while paused, and while the host reads the feed) */
+const LIFE = 7
+/** the read-back folds this long after the pointer leaves (ms): crossing the gap under the bat does not shut it */
+const SHUT_MS = 320
 /** party minutes after which a beat is old news and never posted */
 const STALE = 4
 
@@ -59,6 +65,10 @@ interface Post {
   agree: number
   age: number
   leaving: boolean
+  /** it has had its say and waits behind the bat: drawn only while the host reads the feed back */
+  past: boolean
+  /** old news (another night, or a jump ahead): gone for good once its exit has played */
+  old: boolean
 }
 
 /** the feed lives outside React so a remount (a stage round trip) keeps its place in the log */
@@ -76,6 +86,16 @@ const feed = {
   posts: [] as Post[],
   /** posts made since the page loaded: the bat flaps on each */
   count: 0,
+  /** the host is reading the feed back: nothing ages out from under the pointer */
+  reading: false,
+}
+
+/** every post steps out and stays out: the night they were about is not the one on screen */
+function clear() {
+  for (const p of feed.posts) {
+    p.leaving = true
+    p.old = true
+  }
 }
 
 function reset(w: World) {
@@ -87,7 +107,7 @@ function reset(w: World) {
   feed.recent.length = 0
   feed.said.fill(0)
   feed.pending.length = 0
-  for (const p of feed.posts) p.leaving = true
+  clear()
 }
 
 function post(w: World, c: Candidate) {
@@ -111,13 +131,18 @@ function post(w: World, c: Candidate) {
     agree: agree >= 2 ? agree : 0,
     age: 0,
     leaving: false,
+    past: false,
+    old: false,
   })
   feed.lastKind = c.kind
   feed.recent.unshift(c.id)
   feed.recent.length = Math.min(feed.recent.length, 4)
   feed.count++
-  // past the shown few, the oldest steps out
-  feed.posts.filter((p) => !p.leaving).slice(SHOWN).forEach((p) => (p.leaving = true))
+  // the voice before it steps out (while the feed is being read back, it simply joins the ones behind the bat)
+  for (const p of feed.posts.filter((p) => !p.leaving && !p.past).slice(SHOWN)) {
+    if (feed.reading) p.past = true
+    else p.leaving = true
+  }
 }
 
 /** one poll: read new beats, maybe post the best, age the posts. Returns whether anything on screen changed. */
@@ -129,8 +154,8 @@ function tick(dt: number): boolean {
     reset(w)
     changed = true
   } else if (w.minute > feed.minute + STALE && feed.posts.some((p) => !p.leaving)) {
-    // a jump forward (a seek, a replay): every post on screen is old news, and the freshest beat may post at once
-    for (const p of feed.posts) p.leaving = true
+    // a jump forward (a seek, a replay): every post is old news, and the freshest beat may post at once
+    clear()
     feed.since = GAP
     changed = true
   }
@@ -167,8 +192,8 @@ function tick(dt: number): boolean {
   }
 
   for (const p of feed.posts) {
-    if (playing) p.age += dt
-    if (!p.leaving && p.age > LIFE) {
+    if (playing && !feed.reading) p.age += dt
+    if (!p.leaving && !p.past && p.age > LIFE) {
       p.leaving = true
       changed = true
     }
@@ -182,6 +207,26 @@ export function PartyFeed() {
   const live = useToy((s) => s.phase === 'live' && !s.cinematic)
   const [muted, setMuted] = useState(() => partyDb.pref('feed') === 'off')
   const [, render] = useState(0)
+  const [reading, setReading] = useState(false)
+  const shut = useRef(0)
+  const read = (on: boolean) => {
+    window.clearTimeout(shut.current)
+    if (on) {
+      feed.reading = true
+      setReading(true)
+    } else
+      shut.current = window.setTimeout(() => {
+        feed.reading = false
+        setReading(false)
+      }, SHUT_MS)
+  }
+  useEffect(
+    () => () => {
+      window.clearTimeout(shut.current)
+      feed.reading = false
+    },
+    [],
+  )
 
   useEffect(() => {
     if (!live || muted) return
@@ -200,7 +245,13 @@ export function PartyFeed() {
   useEffect(() => {
     if (!leaving) return
     const t = window.setTimeout(() => {
-      feed.posts = feed.posts.filter((p) => !p.leaving)
+      // old news goes; a post that has had its say waits behind the bat with the last few
+      feed.posts = feed.posts.filter((p) => !(p.leaving && p.old)).slice(0, KEEP)
+      for (const p of feed.posts) {
+        if (!p.leaving) continue
+        p.leaving = false
+        p.past = true
+      }
       render((n) => n + 1)
     }, DUR_ARRIVE)
     return () => window.clearTimeout(t)
@@ -226,6 +277,9 @@ export function PartyFeed() {
 
   if (!live) return null
 
+  // the one voice, and behind it, while the host reads, the last few
+  const shown = feed.posts.filter((p) => reading || !p.past)
+
   const toggle = () => {
     const next = !muted
     partyDb.setPref('feed', next ? 'off' : 'on')
@@ -235,13 +289,21 @@ export function PartyFeed() {
   }
 
   return (
-    <section className={`feed${muted ? ' muted' : ''}`} aria-label="Party feed" data-testid="party-feed">
+    <section
+      className={`feed${muted ? ' muted' : ''}${reading ? ' reading' : ''}`}
+      aria-label="Party feed"
+      data-testid="party-feed"
+      onPointerEnter={() => read(true)}
+      onPointerLeave={() => read(false)}
+      onFocus={() => read(true)}
+      onBlur={() => read(false)}
+    >
       <button
         type="button"
         className="feed__bat"
         onClick={toggle}
         aria-pressed={!muted}
-        title={muted ? 'Party feed is off. Turn it on' : 'Party feed: what the guests are saying. Tap to mute'}
+        title={muted ? 'Party feed is off. Turn it on' : 'Party feed: what the guests are saying. Point here to read back, tap to mute'}
         data-testid="party-feed-toggle"
       >
         {/* keyed by the post count: the bat hops once each time a post lands */}
@@ -250,8 +312,8 @@ export function PartyFeed() {
       </button>
       {!muted && (
         <ol className="feed__list" ref={listRef}>
-          {feed.posts.map((p, n) => (
-            <li key={p.k} data-k={p.k} className={`feed__post${p.leaving ? ' leaving' : ''}${p.tone ? ` ${p.tone}` : ''}`} style={cssVars({ '--n': n })}>
+          {shown.map((p, n) => (
+            <li key={p.k} data-k={p.k} className={`feed__post${p.leaving ? ' leaving' : ''}${p.past ? ' past' : ''}${p.tone ? ` ${p.tone}` : ''}`} style={cssVars({ '--n': n })}>
               <button type="button" onClick={() => useInspect.getState().open(p.id)} data-testid="feed-post" title={`Open ${p.name}'s night`}>
                 <span className="feed__bubble">
                   <b className="feed__name">{p.name}</b>
