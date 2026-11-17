@@ -36,29 +36,10 @@
   70%, 100% { box-shadow: 0 0 0 7px rgba(255, 201, 63, 0); }
 }
 
-/* the cut (GuideCut in Guide.tsx): a plum intertitle over everything but the trailer while the night jumps ahead under
-   it. In quick, out a touch slower, so the snag is revealed rather than switched on. */
-.guide-cut {
-  position: fixed; inset: 0; z-index: 8; pointer-events: none;
-  display: grid; place-items: center;
-  background: radial-gradient(ellipse at 50% 46%, var(--plum-pool) 0%, var(--plum-deep) 70%);
-  opacity: 0; visibility: hidden;
-  transition: opacity 460ms var(--ease-glide), visibility 0s linear 460ms;
-}
-.guide-cut::after { content: ''; position: absolute; inset: 0; background: var(--grain); opacity: .5; }
-.guide-cut.is-on { opacity: 1; visibility: visible; transition: opacity var(--dur-base) var(--ease-glide), visibility 0s; }
-.guide-cut__card { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; }
-.guide-cut__eyebrow {
-  font-size: 13px; line-height: 16px; font-weight: 850; letter-spacing: .22em; text-transform: uppercase; color: var(--peach-faint);
-  animation: guide-swap var(--dur-stage) var(--ease-glide) 120ms backwards;
-}
-.guide-cut__time {
-  font-size: 64px; line-height: 64px; font-weight: 900; letter-spacing: -0.03em; color: var(--peach);
-  font-variant-numeric: tabular-nums; text-shadow: 0 0 40px rgba(207, 186, 255, .25);
-  animation: guide-cut-time var(--dur-hero) var(--ease-glide) 160ms backwards;
-}
-@keyframes guide-cut-time { from { opacity: 0; transform: scale(1.06); filter: blur(6px); } to { opacity: 1; transform: none; filter: none; } }
-@media (max-width: 720px) { .guide-cut__time { font-size: 48px; line-height: 50px; } }
+/* the cut (GuideCut in Guide.tsx): the house dims slowly, like the lights going down, while the night jumps ahead
+   under it, then comes back up slower still. The chrome stays lit; the line under the pitch names the time. */
+html[data-guide-cut] .canvas-root { transition: opacity 1400ms var(--ease-glide), filter 1400ms var(--ease-glide); }
+html[data-guide-cut='on'] .canvas-root { opacity: .16; filter: blur(3px); transition-duration: 900ms; }
 
 /* the fix the line points at breathes until it is tapped */
 .hud[data-guide='fix'] .insight-tag__act { animation: guide-ring 1.6s var(--ease-glide) .6s infinite; }
@@ -130,5 +111,5 @@
   .try__chip img { width: 30px; height: 30px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .hero__swap, .guide-cut, .guide-cut__eyebrow, .guide-cut__time, .guide, .guide__text, .guide__dot, .hud[data-guide='fix'] .insight-tag__act, .try, .try__eyebrow, .try__chip, .try__tick { animation: none; transition: none; }
+  .hero__swap, .guide, .guide__text, .guide__dot, .hud[data-guide='fix'] .insight-tag__act, .try, .try__eyebrow, .try__chip, .try__tick { animation: none; transition: none; }
 }

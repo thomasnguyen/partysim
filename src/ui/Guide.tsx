@@ -3,7 +3,6 @@
 // theirs, with a small "Try one" card (TryOne.tsx) once they pause. Once per device; it hands over the moment the
 // visitor goes their own way, and never puts up more than one thing at a time.
 import { useEffect, useState } from 'react'
-import { createPortal } from 'react-dom'
 import { useToy } from '../state/store'
 import { fixOf, standingBeat, useInsight } from '../insight/store'
 import { useCohost } from '../state/cohost'
@@ -23,10 +22,10 @@ const forced = new URLSearchParams(window.location.search).has('guide')
 /** the night cuts ahead this soon after the house has risen and the camera arrived (ms): long enough to read the pitch
  *  and see the first guests at the gate */
 const ARRIVE_MS = 2200
-/** the title card's fade in (ms, guide.css .guide-cut): the seek starts once the house is covered */
-const CUT_IN_MS = 300
-/** the card stands at least this long (ms), however fast the sim catches up under it */
-const CUT_HOLD_MS = 1300
+/** the house's slow dim (ms, guide.css `html[data-guide-cut]`): the seek starts once the lights are down */
+const CUT_IN_MS = 900
+/** the lights stay down at least this long (ms), however fast the sim catches up under them */
+const CUT_HOLD_MS = 2000
 /** party minutes to try, in order, for a snag the sim can fix: 9:30 pm on an 8 pm night, then 10:30 */
 const SNAGS = [90, 150]
 /** the replay's verdict holds the screen alone this long before the planner settles in around it (ms) */
@@ -55,7 +54,7 @@ function handOver() {
 async function skipTo(minute: number): Promise<boolean> {
   const t0 = performance.now()
   useGuide.setState({ cutTo: minute })
-  // the card covers the house before the night moves, so the seek's in-between frames are never seen
+  // the house dims before the night moves, so the seek's in-between frames are never seen
   await sleep(useToy.getState().reducedMotion ? 0 : CUT_IN_MS)
   if (useGuide.getState().step !== 'jump') return false
   useToy.getState().seekParty(minute)
@@ -90,12 +89,13 @@ function useLine(step: GuideStep): string | null {
   const minute = useToy((s) => s.party.minute)
   const startMin = useToy((s) => s.party.startMin)
   const beat = useInsight((s) => s.beat)
+  const cutTo = useGuide((s) => s.cutTo)
   const clock = clockLabel(minute, startMin)
   switch (step) {
     case 'arrive':
       return target > 0 ? `${target} guests are on their way.` : 'The night is about to start.'
     case 'jump':
-      return 'Later that night…'
+      return cutTo !== null ? `Later that night · ${clockLabel(cutTo, startMin)}` : 'Later that night…'
     case 'fix':
       return beat ? 'Replaying the same night with the fix…' : `Paused at ${clock}. Try the fix on the house.`
     case 'fixed':
@@ -309,21 +309,15 @@ export function Guide({ hold, ready, reveal }: { hold: boolean; ready: boolean; 
 }
 
 /**
- * The cut: a title card over the whole screen, like a film's intertitle, while the night jumps ahead under it. It is
- * mounted from the guests' arrival to the snag so its fade in and out are plain transitions on `on`.
+ * The cut: the house dims slowly, like the lights going down, while the night jumps ahead under it; the line under the
+ * pitch names the time. It marks the page (guide.css dims `.canvas-root`) from the guests' arrival to the snag, so the
+ * dim and the slower return are plain transitions.
  */
 function GuideCut({ on }: { on: boolean }) {
-  const cutTo = useGuide((s) => s.cutTo)
-  const startMin = useToy((s) => s.party.startMin)
-  return createPortal(
-    <div className={`guide-cut${on ? ' is-on' : ''}`} data-testid="guide-cut" aria-hidden={!on}>
-      {cutTo !== null && (
-        <div key={cutTo} className="guide-cut__card">
-          <span className="guide-cut__eyebrow">Later that night</span>
-          <span className="guide-cut__time">{clockLabel(cutTo, startMin)}</span>
-        </div>
-      )}
-    </div>,
-    document.body,
-  )
+  // the mark stays ('off') for the rest of the page load, so a visitor who leaves mid-cut sees the house come back up
+  // slowly rather than snap on
+  useEffect(() => {
+    document.documentElement.dataset.guideCut = on ? 'on' : 'off'
+  }, [on])
+  return null
 }
