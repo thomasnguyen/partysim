@@ -5,7 +5,7 @@ import { interaction } from '../scene/interaction'
 import { useMedia } from './media'
 
 /** a mouse or trackpad: the same line the hover-only styles in tags.css are behind */
-export const HOVERS = '(hover: hover) and (pointer: fine)'
+const HOVERS = '(hover: hover) and (pointer: fine)'
 
 interface Probe {
   anchor: RefObject<HTMLElement | null>
