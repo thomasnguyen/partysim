@@ -22,10 +22,6 @@ const forced = new URLSearchParams(window.location.search).has('guide')
 /** the night cuts ahead this soon after the house has risen and the camera arrived (ms): long enough to read the pitch
  *  and see the first guests at the gate */
 const ARRIVE_MS = 2200
-/** the house's slow dim (ms, guide.css `html[data-guide-cut]`): the seek starts once the lights are down */
-const CUT_IN_MS = 900
-/** the lights stay down at least this long (ms), however fast the sim catches up under them */
-const CUT_HOLD_MS = 2000
 /** party minutes to try, in order, for a snag the sim can fix: 9:30 pm on an 8 pm night, then 10:30 */
 const SNAGS = [90, 150]
 /** the replay's verdict holds the screen alone this long before the planner settles in around it (ms) */
@@ -52,13 +48,10 @@ function handOver() {
 
 /** fast-forward to `minute` in view, then wait for the sim to arrive; false if the visitor left the guide on the way */
 async function skipTo(minute: number): Promise<boolean> {
-  const t0 = performance.now()
+  // a plain cut: the clock and the sky go straight to the snag's minute, and the guests catch up within a second or so
   useGuide.setState({ cutTo: minute })
-  // the house dims before the night moves, so the seek's in-between frames are never seen
-  await sleep(useToy.getState().reducedMotion ? 0 : CUT_IN_MS)
-  if (useGuide.getState().step !== 'jump') return false
   useToy.getState().seekParty(minute)
-  while (useToy.getState().party.seeking || performance.now() - t0 < CUT_HOLD_MS) {
+  while (useToy.getState().party.seeking) {
     if (useGuide.getState().step !== 'jump') return false
     await frame()
   }
@@ -303,25 +296,6 @@ export function Guide({ hold, ready, reveal }: { hold: boolean; ready: boolean; 
           {line}
         </span>
       </div>
-      {(step === 'arrive' || step === 'jump' || step === 'fix') && <GuideCut on={step === 'jump'} />}
     </>
   )
-}
-
-/**
- * The cut: the house dims slowly, like the lights going down, while the night jumps ahead under it; the line under the
- * pitch names the time. It marks the page (guide.css dims `.canvas-root`) from the guests' arrival to the snag, so the
- * dim and the slower return are plain transitions.
- */
-function GuideCut({ on }: { on: boolean }) {
-  // the mark goes back to 'off' (never away) when the cut ends or this unmounts, so a visitor who taps mid-cut, and the
-  // guide hands over under them, sees the house come back up slowly rather than stay dim
-  useEffect(() => {
-    const root = document.documentElement
-    root.dataset.guideCut = on ? 'on' : 'off'
-    return () => {
-      root.dataset.guideCut = 'off'
-    }
-  }, [on])
-  return null
 }

@@ -36,11 +36,6 @@
   70%, 100% { box-shadow: 0 0 0 7px rgba(255, 201, 63, 0); }
 }
 
-/* the cut (GuideCut in Guide.tsx): the house dims slowly, like the lights going down, while the night jumps ahead
-   under it, then comes back up slower still. The chrome stays lit; the line under the pitch names the time. */
-html[data-guide-cut] .canvas-root { transition: opacity 1400ms var(--ease-glide), filter 1400ms var(--ease-glide); }
-html[data-guide-cut='on'] .canvas-root { opacity: .16; filter: blur(3px); transition-duration: 900ms; }
-
 /* the fix the line points at breathes until it is tapped */
 .hud[data-guide='fix'] .insight-tag__act { animation: guide-ring 1.6s var(--ease-glide) .6s infinite; }
 @keyframes guide-ring {
