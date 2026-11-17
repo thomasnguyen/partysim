@@ -3,8 +3,10 @@
 import { layouts } from '../layout/samples'
 import type { HousePlan } from '../layout/plan'
 import { planFromLayout } from '../editor/compile'
-import { readPlan, type ReadPhase, type ReadResult, type Underlay } from '../state/readPlan'
+import { readPlan, readPlanWith, type ReadPhase, type ReadResult, type Underlay } from '../state/readPlan'
 import samplePlanUrl from '../assets/plans/sample-floorplan.png'
+import sampleRead from '../assets/plans/sample-floorplan.read.json'
+import type { RawPlanRead } from '../../convex/planReaderPrompt'
 
 /** what each phase says under the sheet; the second line is the truth about how long it takes */
 export const PHASE_WORDS: Record<ReadPhase, { title: string; sub: string }> = {
@@ -43,8 +45,15 @@ export const underlayFromFile = (file: File): Promise<Underlay | null> =>
 /** the bundled fictional floor-plan picture, as a File, so "Try a sample floor plan" walks the same path a drop does */
 export async function sampleFloorPlanFile(): Promise<File> {
   const blob = await (await fetch(samplePlanUrl)).blob()
-  return new File([blob], 'sample-floor-plan.png', { type: blob.type || 'image/png' })
+  sampleBytes = blob.size
+  return new File([blob], SAMPLE_FILE, { type: blob.type || 'image/png' })
 }
+
+/** the file name of the bundled picture; its answer is saved with the app, so reading it never asks the model */
+const SAMPLE_FILE = 'sample-floor-plan.png'
+const isSamplePicture = (f: File) => f.name === SAMPLE_FILE && f.size === sampleBytes
+
+let sampleBytes = -1
 
 /** the draft's doubts become the editor's checklist (what the reader was unsure of, first) */
 export const withDoubts = (plan: HousePlan, doubts: string[]): HousePlan => ({ ...plan, corrections: [...doubts, ...plan.corrections.filter((c) => !doubts.includes(c))], provenance: FROM_PICTURE })
@@ -76,4 +85,5 @@ async function mockRead(file: File, onPhase?: (p: ReadPhase) => void): Promise<R
 }
 
 /** the reader, or in dev with `?mockread=` the pretend one */
-export const read: typeof readPlan = (file, onPhase) => (MOCK ? mockRead(file, onPhase) : readPlan(file, onPhase))
+export const read: typeof readPlan = (file, onPhase) =>
+  isSamplePicture(file) ? readPlanWith(file, sampleRead as RawPlanRead, onPhase) : MOCK ? mockRead(file, onPhase) : readPlan(file, onPhase)

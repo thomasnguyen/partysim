@@ -8,6 +8,7 @@
 import { ConvexHttpClient } from 'convex/browser'
 import { api } from '../../convex/_generated/api'
 import type { PlanReadAnswer } from '../../convex/planReader'
+import type { RawPlanRead } from '../../convex/planReaderPrompt'
 import type { HousePlan } from '../layout/plan'
 
 /** what the flow can truthfully say is happening; the reader calls onPhase as each one starts */
@@ -48,6 +49,8 @@ const MODEL_MAX_PIXELS = 3_700_000
 /** the action's own limit is 6 MB of base64; above this a PNG is re-encoded as JPEG */
 const PNG_BASE64_LIMIT = 3_500_000
 const READ_TIMEOUT_MS = 180_000
+/** the saved reading's 'reading' phase is held this long so the sheet can be read; drawing takes its own time */
+const SAVED_PHASE_MS = 900
 
 const CONVEX_URL = import.meta.env.VITE_CONVEX_URL as string | undefined
 let client: ConvexHttpClient | null = null
@@ -133,7 +136,17 @@ function encode(c: HTMLCanvasElement): { image: string; mediaType: 'image/png' |
 const withTimeout = <T>(p: Promise<T>, ms: number) =>
   Promise.race([p, new Promise<never>((_, fail) => setTimeout(() => fail(new Error('timeout')), ms))])
 
-export async function readPlan(file: File, onPhase?: (p: ReadPhase) => void): Promise<ReadResult> {
+export const readPlan = (file: File, onPhase?: (p: ReadPhase) => void): Promise<ReadResult> => readPicture(file, onPhase)
+
+/**
+ * The same flow answered by a reading saved with the app: no action, no quota, no backend. Only the bundled
+ * sample picture uses it, and the phases are held briefly so the sheet still reads.
+ */
+export const readPlanWith = (file: File, saved: RawPlanRead, onPhase?: (p: ReadPhase) => void): Promise<ReadResult> => readPicture(file, onPhase, saved)
+
+const pause = (ms: number) => new Promise<void>((r) => setTimeout(r, ms))
+
+async function readPicture(file: File, onPhase?: (p: ReadPhase) => void, saved?: RawPlanRead): Promise<ReadResult> {
   onPhase?.('preparing')
   if (file.size > MAX_FILE_BYTES) return { ok: false, reason: 'too-large', message: `${file.name} is over 30 MB; export a smaller picture of the plan.` }
 
@@ -166,25 +179,34 @@ export async function readPlan(file: File, onPhase?: (p: ReadPhase) => void): Pr
     underlay: await plain(),
   })
 
-  if (!CONVEX_URL) return notRead('unavailable', 'Reading plans needs the hosted backend; trace over the picture instead.')
-  client ??= new ConvexHttpClient(CONVEX_URL)
-  const { image, mediaType } = encode(sent)
+  let reading: RawPlanRead
+  if (saved) {
+    // the bundled sample: a saved reading stands in for the action, which is never called
+    onPhase?.('reading')
+    await pause(SAVED_PHASE_MS)
+    reading = saved
+  } else {
+    if (!CONVEX_URL) return notRead('unavailable', 'Reading plans needs the hosted backend; trace over the picture instead.')
+    client ??= new ConvexHttpClient(CONVEX_URL)
+    const { image, mediaType } = encode(sent)
 
-  onPhase?.('reading')
-  let answer: PlanReadAnswer
-  try {
-    answer = await withTimeout(client.action(api.planReader.read, { image, mediaType, width: sent.width, height: sent.height }), READ_TIMEOUT_MS)
-  } catch (e) {
-    // a backend that has never had the reader deployed is the same as one with the reader off
-    if (e instanceof Error && /Could not find public function/i.test(e.message)) return notRead('unavailable', 'Reading plans is not switched on yet; trace over the picture instead.')
-    if (e instanceof Error && e.message === 'timeout') return notRead('failed', 'Reading took too long; trace over the picture, or try again.')
-    return notRead('failed', 'The plan could not be read just now; trace over the picture, or try again.')
+    onPhase?.('reading')
+    let answer: PlanReadAnswer
+    try {
+      answer = await withTimeout(client.action(api.planReader.read, { image, mediaType, width: sent.width, height: sent.height }), READ_TIMEOUT_MS)
+    } catch (e) {
+      // a backend that has never had the reader deployed is the same as one with the reader off
+      if (e instanceof Error && /Could not find public function/i.test(e.message)) return notRead('unavailable', 'Reading plans is not switched on yet; trace over the picture instead.')
+      if (e instanceof Error && e.message === 'timeout') return notRead('failed', 'Reading took too long; trace over the picture, or try again.')
+      return notRead('failed', 'The plan could not be read just now; trace over the picture, or try again.')
+    }
+    if (answer.status !== 'ok') return notRead(answer.status, answer.message)
+    reading = answer.read
   }
-  if (answer.status !== 'ok') return notRead(answer.status, answer.message)
 
   onPhase?.('drawing')
   try {
-    const draft = draftFromRead(answer.read, pixels)
+    const draft = draftFromRead(reading, pixels)
     const shown = turned(picture, draft.turns)
     // the turned picture's pixels relate to the turned model copy by the same factor k
     const underlay: Underlay = {
@@ -194,7 +216,15 @@ export async function readPlan(file: File, onPhase?: (p: ReadPhase) => void): Pr
       pxPerMeter: draft.pxPerMeter * k,
       originPx: { x: draft.originPx.x * k, y: draft.originPx.y * k },
     }
-    return { ok: true, plan: draft.plan, underlay, doubts: draft.doubts }
+    // a saved reading must not say a model read this picture just now
+    const plan: HousePlan = saved
+      ? {
+          ...draft.plan,
+          provenance: 'sample floor plan picture, read from a saved reading',
+          assumptions: draft.plan.assumptions.map((a) => (/by an AI reader/.test(a) ? 'Traced from the bundled sample floor plan picture using a saved reading (nothing was read just now); the picture stays under the editor so you can check every wall.' : a)),
+        }
+      : draft.plan
+    return { ok: true, plan, underlay, doubts: draft.doubts }
   } catch {
     return notRead('failed', 'The reading could not be turned into rooms; trace over the picture instead.')
   }
