@@ -220,8 +220,8 @@ async function readPicture(file: File, onPhase?: (p: ReadPhase) => void, saved?:
     const plan: HousePlan = saved
       ? {
           ...draft.plan,
-          provenance: 'sample floor plan picture, read from a saved reading',
-          assumptions: draft.plan.assumptions.map((a) => (/by an AI reader/.test(a) ? 'Traced from the bundled sample floor plan picture using a saved reading (nothing was read just now); the picture stays under the editor so you can check every wall.' : a)),
+          provenance: 'sample floor plan picture, from a saved reader answer',
+          assumptions: draft.plan.assumptions.map((a) => (/by an AI reader/.test(a) ? 'Traced from the bundled sample floor plan picture with the reader\'s earlier answer for it, saved with the app (nothing was read just now); the picture stays under the editor so you can check every wall.' : a)),
         }
       : draft.plan
     return { ok: true, plan, underlay, doubts: draft.doubts }
