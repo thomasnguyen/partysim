@@ -314,10 +314,14 @@ export function Guide({ hold, ready, reveal }: { hold: boolean; ready: boolean; 
  * dim and the slower return are plain transitions.
  */
 function GuideCut({ on }: { on: boolean }) {
-  // the mark stays ('off') for the rest of the page load, so a visitor who leaves mid-cut sees the house come back up
-  // slowly rather than snap on
+  // the mark goes back to 'off' (never away) when the cut ends or this unmounts, so a visitor who taps mid-cut, and the
+  // guide hands over under them, sees the house come back up slowly rather than stay dim
   useEffect(() => {
-    document.documentElement.dataset.guideCut = on ? 'on' : 'off'
+    const root = document.documentElement
+    root.dataset.guideCut = on ? 'on' : 'off'
+    return () => {
+      root.dataset.guideCut = 'off'
+    }
   }, [on])
   return null
 }
