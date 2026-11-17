@@ -29,6 +29,8 @@ export function RoomAnchor() {
   useFrame(() => {
     const { layout } = useToy.getState()
     let nPlaced = 0
+    // the Flow insight's band starts below the lens pill while that strip is shown across the top (phone)
+    const lensTop = size.width <= 720 && lensBox[3] > lensBox[1] ? lensBox[3] + GAP : 0
     for (let i = 0; i < anchors.length; i++) {
       const a = anchors[i]
       const el = a.el
@@ -45,11 +47,12 @@ export function RoomAnchor() {
       const pill = el.firstElementChild as HTMLElement | null
       if (a.flip && pill) {
         const f = a.flip
+        const top = a === insightAnchor ? Math.max(f.top, lensTop) : f.top
         const h = pill.offsetHeight + f.lift
         v.set(X, gy + f.height, Z).project(camera)
         const pxB = ((v.x + 1) / 2) * size.width
         const pyB = ((1 - v.y) / 2) * size.height
-        const roomAbove = py - h - f.top
+        const roomAbove = py - h - top
         const roomBelow = size.height - f.bottom - (pyB + h)
         const was = el.dataset.below === '1'
         // above while it fits (a little slack before going back, so a guest pacing at the line does not flip it every
@@ -58,8 +61,8 @@ export function RoomAnchor() {
         const want = below ? pyB : py
         if (below) {
           px = pxB
-          py = Math.max(f.top - f.lift, Math.min(pyB, size.height - f.bottom - h))
-        } else py = Math.min(size.height - f.bottom + f.lift, Math.max(py, f.top + h))
+          py = Math.max(top - f.lift, Math.min(pyB, size.height - f.bottom - h))
+        } else py = Math.min(size.height - f.bottom + f.lift, Math.max(py, top + h))
         if (was !== below) el.dataset.below = below ? '1' : ''
         // the Flow sentence never stands under the lens pill beside the Flow tile (LensPill.tsx writes its box): when they
         // would overlap it steps out to the right of the lens pill, off its point
@@ -79,13 +82,14 @@ export function RoomAnchor() {
       if (a.flip && pill) {
         const h = pill.offsetHeight
         const below = el.dataset.below === '1'
+        const bandTop = a === insightAnchor ? Math.max(a.flip.top, lensTop) : a.flip.top
         let top = below ? py : py - h
         for (let k = 0; k < nPlaced; k++) {
           const o = k * 4
           if (px + half > placed[o] && px - half < placed[o + 2] && top + h > placed[o + 1] && top < placed[o + 3]) {
             const up = placed[o + 1] - GAP - h
             const down = placed[o + 3] + GAP
-            if (up >= a.flip.top) top = up
+            if (up >= bandTop) top = up
             else if (down + h <= size.height - a.flip.bottom) top = down
             else continue
             if (el.dataset.held !== '1') el.dataset.held = '1'
