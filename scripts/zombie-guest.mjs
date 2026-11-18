@@ -20,7 +20,9 @@ const opt = (k, d) => {
   return i >= 0 && args[i + 1] ? args[i + 1] : d
 }
 const base = opt('--url', 'https://hauntplan-kiro.pages.dev').replace(/\/$/, '')
-const party = opt('--party', 'zombie-test')
+// each test run gets a fresh party id to avoid accumulated seed data from prior runs
+const stamp = new Date().toLocaleString('sv-SE', { timeZone: 'America/Los_Angeles' }).slice(0, 16).replace(/[ :]/g, '-').replace(/-(\d\d)-(\d\d)$/, '-$1$2')
+const party = opt('--party', `zombie-${stamp}`)
 if (!party.includes('zombie')) {
   console.error(`zombie: refusing party "${party}": the Zombie only haunts test parties (their id contains "zombie")`)
   process.exit(2)
@@ -29,7 +31,6 @@ if (!party.includes('zombie')) {
 const NAMES = ['Mortimer', 'Ghoulia', 'Rotwell', 'Marrow', 'Shambles', 'Grubb', 'Mildew']
 const name = opt('--name', NAMES[new Date().getDay()])
 const root = execFileSync('git', ['rev-parse', '--show-toplevel'], { encoding: 'utf8' }).trim()
-const stamp = new Date().toLocaleString('sv-SE', { timeZone: 'America/Los_Angeles' }).slice(0, 16).replace(/[ :]/g, '-').replace(/-(\d\d)-(\d\d)$/, '-$1$2')
 const out = opt('--out', join(root, 'docs/local/evidence/zombie', stamp))
 mkdirSync(out, { recursive: true })
 
