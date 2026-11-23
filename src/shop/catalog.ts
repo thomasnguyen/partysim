@@ -277,7 +277,7 @@ export interface Line {
 }
 
 /** placed counts per placeable for the current state */
-export function countsFor(s: ShopState): Partial<Record<MapsTo, number>> {
+function countsFor(s: ShopState): Partial<Record<MapsTo, number>> {
   const c: Partial<Record<MapsTo, number>> = {}
   const add = (k: MapsTo, n: number) => {
     if (n > 0) c[k] = (c[k] ?? 0) + n

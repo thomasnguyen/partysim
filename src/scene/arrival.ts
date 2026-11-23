@@ -46,7 +46,7 @@ const bezier = (x1: number, y1: number, x2: number, y2: number) => {
 export const easePop = bezier(0.2, 0.9, 0.3, 1.18)
 
 /** walls: ease-out that overshoots ~3% in the last 10% and settles */
-export const easeWall = (k: number) => {
+const easeWall = (k: number) => {
   if (k < 0.9) return easeOutCubic(k / 0.9) * 1.03
   const u = (k - 0.9) / 0.1
   return 1.03 - 0.03 * (u * u * (3 - 2 * u))

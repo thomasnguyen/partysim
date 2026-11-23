@@ -122,7 +122,7 @@ const fract = (x: number) => x - Math.floor(x)
 export const roomOut = (ph: number) => (twistFx.out <= 0 ? 1 : 1 - smoothstep(0.08 + 0.6 * ph, 0.2 + 0.6 * ph, twistFx.out))
 
 /** the one-beat dip every lamp shares when a dark twist lands, 0..1: hard off for 90 ms, back over 210 ms */
-export const powerDip = () => {
+const powerDip = () => {
   if (twistFx.still) return 0
   const dt = env.time - twistFx.cutAt
   if (dt < 0 || dt >= 0.3) return 0
