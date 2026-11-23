@@ -76,7 +76,7 @@ export interface Wall {
 }
 
 /** `garageDoor` is derived (never authored): a roll-up door where a garage meets the street face over a driveway */
-export type FeatureKind = 'chimney' | 'steps' | 'shrub' | 'porchLight' | 'tree' | 'garageDoor'
+type FeatureKind = 'chimney' | 'steps' | 'shrub' | 'porchLight' | 'tree' | 'garageDoor'
 
 export interface Feature {
   kind: FeatureKind

@@ -8,7 +8,7 @@ const DX = [1, -1, 0, 0, 1, 1, -1, -1]
 const DY = [0, 0, 1, -1, 1, -1, 1, -1]
 const COST = [1, 1, 1, 1, SQRT2, SQRT2, SQRT2, SQRT2]
 
-export type AvoidFn = (x: number, y: number) => boolean
+type AvoidFn = (x: number, y: number) => boolean
 
 export interface PathFinder {
   /** world-space A* from (sx,sy) to (gx,gy); null on failure or if the cap is hit. */
