@@ -218,6 +218,7 @@
 }
 .gcard__rsvp button:hover { background: var(--chip-hover); }
 .gcard__rsvp button:active { transform: scale(1.06, .94); }
+.gcard__rsvp button:focus-visible { outline: 2px solid var(--peach); outline-offset: 2px; }
 /* a chosen answer is the live state, so it may take the orange; it lands with a squash */
 .gcard__rsvp button.on {
   background: var(--fill-hot); color: #fff6ee;
