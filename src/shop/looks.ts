@@ -143,7 +143,7 @@ const around = (x: number, y: number, hx: number, hy: number): Box => ({ x0: x -
 
 /** keep-out boxes for a room: every furniture piece, the walk line through each door, and the food tables in effect
  *  (among `yardProps`, else the house's own) and their lines */
-export function furnitureBoxes(layout: Layout, room: Room, yardProps: readonly PlacedYardProp[] = []): Box[] {
+function furnitureBoxes(layout: Layout, room: Room, yardProps: readonly PlacedYardProp[] = []): Box[] {
   const p = new Spans(layout, room)
   const out: Box[] = [...p.doors]
   for (const c of foodKeepOut(layout, yardProps)) if (c.x >= room.x && c.x <= room.x + room.w && c.y >= room.y && c.y <= room.y + room.d) out.push(around(c.x, c.y, c.r, c.r))
@@ -417,7 +417,7 @@ class Builder {
 }
 
 /** the side passage guests can take round the house when the plan has one, else the front path */
-export const sidePath = (layout: Layout, site: Site): SiteZone | null => sidePassageOf(layout, site) ?? frontPathOf(layout, site)
+const sidePath = (layout: Layout, site: Site): SiteZone | null => sidePassageOf(layout, site) ?? frontPathOf(layout, site)
 
 const ghostRooms = (layout: Layout) => {
   const out = roomsOf(layout, 'hall', 'entry', 'family')
