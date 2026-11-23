@@ -11,6 +11,7 @@ import { partyDb } from '../party/db'
 import { Save } from './icons'
 import { cssVars } from './cssVars'
 import { DUR_ARRIVE, DUR_STAGE } from './motion'
+import { useDoor } from '../state/door'
 import './cinematic.css'
 
 /** --dur-stage (the bars' exit) plus a frame, so the layer unmounts after they are gone */
@@ -29,6 +30,7 @@ export function Cinematic() {
   const on = useToy((s) => s.cinematic)
   const setCinematic = useToy((s) => s.setCinematic)
   const reduced = useToy((s) => s.reducedMotion)
+  const doorPhase = useDoor((s) => s.phase)
   const take = useTrailer((s) => s.take)
   const record = useTrailer((s) => s.record)
   const recording = useTrailer((s) => s.recording)
@@ -134,7 +136,7 @@ export function Cinematic() {
       ? `radial-gradient(circle at ${IRIS_CENTER.x * 100}% ${IRIS_CENTER.y * 100}%, transparent ${(ir.clear * half).toFixed(0)}px, ${CINE_BAR} ${((ir.clear + ir.soft) * half).toFixed(0)}px)`
       : CINE_BAR
   return (
-    <div className={`cine${entered && on ? ' in' : ''}${on ? '' : ' out'}${reduced ? ' still' : ''}${idle ? ' idle' : ''}${ended ? ' ended' : ''}`} data-testid="cinematic" onClick={() => setCinematic(false)}>
+    <div className={`cine${entered && on && doorPhase !== 'opening' ? ' in' : ''}${on ? '' : ' out'}${reduced ? ' still' : ''}${idle ? ' idle' : ''}${ended ? ' ended' : ''}`} data-testid="cinematic" onClick={() => setCinematic(false)}>
       <div className="cine__vignette" style={{ transform: `scale(${vignetteScale(t, reduced).toFixed(4)})` }} />
       <div className="cine__grain" aria-hidden="true" />
       <div className="cine__bar top" />

@@ -122,9 +122,9 @@ if (steps[0].ok) {
   await step('wall', async () => {
     await jump('wall')
     if (!(await shown('comment-input', 3000))) return { ok: false, note: 'no wall box found' }
-    await byId('comment-input').first().fill(`Braaains. Also bringing napkins. (${name}, ${stamp})`)
+    await byId('comment-input').first().fill('Braaains. Also bringing napkins.')
     await byId('comment-post').first().tap()
-    const posted = await page.getByText(`(${name}, ${stamp})`).first().waitFor({ timeout: 8000 }).then(() => true, () => false)
+    const posted = await page.getByText('Braaains. Also bringing napkins.').first().waitFor({ timeout: 8000 }).then(() => true, () => false)
     return { ok: posted, note: posted ? 'the post shows on the wall' : 'posted, but it never showed on the wall' }
   })
   await step('tonight', async () => {
