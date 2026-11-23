@@ -91,7 +91,7 @@ class SiteMask {
   }
 }
 
-export interface Swag {
+interface Swag {
   /** plan points with heights above the yard (metres) */
   a: [number, number, number]
   b: [number, number, number]

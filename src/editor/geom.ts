@@ -8,8 +8,8 @@ export const HALF = WALL_DEFAULTS.thickness / 2
 /** narrowest room the editor and compile accept, centre line to centre line */
 export const MIN_ROOM = 1.2
 /** an opening stays this far from the centre line of the walls at either end of its span */
-export const OPENING_MARGIN = 0.2
-export const SNAP = 0.1
+const OPENING_MARGIN = 0.2
+const SNAP = 0.1
 export const EPS = 0.005
 
 export const near = (a: number, b: number) => Math.abs(a - b) < EPS
@@ -19,8 +19,6 @@ const fmt = (v: number) => (Math.round(v * 100) / 100).toString()
 
 /** h: a horizontal line y = c running along x; v: a vertical line x = c running along y */
 export type Axis = 'h' | 'v'
-
-export const sideAxis = (s: Side): Axis => (s === 'n' || s === 's' ? 'h' : 'v')
 
 /** a room side as a line coordinate `c` and an along-span [s0, s1] */
 export const sideLine = (r: PlanRoom, side: Side) => {

@@ -12,7 +12,7 @@ const localHouse = (): Plugin => ({
   name: 'local-house-plan',
   apply: 'serve',
   configureServer(server) {
-    const file = process.env.LOCAL_HOUSE_PLAN ?? resolve(__dirname, 'docs/local/house/my-house.plan.json')
+    const file = process.env.LOCAL_HOUSE_PLAN ?? resolve(import.meta.dirname, 'docs/local/house/my-house.plan.json')
     server.middlewares.use('/__local/house.plan.json', (_req, res) => {
       if (!existsSync(file)) {
         res.statusCode = 404
@@ -36,7 +36,7 @@ const localPreviews = (): Plugin => ({
   name: 'local-previews',
   apply: 'serve',
   configureServer(server) {
-    const dir = resolve(process.env.LOCAL_PREVIEWS ?? resolve(__dirname, 'docs/local/previews'))
+    const dir = resolve(process.env.LOCAL_PREVIEWS ?? resolve(import.meta.dirname, 'docs/local/previews'))
     server.middlewares.use('/__local/previews', (req, res) => {
       const name = decodeURIComponent((req.url ?? '/').split('?')[0]).replace(/^\/+/, '')
       const file = resolve(dir, name)

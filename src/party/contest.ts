@@ -38,8 +38,8 @@ export const setCrown = (db: PartyDb, on: boolean) => db.setPref('crown', on ? '
 
 /* ---------- reads ---------- */
 
-export const entries = (db: PartyDb) => db.list<Entry>('contest').filter((e) => typeof e.costume === 'string' && e.by)
-export const contestVotes = (db: PartyDb) => db.list<ContestVote>('votes').filter((v) => v.kind === 'contest' && v.entryId)
+const entries = (db: PartyDb) => db.list<Entry>('contest').filter((e) => typeof e.costume === 'string' && e.by)
+const contestVotes = (db: PartyDb) => db.list<ContestVote>('votes').filter((v) => v.kind === 'contest' && v.entryId)
 
 /** most votes first; a tie goes to whoever entered first */
 export const standings = (all: Entry[], votes: ContestVote[]): Standing[] => {
@@ -52,7 +52,7 @@ export const standings = (all: Entry[], votes: ContestVote[]): Standing[] => {
 }
 
 /** the entry with the most votes, if anyone has voted */
-export const leaderOf = (s: Standing[]): Leader | null => {
+const leaderOf = (s: Standing[]): Leader | null => {
   if (!s[0] || s[0].votes === 0) return null
   const e = s[0].entry
   return { name: e.by, costume: e.costume, ...(e.photo ? { photo: e.photo } : {}) }
@@ -61,12 +61,12 @@ export const leaderOf = (s: Standing[]): Leader | null => {
 /** what the party should crown right now: the leader while the host's switch is on */
 export const currentLeader = (db: PartyDb): Leader | null => (crownOn(db) ? leaderOf(standings(entries(db), contestVotes(db))) : null)
 
-export const myEntry = (db: PartyDb, me: string | null) => {
+const myEntry = (db: PartyDb, me: string | null) => {
   const dev = db.deviceId()
   const low = me?.trim().toLowerCase()
   return entries(db).find((e) => e.device === dev || (!!low && e.by.toLowerCase() === low)) ?? null
 }
-export const myVote = (db: PartyDb) => {
+const myVote = (db: PartyDb) => {
   const dev = db.deviceId()
   return contestVotes(db).find((v) => v.device === dev) ?? null
 }

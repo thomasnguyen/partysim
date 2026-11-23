@@ -7,7 +7,7 @@ import { isPushed, pushedPieces } from '../layout/pushBack'
 import { PLINTH_MARGIN, STEPS_DEPTH, STEPS_HALF_W } from './elevation'
 import type { SimGrid } from './types'
 
-export const CELL = 0.25
+const CELL = 0.25
 
 export interface ExtraObstacle {
   x: number
@@ -18,9 +18,9 @@ export interface ExtraObstacle {
 }
 
 /** a lit cell costs this much to walk through: guests prefer a lit route that is up to ~1.6x longer */
-export const LIT_COST = 0.6
+const LIT_COST = 0.6
 /** half-width of the lit corridor either side of a run's centreline (the stakes stand inside it; their pools reach this far) */
-export const LIT_HALF = 1.0
+const LIT_HALF = 1.0
 
 /**
  * A galley kitchen: narrow, and at least GALLEY_RATIO times as long as it is wide. Its counters run down both long walls

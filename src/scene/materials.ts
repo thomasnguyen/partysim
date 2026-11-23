@@ -58,7 +58,7 @@ const NOISE_GLSL = /* glsl */ `
  * coping on every face that looks up (so each wall top reads as a cap), and a trowelled mottle so the big
  * faces are never one flat fill.
  */
-export function heightGradient(m: THREE.MeshStandardMaterial, bottom: string, h0: number, h1: number) {
+function heightGradient(m: THREE.MeshStandardMaterial, bottom: string, h0: number, h1: number) {
   const top = m.color.clone()
   const b = new THREE.Color(bottom)
   const mul = new THREE.Color(b.r / Math.max(top.r, 1e-4), b.g / Math.max(top.g, 1e-4), b.b / Math.max(top.b, 1e-4))

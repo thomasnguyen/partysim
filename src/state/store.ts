@@ -28,7 +28,7 @@ export interface PartySnapshot {
   decor: { lookId: LookId | null; decorLevel: 0 | 1 | 2 | 3; props: PlacedProp[]; yardProps: PlacedYardProp[]; budget: number; roomSettings?: Record<string, RoomSettings>; arrangement?: Arrangement }
 }
 
-export type Phase = 'intro' | 'live'
+type Phase = 'intro' | 'live'
 /** the event page's three stages: set the house up, plan the night, send the invite */
 export type Stage = 'setup' | 'plan' | 'invite'
 const STAGE_IDS: readonly Stage[] = ['setup', 'plan', 'invite']
