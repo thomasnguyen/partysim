@@ -522,9 +522,6 @@ export const play = (label: string, fn: (e: Engine) => void) => {
 /** dip the music under a cue fired outside this file (sfx.ts: the flip); nothing before it has loaded */
 export const duckMusic = (depth: number, hold: number) => live?.music?.duck(depth, hold)
 
-/** internal: dev cue log, for audition.ts only */
-export const _cueLog = () => cueLog.slice()
-
 /** the live engine (null until the first gesture starts the audio): audition.ts plays cues on it, the trailer recorder taps it */
 export const liveEngine = (): Engine | null => live?.e ?? null
 

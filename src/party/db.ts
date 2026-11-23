@@ -75,7 +75,7 @@ const emit = (k: string) => listeners.get(k)?.forEach((fn) => fn())
 let counter = 0
 export const newDocId = () => `${Date.now().toString(36)}${(counter++).toString(36)}`
 
-export const partyIdFromLocation = () =>
+const partyIdFromLocation = () =>
   (typeof location !== 'undefined' && new URLSearchParams(location.search).get('p')) || 'local'
 
 /**
@@ -131,7 +131,7 @@ export function createDeviceLocal(partyId: string): Pick<PartyDb, 'me' | 'setMe'
   return self
 }
 
-export function createLocalDb(partyId = partyIdFromLocation()): PartyDb {
+function createLocalDb(partyId = partyIdFromLocation()): PartyDb {
   const db: PartyDb = {
     partyId,
     list: (c) => read(key(partyId, c)) as never,

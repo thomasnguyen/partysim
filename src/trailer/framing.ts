@@ -7,15 +7,15 @@ import { EXTERIOR_GROW, GROUND_Y, STAGE_Y } from '../layout/heights'
 
 export const AZ0 = THREE.MathUtils.degToRad(23)
 export const POL0 = THREE.MathUtils.degToRad(41)
-export const RADIUS = 40
+const RADIUS = 40
 /** the home azimuth on a deep, narrow lot: its long axis runs along the screen's diagonal instead of up it */
-export const AZ_DEEP = THREE.MathUtils.degToRad(40)
+const AZ_DEEP = THREE.MathUtils.degToRad(40)
 
 /**
  * How deep the lot is for its width: 0 for the samples' squarish lots (depth/width up to 1.45), 1 from 1.8 up.
  * A deep lot framed like a square one puts the house small at the bottom and the backyard over everything.
  */
-export function deepness(layout: Layout) {
+function deepness(layout: Layout) {
   const s = siteOf(layout)
   return Math.min(1, Math.max(0, (s.d / Math.max(1, s.w) - 1.45) / 0.35))
 }
