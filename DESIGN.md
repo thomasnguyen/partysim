@@ -5,7 +5,7 @@ Binding on every visible change. Derived from what shipped (see `.design/decisio
 
 ## The idea
 
-**A haunted toy you run like a town.** One open stage, a chunky roofless house with its yards, fifty tiny
+**A haunted toy you run like a town.** One open stage, a chunky roofless house with its yards, eighty tiny
 guests who have a night of their own, and the host as mayor: chrome on the edges, the world in the middle,
 a bottom strip for time, a left rail for what you can build. SimCity's legibility with a Halloween
 dollhouse's warmth. The toy talks back: guests emote, the night has a mood, the camera leans in when

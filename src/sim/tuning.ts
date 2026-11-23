@@ -14,7 +14,7 @@ export const COOLDOWN_TIME = 9
 export const STARTLE_RADIUS = 3.2
 export const MIN_ATTRACTION_CLEARANCE = 1.6
 
-/** one guest every ~0.9 s: 50 guests spread over the first ~45 party minutes, so the timeline opens with arrivals */
+/** one guest every ~0.9 s, so the timeline opens with arrivals */
 export const SPAWN_MIN = 0.7
 export const SPAWN_MAX = 1.1
 /** once the party winds down, one guest heads for the street every LEAVE_MIN..LEAVE_MAX seconds */
@@ -123,7 +123,7 @@ export const EMOTE_CAP = 8
 export const CHEER_CAP = 10
 
 /* ---------- the story log (a guest's night, told on the guest card) ---------- */
-/** beats kept for the whole party; a full night of fifty guests writes well under this */
+/** beats kept for the whole party; a full night of eighty guests writes well under this (about 1,100 to 1,400) */
 export const STORY_CAP = 4096
 /** a happy guest drops out of the happy band only this far below it, so the story does not flicker at the line */
 export const BAND_SLACK = 0.05

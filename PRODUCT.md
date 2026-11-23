@@ -4,7 +4,7 @@
 product
 
 ## Product truth
-A host turns their floor plan into a haunted 3D toy house, rehearses the party with fifty simulated guests, places the scares, sees what to buy within a budget, and sends each guest a link: a trailer of the house that ends with their name and the date, then RSVP, potluck, polls, the costume contest and a wall. The current product is described in `.kiro/steering/product.md`; `docs/SPEC.md` is the original brainstorm.
+A host turns their floor plan into a haunted 3D toy house, rehearses the party with eighty simulated guests, places the scares, sees what to buy within a budget, and sends each guest a link: a trailer of the house that ends with their name and the date, then RSVP, potluck, polls, the costume contest and a wall. The current product is described in `.kiro/steering/product.md`; `docs/SPEC.md` is the original brainstorm.
 
 ## First impression
 The key moment is the same house changing from daylight to haunted night through a draggable reveal. A viewer should understand the transformation before reading instructions.
