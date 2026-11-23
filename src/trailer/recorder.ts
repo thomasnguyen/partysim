@@ -5,8 +5,8 @@ import { audio, liveEngine } from '../audio/party'
 import { CARD_FONT, CINE_BAR, GRAIN_FPS, GRAIN_OPACITY, IRIS_CENTER, activeCards, cardFontPx, cardPose, fitCard, glide, iris, linePose, lineRole, lineStyle, vignetteScale, type Card } from './timeline'
 import { drawCardLine, drawPlate, drawVignette, grainTile, PLATE, PLATE_INFO } from './paint'
 
-export const EXPORT_W = 1280
-export const EXPORT_H = 720
+const EXPORT_W = 1280
+const EXPORT_H = 720
 // mp4 with AAC first (the file people actually share), then opus-in-mp4, then what the encoder has always used
 const MIMES = [
   'video/mp4;codecs=avc1.42E01E,mp4a.40.2',

@@ -34,7 +34,7 @@ const LEAN_MAX = 0.32
 /** where on the drop curve a toy let go at LIFT already is, so the landing falls the last bit and squashes */
 const LAND_FROM = Math.sqrt(1 - LIFT / 1.7)
 
-export function PropVisual({ kind, seed, highlighted }: { kind: PropKind; seed: number; highlighted?: boolean }) {
+function PropVisual({ kind, seed, highlighted }: { kind: PropKind; seed: number; highlighted?: boolean }) {
   if (kind === 'pumpkin') return <Pumpkin seed={seed} highlighted={highlighted} />
   if (kind === 'candle') return <Candles seed={seed} highlighted={highlighted} />
   if (kind === 'ghost') return <Ghost seed={seed} highlighted={highlighted} />
