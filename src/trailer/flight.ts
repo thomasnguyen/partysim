@@ -77,7 +77,7 @@ class Polyline {
  * Uses the live world's grid when there is one (so it is the exact route guests take), else the same site grid without the reaper.
  * Plan space.
  */
-export function guestRoute(layout: Layout, worldGrid: SimGrid | null): [number, number][] {
+function guestRoute(layout: Layout, worldGrid: SimGrid | null): [number, number][] {
   const site = siteOf(layout)
   const grid = worldGrid ?? siteNav(layout).grid
   const pf = makePathFinder(grid, grid.cols * grid.rows * 4)
