@@ -39,7 +39,7 @@ function clampOpening(rooms: PlanRoom[], o: PlanOpening): PlanOpening {
 }
 
 /** re-attach every opening of `before` after a geometry change produced `after` (see file header) */
-export function reseat(before: HousePlan, after: HousePlan): HousePlan {
+function reseat(before: HousePlan, after: HousePlan): HousePlan {
   const abs = new Map<string, { c: number; u: number; level: number }>()
   for (const o of before.openings) {
     const r = before.rooms.find((q) => q.id === o.room)

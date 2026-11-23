@@ -77,14 +77,6 @@ export const sunsetMin = (iso: string): number => {
   return 720 - eot + H * 4 + dst
 }
 
-/** 0 before sunset, 1 from 50 minutes after it: how dark the sky is at a party minute (for the sky clock) */
-export const duskProgress = (iso: string, startMin: number, minute: number): number => {
-  const t = startMin + minute
-  // a party running past midnight is still the same evening's dark
-  const sunset = sunsetMin(iso)
-  return Math.max(0, Math.min(1, (t - sunset) / 50))
-}
-
 /** tick marks for the track: every full hour (major, labelled) and half hour inside start..start+length */
 export const hourMarks = (startMin = PARTY_START_MIN, length = PARTY_LENGTH_MIN) => {
   const out: { at: number; label: string | null }[] = []
