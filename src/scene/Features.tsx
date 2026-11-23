@@ -42,7 +42,7 @@ const WREATH_BERRIES: [number, number][] = [[0.5, 0.045], [2.2, 0.04], [3.5, 0.0
 const glowDay = new THREE.Color('#5b2f2c')
 const glowNight = new THREE.Color('#ffa63f')
 
-export function FrontDoor({ layout }: { layout: Layout }) {
+function FrontDoor({ layout }: { layout: Layout }) {
   const root = useRef<THREE.Group>(null)
   // the portal is part of the house body: it rises with the walls
   useArrival(root, 'rise', WALLS.at + 0.12, WALLS.end - WALLS.at - 0.12)

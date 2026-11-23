@@ -4,7 +4,7 @@ import { create } from 'zustand'
 import { useToy } from '../state/store'
 import { fromPreset, MINUTES_PER_SECOND, type Cue, type PartyEvent, type ScareCue } from '../sim/types'
 import { simFrame } from '../sim/host'
-import { SCARE_FIRE_AT, TRAILER_TOTAL, djTakeMinute, headlineSet } from './timeline'
+import { SCARE_FIRE_AT, djTakeMinute, headlineSet } from './timeline'
 import { exposeDev } from '../dev'
 
 export const recordSupported =
@@ -221,5 +221,3 @@ if (typeof window !== 'undefined') {
     else session.end()
   })
 }
-
-export { TRAILER_TOTAL }

@@ -9,7 +9,7 @@
 //
 // Units: metres, plan space (+x east, +y south/toward the camera). Private house data lives
 // ONLY in gitignored docs/local and in the browser's localStorage, never in src/ or public/.
-import type { Confidence, Feature, RoomKind, Site } from './types'
+import type { Confidence, Feature, RoomKind } from './types'
 
 export const HOUSE_PLAN_VERSION = 1
 
@@ -81,7 +81,7 @@ export interface PlanSite {
   confidence: Confidence
 }
 
-export interface PlanLevel {
+interface PlanLevel {
   level: number
   /** "Ground floor", "Upstairs" */
   name: string
@@ -132,20 +132,4 @@ export const isHousePlan = (v: unknown): v is HousePlan => {
   return p.version === HOUSE_PLAN_VERSION && typeof p.id === 'string' && Array.isArray(p.rooms) && Array.isArray(p.openings) && !!p.site
 }
 
-/** plan rectangle helpers */
-export const roomSideSpan = (r: PlanRoom, side: Side): { from: [number, number]; to: [number, number] } => {
-  switch (side) {
-    case 'n':
-      return { from: [r.x, r.y], to: [r.x + r.w, r.y] }
-    case 's':
-      return { from: [r.x, r.y + r.d], to: [r.x + r.w, r.y + r.d] }
-    case 'w':
-      return { from: [r.x, r.y], to: [r.x, r.y + r.d] }
-    case 'e':
-      return { from: [r.x + r.w, r.y], to: [r.x + r.w, r.y + r.d] }
-  }
-}
-
 export const opposite = (s: Side): Side => (s === 'n' ? 's' : s === 's' ? 'n' : s === 'e' ? 'w' : 'e')
-
-export type { Site }

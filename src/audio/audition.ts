@@ -2,7 +2,7 @@
 // same graph into a WAV. Not imported by the app; load it from the console or a headless run with
 // `await import('/src/audio/audition.ts')`.
 
-import { _cueLog, _liveMusic, audio, liveEngine } from './party'
+import { _liveMusic, audio, liveEngine } from './party'
 import { doorbell, drinkingGame, drone, fanfare, gasp, lastCall, lowHit, scare, toast } from './cues'
 import * as foley from './foley'
 import { createAmbient, createMurmur } from './beds'
@@ -335,6 +335,3 @@ export const renderCue = async (name: string) => {
 export const SCRIPT_NAMES = Object.keys(SCRIPTS)
 
 exposeDev('__audition', { previewCue, recordMaster, startSpeakers, stopSpeakers, cues: CUES, renderCue, scripts: SCRIPT_NAMES })
-
-/** cues the store diff fired, with AudioContext time (dev builds only) */
-export const cueLog = _cueLog

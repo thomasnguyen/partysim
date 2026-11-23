@@ -5,7 +5,7 @@ import * as THREE from 'three'
 import { EMOTE } from '../sim/types'
 
 /** cells in the strip (eight used, room to grow; a power-of-two width keeps the mip chain clean) */
-export const EMOTE_CELLS = 16
+const EMOTE_CELLS = 16
 const CELL = 128
 
 const GOLD = '#ffc93f'

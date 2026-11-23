@@ -11,7 +11,7 @@ export const MAX_GUESTS = 80
 /** party clock: minutes since the party started; one simulated second = MINUTES_PER_SECOND party minutes */
 /** the default start (8:00 pm); the party's own start lives in the store (party.startMin) */
 export const PARTY_START_MIN = 20 * 60
-export const PARTY_END_MIN = 26 * 60 // 2:00 am
+const PARTY_END_MIN = 26 * 60 // 2:00 am
 export const PARTY_LENGTH_MIN = PARTY_END_MIN - PARTY_START_MIN
 /** the clock runs on past 2 am while everyone leaves: it stops once the house is empty, or here at the latest; seeks and events stay inside it */
 export const PARTY_IDLE_MIN = PARTY_LENGTH_MIN + 45
@@ -231,10 +231,8 @@ export interface GuestBuffers {
 export const GRIPE = { none: 0, thirsty: 1, crowded: 2, bored: 3, loud: 4, hungry: 5 } as const
 export type GripeName = keyof typeof GRIPE
 export const GRIPES = Object.keys(GRIPE) as GripeName[]
-/** the emote byte: what floats over a guest's head; EMOTES[byte] names it */
+/** the emote byte: what floats over a guest's head */
 export const EMOTE = { none: 0, love: 1, thirsty: 2, squeezed: 3, bored: 4, thrilled: 5, cheer: 6, talk: 7, loud: 8, hungry: 9 } as const
-export type EmoteName = keyof typeof EMOTE
-export const EMOTES = Object.keys(EMOTE) as EmoteName[]
 /** mood bands */
 export const MOOD_HAPPY = 0.66
 export const MOOD_GRUMPY = 0.4

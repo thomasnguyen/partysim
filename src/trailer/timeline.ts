@@ -123,7 +123,7 @@ export interface CardSource {
 const first = (name: string): string => name.trim().split(/\s+/)[0] ?? ''
 
 /** the weekday and date without the time: "Saturday, November 14" (or "This Halloween"); the date card's day */
-export const dayLine = (iso: string | undefined): string => dateLine(iso, undefined)
+const dayLine = (iso: string | undefined): string => dateLine(iso, undefined)
 
 /** the cards, timed to the beats; a name card (kind hot) sits between the events card and the closing tag when `to` is known */
 export const buildCards = (p: CardSource): Card[] => {
@@ -158,7 +158,6 @@ export const cardFontPx = (kind: CardKind, vw: number) => {
   if (kind === 'hot') return clamp(36, vw * 0.066, 96)
   return clamp(34, vw * 0.07, 92)
 }
-export const cardWeight = (kind: CardKind) => (kind === 'last' ? 750 : kind === 'info' ? 850 : kind === 'hot' ? 1000 : 900)
 export const CARD_FONT = '"Nunito Variable", ui-rounded, "SF Pro Rounded", system-ui, sans-serif'
 
 export interface LineStyle {
@@ -342,26 +341,6 @@ export const fitCard = (card: Card, vw: number): FitResult => {
   return { lines: lines.map((l) => l.replace(/^· /, '').replace(/ ·$/, '')), px }
 }
 
-/** the lines of a card, fitted to the viewport (delegates to fitCard) */
-export const cardLines = (card: Card, vw: number): string[] => fitCard(card, vw).lines
-
-/** a factor (≤ 1) that shrinks a card with explicit lines until its widest line fits 86% of the viewport */
-export const cardFit = (card: Card, vw: number): number => {
-  if (!card.lines) return 1
-  const ctx = measurer()
-  if (!ctx) return 1
-  let k = 1
-  const size = card.size ?? 1
-  card.lines.forEach((line, i) => {
-    const st = lineStyle(card.kind, lineRole(card, i), vw)
-    ctx.font = `${st.weight} ${st.px * size}px ${CARD_FONT}`
-    ctx.letterSpacing = `${st.tracking * st.px * size}px`
-    const w = ctx.measureText(st.upper ? line.toUpperCase() : line).width
-    if (w > vw * 0.86) k = Math.min(k, (vw * 0.86) / w)
-  })
-  return k
-}
-
 /* ---------- the film grade: grain and the vignette's breath, drawn by both layers ---------- */
 
 /** the vignette scales up and back by this much over one breath */
@@ -437,8 +416,8 @@ const smooth = (x: number) => {
 }
 
 /** in seconds: how long a card takes to arrive and to leave */
-export const CARD_IN = 0.55
-export const CARD_OUT = 0.5
+const CARD_IN = 0.55
+const CARD_OUT = 0.5
 /** seconds between one line's arrival and the next, by how the card enters */
 const STAGGER = { settle: 0.14, close: 0.14, rise: 0.6 } as const
 /** a rising line takes this long to climb into view */

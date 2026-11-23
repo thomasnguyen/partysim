@@ -95,7 +95,7 @@ export const frontDoor = (layout: Layout) => {
 }
 
 /** the wall carrying the back door, if any */
-export const backDoor = (layout: Layout) => {
+const backDoor = (layout: Layout) => {
   for (const w of layout.walls) {
     const o = w.openings?.find((o) => o.back)
     if (o) return { wall: w, opening: o }
@@ -165,7 +165,7 @@ export const defaultSite = (layout: Layout, m: SiteMargins = {}): Site => {
 }
 
 /** two tables on the back lawn: a long one for games near the patio, a round one further out */
-export const defaultTables = (W: number, backY: number, patioX: number, patioW: number): Table[] => [
+const defaultTables = (W: number, backY: number, patioX: number, patioW: number): Table[] => [
   { x: Math.min(W - 1.5, patioX + patioW + 2.4), y: backY + 2.6, yaw: 0, kind: 'long' },
   { x: Math.max(1.2, W * 0.3), y: backY + 1.6, yaw: 0.4, kind: 'round' },
 ]
@@ -176,12 +176,8 @@ export const siteOf = (layout: Layout): Site => layout.site ?? defaultSite(layou
 
 /* ---------- storeys ---------- */
 
-export const roomLevel = (r: Room) => r.level ?? 0
+const roomLevel = (r: Room) => r.level ?? 0
 export const wallLevel = (w: Wall) => w.level ?? 0
-
-/** the storeys present in a layout, ascending */
-export const levelsOf = (layout: Layout): number[] =>
-  [...new Set([...layout.rooms.map(roomLevel), ...layout.walls.map(wallLevel)])].sort((a, b) => a - b)
 
 /**
  * The storey the 3D scene renders and the party walks: only level-`level` rooms and walls.
