@@ -45,7 +45,11 @@ Built with Kiro for [Kiroween 2026](https://kiroween.devpost.com/), Costume Cont
 **3. The night becomes the invite.**
 
 - Each guest gets a link with their name on it. A 22-second trailer flies through the house.
-- On a phone, with no account, guests RSVP, claim a potluck slot, vote, enter the costume contest and post on the wall.
+- On a phone, with no account, guests RSVP and see who else is coming.
+- **Potluck:** the host lists what the party needs and each guest claims a slot.
+- **Polls:** guests vote, and the bars fill in once they have.
+- **Costume contest:** guests enter their costume, with a photo if they like, and vote for a favourite. The host can crown the leader, who gets the crown and confetti in the 3D party when the contest ends.
+- **The wall:** guests leave a note for everyone coming.
 - When a guest taps Going, a figure with their name walks up the path on the host's screen.
 
 <p align="center"><img src="https://raw.githubusercontent.com/thomasnguyen/partysim-media/main/loops/r3-door.avif" width="360" alt="A guest's phone: their name on the front door, a tap, and the door swings open into the trailer"></p>
