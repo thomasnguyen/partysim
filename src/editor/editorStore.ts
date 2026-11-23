@@ -7,7 +7,7 @@ import { compilePlan } from './compile'
 
 export type Selection = { kind: 'room' | 'opening'; id: string } | null
 /** trace: dragging on the sheet moves the tracing paper, not a wall */
-export type Tool = 'select' | 'addDoor' | 'trace'
+type Tool = 'select' | 'addDoor' | 'trace'
 
 /** the picture under the plan and how the owner has nudged it: a shift in plan metres and a scale about its centre */
 export interface Trace {
