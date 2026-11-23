@@ -72,7 +72,7 @@ export function JumpStrip({ card, stick }: { card: RefObject<HTMLElement | null>
       raf = 0
       const c = card.current
       const s = stick.current
-      if (!c || !s || performance.now() < lock.current) return
+      if (!c || !s) return
       // the reading line sits just under the sticky row, and slides down the view as the page runs out, so the last
       // sections (which can never scroll up to the row) still take their turn
       const top = s.getBoundingClientRect().bottom
@@ -84,7 +84,8 @@ export function JumpStrip({ card, stick }: { card: RefObject<HTMLElement | null>
         const el = c.querySelector(`[data-section="${j.id}"]`)
         if (el && el.getBoundingClientRect().top <= line) k = i
       })
-      setActive(k)
+      // only update state after the scroll settles
+      if (performance.now() >= lock.current) setActive(k)
     }
     const frame = () => {
       if (!raf) raf = requestAnimationFrame(measure)
