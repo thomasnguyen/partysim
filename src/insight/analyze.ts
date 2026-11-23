@@ -11,7 +11,7 @@ import { MAX_FOODS } from '../sim/tuning'
 import { blurMasked, heat, LOG_K, quantile, RECENT_TAU, stuckNear } from './field'
 
 /** a straight run of path lights: from (x, y) along facing yaw ((sin yaw, cos yaw)) for `length` metres */
-export interface PathRun {
+interface PathRun {
   x: number
   y: number
   yaw: number
@@ -270,7 +270,7 @@ const roughTime = (minute: number, startMin: number) => formatClock(startMin + M
  * on the front door's side (the other side when that one is planted shut or too narrow), from the front lawn
  * past the house corner to the back lawn.
  */
-export function sidePathRun(layout: Layout, site: Site = siteOf(layout)): PathRun | null {
+function sidePathRun(layout: Layout, site: Site = siteOf(layout)): PathRun | null {
   const W = layout.width
   const D = layout.depth
   const streetY = streetYOf(site)

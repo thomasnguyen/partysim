@@ -50,7 +50,7 @@ const [MABEL, OZZIE, JUNIPER, RUFUS, PETRA, WENDELL, CLEMENTINE, BASIL, TILDA] =
 const ago = (hours: number) => new Date(Date.now() - hours * 3600_000).toISOString()
 
 /** every doc the first load of a party seeds, built declaratively so a hosted party can write them all in one `seedOnce` */
-export const buildSeedDocs = (): { collection: Collection; doc: Doc }[] => {
+const buildSeedDocs = (): { collection: Collection; doc: Doc }[] => {
   const docs: { collection: Collection; doc: Doc }[] = []
   /** every doc gets its id here, so a poll's votes can reference it before either is written anywhere */
   const push = <T extends Doc>(collection: Collection, doc: Omit<T, 'id'>): string => {
