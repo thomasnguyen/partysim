@@ -4,10 +4,12 @@ inclusion: manual
 
 # Verify by looking
 
-No unit tests here. A step is verified when someone has looked at it at real size and the build passes.
+The pure layers have tests (`npm test`, under `tests/`); the views have none. A change to a view is verified when someone
+has looked at it at real size and the build passes.
 Run this before calling anything done.
 
-1. `npm run build` passes. `npm run lint` is clean.
+1. `npm run build` passes. `npm run lint` is clean. `npm run gates` passes (it adds unused code, `npm test` and the sim
+   property check); a test for a pure layer says nothing about how a view looks, so steps 2 to 6 still apply.
 2. Open the change in the real app (`npm run dev`), at **1440x900** for the host and **390x844** for the
    guest page (`/?invite=1&to=Priya`). Use the Playwright MCP server from `.kiro/settings/mcp.json`
    or a live browser; set the viewport before the screenshot.

@@ -47,8 +47,10 @@ The code lives in `src/sim/` (world, grid, astar, rng, types, host, elevation) a
   `grid.setAttractionFootprint` and guests replan; prefer pause-then-replan over stale routes.
 - A behaviour the camera cannot see does not exist. Pair every new state with a visible mark
   (the startle bang, a raised cup, a cluster) and check it on screen.
-- Verify by looking, then by counts: no guest crosses a wall, the tally's actual count reaches the
-  target, no guest is stuck for more than a few seconds, Restart replays the same arrivals.
+- Verify by tests, then by looking, then by counts. `tests/sim/` (`npm test`) covers the replay, the guest cap, reachable
+  ground, the pathfinder and the clock, and `node scripts/sim-props.mjs` replays the accepted-door nights headless;
+  `npm run gates` runs both. What the crowd looks like is still a look: no guest crosses a wall, the tally's actual count
+  reaches the target, no guest is stuck for more than a few seconds, Restart replays the same arrivals.
 - Keep the file ownership from the worktree status doc: world, grid, astar and rng are one
   owner; the host and store are another; Crowd is the scene owner.
 

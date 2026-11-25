@@ -42,6 +42,8 @@ src/
   assets/            brand, generated raster icons, textures, audio (the music and its LICENSE.md), plans (the sample
                      floor plan picture)
 scripts/             Node tools (haunt-photo.mjs; plan-fixtures, plan-reader-eval, plan-reader-check for the plan reader)
+tests/               Vitest and fast-check tests; one folder per pure layer it covers (layout, sim, editor, shop, party, insight,
+                     cohost, trailer), so it mirrors them; shared/ holds the seed config and the plan-edit generators
 docs/SPEC.md         the original brainstorm (not the product); docs/kiroween/ the event rules; docs/local/ private, gitignored
 .design/             decisions.md (append-only log of visual decisions), vetoes.md (final, never override)
 .kiro/               steering, specs, hooks, agents, skills, settings. Committed in full.
@@ -53,7 +55,8 @@ The architecture map is available through the `features` steering file when the 
 stores, frame order, glossary or couplings. Use the feature map when a task needs routes, test ids or
 the states a viewer can reach. The import rule: `layout` <
 `sim` < domain (`party`, `shop`, `insight`, pure `trailer`/`editor` modules) < stores < views (`scene`, `ui`).
-Nothing imports upward; `npm run lint` flags it.
+Nothing imports upward; `npm run lint` flags it. The layers below the stores are tested (`npm test`, `tests/`, which imports
+only from them); the views are verified by looking. `npm run gates` must pass before a step is done.
 
 ## Recipes
 

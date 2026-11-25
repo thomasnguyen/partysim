@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Replays the pure party world and checks the invariants a headless run can decide.
-// This is a command-line guard, not a test framework: visual, audio and browser properties stay checked by looking.
+// This is the headless replay gate, beside the Vitest suite (`npm test`): visual, audio and browser properties stay checked by looking.
 //   node scripts/sim-props.mjs
 import { build } from 'esbuild'
 import { mkdtempSync, writeFileSync } from 'node:fs'

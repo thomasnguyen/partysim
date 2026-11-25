@@ -5,7 +5,7 @@ your first change). The event's rules are `docs/kiroween/rules.md`. `docs/SPEC.m
 
 ## Rules
 
-- **No tests.** No unit tests or test frameworks. Verify by looking: run it, screenshot it at real size, film anything that moves. `npm run build` must pass.
+- **Tests for the pure layers, looking for the views.** `layout`, `sim`, the editor's and shop's logic, `party`, `insight`, `cohost` and the trailer's schedule are tested with Vitest and fast-check (`npm test`, files under `tests/`). The views (`ui`, `scene`, every `.tsx` file) are verified by looking: run it, screenshot it at real size, film anything that moves. `npm run gates` (build, lint, unused, tests, the sim property check) must pass before a step is done.
 - **Visible work:** load the `eye-candy` skill first; larger work goes through `design-lead`. Agents make the design calls without asking. They log them in `.design/decisions.md`, and `.design/vetoes.md` overrides them.
 - **Stop and ask only for:** anything public, spending money, deleting data you did not create, and claims that may not be true.
 - **Sample content is invented.** Never put a real person's name or address in code, mocks or seeds. Real house photos need permission.

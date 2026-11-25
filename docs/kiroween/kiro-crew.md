@@ -162,8 +162,9 @@ follows are in `.kiro/steering/lanes.md` (always on). This is how the lanes are 
 4. **The roadmap is the queue.** A lane takes the first `ready` row of `.kiro/roadmap/roadmap.md`, marks it
    `running`, and stops at `in review`. Stages hand work to each other through that file, not through one
    supervising agent's memory.
-5. **Done means evidence.** `npm run check` passes and the row's acceptance line is shown in a screenshot under
-   `docs/local/evidence/`. The owner merges and marks `done`.
+5. **Done means evidence.** `npm run gates` passes (`npm run check`, unused code, `npm test` for the pure layers and the sim
+   property check), and the row's acceptance line is shown in a screenshot of the view under `docs/local/evidence/`.
+   The owner merges and marks `done`.
 
 Kiro has six ways to run more than one agent, and they suit different jobs:
 
@@ -185,7 +186,8 @@ Kiro has six ways to run more than one agent, and they suit different jobs:
   and an independent reviewer session that reads the real `git diff` instead of the builder's own report.
 - **Set a build gate.** A reviewer that errors counts as a pass, so a step should also have to compile. In
   `~/.kiro/crew/config.json`, `taskrunner.test_command` is an argument list run without a shell (so no `&&`):
-  `["npm", "run", "check"]`, with `taskrunner.require_verification` set to `true`. Restart the gateway after.
+  `["npm", "run", "gates"]` (the build and lint, then unused code, the tests and the sim property check), with
+  `taskrunner.require_verification` set to `true`. Restart the gateway after.
   These two settings belong to the Crew install, not to this repository: they apply to every project the Task
   Runner is used on.
 - **Unattended runs deny by default.** A standalone `kirocrew run` uses a tool only if it matches
@@ -236,7 +238,7 @@ noted) says otherwise:
   project rules in the workspace root, personal habits in the global root. `always` is the only inclusion mode that
   reliably reaches every backend; `manual` may not reach a turn over ACP.
 - **Specs for autonomy**: refine a request into a spec before running it; name the files, functions and commands;
-  plan before run; set a test command that fails when nothing runs. Ours is `npm run build && npm run lint`.
+  plan before run; set a test command that fails when nothing runs. Ours is `npm run gates`: build, lint, unused code, the pure layers' tests and the sim property check; the views are still verified by looking.
 - **Memory**: must-follow rules go in steering or lessons, never in free memory; keep `projects.md` current; use
   incognito or temporary mode for anything sensitive.
 - **Bots**: one Bot per project or concern; measurable key results; approve tool capabilities one card at a time.
