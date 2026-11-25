@@ -213,25 +213,34 @@ the requirements Introduction: `compilePlan` on lanterncourt (Property 12) and `
     - `npm test`, `npm run check` and `npm run unused` pass.
     - _Requirements: 5.8, 5.9, 5.10, 8.5, 8.6, 8.7, 15.1_
 
-- [ ] 8. Test area: the shop, the looks and the decor (shop lane)
-  - [ ] 8.1 Catalog and shop total tests in tests/shop/catalog.test.ts
+- [x] 8. Test area: the shop, the looks and the decor (shop lane)
+  - [x] 8.1 Catalog and shop total tests in tests/shop/catalog.test.ts
     - A generator for `ShopState` (props, yard props, a look, events, cues over a Sample_Layout) in tests/shop/arbitraries.ts, not in tests/shared.
     - **Property 22: The shop total is the sum of its own lines**
     - **Property 23: Every catalog row is well-formed and unique**
     - **Validates: Requirements 6.1, 6.2, 6.3**
     - _Requirements: 2.6, 2.7, 6.1, 6.2, 6.3, 16.2_
-  - [ ] 8.2 Looks tests in tests/shop/looks.test.ts
+    - Done: tests/shop/catalog.test.ts holds Property 22 (every line's `packs` is `qty` over `qtyPer` rounded up, `cost` is `packs` times the price in whole cents, `totalFor` equals the sum of the lines, over 120 generated `ShopState`s) and Property 23 (checked over every `CATALOG` row, not a sample: unique id, https URL, finite price above 0, whole `qtyPer` of at least 1, real `YYYY-MM-DD` day), plus a check that the day test rejects `2026-02-30`. The ShopState generator is tests/shop/arbitraries.ts (a counterexample prints the layout's id, not its walls). Both properties passed on unmodified code.
+  - [x] 8.2 Looks tests in tests/shop/looks.test.ts
     - **Property 24: A look prices only what it should**
     - **Validates: Requirements 6.4, 6.5**
     - _Requirements: 2.6, 2.7, 6.4, 6.5_
-  - [ ] 8.3 Decor keep-out tests in the same file
+    - Done: tests/shop/looks.test.ts, Property 24 over every look on every sample layout (the toy and yard-prop kinds a look places have the matching `CATALOG` row, only `pathlights` and `fogmachine` are placed, `linesFor` on the result returns only catalog rows, and a speaker, drinks table and food table added beside it change no line). Passed on unmodified code.
+  - [x] 8.3 Decor keep-out tests in the same file
     - Covers `planDecor` (`src/shop/decorPlan.ts`), `dressPlace` and `freeSpot` against the circles from `foodKeepOut`. Any generator it needs goes in tests/shop/arbitraries.ts.
     - **Property 25: Decor stays out of the food keep-out circles**
     - **Validates: Requirements 6.6, 6.7**
     - _Requirements: 2.6, 2.7, 6.6, 6.7_
-  - [ ] 8.4 Mutation_Check for the shop area
+    - Done: Property 25 is four tests in tests/shop/looks.test.ts. Plain properties: tombstones stay out of the circles; a toy `dressPlace` puts on the back yard, and one more from `freeSpot` on either yard, stay out. **Two known bugs, committed through `knownBug` (fails until "task 8.5")**; both judged the code's fault, not the expectation's. Records: docs/local/evidence/quality-gates/known-bugs/shop-decor-corn-hay.txt and shop-dressplace-front-porch.txt.
+      - Corn stooks (and, rarely, hay bales) land inside a food keep-out circle (Requirement 6.6). `decorPlan.ts` clears one circle of 0.62 m round the first bale and then stands the stooks up to 1.2 m from it. Seed 1803031031, path `28:4:2:2:2:2`, shrunk counterexample `{"layout":"longhouse","level":1,"food":[{"id":"food-0","kind":"food","x":17,"y":10,"yaw":0,"seed":0.5}]}`, output `Caused by: Error: corn stook on longhouse at level 1: (16.96, 9.069999999999999) is 0.93 m from the food keep-out at (17.00, 10.00), radius 1.20`. About 6 % of cases with tables on the front yard.
+      - Porch pumpkins land inside a circle (Requirement 6.7). `dressPlace(..., 'front', ...)` puts the porch pumpkins at fixed spots and never reads `foodKeepOut`. Seed 1803031031, path `3:0:3:3:3:3`, shrunk counterexample `{"layout":"cottage","level":0,"food":[{"id":"food-0","kind":"food","x":12,"y":11,"yaw":3.141592653589793,"seed":0.5}],"look":"pumpkin-patch"}`, output `Caused by: Error: dressPlace pumpkin-patch front yard of cottage at level 0: (6.75, 9.19) is 0.43 m from the food keep-out at (6.63, 9.60), radius 0.45`.
+      - There is no fix task for these in this file, and this lane may not edit `src/`. The Lead adds "8.5 Fix: decor stays out of the food keep-out" (`src/shop/decorPlan.ts` harvest corner, `src/shop/looks.ts` `porch()`), then changes both `knownBug` calls to `property`.
+  - [x] 8.4 Mutation_Check for the shop area
     - Mutate one line in `src/shop/catalog.ts` or `src/shop/looks.ts` (for example round `packs` down instead of up), see a test fail, restore. Record it in the lane's report; the Lead copies it into docs/GATES.md.
     - _Requirements: 8.1, 8.3_
+    - Done, evidence docs/local/evidence/quality-gates/mutations/shop.txt (`git diff -- src` empty after each restore):
+      - src/shop/catalog.ts:375, `Math.ceil(qty / item.qtyPer)` to `Math.floor(...)`. Failed: "property: shop — the total is the sum of its lines, and each line is its packs times its price", `AssertionError: fog-fluid packs for 1 at 4 a pack: expected +0 to be 1`.
+      - src/shop/looks.ts:509, `yardSpot(..., false, yardProps)` to `yardSpot(..., false)` (lawn toys forget the food tables). Failed: "property: decor — a toy dressed on the back yard, or one more placed on either yard, stays out of the food keep-out circles", `freeSpot pumpkin on the pumpkin-patch front yard of lanterncourt at level 0: (6.3, 18.4) is 0.50 m from the food keep-out at (6.00, 18.00), radius 1.20`.
 
 - [ ] 9. Test area: the contest (party lane)
   - [ ] 9.1 In-memory PartyDb and standings tests
