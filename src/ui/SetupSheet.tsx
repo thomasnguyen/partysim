@@ -291,7 +291,7 @@ function SetupSheet({ onBack }: { onBack: () => void }) {
             </ul>
           )}
           <p className="sheet__total" data-testid="setup-sheet-total">
-            <span>Total, of about ${Math.round(budget).toLocaleString('en-US')} budget</span>
+            <span>Total of a ${Math.round(budget).toLocaleString('en-US')} budget</span>
             <b>{about(total)}</b>
           </p>
           <p className="sheet__fine">Prices checked {PRICES_CHECKED}; they change.</p>
