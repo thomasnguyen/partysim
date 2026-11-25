@@ -129,7 +129,7 @@ const dayLine = (iso: string | undefined): string => dateLine(iso, undefined)
 export const buildCards = (p: CardSource): Card[] => {
   const startMin = p.startMin ?? PARTY_START_MIN
   const date = dateCardLines(p.date, p.startMin)
-  const to = p.to
+  const to = p.to?.trim() ? p.to : undefined // a blank name is no name: no card and the unchanged schedule
   const cards: Card[] = [
     { id: 'title', kind: 'big', text: 'Coming to your house.', enter: 'close', at: 0.7, dur: 3.2, y: 0.5 },
     { id: 'date', kind: 'hot', text: dateLine(p.date, p.startMin), lines: date.lines, roles: date.roles, at: 4.6, dur: 4.2, y: 0.5 },
