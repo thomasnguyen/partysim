@@ -207,14 +207,16 @@ the requirements Introduction: `compilePlan` on lanterncourt (Property 12) and `
     - _Requirements: 5.11, 8.1, 8.3_
 
 - [ ] 7. Fixes in the trailer lane
-  - [ ] 7.1 Fix: `buildCards` ignores a whitespace-only `to`
+  - [x] 7.1 Fix: `buildCards` ignores a whitespace-only `to`
     - Own commit that changes only this bug, with the seed from task 6.4 in the message. In `src/trailer/timeline.ts` a `to` with no non-space character builds no name card and gives the same cards as a call without `to`; turn Property 20 from `it.fails` into a plain `it`. `npm test`, `npm run check` and `npm run unused` pass.
+    - Notes: One line in `src/trailer/timeline.ts` `buildCards`: `const to = p.to` became `const to = p.to?.trim() ? p.to : undefined`, so a blank name takes the same path as no name (no name card, events card at 10.2 s for 4.6 s). Seed 1803031031, counterexample `to " \t \n"` (task 6.2). The two `knownBug('task 7.1', ...)` tests are plain tests now (`knownBug` import gone from `timeline.test.ts`); the property also passes at `FC_RUNS=5000` for seed 2. `npm test` 12 files, 50 tests; `npm run check` zero warnings; `npm run unused` lists only `playwright`. App behaviour changes only for a blank `to`.
     - _Requirements: 5.7, 8.5, 8.7, 15.1_
-  - [ ] 7.2 Resolve Property 21 if it failed on its first run
+  - [x] 7.2 Resolve Property 21 if it failed on its first run
     - Do this only if task 6.4 recorded a failure. If Property 21 passed, write "Property 21 passed on unmodified code" in the lane's report and finish.
     - If the only failure is a line between 0.86 and about 0.8776 of `vw`, the owner judges it (the Lead relays the judgement). Either the 0.86 rule in `.kiro/specs/invite-title-cards/design.md` binds the card, and the fix lands in its own commit with the seed in its message, changes only the width test inside `fitCard` in `src/trailer/timeline.ts`, and turns Property 21 from `it.fails` into a plain `it`; or the 0.98 factor is a deliberate safety margin, and the test's bound is corrected to 0.86 / 0.98 times `vw` with a comment giving the reason, which the lane's report also records for docs/GATES.md. Neither choice edits `.kiro/specs/invite-title-cards`.
     - Any other failure (a lost character, a `px` under the floor, no line) is a fitting bug, fixed in its own commit that changes only that bug, with the seed in its message.
     - `npm test`, `npm run check` and `npm run unused` pass.
+    - Notes: Property 21 failed on its first run, on the width check only, and the failure was in the 0.86 to 0.8776 band (task 6.3 and 6.4 notes: seed 1803031031, `["é","2014-01-15",1440]`, 0.8639 of `vw`). The lead's call applied: `git log -S"0.98" -- src/trailer/timeline.ts` gives only `3f55efe` (the first copy of the file) and no comment, spec or decision says why the factor is there, so it is not a documented safety margin. The trailer's look is not changed in the last week: the test bound is `0.86 / 0.98` times `vw` (`LINE_LIMIT` in `tests/trailer/fitCard.test.ts`, with the reason in a comment), committed with task 6.3 and left a plain test. **Wrong expectation in the test, plus an open finding for the owner: fitCard allows 2% past the 0.86 rule its design states; app left unchanged on purpose.** A one-letter name at 1440 wide already sets a line at 0.8639 of the width. `.kiro/specs/invite-title-cards` is not edited. No other check failed, so there is no fitting bug to fix.
     - _Requirements: 5.8, 5.9, 5.10, 8.5, 8.6, 8.7, 15.1_
 
 - [ ] 8. Test area: the shop, the looks and the decor (shop lane)

@@ -2,7 +2,7 @@
 import * as fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
 import { TRAILER_TOTAL, buildCards, type Card, type CardSource } from '../../src/trailer/timeline'
-import { knownBug, property } from '../shared/fcConfig'
+import { property } from '../shared/fcConfig'
 import { cardSource } from './arbitraries'
 
 const hasName = (s: CardSource): boolean => (s.to ?? '').trim() !== ''
@@ -62,22 +62,18 @@ describe('buildCards: the name card', () => {
     }),
   )
 
-  const BLANK_BUG = 'a blank "to" built a name card'
   const noNameCard = (src: CardSource): void => {
     const cards = buildCards(src)
     expect(
       cards.some((c) => c.id === 'name'),
-      `${BLANK_BUG}: to=${JSON.stringify(src.to)} gave "${cards.find((c) => c.id === 'name')?.text}"`,
+      `a blank "to" built a name card: to=${JSON.stringify(src.to)} gave "${cards.find((c) => c.id === 'name')?.text}"`,
     ).toBe(false)
     expect(cards, `to=${JSON.stringify(src.to)} should give the same cards as no to`).toEqual(buildCards({ ...src, to: undefined }))
   }
 
-  knownBug(
-    'task 7.1',
-    BLANK_BUG,
-    'property: buildCards — a missing, empty or blank to builds no name card and the same cards as no to',
-    fc.property(cardSource.filter((s) => !hasName(s)), noNameCard),
-  )
+  property('property: buildCards — a missing, empty or blank to builds no name card and the same cards as no to', fc.property(cardSource.filter((s) => !hasName(s)), noNameCard))
 
-  knownBug('task 7.1', BLANK_BUG, 'a single space as to builds no name card (named example)', fc.property(fc.constant({ date: '2026-10-31', startMin: 1200, to: ' ' }), noNameCard), 1)
+  it('a single space as to builds no name card (named example)', () => {
+    noNameCard({ date: '2026-10-31', startMin: 1200, to: ' ' })
+  })
 })
