@@ -394,7 +394,8 @@ function PlanBody({ still, hot, pinned, dragging, onDropped }: { still: boolean;
         )}
         <input ref={file} type="file" accept={`${PLAN_FILE_ACCEPT},application/json,.json`} hidden onChange={(e) => (void start(e.target.files?.[0]), (e.target.value = ''))} data-testid="setup-plan-file" />
       </div>
-      {!mine && !reading && (
+      {/* an error takes this line's place for its five seconds, so the plan card does not grow up over the headline */}
+      {!mine && !reading && !error && (
         <button className="setup__trysample" onClick={() => void trySample()} data-testid="setup-plan-sample-picture">
           No plan handy? Try a sample floor plan picture <span aria-hidden="true">→</span>
         </button>
