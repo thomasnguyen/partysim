@@ -31,7 +31,9 @@ function whatsWrong(i: CohostInputs): CohostReply {
     return reply(`The food line reaches ${s.foodLine} guests by ${clockAt(i, s.minute)} in the rehearsal. A second table on the back lawn shares the load; I'll replay the same night to count the plates.`, { id: 'add-food' }, i)
   }
   if (i.yard.speaker === 0 && canApply({ id: 'add-speaker' }, i)) {
-    return reply(`Flow looks fine, but nobody has a dance floor yet. A speaker on the back lawn gives them one. Gourd vibes only.`, { id: 'add-speaker' }, i)
+    // "Flow looks fine" only when the Flow card names no problem (place is null); otherwise it contradicts the card on screen
+    const opener = i.insight.place ? 'Nobody' : 'Flow looks fine, but nobody'
+    return reply(`${opener} has a dance floor yet. A speaker on the back lawn gives them one. Gourd vibes only.`, { id: 'add-speaker' }, i)
   }
   if (canApply({ id: 'add-bar' }, i)) {
     return reply(`${i.insight.sentence} If the drinks line grows later, a second table splits it. Want it out now?`, { id: 'add-bar' }, i)
