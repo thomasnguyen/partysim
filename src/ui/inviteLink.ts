@@ -103,13 +103,21 @@ export const allInviteLinks = (): string =>
     .party.guestNames.map((n) => `${firstOf(n)}: ${inviteLink(firstOf(n))}`)
     .join('\n')
 
+/** at most `max` characters, cut at a space: a long name loses whole words from the end, never half a word */
+const wholeWords = (s: string, max: number): string => {
+  const t = s.trim()
+  if (t.length <= max) return t
+  const cut = t.slice(0, max + 1).lastIndexOf(' ')
+  return cut > 0 ? t.slice(0, cut).trimEnd() : t.slice(0, max)
+}
+
 /** what the guest page reads: the link's params first, else this device's party */
 export const isGuestBoot = () => typeof location !== 'undefined' && new URLSearchParams(location.search).get('invite') === '1'
 export const readLink = () => {
   const q = new URLSearchParams(location.search)
   const at = q.get('at')?.match(/^(\d{1,2}):(\d{2})$/)
   return {
-    to: (q.get('to') ?? '').slice(0, 24),
+    to: wholeWords(q.get('to') ?? '', 24),
     date: /^\d{4}-\d{2}-\d{2}$/.test(q.get('on') ?? '') ? q.get('on')! : undefined,
     startMin: at ? Number(at[1]) * 60 + Number(at[2]) : undefined,
     events: q.get('ev')?.slice(0, 90) ?? undefined,

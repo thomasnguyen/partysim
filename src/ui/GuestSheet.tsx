@@ -28,9 +28,10 @@ const JUMPS_ALL = [
   { id: 'contest', label: 'Contest' },
   { id: 'wall', label: 'Wall' },
 ] as const
-const useJumps = () => {
+/** Bring only exists once the page knows who is reading: Potluck renders nothing without a name */
+const useJumps = (named: boolean) => {
   const hasTonight = useToy((s) => tonightOf(s.party.events).length > 0)
-  return useMemo(() => (hasTonight ? JUMPS_ALL : JUMPS_ALL.filter((j) => j.id !== 'tonight')), [hasTonight])
+  return useMemo(() => JUMPS_ALL.filter((j) => (j.id !== 'tonight' || hasTonight) && (j.id !== 'potluck' || named)), [hasTonight, named])
 }
 
 /** one 12 px caps label with its status on the right, one help line, the content; nothing else. Enters on scroll. */
@@ -60,8 +61,8 @@ const scrollParent = (el: HTMLElement | null): HTMLElement | null => {
  * "Bring · Vote · Contest · Wall": a tap scrolls to the section, and the section under the sticky row lights its
  * chip. One ring slides between the chips (--ease-glide), it never jumps.
  */
-export function JumpStrip({ card, stick }: { card: RefObject<HTMLElement | null>; stick: RefObject<HTMLElement | null> }) {
-  const JUMPS = useJumps()
+export function JumpStrip({ card, stick, named }: { card: RefObject<HTMLElement | null>; stick: RefObject<HTMLElement | null>; named: boolean }) {
+  const JUMPS = useJumps(named)
   const [active, setActive] = useState(-1)
   const lock = useRef(0)
   useEffect(() => {
@@ -435,7 +436,10 @@ function Tonight({ w, startMin }: { w: Who; startMin: number }) {
   if (!rows.length) return null
   const games = rows.filter((ev) => rulesOf(ev) || (ev.kind === 'game' && ev.notes?.trim())).length
   const last = rows[rows.length - 1]
-  const span = `${formatClock(startMin, { minutes: 'nonzero', suffix: false })} to ${formatClock(startMin + last.at + last.duration, { minutes: 'nonzero' })}`
+  // "8 to 11 pm" only when both ends share am/pm; a night that runs past midnight reads "8 pm to 1:50 am"
+  const from = formatClock(startMin, { minutes: 'nonzero' })
+  const until = formatClock(startMin + last.at + last.duration, { minutes: 'nonzero' })
+  const span = `${from.slice(-2) === until.slice(-2) ? from.slice(0, -3) : from} to ${until}`
   return (
     <Section id="tonight" label="Tonight" status={span} help={games ? "What happens, where, and what to bring. Say you're in on a game." : 'What happens, where, and what to bring.'}>
       <ol className="games tnl" data-testid="tonight-list">
