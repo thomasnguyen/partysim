@@ -436,7 +436,10 @@ function Tonight({ w, startMin }: { w: Who; startMin: number }) {
   if (!rows.length) return null
   const games = rows.filter((ev) => rulesOf(ev) || (ev.kind === 'game' && ev.notes?.trim())).length
   const last = rows[rows.length - 1]
-  const span = `${formatClock(startMin, { minutes: 'nonzero', suffix: false })} to ${formatClock(startMin + last.at + last.duration, { minutes: 'nonzero' })}`
+  // "8 to 11 pm" only when both ends share am/pm; a night that runs past midnight reads "8 pm to 1:50 am"
+  const from = formatClock(startMin, { minutes: 'nonzero' })
+  const until = formatClock(startMin + last.at + last.duration, { minutes: 'nonzero' })
+  const span = `${from.slice(-2) === until.slice(-2) ? from.slice(0, -3) : from} to ${until}`
   return (
     <Section id="tonight" label="Tonight" status={span} help={games ? "What happens, where, and what to bring. Say you're in on a game." : 'What happens, where, and what to bring.'}>
       <ol className="games tnl" data-testid="tonight-list">
