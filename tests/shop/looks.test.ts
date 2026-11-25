@@ -96,12 +96,7 @@ describe('looks', () => {
     }),
   )
 
-  // Fails on unmodified code: planDecor tests that the circle round a harvest corner's first bale is clear, then stands
-  // the corn stooks up to 1.2 m from that point, and the odd bale off it, so they can land inside a food table's circle.
-  // The expectation is the requirement's (6.6); the code is wrong. Fix task: 8.5, to be added by the Lead (src/shop/decorPlan.ts).
-  knownBug(
-    'task 8.5',
-    'corn stook on',
+  property(
     'property: planDecor — hay bales and corn stooks stay out of the food keep-out circles',
     fc.property(frontDecorCase, ({ layout, level, food }) => {
       const keep = foodKeepOut(layout, food)
