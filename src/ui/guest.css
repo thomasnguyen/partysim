@@ -166,11 +166,14 @@
 .gadd button:disabled { opacity: .28; cursor: default; }
 .gadd button:not(:disabled):active { transform: scale(.95); }
 .gadd--name { flex-wrap: wrap; animation: land var(--dur-arrive) var(--ease-pop) both; }
-.gadd--name input { box-shadow: inset 0 0 0 1.5px rgba(255, 201, 63, .5); }
+/* the name takes its own line; the look picker and "That's me" share the next (the RSVP row is too narrow for all three) */
+.gadd--name input { flex: 1 0 100%; box-shadow: inset 0 0 0 1.5px rgba(255, 201, 63, .5); }
+.gadd--name button[type="submit"] { margin-left: auto; }
 
 /* the name ask's costume picker: their own disc colour, chosen rather than assigned */
 .gcostumes { display: flex; gap: 5px; align-items: center; flex: none; }
-.gcostume {
+/* scoped by .gcostumes so `.gadd button` (the ask's "That's me" style) cannot stretch a swatch into a 40 px pill */
+.gcostumes .gcostume {
   width: 22px; height: 22px; border-radius: 50%; padding: 0; flex: none;
   box-shadow: inset 0 0 0 1.5px rgba(0, 0, 0, .18);
   transition: transform var(--dur-instant) var(--ease-glide), box-shadow var(--dur-quick) var(--ease-glide);
@@ -270,10 +273,8 @@
   box-shadow: inset 0 -1.5px 0 rgba(42, 21, 38, .22), inset 0 1px 0 rgba(255, 255, 255, .7);
 }
 .game.is-open .game__steps li { animation: g-rise var(--dur-arrive) var(--ease-pop) both; animation-delay: calc(var(--dur-quick) + var(--i, 0) * var(--stagger)); }
-/* the name ask inside a game tile: the tile is narrow, so the name takes a full line and the look picker and "That's me" the next */
+/* the name ask inside a game tile sits a little closer to the tile's text */
 .game .gadd--name { margin-top: -2px; }
-.game .gadd--name input { flex: 1 0 100%; }
-.game .gadd--name button[type="submit"] { margin-left: auto; }
 
 /* ---------- Tonight: the night as a schedule; each row is a game tile with the time in a gutter and the toy on a rail ---------- */
 .tnl { gap: 6px; }
