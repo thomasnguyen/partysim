@@ -12,7 +12,7 @@ import { property } from '../shared/fcConfig'
 import { courtDecorCase, decorCase, frontDecorCase, layoutAndLook, unpricedYardProps } from './arbitraries'
 
 describe('looks', () => {
-  it('the three looks exist and place something on every sample layout, so the pricing property never passes over nothing', () => {
+  it('LOOKS build — the three looks exist and place something on every sample layout, so the pricing property never passes over nothing', () => {
     expect(LOOKS.map((l) => l.id)).toEqual(['pumpkin-patch', 'graveyard', 'full-haunt'])
     for (const look of LOOKS) {
       for (const layout of [...new Set(fc.sample(layoutAndLook, { seed: 1, numRuns: 60 }).map((c) => c.layout))]) {
@@ -74,13 +74,13 @@ describe('looks', () => {
     }
   }
 
-  it('the generated food tables stand where the sim allows one, and the keep-out has circles to test against', () => {
+  it('foodKeepOut — the generated food tables stand where the sim allows one, and the keep-out has circles to test against', () => {
     const cases = fc.sample(decorCase, { seed: 1, numRuns: 60 })
     expect(cases.some((c) => c.food.length > 0)).toBe(true)
     for (const c of cases) expect(foodKeepOut(c.layout, c.food).length, c.layout.id).toBeGreaterThan(0)
   })
 
-  it('every court case has a table standing in the courtyard, so the court toys are tested beside one', () => {
+  it('foodKeepOut — every court case has a table standing in the courtyard, so the court toys are tested beside one', () => {
     const cases = fc.sample(courtDecorCase, { seed: 1, numRuns: 50 })
     expect(cases.filter((c) => c.food.length > 0).length).toBeGreaterThan(30)
     expect(new Set(cases.map((c) => c.layout.id))).toEqual(new Set(['lanterncourt']))

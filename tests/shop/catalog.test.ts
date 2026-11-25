@@ -17,7 +17,7 @@ function isCalendarDay(text: string): boolean {
 }
 
 describe('catalog', () => {
-  it('the day check accepts a real day and rejects a date that is not on the calendar', () => {
+  it('isCalendarDay, the day check the catalog rows use, accepts a real day and rejects a date that is not on the calendar', () => {
     expect(isCalendarDay('2026-11-07')).toBe(true)
     expect(isCalendarDay('2028-02-29')).toBe(true)
     expect(isCalendarDay('2026-02-30')).toBe(false)
@@ -26,7 +26,7 @@ describe('catalog', () => {
     expect(isCalendarDay('Nov 7, 2026')).toBe(false)
   })
 
-  it('the generated shop states reach real lines, so the total property never passes over an empty list', () => {
+  it('linesFor, totalFor — the generated shop states reach real lines, so the total property never passes over an empty list', () => {
     const states = fc.sample(shopState, { seed: 1, numRuns: 100 })
     const withLines = states.filter((s) => linesFor(s).length > 0).length
     const withGames = states.filter((s) => linesFor(s).some((l) => l.group === 'Games')).length
