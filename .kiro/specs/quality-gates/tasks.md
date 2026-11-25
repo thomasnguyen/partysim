@@ -309,13 +309,15 @@ the requirements Introduction: `compilePlan` on lanterncourt (Property 12) and `
     - _Requirements: 10.3, 10.5_
     - Notes: a scratch failing test file under tests/scratch (`expect(1 + 1).toBe(3)`) made `npm run gates` stop at `test`: `gates: stopped at test (npm test exited 1)`, exit 1, and `sim-props` never started (`docs/local/evidence/quality-gates/gates-fail.txt`). The scratch folder is deleted. Order check: the workflow's steps are build, lint, unused, test, sim-props, and so is `scripts/gates.mjs`; the same five commands.
 
-- [ ] 16. Hooks that run the tests
-  - [ ] 16.1 `PostTaskExec` and `Stop` hooks
+- [x] 16. Hooks that run the tests
+  - [x] 16.1 `PostTaskExec` and `Stop` hooks
     - Add two `command` hooks to `.kiro/hooks/finish-check.json`, in its existing format, each running `npm test --silent` with a 90 s timeout and no pipe (a pipe through `tail` would replace `npm test`'s exit status with its own). On failure the command exits non-zero and shows the failing titles and the seed. Check: break one test, run the hook's command string in a shell, read a non-zero exit status (`echo $?`) and the seed line (restore the test). Run `node scripts/check-agent-files.mjs`: no problem.
     - _Requirements: 11.1, 11.2, 11.3, 11.4, 11.7_
-  - [ ] 16.2 The on-save hook, decided by measurement
+    - Notes: `.kiro/hooks/finish-check.json` gains two entries in its existing shape (action type `command`, timeout 90): "Tests after a spec task" (`PostTaskExec`) and "Tests when the agent stops" (`Stop`), each `npm test --silent`, no pipe. Break check: a scratch property file under tests/scratch (`property('property: scratch hook check fails on purpose', fc.property(fc.integer(), (n) => n < 0))`, a scratch file rather than an edit to an existing test), the Stop command run with `sh -c`: failing title, `Error: Property failed after 3 tests`, `{ seed: 1803031031, path: "2", ... }`, `Counterexample: [0]`, `Repro: FC_SEED=1803031031 npx vitest run -t ...`, then `hook exit status: 1`. The scratch file is deleted (`docs/local/evidence/quality-gates/hooks-fail.txt`). `node scripts/check-agent-files.mjs`: clean.
+  - [x] 16.2 The on-save hook, decided by measurement
     - Time five runs of `npx vitest related --run <a changed src file>` on the owner's laptop and record the five timings. If the median is 10 s or less, add a `PostFileSave` command hook for `.ts` and `.tsx` files under `src/` and the tests folder that runs that command with no pipe; if more, add no on-save test hook. Either way record the timings and the decision in the notes, and run `node scripts/check-agent-files.mjs`.
     - _Requirements: 11.5, 11.6, 11.7_
+    - Notes: five timed runs of `npx vitest related --run src/sim/clock.ts` on this machine (the owner's laptop): 0.43, 0.43, 0.44, 0.46, 0.46 s; median 0.44 s, which is 10 s or less, so the hook is added. Timings: `docs/local/evidence/quality-gates/hooks-timing.txt`. Decision: a `PostFileSave` command hook in `.kiro/hooks/lint-on-save.json` (matcher `^(src|tests)/.*\.(ts|tsx)$`, timeout 60, no pipe). The hook gets no file path, so its command takes the changed files from git: `npx vitest related --run --passWithNoTests $(git ls-files -m -o --exclude-standard -- src tests)`. `--passWithNoTests` makes an empty list exit 0; with no changed files it exits 0 (checked). `node scripts/check-agent-files.mjs`: clean.
 
 - [ ] 17. The gates, written down
   - [ ] 17.1 docs/GATES.md: the gates and what is still looked at

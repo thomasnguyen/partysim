@@ -40,6 +40,26 @@
         "command": "npm run build --silent 2>&1 | tail -20"
       },
       "timeout": 180
+    },
+    {
+      "name": "Tests after a spec task",
+      "description": "The whole suite after each spec task. No pipe, so npm test's exit status is the hook's; a failure prints the failing titles and the fast-check seed. A command hook: costs no credits.",
+      "trigger": "PostTaskExec",
+      "action": {
+        "type": "command",
+        "command": "npm test --silent"
+      },
+      "timeout": 90
+    },
+    {
+      "name": "Tests when the agent stops",
+      "description": "The whole suite when the agent stops. No pipe, so npm test's exit status is the hook's; a failure prints the failing titles and the fast-check seed. A command hook: costs no credits.",
+      "trigger": "Stop",
+      "action": {
+        "type": "command",
+        "command": "npm test --silent"
+      },
+      "timeout": 90
     }
   ]
 }
