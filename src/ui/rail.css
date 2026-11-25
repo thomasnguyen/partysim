@@ -145,6 +145,10 @@
   .tray.tray--looks::before { left: calc(41% - 6px); }
   /* the decor tray's two halves stack on a phone */
   .tray--decor { grid-template-columns: auto; grid-template-rows: none; row-gap: 8px; width: auto; }
+  /* its four rows are taller than the space between the rail and the timeline: the tray scrolls inside that space.
+     Scrolling clips the nib, so it goes; the Decor tile's underline already marks what opened the tray */
+  .tray--decor { max-height: calc(100svh - var(--pad) - 96px - 76px - 150px); overflow-y: auto; overscroll-behavior: contain; }
+  .tray--decor::before { display: none; }
   .tray__half, .tray__rule { grid-row: auto; }
   .tray__half { grid-template-rows: none; }
   .tray__rule { width: auto; height: 1px; margin: 0 6px; }
