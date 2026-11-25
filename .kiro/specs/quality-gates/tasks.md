@@ -394,9 +394,10 @@ the requirements Introduction: `compilePlan` on lanterncourt (Property 12) and `
     - _Requirements: 13.7, 13.8_
     - Notes: a case-insensitive search of `AGENTS.md`, `.kiro/steering/*.md`, `.kiro/skills/sim/SKILL.md`, `docs/kiroween/*.md`, `scripts/sim-props.mjs`, `README.md`, `PRODUCT.md`, `DESIGN.md`, `ARCHITECTURE.md`, `docs/FEATURES.md`, `.kiro/agents/*.json` and `.kiro/hooks/*.json` for those phrases finds nothing. (The README's "There is no property-testing library" is not one of those phrases and is task 20.2's.) `git diff --stat` from the merge base with `main` to HEAD over `.kiro/roadmap`, `docs/SPEC.md` and every other spec (including `invite-title-cards`) is empty. The two `.claude/skills` files were not opened.
 
-- [ ] 19. Checkpoint - every gate passes
+- [x] 19. Checkpoint - every gate passes
   - Run `npm run gates`: all five gates pass with their timings, then run `node scripts/spec-trace.mjs` and `node scripts/check-agent-files.mjs`. Ask the user if questions arise.
   - _Requirements: 15.2, 15.3_
+  - Notes: `npm run gates` passed on 2026-11-26: build 0.9 s, lint 0.8 s, unused 0.6 s, test 22.7 s (17 files, 104 tests), sim-props 2.3 s (3 PASS lines). `node scripts/spec-trace.mjs`: clean, 32 specs. `node scripts/check-agent-files.mjs`: clean, 5 skills, 12 steering files, 19 docs. No questions arose. Output: `docs/local/evidence/quality-gates/task19-gates.txt`. No test was added, so no mutation check applies.
 
 - [ ] 20. The README's honest numbers (last)
   - [ ] 20.1 Take the counts from the run
