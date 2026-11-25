@@ -39,6 +39,15 @@
         ],
         "createdAt": "2026-11-12T18:52:46.995Z",
         "reason": "agent decided: the only pulsing dots are the chat typing indicator (shown only while a reply is pending) and a two-pass arrival ring on a tag a tap just placed; neither is a decorative status dot"
+      },
+      {
+        "rule": "radial-halo",
+        "value": "*",
+        "files": [
+          "docs/local/video/anim/scenes/kiro-section.html"
+        ],
+        "createdAt": "2026-11-24T07:12:44.459Z",
+        "reason": "lead decided: this is a rendered night scene for the demo video, not UI; every radial gradient is a light or shadow from a source in the scene (night sky round the moon, the moon, the lantern and window light, string-light bulbs, a contact shadow, the trailer card's dark plate)"
       }
     ]
   }

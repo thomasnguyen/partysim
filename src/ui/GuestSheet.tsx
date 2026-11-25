@@ -178,6 +178,7 @@ function Potluck({ w }: { w: Who }) {
   const [v, setV] = useState('')
   const fresh = useFresh(slots.map((s) => `${s.id}:${s.claimedBy ?? ''}`))
   const claimed = slots.filter((s) => s.claimedBy).length
+  if (!w.who) return null
   const add = (e: FormEvent) => {
     e.preventDefault()
     const item = v.trim().replace(/^i'?m bringing\s+/i, '').slice(0, 48)
