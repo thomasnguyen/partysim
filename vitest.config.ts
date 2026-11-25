@@ -6,6 +6,6 @@ export default defineConfig({
     include: ['tests/**/*.test.ts'], // a pattern, so a new test file in any area is found with no edit here
     globals: false, // every test file imports describe/it/expect explicitly
     reporters: ['default'],
-    testTimeout: 10_000, // the sim-stepping properties run many iterations of a 200-minute replay
+    testTimeout: 60_000, // a sim-stepping property replays 40 or 80 nights of 200 minutes, 5 to 8 s on a laptop
   },
 })

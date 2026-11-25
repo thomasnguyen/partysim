@@ -71,36 +71,42 @@ the requirements Introduction: `compilePlan` on lanterncourt (Property 12) and `
     - _Requirements: 8.1, 8.3_
     - Notes: two checks, both restored with `git checkout -- <file>`, `git diff -- src` empty. (1) `src/layout/validate.ts:110`, `a < 0.3` to `a < 0.2`: fails "property: validateLayout — a single defect gets its matching code (opening-near-wall-end)", seed 1803031031, counterexample `["cottage",{"pick":0,"gap":0.6896551724137931,"atStart":true}]`, `Shrunk 23 time(s)`, `cottage with opening-near-wall-end: expected [] to include 'opening-near-wall-end'`. (2) `src/layout/arrange.ts:15`, `!a.doorsShut?.length` to `!!a.doorsShut?.length` (arrange then returns the layout untouched): fails "property: arrange — an accepted shut door is a wall", counterexample `[0]`, `cottage mid-x:8 at 8.00,4.14: expected false to be true`. A first try on `doorKey` (`o.at` to `o.at + 1`) survived and was dropped: `arrange`, the helper and `grid.ts` all call `doorKey`, so it stays consistent. Output: `docs/local/evidence/quality-gates/mutations/layout.txt`.
 
-- [ ] 3. Test area: the simulation, the clock and the pathfinder
-  - [ ] 3.1 Clock tests in tests/sim/clock.test.ts
+- [x] 3. Test area: the simulation, the clock and the pathfinder
+  - [x] 3.1 Clock tests in tests/sim/clock.test.ts
     - **Property 6: The clock is periodic in whole days**
     - **Property 7: The clock's options drop exactly what they promise**
     - **Validates: Requirements 3.8, 3.9**
     - _Requirements: 2.6, 2.7, 3.8, 3.9_
-  - [ ] 3.2 Pathfinder tests in tests/sim/astar.test.ts
+    - Notes: `tests/sim/clock.test.ts` now has three properties: the round trip (task 1.3), Property 6 and Property 7, all 120 runs, all pass on unmodified code. Property 6 draws minutes as quarters (`n / 4`, within about 1 million) and 1000 days either way, so `n + 1440 * days` is exact in a double: the property tests the clock, not float addition (unrestricted doubles in the same range also passed 1000 runs, but one near a `.5` rounding edge would be float error, not a clock bug). Property 7 builds the expected text from the default text (hour, minutes, am/pm) and checks each option alone and together, including `undefined` options.
+  - [x] 3.2 Pathfinder tests in tests/sim/astar.test.ts
     - A reference 8-neighbour no-corner-cutting flood fill inside the test file; routes on the grids of the Sample_Layouts.
     - **Property 8: A found path is a walkable, straight-segmented route**
     - **Property 9: A blocked or out-of-bounds endpoint finds no path**
     - **Property 10: `findPath` agrees with a reference flood fill**
     - **Validates: Requirements 3.10, 3.11, 3.12**
     - _Requirements: 2.6, 2.7, 3.10, 3.11, 3.12_
-  - [ ] 3.3 Replay and cap tests in tests/sim/world.test.ts
+    - Notes: `tests/sim/astar.test.ts`, 3 properties, 120 runs each, all pass on unmodified code. The grids are the walk grids of the three samples with generated extra walls on a copy of `blocked` (5 to 60 blocks plus 1 to 3 full-width strips, some sealed, some with a gap), because the plain sample grids have no unreachable free cell (measured: 0 of 4565, 5409 and 10918), so the 'null otherwise' half of Property 10 would never run. Endpoints are free cells drawn from 0..1 numbers, anywhere or inside a room, and a point off the cell's centre so the 'starts at the cell centre' check means something. Property 8 walks every segment in quarter-cell steps (a geometric check, stricter than the code's own line-of-sight) and it held. Measured at 120 runs: 91 routes (35 with a bend) and 29 with no route; at 400 runs 303 and 97. Property 9 covers a blocked start or goal and one cell off each of the four edges. The reference is a depth-first flood fill, 8 neighbours, no diagonal when either orthogonal cell is blocked.
+  - [x] 3.3 Replay and cap tests in tests/sim/world.test.ts
     - The Fingerprint helper ported from `scripts/sim-props.mjs` (the script itself is not edited). These properties pass a small `numRuns` of their own, because each one steps a full night.
     - **Property 1: Same seed replays the same night**
     - **Property 4: The guest count never passes its cap**
     - **Validates: Requirements 3.1, 3.6**
     - _Requirements: 2.6, 2.7, 3.1, 3.6_
-  - [ ] 3.4 Reachable-ground test in the same file
+    - Notes: `tests/sim/world.test.ts`, 40 runs each (`RUNS`), measured: the replay property 8.3 s (two 200-minute nights per run), the cap property 4.7 s, whole `npm test` 19 s on this machine (about 0.1 s per night), so `testTimeout` in `vitest.config.ts` went from 10 s to 60 s. Both pass on unmodified code. The Fingerprint is ported from `scripts/sim-props.mjs` (positions to 1e-4, state, mood; the guest count joins the hash) at minutes 60, 120 and 200, 30 steps per party minute; the script is untouched. The cap property draws a target from 0 to 120, steps 200 minutes, checks `guests.count` after every step, and also requires the peak to equal the cap, so a world that never spawns cannot pass. A named example checks that two seeds give different fingerprints, so the replay property cannot pass on a constant.
+  - [x] 3.4 Reachable-ground test in the same file
     - Uses the Accepted_Door helper in tests/layout/acceptedDoors.ts from task 2.2: worlds with no Arrangement and with one Accepted_Door shut.
     - **Property 2: Guests never leave reachable ground**
     - **Validates: Requirements 3.2, 3.4**
     - _Requirements: 2.6, 2.7, 3.2, 3.4_
-  - [ ] 3.5 Confirm the existing sim property check is untouched
+    - Notes: same file. Property 2 draws one of 16 worlds (3 samples with no arrangement, 13 with one Accepted_Door shut, from `acceptedDoorsOf`), a seed and a target of 1 to 80, steps 200 minutes and checks every live guest at every step: in bounds, not blocked in the world's grid, reachable in that layout's `siteNav`. 40 runs, 5.3 s, passes on unmodified code.
+  - [x] 3.5 Confirm the existing sim property check is untouched
     - Run `node scripts/sim-props.mjs` with the new suite in place; it prints PASS for its three results and exits 0. `scripts/sim-props.mjs` is not edited and `git diff -- scripts/sim-props.mjs` is empty.
     - _Requirements: 3.13_
-  - [ ] 3.6 Mutation_Check for the sim area
+    - Notes: `node scripts/sim-props.mjs` with the suite in place: three PASS lines (13 accepted doors, 0 refused), exit 0, 2.3 s. `git diff -- scripts` is empty.
+  - [x] 3.6 Mutation_Check for the sim area
     - Mutate one line in `src/sim/clock.ts`, `src/sim/astar.ts` or `src/sim/world.ts` (for example flip a comparison in `formatClock`), see the matching test fail, restore. Record it in the notes.
     - _Requirements: 8.1, 8.3_
+    - Notes: seven checks that each fail a named test, and one that survived; each restored with `git checkout -- <file>`, `git diff -- src` empty; output in `docs/local/evidence/quality-gates/mutations/sim.txt`. (1) `src/sim/clock.ts:47`, drop the `+ 1440` wrap (`Math.round(minOfDay) % 1440`): fails "property: formatClock is periodic in whole days", `Counterexample: [-3,1]`, `-0.75 + 1 days: expected '11:59 pm' to be '-1:-1 am'`; the round trip still passes. (2) `src/sim/clock.ts:51`, `mm ||` to `mm > 30 ||`: fails "property: formatClock drops the minutes and the suffix exactly when asked", `Counterexample: [1,"nonzero",true]`, `expected '12 am' to be '12:01 am'`. (3) `src/sim/astar.ts:216`, the diagonal's `||` to `&&` (corner cutting in the search): fails "property: findPath — a found route is walkable and straight-segmented", `cottage (1,1) to (37,67): segment 15 crosses a blocked cell at 7.00,5.50`. (4) `src/sim/astar.ts:128`, the line-of-sight's `orthoA || orthoB` to `&&`: same test, `segment 1 crosses a blocked cell at -1.02,-4.98`. (5) `src/sim/world.ts:708`, `MAX_GUESTS` to `MAX_GUESTS + 5` in the target clamp: fails "property: createWorld — the guest count never passes its cap", `Counterexample: [0,1,81]`, `cottage seed 1 target 81: 81 guests at step 2337, cap 80`. (6) `src/sim/world.ts:3017`, the walk's wall check to `if (true)`: fails "property: createWorld — guests never leave reachable ground", `cottage, no door shut, seed 1, target 7: guest 5 at step 1392 (9.24, 8.98) is on a blocked cell`. (7) `src/sim/world.ts:359`, `mulberry32(seed)` to `mulberry32(seed + Math.floor(Math.random() * 3))`, fails "property: createWorld — the same seed replays the same night" (`cottage seed 1 target 1`, two different fingerprint lists). The one that survived is kept in the file as such: `src/sim/astar.ts:175`, dropping the goal from the blocked-endpoint early exit. It is an early exit only: the search never enters a blocked goal and returns null after the open set runs dry, so the answer is the same (an equivalent mutation, not a test gap). Property 9's own coverage was not checked by a mutation for that reason; it is a pure contract check.
 
 - [ ] 4. Test area: the plan model, the editor and the draft reader
   - [ ] 4.1 Shared generators and the Plan_Ops purity test

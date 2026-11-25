@@ -30,4 +30,30 @@ describe('formatClock', () => {
       expect(readClock(formatClock(minute))).toBe(minute)
     }),
   )
+
+  property(
+    'property: formatClock is periodic in whole days',
+    // quarter minutes keep n + 1440 * days exact in a double, so a failure is the clock's and not float addition's
+    fc.property(fc.integer({ min: -4_000_000, max: 4_000_000 }), fc.integer({ min: -1000, max: 1000 }), (quarters, days) => {
+      const n = quarters / 4
+      expect(formatClock(n + 1440 * days), `${n} + ${days} days`).toBe(formatClock(n))
+    }),
+  )
+
+  property(
+    'property: formatClock drops the minutes and the suffix exactly when asked',
+    fc.property(
+      fc.integer({ min: 0, max: 1439 }),
+      fc.constantFrom('always', 'nonzero', undefined),
+      fc.constantFrom(true, false, undefined),
+      (minute, minutes, suffix) => {
+        // the default text is "H:MM am"; the options may only take parts off it, and independently of each other
+        const [time, ampm] = formatClock(minute).split(' ')
+        const [h, mm] = time.split(':')
+        const hasMinutes = !(minutes === 'nonzero' && mm === '00')
+        const hasSuffix = suffix !== false
+        expect(formatClock(minute, { minutes, suffix })).toBe((hasMinutes ? `${h}:${mm}` : h) + (hasSuffix ? ` ${ampm}` : ''))
+      },
+    ),
+  )
 })
