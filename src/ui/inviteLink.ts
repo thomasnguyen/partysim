@@ -62,6 +62,15 @@ export const inviteLink = (to: string) => {
   return `${location.origin}/?${q.toString()}`
 }
 
+/** the same invite for someone else: `href` with `to` set to `name`, every other parameter kept, `to` last (never a hash) */
+export const linkForName = (href: string, name: string): string => {
+  const url = new URL(href)
+  url.searchParams.delete('to')
+  url.searchParams.set('to', name)
+  url.hash = ''
+  return url.toString()
+}
+
 /** put text on the clipboard; false when the browser refused (no permission, an insecure origin, no clipboard at all) */
 export const copyText = async (text: string): Promise<boolean> => {
   try {
