@@ -299,13 +299,15 @@ the requirements Introduction: `compilePlan` on lanterncourt (Property 12) and `
     - _Requirements: 9.6, 9.7, 9.8, 9.9, 9.10_
     - Notes: `actionlint` 1.7.12 on `.github/workflows/ci.yml`: exit 0, no problems (`docs/local/evidence/quality-gates/actionlint.txt`). The badge sits in a centred paragraph under the README's title, linked to the workflow page; the "Run it locally" section says Node 22 (the `.nvmrc` value). The workflow has not run on GitHub yet, so this lane's report says it was checked with `actionlint` and a fresh-copy run only (9.9).
 
-- [ ] 15. One command for every gate
-  - [ ] 15.1 The gates script and the `gates` npm script
+- [x] 15. One command for every gate
+  - [x] 15.1 The gates script and the `gates` npm script
     - New script scripts/gates.mjs runs the five commands of task 14.1 in that order and no others, stops at the first failure naming the gate and exiting with that command's status, and prints one timed line per gate when all pass. `package.json` gains `"gates": "node scripts/gates.mjs"`.
     - _Requirements: 10.1, 10.2, 10.3, 10.4_
-  - [ ] 15.2 Check the failure path and the order
+    - Notes: `scripts/gates.mjs` runs `npm run build`, `npm run lint`, `npm run unused`, `npm test`, `node scripts/sim-props.mjs` in that order, stops at the first non-zero status, prints `gates: stopped at <gate>` and exits with that status; on success one line per gate with its seconds. `package.json` has `"gates": "node scripts/gates.mjs"`. Passing run: `docs/local/evidence/quality-gates/gates-pass.txt` (build 0.9 s on a warm `tsc -b` cache, test 21.9 s, sim-props 2.3 s, exit 0). Lint is clean on the script (type-aware, zero warnings).
+  - [x] 15.2 Check the failure path and the order
     - Temporarily break one gate (for example a failing test), see the script stop, name the gate and exit non-zero with no later gate run; restore. Compare its list with the workflow's steps: same commands, same order.
     - _Requirements: 10.3, 10.5_
+    - Notes: a scratch failing test file under tests/scratch (`expect(1 + 1).toBe(3)`) made `npm run gates` stop at `test`: `gates: stopped at test (npm test exited 1)`, exit 1, and `sim-props` never started (`docs/local/evidence/quality-gates/gates-fail.txt`). The scratch folder is deleted. Order check: the workflow's steps are build, lint, unused, test, sim-props, and so is `scripts/gates.mjs`; the same five commands.
 
 - [ ] 16. Hooks that run the tests
   - [ ] 16.1 `PostTaskExec` and `Stop` hooks

@@ -8,6 +8,7 @@
     "build": "tsc -b && vite build",
     "lint": "oxlint --type-aware --deny-warnings src scripts convex tests && node scripts/check-agent-files.mjs",
     "check": "npm run build && npm run lint",
+    "gates": "node scripts/gates.mjs",
     "lane": "node scripts/lane.mjs",
     "crew:bots": "node scripts/crew-bots.mjs",
     "crew:review": "node scripts/commit-review.mjs",
