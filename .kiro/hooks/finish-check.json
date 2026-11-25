@@ -7,7 +7,7 @@
       "trigger": "Stop",
       "action": {
         "type": "command",
-        "command": "npm run build --silent 2>&1 | tail -20"
+        "command": "out=$(npm run build --silent 2>&1); s=$?; printf '%s\\n' \"$out\" | tail -20; exit $s"
       },
       "timeout": 180
     },
@@ -37,7 +37,7 @@
       "trigger": "PostTaskExec",
       "action": {
         "type": "command",
-        "command": "npm run build --silent 2>&1 | tail -20"
+        "command": "out=$(npm run build --silent 2>&1); s=$?; printf '%s\\n' \"$out\" | tail -20; exit $s"
       },
       "timeout": 180
     },

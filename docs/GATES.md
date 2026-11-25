@@ -156,3 +156,12 @@ repository gives a reason for the 0.98, and the question is not settled.
 `.kiro/hooks/lint-on-save.json` runs the tests related to a saved file. Five timed runs of
 `npx vitest related --run src/sim/clock.ts` took 0.43, 0.43, 0.44, 0.46 and 0.46 s (median 0.44 s). That is under the
 10 s rule, so the hook was added. It takes the changed files from git because a hook gets no file path.
+
+## A gate that could not fail
+
+The Grim Reaper's docs review found that the two build hooks in `.kiro/hooks/finish-check.json` (gate 3) ran
+`npm run build --silent 2>&1 | tail -20`. A pipe returns the exit status of its last command, so a failed build exited 0
+and the hook reported success. The hooks only showed the build's output; they never checked it. The hooks now run
+`out=$(npm run build --silent 2>&1); s=$?; printf '%s\n' "$out" | tail -20; exit $s`, which still prints the last 20
+lines and exits with the build's own status. With a scratch type error in `src/`, both hooks exit 1 and the old command
+exited 0 (`docs/local/evidence/quality-gates/hooks-build-fail.txt`). No other hook in `.kiro/hooks` uses a pipe.
