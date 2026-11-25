@@ -397,18 +397,21 @@ the requirements Introduction: `compilePlan` on lanterncourt (Property 12) and `
 - [x] 19. Checkpoint - every gate passes
   - Run `npm run gates`: all five gates pass with their timings, then run `node scripts/spec-trace.mjs` and `node scripts/check-agent-files.mjs`. Ask the user if questions arise.
   - _Requirements: 15.2, 15.3_
-  - Notes: `npm run gates` passed on 2026-11-26: build 0.9 s, lint 0.8 s, unused 0.6 s, test 22.7 s (17 files, 104 tests), sim-props 2.3 s (3 PASS lines). `node scripts/spec-trace.mjs`: clean, 32 specs. `node scripts/check-agent-files.mjs`: clean, 5 skills, 12 steering files, 19 docs. No questions arose. Output: `docs/local/evidence/quality-gates/task19-gates.txt`. No test was added, so no mutation check applies.
+  - Notes: `npm run gates` passed on 2026-11-25: build 0.9 s, lint 0.8 s, unused 0.6 s, test 22.7 s (17 files, 104 tests), sim-props 2.3 s (3 PASS lines). `node scripts/spec-trace.mjs`: clean, 32 specs. `node scripts/check-agent-files.mjs`: clean, 5 skills, 12 steering files, 19 docs. No questions arose. Output: `docs/local/evidence/quality-gates/task19-gates.txt`. No test was added, so no mutation check applies.
 
-- [ ] 20. The README's honest numbers (last)
-  - [ ] 20.1 Take the counts from the run
+- [x] 20. The README's honest numbers (last)
+  - [x] 20.1 Take the counts from the run
     - Run `npx vitest run --reporter=json --outputFile=docs/local/evidence/quality-gates/vitest-report.json`; read the test-file and test counts from it, count the tests whose title starts with "property:", and count the rows of the gates table in docs/GATES.md. Recount the specs and hooks in the README's Kiro section.
     - _Requirements: 14.2, 14.5, 14.6_
-  - [ ] 20.2 Write them into the README's Kiro section
+    - Notes: the vitest JSON report is `docs/local/evidence/quality-gates/vitest-report.json`: 17 test files, 104 tests, all passed, 50 titled "property:". Gates table in docs/GATES.md: 7 rows. Hooks: 18 entries in 6 files, 17 shell commands and 1 agent prompt, 8 kinds of trigger. Specs: 32; checkboxes counted the way the README counted them (`^\s*- \[[ x]\]` over every tasks.md): 449, 408 ticked once tasks 19 and 20 are ticked. Properties stated in specs: 15 of 32 (the spec's design or requirements mention "propert", as before). The counts and commands are in `docs/local/evidence/quality-gates/readme-counts.txt`.
+  - [x] 20.2 Write them into the README's Kiro section
     - States the test files, tests, properties and gates; says the tests were added in the hackathon's last week; drops the line that there is no property-testing library; names fast-check and the sim property check (`scripts/sim-props.mjs`) as separate gates.
     - _Requirements: 14.1, 14.3, 14.4, 14.5_
-  - [ ] 20.3 The lane report
+    - Notes: README Kiro section. Changed: the Specs row (32, 408 of 449), the Hooks row (18, 17 shell commands, 1 agent prompt), the property line (the "no property-testing library" sentence is gone; fast-check and `scripts/sim-props.mjs` are named as separate things, 15 of 32 specs), and three new bullets: the tests (added in the hackathon's last week, after the picture review, with the counts and the hooks that run them), the seven bugs (each fixed in its own commit, linking docs/GATES.md), and the gates (seven, linking docs/GATES.md, with the five `npm run gates` runs). Every other line is as it was.
+  - [x] 20.3 The lane report
     - Run `npm run gates` once more. The report is ten lines or fewer: the test count, the properties, the bugs found, the evidence path `docs/local/evidence/quality-gates/`, that CI was checked with `actionlint` only, that the hack-mode and spec SKILL.md files under `.claude/skills` are the lead's to edit (task 18.3; Kiro did not edit or commit them), and what was not verified.
     - _Requirements: 9.9, 14.6, 15.3, 15.4_
+    - Notes: `npm run gates` run again after the README change: all five pass (output in `docs/local/evidence/quality-gates/task20-gates.txt`). The report is the final reply of this run. The two `.claude/skills` files of 18.3 were not opened. CI was checked with `actionlint` only.
 
 ## Notes
 
