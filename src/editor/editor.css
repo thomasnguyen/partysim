@@ -154,7 +154,8 @@
 @keyframes ed-arrive { from { opacity: 0; transform: translateY(10px) scale(.975); } to { opacity: 1; transform: none; } }
 .ed__inspector--empty { color: var(--peach-faint); font-weight: 650; font-size: 13.5px; padding: 12px 14px; background: none; box-shadow: none; animation: none; }
 .ed__row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.ed__note { margin: 0; display: flex; align-items: center; gap: 8px; color: var(--peach-dim); font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* the note wraps: a room's note can be a long line of evidence, and a phone's panel cut it off mid-word */
+.ed__note { margin: 0; display: flex; align-items: baseline; gap: 8px; color: var(--peach-dim); font-size: 13px; font-weight: 600; line-height: 1.4; }
 .ed__note--lead { color: var(--peach); font-weight: 800; font-size: 14.5px; }
 .ed-conf { flex: none; padding: 2px 8px; border-radius: var(--r-pill); font-size: 11px; font-weight: 800; letter-spacing: .03em; text-transform: uppercase; background: rgba(255, 227, 207, .1); color: var(--peach-dim); }
 .ed-conf--confirmed { background: var(--gold-soft); color: var(--sun-core); }

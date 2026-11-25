@@ -138,4 +138,7 @@ button.tag:hover .tag__plus { color: var(--peach); transform: rotate(90deg); }
 @media (max-width: 720px) {
   .tag__seglabel, .tag__pushlabel { display: none; }
   .tag__seg button { padding: 0 10px; }
+  /* a close-up's bar (Back, the name, the light, Clear) is wider than a phone: it wraps onto a second row inside the
+     screen instead of running off its left edge. 22 px is the one-row pill's own radius */
+  .tag.open { flex-wrap: wrap; justify-content: center; max-width: calc(100vw - 24px); border-radius: 22px; }
 }

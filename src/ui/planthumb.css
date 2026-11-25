@@ -26,14 +26,16 @@
 .plan__title button:active { transform: scale(1.08, .92); }
 .plan__sub { font-size: 12.5px; color: var(--peach-dim); font-weight: 650; text-shadow: 0 1px 10px rgba(0, 0, 0, .45); }
 .plan__error {
-  position: absolute; left: var(--pad); bottom: calc(var(--pad) + 96px); max-width: 320px;
+  /* right of the rail, whose Ask Jack tile reaches down beside the thumb */
+  position: absolute; left: calc(var(--pad) + 96px); bottom: calc(var(--pad) + 96px); max-width: 320px;
   padding: 8px 12px; border-radius: 10px; font-size: 13px; font-weight: 700; color: var(--peach);
   background: rgba(226, 97, 42, .22); border: 1px solid rgba(255, 138, 61, .4);
   animation: popin var(--dur-arrive) var(--ease-pop) both;
 }
 
 .plan-pick {
-  position: absolute; left: var(--pad); bottom: calc(var(--pad) + 88px);
+  /* over the scene's anchored tags (z-index 1), like the rail's trays */
+  position: absolute; z-index: 8; left: var(--pad); bottom: calc(var(--pad) + 88px);
   display: flex; gap: 10px; padding: 10px; border-radius: var(--r-card);
   background: var(--glass-fill-hover); backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur);
   box-shadow: var(--shadow-tray);
@@ -57,14 +59,15 @@
 .plan-pick__drop { width: 96px; height: 96px; display: grid; place-items: center; color: var(--peach-dim); }
 
 @media (max-width: 720px) {
-  .plan { bottom: 128px; gap: 8px; }
+  /* the phone's timeline stands 134 px tall with its foot row: the thumb keeps 12 px above it */
+  .plan { bottom: 146px; gap: 8px; }
   .plan__thumb { width: 44px; height: 44px; border-radius: 9px; }
   .plan__text { display: none; }
   .plan__sub { display: none; }
-  .plan-pick { bottom: 150px; flex-wrap: wrap; max-width: calc(100vw - 32px); }
+  .plan-pick { bottom: 200px; flex-wrap: wrap; max-width: calc(100vw - 32px); }
   .plan-pick__opt svg { width: 72px; height: 72px; }
   .plan-pick__drop { width: 72px; height: 72px; }
-  .plan__error { bottom: calc(var(--pad) + 70px); max-width: calc(100vw - 32px); }
+  .plan__error { left: var(--pad); bottom: 200px; max-width: calc(100vw - 32px); }
 }
 
 @media (prefers-reduced-motion: reduce) {
