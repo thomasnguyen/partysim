@@ -35,7 +35,7 @@ describe('catalog', () => {
   })
 
   property(
-    'property: shop — the total is the sum of its lines, and each line is its packs times its price',
+    'property: totalFor, linesFor — the total is the sum of its lines, and each line is its packs times its price',
     fc.property(shopState, (s) => {
       const lines = linesFor(s)
       let sum = 0
@@ -54,7 +54,7 @@ describe('catalog', () => {
     }),
   )
 
-  it('every catalog row has a unique id, an https url, a positive price, a whole pack size and a real day', () => {
+  it('CATALOG, the rows linesFor prices — every row has a unique id, an https url, a positive price, a whole pack size and a real day', () => {
     const ids = new Set<string>()
     for (const row of CATALOG) {
       expect(ids.has(row.id), `${row.id} is listed twice`).toBe(false)

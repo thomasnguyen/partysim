@@ -2,12 +2,13 @@
 import * as fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
 import { siteOf } from '../../src/layout/derive'
+import type { Layout } from '../../src/layout/types'
 import { foodKeepOut } from '../../src/sim/places'
-import { CATALOG, linesFor } from '../../src/shop/catalog'
+import { CATALOG, linesFor, LOOK_DECOR } from '../../src/shop/catalog'
 import { planDecor, type P2 } from '../../src/shop/decorPlan'
-import { dressPlace, freeSpot, LOOKS } from '../../src/shop/looks'
+import { dressPlace, freeSpot, LOOKS, type LookId, type LookResult } from '../../src/shop/looks'
 import { knownBug, property } from '../shared/fcConfig'
-import { decorCase, frontDecorCase, layoutAndLook, unpricedYardProps } from './arbitraries'
+import { courtDecorCase, decorCase, frontDecorCase, layoutAndLook, unpricedYardProps } from './arbitraries'
 
 describe('looks', () => {
   it('the three looks exist and place something on every sample layout, so the pricing property never passes over nothing', () => {
@@ -20,8 +21,25 @@ describe('looks', () => {
     }
   })
 
+  /** what `countsFor` should report for the things a look placed, worked out here from the placed things themselves */
+  const placedCounts = (layout: Layout, look: LookId, r: LookResult): Map<string, number> => {
+    const want = new Map<string, number>()
+    const add = (key: string, n: number) => want.set(key, (want.get(key) ?? 0) + n)
+    const fogRooms = new Set<string>()
+    for (const p of r.props) {
+      if (p.kind === 'fog') fogRooms.add(p.roomId)
+      else add(`prop:${p.kind}`, 1)
+    }
+    add('prop:fog', fogRooms.size)
+    // a stake about every 1.5 m with both ends lit, and at least four
+    for (const y of r.yardProps) add(`yard:${y.kind}`, y.kind === 'pathlights' ? Math.max(4, Math.ceil((y.length ?? 6) / 1.5) + 1) : 1)
+    // a look that dresses the gate also puts its pumpkins on the list
+    if (LOOK_DECOR[look].includes('gatepumpkins')) add('prop:pumpkin', planDecor(layout).gatePumpkins.length)
+    return want
+  }
+
   property(
-    'property: looks — a look places only toys and yard props the catalog prices, and its list holds only catalog rows',
+    'property: LOOKS build, linesFor — every toy and yard prop a look places is priced, in the right quantity',
     fc.property(layoutAndLook, unpricedYardProps, ({ layout, look }, unpriced) => {
       const result = LOOKS.find((l) => l.id === look)!.build(layout, siteOf(layout))
       const where = `${look} on ${layout.id}`
@@ -32,12 +50,13 @@ describe('looks', () => {
         expect(['pathlights', 'fogmachine'], `${where}: yard prop ${y.kind}`).toContain(y.kind)
         expect(rows.has(`yard:${y.kind}`), `${where}: yard prop ${y.kind} has a row`).toBe(true)
       }
-      const ids = new Set<string>(CATALOG.map((p) => p.id))
       const lines = linesFor({ props: result.props, yardProps: result.yardProps, layout, lookId: look })
       expect(lines.length, `${where}: a look has something to buy`).toBeGreaterThan(0)
-      for (const l of lines) {
-        expect(ids.has(l.item.id), `${where}: line ${l.key}`).toBe(true)
-        expect(CATALOG.find((p) => p.id === l.item.id), `${where}: line ${l.key} is the catalog's own row`).toBe(l.item)
+      // each placed kind has exactly one line, whose product maps to that kind and whose quantity is what was placed
+      for (const [mapsTo, qty] of placedCounts(layout, look, result)) {
+        if (qty === 0) continue
+        const own = lines.filter((l) => l.item.mapsTo === mapsTo)
+        expect(own.map((l) => l.qty), `${where}: lines for ${mapsTo}`).toEqual([qty])
       }
       // a speaker, a drinks table and a food table stand in no catalog row: put out beside the look they add no line
       for (const kind of ['speaker', 'bar', 'food']) expect(rows.has(`yard:${kind}`), `a ${kind} has no row`).toBe(false)
@@ -60,11 +79,17 @@ describe('looks', () => {
     for (const c of cases) expect(foodKeepOut(c.layout, c.food).length, c.layout.id).toBeGreaterThan(0)
   })
 
-  /** every harvest and graveyard piece the planner placed, with a name for the message */
+  it('every court case has a table standing in the courtyard, so the court toys are tested beside one', () => {
+    const cases = fc.sample(courtDecorCase, { seed: 1, numRuns: 50 })
+    expect(cases.filter((c) => c.food.length > 0).length).toBeGreaterThan(30)
+    expect(new Set(cases.map((c) => c.layout.id))).toEqual(new Set(['lanterncourt']))
+  })
+
+  /** every harvest piece the planner placed, with a name for the message */
   const harvest = (plan: ReturnType<typeof planDecor>) => [['hay bale', plan.hay], ['corn stook', plan.corn]] as const
 
   property(
-    'property: decor — tombstones stay out of the food keep-out circles',
+    'property: planDecor — tombstones stay out of the food keep-out circles',
     fc.property(decorCase, ({ layout, level, food }) => {
       const keep = foodKeepOut(layout, food)
       for (const p of planDecor(layout, level, food).tombstones) clearOf(`tombstone on ${layout.id} at level ${level}`, [p.x, p.y], keep)
@@ -76,8 +101,8 @@ describe('looks', () => {
   // The expectation is the requirement's (6.6); the code is wrong. Fix task: 8.5, to be added by the Lead (src/shop/decorPlan.ts).
   knownBug(
     'task 8.5',
-    'from the food keep-out at',
-    'property: decor — hay bales and corn stooks stay out of the food keep-out circles',
+    'corn stook on',
+    'property: planDecor — hay bales and corn stooks stay out of the food keep-out circles',
     fc.property(frontDecorCase, ({ layout, level, food }) => {
       const keep = foodKeepOut(layout, food)
       for (const [name, placed] of harvest(planDecor(layout, level, food))) {
@@ -87,7 +112,7 @@ describe('looks', () => {
   )
 
   property(
-    'property: decor — a toy dressed on the back yard, or one more placed on either yard, stays out of the food keep-out circles',
+    'property: dressPlace, freeSpot — a toy dressed on the back yard, or one more placed on either yard, stays out of the food keep-out circles',
     fc.property(decorCase, ({ layout, level, food, look, side, toy }) => {
       const keep = foodKeepOut(layout, food)
       const site = siteOf(layout)
@@ -101,14 +126,30 @@ describe('looks', () => {
     }),
   )
 
+  property(
+    'property: dressPlace, freeSpot — a toy dressed or placed in a court stays out of the food keep-out circles of a table standing in it',
+    fc.property(courtDecorCase, ({ layout, level, food, look, toy }) => {
+      const keep = foodKeepOut(layout, food)
+      const site = siteOf(layout)
+      const courts = site.zones.filter((z) => z.kind === 'court')
+      expect(courts.length, `${layout.id} has a court`).toBeGreaterThan(0)
+      for (const court of courts) {
+        const dressed = dressPlace(layout, site, look, court, level, [], food)
+        for (const p of dressed.props) clearOf(`dressPlace ${look} court ${court.id} of ${layout.id} at level ${level}`, [p.x, p.y], keep)
+        const spot = freeSpot(layout, site, toy, court, level, dressed.props.map((p): P2 => [p.x, p.y]), food)
+        if (spot) clearOf(`freeSpot ${toy} court ${court.id} of ${layout.id} at level ${level}`, spot.at, keep)
+      }
+    }),
+  )
+
   // Fails on unmodified code: dressPlace's front yard puts the look's porch pumpkins at fixed spots either side of the
   // steps and never asks foodKeepOut, so a food table whose circles or line reach the steps has a pumpkin inside one. The
   // expectation is the requirement's (6.7) and the doc comment's ("toys keep clear of the food tables in effect"); the
   // code is wrong. Fix task: 8.5, to be added by the Lead (src/shop/looks.ts).
   knownBug(
     'task 8.5',
-    'from the food keep-out at',
-    'property: decor — a toy dressed on the front yard stays out of the food keep-out circles',
+    'dressPlace pumpkin-patch front yard',
+    'property: dressPlace — a toy dressed on the front yard stays out of the food keep-out circles',
     fc.property(decorCase, ({ layout, level, food, look }) => {
       const keep = foodKeepOut(layout, food)
       for (const p of dressPlace(layout, siteOf(layout), look, 'front', level, [], food).props) {

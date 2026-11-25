@@ -100,12 +100,10 @@ export interface DecorCase {
   toy: PropKind
 }
 
-/** food tables where a food table can stand; `frontWeight` times as often on the front yard, where the decor stands */
-const decorCaseOf = (frontWeight: number, levels: readonly DecorLevel[]): fc.Arbitrary<DecorCase> =>
-  layoutArb.chain((layout) => {
-    const all = foodSpotsOf(layout)
-    const front = all.filter(([, y]) => y > layout.depth)
-    const spot = fc.oneof({ weight: 1, arbitrary: fc.constantFrom(...all) }, { weight: frontWeight, arbitrary: fc.constantFrom(...front) })
+/** a decor case over `layoutPool`, with each table on one of `spotsOf(layout)` */
+const decorCaseOf = (layoutPool: readonly Layout[], spotsOf: (layout: Layout) => [number, number][], levels: readonly DecorLevel[]): fc.Arbitrary<DecorCase> =>
+  fc.constantFrom(...layoutPool).chain((layout) => {
+    const spot = fc.constantFrom(...spotsOf(layout))
     const food = fc
       .array(fc.record({ spot, yaw: fc.constantFrom(0, Math.PI / 2, Math.PI, -Math.PI / 2) }), { maxLength: 3 })
       .map((a) => a.map((f, i): PlacedYardProp => ({ id: `food-${i}`, kind: 'food', x: f.spot[0], y: f.spot[1], yaw: f.yaw, seed: 0.5 })))
@@ -114,8 +112,22 @@ const decorCaseOf = (frontWeight: number, levels: readonly DecorLevel[]): fc.Arb
       .map(printed)
   })
 
-/** a layout, a decor level and the food tables the host put out (none: the house's own) */
-export const decorCase: fc.Arbitrary<DecorCase> = decorCaseOf(1, [0, 1, 2, 3])
+/** the spots a table may stand on, the front yard counted twice: the decor stands there */
+const anywhere = (layout: Layout): [number, number][] => {
+  const all = foodSpotsOf(layout)
+  return [...all, ...all.filter(([, y]) => y > layout.depth)]
+}
+const inFront = (layout: Layout): [number, number][] => foodSpotsOf(layout).filter(([, y]) => y > layout.depth)
+const inCourt = (layout: Layout): [number, number][] => {
+  const courts = siteOf(layout).zones.filter((z) => z.kind === 'court')
+  return foodSpotsOf(layout).filter(([x, y]) => courts.some((z) => x >= z.x && x <= z.x + z.w && y >= z.y && y <= z.y + z.d))
+}
 
-/** the same, aimed at the harvest corner: level 1 and up, the tables mostly on the front yard */
-export const frontDecorCase: fc.Arbitrary<DecorCase> = decorCaseOf(8, [1, 2, 3])
+/** a layout, a decor level and the food tables the host put out (none: the house's own) */
+export const decorCase: fc.Arbitrary<DecorCase> = decorCaseOf(layouts, anywhere, [0, 1, 2, 3])
+
+/** the same, aimed at the harvest corner: level 1 and up, every table on the front yard */
+export const frontDecorCase: fc.Arbitrary<DecorCase> = decorCaseOf(layouts, inFront, [1, 2, 3])
+
+/** a house with a court (Lantern Court), with every table standing in the courtyard */
+export const courtDecorCase: fc.Arbitrary<DecorCase> = decorCaseOf(layouts.filter((l) => inCourt(l).length > 0), inCourt, [0, 1, 2, 3])
