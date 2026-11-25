@@ -57,7 +57,7 @@
   font-size: 12.5px; font-weight: 800; color: var(--peach-faint); background: none;
   transition: color var(--dur-quick) var(--ease-glide), background var(--dur-quick) var(--ease-glide), transform var(--dur-instant) var(--ease-glide);
 }
-.jump button:focus { outline: none; }
+.jump button:focus:not(:focus-visible) { outline: none; }
 .jump button:hover { color: var(--peach-dim); background: rgba(255, 227, 207, .07); }
 .jump button:active { transform: scale(.94); }
 .jump button.on { color: var(--peach); background: none; }
@@ -140,7 +140,7 @@
   font-size: 13px; font-weight: 800;
   transition: background var(--dur-quick) var(--ease-glide), transform var(--dur-instant) var(--ease-glide);
 }
-.pot__claim:focus { outline: none; }
+.pot__claim:focus:not(:focus-visible) { outline: none; }
 .pot__claim:hover { background: var(--chip-hover); }
 .pot__claim:active { transform: scale(1.05, .95); }
 /* Your night (GuestSheet Mine): each row opens on its caps word */
@@ -162,7 +162,7 @@
   font-size: 13.5px; font-weight: 850;
   transition: opacity var(--dur-quick) var(--ease-glide), transform var(--dur-instant) var(--ease-glide);
 }
-.gadd button:focus { outline: none; }
+.gadd button:focus:not(:focus-visible) { outline: none; }
 .gadd button:disabled { opacity: .28; cursor: default; }
 .gadd button:not(:disabled):active { transform: scale(.95); }
 .gadd--name { flex-wrap: wrap; animation: land var(--dur-arrive) var(--ease-pop) both; }
@@ -234,7 +234,7 @@
   background: var(--chip); color: var(--peach); font-size: 13px; font-weight: 800;
   transition: background var(--dur-quick) var(--ease-glide), color var(--dur-quick) var(--ease-glide), transform var(--dur-instant) var(--ease-glide), box-shadow var(--dur-quick) var(--ease-glide);
 }
-.game__in:focus { outline: none; }
+.game__in:focus:not(:focus-visible) { outline: none; }
 .game__in:hover { background: var(--chip-hover); }
 .game__in:active { transform: scale(1.08, .92); }
 .game__in.on { background: color-mix(in srgb, var(--sun) 14%, transparent); color: var(--sun); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--sun) 55%, transparent); animation: in-squash var(--dur-arrive) var(--ease-pop) both; }
