@@ -59,11 +59,12 @@
 .plan-pick__drop { width: 96px; height: 96px; display: grid; place-items: center; color: var(--peach-dim); }
 
 @media (max-width: 720px) {
-  .plan { bottom: 128px; gap: 8px; }
+  /* the phone's timeline stands 134 px tall with its foot row: the thumb keeps 12 px above it */
+  .plan { bottom: 146px; gap: 8px; }
   .plan__thumb { width: 44px; height: 44px; border-radius: 9px; }
   .plan__text { display: none; }
   .plan__sub { display: none; }
-  .plan-pick { bottom: 150px; flex-wrap: wrap; max-width: calc(100vw - 32px); }
+  .plan-pick { bottom: 200px; flex-wrap: wrap; max-width: calc(100vw - 32px); }
   .plan-pick__opt svg { width: 72px; height: 72px; }
   .plan-pick__drop { width: 72px; height: 72px; }
   .plan__error { left: var(--pad); bottom: 200px; max-width: calc(100vw - 32px); }
