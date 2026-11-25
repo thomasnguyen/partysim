@@ -24,7 +24,9 @@ The five commands of `npm run gates` are `npm run build`, `npm run lint`, `npm r
 `scripts/check-agent-files.mjs`, which checks that every file path this page names in backticks exists.
 
 CI was checked with `actionlint` and by running the same five commands on a fresh clone. The workflow has not run on
-GitHub yet.
+GitHub yet, so how long the suite takes on a CI runner is unmeasured: every timing on this page was taken on Node 25.9 on
+an Apple M5 Pro, and CI uses Node 22. The job has `timeout-minutes: 15` so a stuck run stops instead of holding the
+default six hours.
 
 ## The tests
 
@@ -32,7 +34,8 @@ GitHub yet.
   fast-check. The rest are named examples.
 - The tests import only from the pure layers: `src/layout/`, `src/sim/`, the non-view files of `src/editor/`,
   `src/shop/`, `src/party/`, `src/insight/`, `src/cohost/` and `src/trailer/timeline.ts`. A lint rule refuses an import
-  from a store, a view, `convex/` or another test area's folder.
+  from a store, a view, `convex/` or another test area's folder, except the editor's history store `useEditor`, which
+  `tests/editor/editorStore.test.ts` imports on purpose.
 - Every fixture uses invented names and data.
 - A failing property prints its seed, its shrunk counterexample and the command that repeats it. `FC_SEED` and `FC_RUNS`
   change the seed and the number of runs.

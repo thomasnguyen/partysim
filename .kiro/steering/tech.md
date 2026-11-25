@@ -16,7 +16,7 @@ inclusion: always
 | Build | Vite 8, `npm run build` = `tsc -b && vite build` | must pass before a step is done |
 | Lint | oxlint, type-aware (`npm run lint`), config `.oxlintrc.json` | zero warnings: any warning fails. Errors: hook rules, exhaustive switches, floating/misused promises, needless assertions, the layer order |
 | Dead code | knip (`npm run unused`), config `knip.json` | unused files and exports; run before committing |
-| Tests | Vitest 5 (`npm test`), fast-check 4, config `vitest.config.ts` | the pure layers only, under `tests/`; property tests share one fixed seed in `tests/shared/fcConfig.ts`; the tests never import a view, a store, `convex/`, React or three |
+| Tests | Vitest 5 (`npm test`), fast-check 4, config `vitest.config.ts` | the pure layers only, under `tests/`; property tests share one fixed seed in `tests/shared/fcConfig.ts`; the tests never import a view, a store (except the editor's history store `useEditor`), `convex/`, React or three |
 | Backend | Convex (`convex/`), `npm run convex` | dev deployment URL in `.env.local` as `VITE_CONVEX_URL` |
 | Data | `localStorage` behind `src/party/db.ts` (`PartyDb`) | a Convex adapter is the planned swap; nothing above the adapter changes |
 | Media scripts | `scripts/haunt-photo.mjs` (Node, image edit via a CLI tool) | runs only on the owner's machine; outputs are private |
