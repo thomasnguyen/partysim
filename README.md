@@ -65,7 +65,7 @@ Three Kiro surfaces built it: the **Kiro IDE** (its commits are tagged `[Kiro ID
 
 | What | Count | Where |
 |---|---|---|
-| Specs | 32 (408 of 449 tasks ticked) | [`.kiro/specs`](.kiro/specs) |
+| Specs | 32 (408 of 463 tasks ticked) | [`.kiro/specs`](.kiro/specs) |
 | Steering files | 12, in all four inclusion modes | [`.kiro/steering`](.kiro/steering) |
 | Hooks | 18, in 6 files (17 run a shell command, 1 asks an agent), on 8 kinds of trigger | [`.kiro/hooks`](.kiro/hooks) |
 | Custom agents | 8, each with its own write scope | [`.kiro/agents`](.kiro/agents) |
