@@ -65,6 +65,11 @@
   background: var(--bezel); box-shadow: inset 0 0 0 1px rgba(255, 227, 207, .04), 0 0 0 2px rgba(7, 3, 5, .5); pointer-events: none;
 }
 .inv__glass { position: absolute; z-index: 2; inset: 9px; border-radius: 37px; overflow: hidden; pointer-events: none; }
+/* in the desktop frame the poster's kicker starts below the island (its foot is 34 px into the screen), not behind it;
+   a phone has no frame and no island, so it keeps the cover's own 18 px */
+@media (min-width: 721px) {
+  .inv__screen .gcard__cover { padding-top: 44px; }
+}
 /* the standing highlight: glass catches the light at its top edge */
 .inv__glass::before {
   content: ''; position: absolute; inset: 0;
