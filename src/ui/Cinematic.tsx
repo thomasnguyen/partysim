@@ -205,7 +205,7 @@ export function Cinematic() {
         )
       )}
       <button className="cine__skip" onClick={(e) => { e.stopPropagation(); setCinematic(false) }}>
-        {recording ? 'Stop' : 'Skip preview'}
+        {recording ? 'Stop' : isGuestBoot() ? 'Skip trailer' : 'Skip preview'}
       </button>
     </div>
   )
