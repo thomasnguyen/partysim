@@ -1,5 +1,5 @@
 // The host's read-only stock check: the shop sheet's lines against the hand-typed stock file, with the counted price and the totals.
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import { RETAILERS, RETAILER_NAME, type Cell, type StockRow } from '../shop/stockCheck'
 import type { StockStatus } from '../shop/stock'
 import { lineDetail, about, type Line } from '../shop/catalog'
@@ -37,6 +37,17 @@ function StockSheet() {
     return () => window.removeEventListener('keydown', key)
   }, [setOpen])
 
+  // Check stock closes the shop sheet, so the button that opened this is gone: put the keyboard on the close button. When
+  // the sheet closes and the focus fell to the page (it was inside), hand it to the Shop tile so the next Tab picks up there
+  const closeRef = useRef<HTMLButtonElement>(null)
+  useEffect(() => {
+    closeRef.current?.focus({ preventScroll: true })
+    return () => {
+      const f = document.activeElement
+      if (!f || f === document.body) document.querySelector<HTMLElement>('[data-testid="rail-shop"]')?.focus({ preventScroll: true })
+    }
+  }, [])
+
   const over = summary.total > summary.budget
   return (
     <aside className="stock" aria-label="Stock check" data-testid="stock-dashboard">
@@ -45,7 +56,7 @@ function StockSheet() {
           <h2>Stock check</h2>
           <p className="stock__caption">Typed in by hand from the stock file. Not live.</p>
         </div>
-        <button className="stock__close" onClick={() => setOpen(false)} aria-label="Close the stock check" data-testid="stock-close">
+        <button ref={closeRef} className="stock__close" onClick={() => setOpen(false)} aria-label="Close the stock check" data-testid="stock-close">
           <X />
         </button>
       </div>
