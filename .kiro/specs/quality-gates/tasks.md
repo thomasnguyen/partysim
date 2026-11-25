@@ -235,20 +235,23 @@ the requirements Introduction: `compilePlan` on lanterncourt (Property 12) and `
     - Mutate one line in `src/shop/catalog.ts` or `src/shop/looks.ts` (for example round `packs` down instead of up), see a test fail, restore. Record it in the lane's report; the Lead copies it into docs/GATES.md.
     - _Requirements: 8.1, 8.3_
 
-- [ ] 9. Test area: the contest (party lane)
-  - [ ] 9.1 In-memory PartyDb and standings tests
+- [x] 9. Test area: the contest (party lane)
+  - [x] 9.1 In-memory PartyDb and standings tests
     - tests/party/fixtures.ts: `makeMemoryDb()` implements the `PartyDb` type from `src/party/db.ts` over plain arrays, with no `localStorage`. The tests never import the real `partyDb`. tests/party/arbitraries.ts holds the contest generators (entries, votes, devices, crown setting). tests/party/contest.test.ts holds the standings tests.
     - **Property 26: Standings order by votes, counting only matching ones**
     - **Validates: Requirements 7.1, 7.2**
     - _Requirements: 1.9, 2.6, 2.7, 7.1, 7.2, 16.2_
-  - [ ] 9.2 Vote and leader tests in the same file
+    - Notes: `tests/party/fixtures.ts` (`makeMemoryDb(device)`: a `PartyDb` over arrays, type-only import; `.as(device)` is a second device on the same party with its own prefs), `tests/party/arbitraries.ts` (entries with unique invented names, a vote plan of votes on entries, on ghost entries and poll votes, the crown pref, `vote` calls) and `tests/party/contest.test.ts` (12 tests: 3 unit tests for `standings`, Property 26). Property 26 checks one standing per entry, each count equal to a plain filter on `entryId`, order by votes then entry order, the first count the largest, and the counts summing to the votes that name an entry. All pass on unmodified code. One thing the design did not say: `contest.ts` imports `db.ts`, which builds the app's `partyDb` when it loads, and this machine's `.env.local` sets `VITE_CONVEX_URL`, so a bare import opens a Convex client from the test. The test file blanks the variable with `vi.hoisted(() => vi.stubEnv(...))` and replaces `src/party/convexDb.ts` with a factory that throws, so the import stays local and any reach for the hosted adapter fails loudly. No `src/` change.
+  - [x] 9.2 Vote and leader tests in the same file
     - **Property 27: One device keeps exactly one vote**
     - **Property 28: The leader is real, or there is none**
     - **Validates: Requirements 7.3, 7.4, 7.5**
     - _Requirements: 2.6, 2.7, 7.3, 7.4, 7.5_
-  - [ ] 9.3 Mutation_Check for the contest area
+    - Notes: Property 27 is two properties in `tests/party/contest.test.ts` (one device, any number of calls, with poll votes of the same device in the same collection that must stay untouched; three devices, each ends with its own one vote naming its latest call), Property 28 is one property plus four unit tests (no votes; votes only for a ghost entry; crown off then on; a tie goes to the first entry). Property 28 reads "at least one vote cast" as a vote for an entry that exists, because `standings` only counts matching votes, so a vote for a withdrawn entry cannot crown anyone; the unit test pins that. All pass on unmodified code (12 tests in the file: 4 properties, 8 unit tests).
+  - [x] 9.3 Mutation_Check for the contest area
     - Mutate one line in `src/party/contest.ts` (for example let a second vote from one device add a vote), see a test fail, restore. Record it in the lane's report; the Lead copies it into docs/GATES.md.
     - _Requirements: 8.1, 8.3_
+    - Notes: three checks, each restored with `git checkout -- src/party/contest.ts`, `git diff -- src` empty. (1) `src/party/contest.ts:86`, `if (mine) {` to `if (mine && mine.entryId === entryId) {` (a vote for a different entry adds a second vote): fails "property: vote leaves one device exactly one vote, for its latest call", counterexample `[[{"entryId":"entry-0","by":"Mabel"},{"entryId":"entry-1","by":"Mabel"}],0]`, `Shrunk 7 time(s)`, `expected 2 to be 1`; the multi-device property and the unit test fail too (3 failed, 9 passed). (2) `src/party/contest.ts:50`, `a.i - b.i` to `b.i - a.i` (a tie goes to the last entry): fails "property: standings orders entries by votes, counting only matching ones", `Shrunk 7 time(s)`, `entry-1:0 before entry-0:0: expected false to be true`, and two unit tests (3 failed). (3) `src/party/contest.ts:56`, `s[0].votes === 0` to `s[0].votes < 0` (a leader with no votes): fails "property: currentLeader names an entry with the most votes, or none", counterexample one entry, no votes, `Shrunk 5 time(s)`, `crown undefined, best 0: expected { name: 'Mabel', …(1) } to be null` (3 failed). Output: `docs/local/evidence/quality-gates/mutations/party.txt`. Seed 1803031031 throughout.
 
 - [ ] 10. Test area: Jack's reply checker (cohost lane)
   - [ ] 10.1 Reply checker tests in tests/cohost/validate.test.ts
