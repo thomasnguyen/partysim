@@ -19,7 +19,7 @@ money, deleting data you did not create, and claims that may not be true. Nothin
 
 Hand variants to `designer` subagents, in parallel, one angle each. Each writes only to
 `.design/variants/<topic>/<label>/`, so they cannot collide. You alone touch app source.
-Without a `designer` agent type (Claude Code, Codex), use that harness's parallel subagents
+Without a `designer` agent type (other agent harnesses), use that harness's parallel subagents
 with the same brief and the same write rule.
 
 ## Step 0: direction (once, when DESIGN.md is missing)

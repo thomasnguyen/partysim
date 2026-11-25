@@ -7,7 +7,7 @@ set -e
 PROD_CONVEX=https://abundant-jay-632.convex.cloud
 PROJECT=hauntplan-kiro
 root=$(cd "$(dirname "$0")/.." && pwd)
-lane="$root/.claude/worktrees/deploy"
+lane="$root/.worktrees/deploy"
 [ -d "$lane" ] || git -C "$root" worktree add -q --detach "$lane" main
 cd "$lane"
 git checkout -q --detach main

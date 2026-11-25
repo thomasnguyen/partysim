@@ -1,2 +1,2 @@
 Impeccable design skill (https://impeccable.style), Apache License 2.0.
-Modified: skill paths in its docs changed from .claude/skills to .kiro/skills. The platform binary in scripts/bin is not committed; install impeccable to restore it.
+Modified: skill paths in its docs changed to .kiro/skills. The platform binary in scripts/bin is not committed; install impeccable to restore it.

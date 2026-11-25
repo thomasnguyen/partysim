@@ -9,7 +9,7 @@ ends in a short report before the next starts. Read `lanes.md` first; every rule
 
 ## 0. Preflight (no edits)
 
-- Run `git rev-parse --show-toplevel`. If the path does not contain `/.claude/worktrees/`, this is the main
+- Run `git rev-parse --show-toplevel`. If the path does not contain `/.worktrees/`, this is the main
   checkout: stop and tell the owner to open the lane folder instead (`npm run lane -- <name>` makes one).
 - `git status --short` must be empty. If not, stop and report.
 - Run `npm run check`. It must pass before anything else.

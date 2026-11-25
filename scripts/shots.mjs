@@ -207,7 +207,7 @@ function cleanup() {
 
 // For the zero-credit check: re-shoot lanes whose saved shot is missing or older than their last commit, three at most.
 function pending() {
-  const lanes = join(main, '.claude/worktrees')
+  const lanes = join(main, '.worktrees')
   let done = 0
   for (const lane of existsSync(lanes) ? readdirSync(lanes) : []) {
     if (done >= 3) break

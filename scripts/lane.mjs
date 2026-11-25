@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Makes a lane: one git worktree on its own branch, so agents working in parallel never share a checkout.
-//   npm run lane -- <name>                create .claude/worktrees/<name> on branch lane/<name>, ready to run
+//   npm run lane -- <name>                create .worktrees/<name> on branch lane/<name>, ready to run
 //   npm run lane -- <name> --no-install   the same, without npm ci
 //   npm run lane -- --list
 //   npm run lane -- --remove <name>       remove the worktree (git refuses if it holds uncommitted work)
@@ -20,11 +20,11 @@ const args = process.argv.slice(2)
 const name = args.find((a) => !a.startsWith('--'))
 // the main checkout, even when this runs from inside a lane
 const main = resolve(git('rev-parse', '--path-format=absolute', '--git-common-dir'), '..')
-const lanes = join(main, '.claude/worktrees')
+const lanes = join(main, '.worktrees')
 const laneDirs = () => (existsSync(lanes) ? readdirSync(lanes) : [])
 
 if (args.includes('--list')) {
-  const rows = git('worktree', 'list').split('\n').filter((l) => l.includes('/.claude/worktrees/'))
+  const rows = git('worktree', 'list').split('\n').filter((l) => l.includes('/.worktrees/'))
   console.log(rows.length ? rows.join('\n') : 'no lanes')
   process.exit(0)
 }

@@ -28,7 +28,7 @@ docs/local/
 docs/local
 .context/
 .env*
-.claude/worktrees/
+.worktrees/
 
 # Local Netlify folder
 .netlify

@@ -150,7 +150,7 @@ the CLI cannot scope a lesson to one repository.
 A lane is one spec, on its own branch, in its own git worktree, owning its own files. The rules every agent
 follows are in `.kiro/steering/lanes.md` (always on). This is how the lanes are run.
 
-1. **Make the lane.** `npm run lane -- <name>` creates `.claude/worktrees/<name>` on branch `lane/<name>`,
+1. **Make the lane.** `npm run lane -- <name>` creates `.worktrees/<name>` on branch `lane/<name>`,
    links `.env.local` and the entries of `docs/local` from the main checkout, runs `npm ci`, and prints a dev
    port of its own. `npm run lane -- --list` and `npm run lane -- --remove <name>` do what they say; remove
    refuses a lane with uncommitted work.

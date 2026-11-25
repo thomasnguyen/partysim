@@ -3,7 +3,7 @@
 # so another session's uncommitted work never decides the result. Run by the Crew job from scripts/crew-nightly.mjs.
 set -e
 root=$(cd "$(dirname "$0")/.." && pwd)
-lane="$root/.claude/worktrees/nightly"
+lane="$root/.worktrees/nightly"
 [ -d "$lane" ] || git -C "$root" worktree add -q --detach "$lane" main
 cd "$lane"
 git checkout -q --detach main

@@ -3,7 +3,7 @@
 // Run by `npm run lint` and the Kiro Stop hook. Exit 1 with the problems on stderr.
 //
 // The layout it enforces (see docs/kiroween/kiro-conventions.md, "One copy of everything"):
-// - skills live in .kiro/skills/<name>; .claude/skills and .agents/skills hold symlinks to them
+// - skills live in .kiro/skills/<name>; .agents/skills holds symlinks to them
 // - steering front matter is valid, every fileMatch glob matches a file, every #[[file:...]] exists
 // - every repo path quoted in backticks in the agent docs exists
 import { existsSync, globSync, lstatSync, readFileSync, readdirSync, readlinkSync } from 'node:fs'
@@ -14,7 +14,7 @@ const problems = []
 const bad = (msg) => problems.push(msg)
 const read = (f) => readFileSync(f, 'utf8')
 
-// personal skills are real folders under .claude/skills that git excludes (.git/info/exclude); ask git, never list them
+// personal skills are real folders that git excludes (.git/info/exclude); ask git, never list them
 const isLocalOnly = (p) => { try { execFileSync('git', ['check-ignore', '-q', p], { stdio: 'ignore' }); return true } catch { return false } }
 
 // ---- 1. skills: one real copy in .kiro/skills, links elsewhere
@@ -26,9 +26,8 @@ for (const n of kiroSkills) {
   const name = fm?.[1].match(/^name:\s*(.+)$/m)?.[1].trim()
   if (name !== n) bad(`${f}: front matter name "${name}" must equal the folder "${n}"`)
   if (!fm?.[1].match(/^description:/m)) bad(`${f}: front matter needs a description`)
-  if (!existsSync(join('.claude/skills', n))) bad(`.claude/skills/${n} is missing: link it to ../../.kiro/skills/${n} so Claude sees it`)
 }
-for (const dir of ['.claude/skills', '.agents/skills']) {
+for (const dir of ['.agents/skills']) {
   if (!existsSync(dir)) continue
   for (const n of readdirSync(dir)) {
     const p = join(dir, n)
@@ -77,9 +76,9 @@ for (const f of globSync('.kiro/hooks/*.json')) {
 }
 
 // ---- 4. every repo path quoted in the agent docs exists
-const DOCS = ['AGENTS.md', 'CLAUDE.md', 'ARCHITECTURE.md', 'README.md', 'docs/FEATURES.md', ...globSync('.kiro/steering/*.md'),
+const DOCS = ['AGENTS.md', 'ARCHITECTURE.md', 'README.md', 'docs/FEATURES.md', ...globSync('.kiro/steering/*.md'),
   ...kiroSkills.filter((n) => ['sim', 'perf'].includes(n)).map((n) => `.kiro/skills/${n}/SKILL.md`)]
-const ROOTS = /^(src|scripts|convex|docs|public|\.kiro|\.claude|\.design)\/|^(sim|scene|ui|layout|party|shop|insight|trailer|editor|state|local|audio|preview|plan)\/|^[A-Z]+\.md$/
+const ROOTS = /^(src|scripts|convex|docs|public|\.kiro|\.design)\/|^(sim|scene|ui|layout|party|shop|insight|trailer|editor|state|local|audio|preview|plan)\/|^[A-Z]+\.md$/
 for (const f of DOCS) {
   if (!existsSync(f)) { bad(`${f} is missing`); continue }
   const lines = read(f).split('\n')

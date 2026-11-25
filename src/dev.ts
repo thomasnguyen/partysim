@@ -38,7 +38,7 @@ declare global {
     /* ---- set in every build ---- */
     /** performance.now() of the latest reveal; the HUD keys its settle off 'hauntplan:scene-ready' (src/scene/Scene.tsx) */
     __sceneReady?: number
-    /** the ?perf probe's numbers (src/ui/PerfProbe.tsx); .claude/skills/perf/scripts/probe.mjs reads them, also on a production preview */
+    /** the ?perf probe's numbers (src/ui/PerfProbe.tsx); .kiro/skills/perf/scripts/probe.mjs reads them, also on a production preview */
     __perf?: PerfSample
     /** capture tooling: project a plan point (x, y, height) to CSS pixels (src/ui/AnchorFrame.tsx); evidence scripts read it */
     __project?: (x: number, y: number, h?: number) => [number, number]

@@ -46,7 +46,7 @@ const lanes = git('branch', '--list', 'lane/*', '--format=%(refname:short)').spl
 if (args.includes('--needs-review')) {
   const due = lanes
     .map((branch) => ({ lane: branch.slice('lane/'.length), at: Number(git('log', '-1', '--format=%ct', branch)) }))
-    .filter(({ lane }) => existsSync(join(root, '.claude/worktrees', lane)))
+    .filter(({ lane }) => existsSync(join(root, '.worktrees', lane)))
     .filter(({ lane }) => unlanded(`lane/${lane}`) > 0)
     .filter(({ lane, at }) => {
       const review = join(root, 'docs/local/evidence', lane, 'review.md')

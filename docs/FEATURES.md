@@ -42,7 +42,7 @@ Every test id, URL param and store field here was read in the code; change one i
 | Invite + Pulse | `/?stage=invite` | `invite-copy`, `invite-link`, `invite-for-anyone`, `pulse` | `ui/Invite.tsx`, `ui/inviteLink.ts`, `ui/GuestHost.tsx` |
 | Guest page | `/?invite=1&to=Mabel` | `guest-page`, `rsvp-going`, `jump-strip`, `comment-post`, `guest-tonight`, `jump-tonight`, `tonight-list`, `tonight-<eventId>`, `game-<eventId>`, `signup-<eventId>`, `signups-<eventId>`, `howto-<eventId>`, `categories-<eventId>`, `tonight-enter-<eventId>`, `tonight-bring-<eventId>` | `ui/Invite.tsx`, `ui/GuestSheet.tsx`, `party/db.ts` |
 | Costume contest | guest page Contest, stage 3 Pulse | `contest-enter`, `contest-vote-<slug>`, `contest-crown` | `ui/Contest.tsx`, `party/contest.ts` |
-| Perf probe | `/?perf` | `perf` | `ui/PerfProbe.tsx`, `.claude/skills/perf/scripts/probe.mjs` |
+| Perf probe | `/?perf` | `perf` | `ui/PerfProbe.tsx`, `.kiro/skills/perf/scripts/probe.mjs` |
 | Dev globals | `npm run dev` | n/a | `src/dev.ts` |
 
 **Waiting for the scene, any feature:** `window.__sceneReady` is set (and `hauntplan:scene-ready` fires) when shaders are compiled; tags and the sim wait for the arrival to finish (`useToy.phase === 'live'`). In any build, `room-tag` becoming visible on stage 2 means live.
@@ -360,9 +360,9 @@ Guests enter their costume (with an optional photo) and vote; the host can crown
 
 A frame-time chip and `window.__perf` numbers for any build, including a production preview.
 - **Get there:** add `?perf` to any URL (it matches any query containing "perf").
-- **Drive it:** chip `perf`; read `window.__perf` (`fps`, `ms`, `renderMs`, `simMs`, `calls`, `tris`, `dpr`, `samples`); the chip ends with the pixel ratio now (`2x`). Ladder: `node .claude/skills/perf/scripts/probe.mjs <url> [--guests 10,25,50] [--shot dir] [--settle 12] [--sample 4]`.
+- **Drive it:** chip `perf`; read `window.__perf` (`fps`, `ms`, `renderMs`, `simMs`, `calls`, `tris`, `dpr`, `samples`); the chip ends with the pixel ratio now (`2x`). Ladder: `node .kiro/skills/perf/scripts/probe.mjs <url> [--guests 10,25,50] [--shot dir] [--settle 12] [--sample 4]`.
 - **States:** n/a beyond the guest count; headless Chrome caps at 60 fps, so read the ms columns.
-- **Code:** `ui/PerfProbe.tsx` (`useFrame` at −100), `.claude/skills/perf/SKILL.md`, `.claude/skills/perf/scripts/probe.mjs`.
+- **Code:** `ui/PerfProbe.tsx` (`useFrame` at −100), `.kiro/skills/perf/SKILL.md`, `.kiro/skills/perf/scripts/probe.mjs`.
 - **Slow machines:** once the party is live (not during a seek's replay or the trailer), drei's `PerformanceMonitor` in `App.tsx` steps the pixel ratio down by 0.25 (2 to 1, phone 1.5 to 1) while fps stays under 50 (45 on a 60 Hz screen) and back up when there is headroom. A step that bought under 10% more fps is undone and the watch stops, so a machine slowed by its processor keeps the sharp picture; three reversals settle on the lower step. Check: `?perf`, throttle the CPU or open a huge window, read the chip's `x`. Measured 2026-11-12: a fast machine stays at 2x; 6x CPU throttle tries 1.75x, gains nothing, returns to 2x; a 3840x2160 window steps to 1.75x (about 43 to 48 fps).
 - **Gotchas:** the probe sets guests through `party-count`, which only exists while the timeline's guests panel is open, so as written it falls back to one "scene" row; open `timeline-guests` first or use `setup-guest-count` on stage 1. It imports Playwright from a hard-coded local path.
 

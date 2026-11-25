@@ -16,7 +16,7 @@
       "name": "Agent files check on save",
       "description": "One copy of every rule and skill, and no doc pointing at a file that is gone. Runs when steering, a skill, a spec, a hook, an agent or a map is saved; costs no credits.",
       "trigger": "PostFileSave",
-      "matcher": "(^|/)(\\.kiro/|\\.claude/skills/|AGENTS\\.md$|CLAUDE\\.md$|ARCHITECTURE\\.md$|README\\.md$|docs/FEATURES\\.md$)",
+      "matcher": "(^|/)(\\.kiro/|AGENTS\\.md$|ARCHITECTURE\\.md$|README\\.md$|docs/FEATURES\\.md$)",
       "action": {
         "type": "command",
         "command": "node scripts/check-agent-files.mjs"

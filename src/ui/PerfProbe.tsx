@@ -1,4 +1,4 @@
-// The ?perf probe: frame numbers on window.__perf, which .claude/skills/perf/scripts/probe.mjs reads, and a HUD chip.
+// The ?perf probe: frame numbers on window.__perf, which .kiro/skills/perf/scripts/probe.mjs reads, and a HUD chip.
 import { useEffect, useRef } from 'react'
 import type * as THREE from 'three'
 import { useFrame, useThree } from '@react-three/fiber'
