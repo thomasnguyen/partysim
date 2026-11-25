@@ -106,7 +106,7 @@ and its test became a plain test. Every seed is the default, 1803031031.
    shrunk 45 times, counterexample two ground rooms, a printed area of "1,450 sq ft" and a 10x11 solid-dark picture,
    output `pxPerMeter 0`. A host who uploaded a tiny picture of a plan (about 64 px across or less) would have opened the
    editor on a plan with no numbers in it. Ordinary uploads cannot reach it.
-3. **A thrown error on two or more unnamed drawn rooms** (`roomsFromDrawing`, fixed in `3a24be4`). Test: property:
+3. **A thrown error on several unnamed drawn rooms** (`roomsFromDrawing`, fixed in `3a24be4`). Test: property:
    draftFromRead — a read plan never breaks the reader or the compiler (drawn plans). Path
    `26:120:0:0:1:1:1:1:1:1:1:1:1:1:1:1:1:1:1:1:1:1`, shrunk 21 times, counterexample one named reader room on a 48x156
    picture with five thick-walled rooms, output `TypeError: Cannot read properties of undefined (reading 'level')`. On the bundled sample picture, which draws six rooms, the reader worked with up to
@@ -116,7 +116,7 @@ and its test became a plain test. Every seed is the default, 1803031031.
    had to trace the plan by hand. How often the live reader names so few rooms is not known.
 4. **Jack's reply could reach 61 words** (`parseReply`, fixed in `c452dbf`, on the Jack lane). Test: property: parseReply
    keeps an offer with a moved time to at most 60 words. Path `245:1:6`, counterexample "How about beer pong at 11pm."
-   plus 53 filler words on a night with an event every hour, output `has 61 words`. The rewrite of "7:15pm" as "7:30 pm"
+   plus 54 filler words on a night with an event every hour, output `has 61 words`. The rewrite of "7:15pm" as "7:30 pm"
    adds a word after the cut to 60. A host would have seen a sentence one word over the limit; it is unlikely anyone
    would notice.
 5. **A blank name drew a name card** (`buildCards`, fixed in `02ffbce`). Test: property: buildCards — a missing, empty or
