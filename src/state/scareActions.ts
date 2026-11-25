@@ -2,7 +2,7 @@
 // fires on the next step; the world (world.cueLog) plays it from then on, the same on every replay.
 import { create } from 'zustand'
 import { isInteriorDoor, doorKey } from '../layout/arrange'
-import { alongWall, roomAt } from '../layout/derive'
+import { alongWall, roomAt, roomPhrase } from '../layout/derive'
 import type { Layout, Room } from '../layout/types'
 import { clockLabel } from '../sim/clock'
 import { simFrame } from '../sim/host'
@@ -80,6 +80,6 @@ export function placeScare(kind: ScareKind, x: number, y: number) {
   const at = (simFrame.world?.minute ?? s.party.minute) + CUE_LEAD
   const id = s.addCue({ kind: 'scare', scare: kind, at, x: door?.x ?? x, y: door?.y ?? y, roomId: room?.id ?? null, door: door?.key ?? null })
   if (!id) return say(false, "That's a lot of scares; remove one from the timeline")
-  const where = room ? `the ${room.name.toLowerCase()}` : 'the yard'
+  const where = room ? `the ${roomPhrase(room.name)}` : 'the yard'
   say(true, `${SCARE_NAME[kind]} in ${where} at ${clockLabel(at, s.party.startMin)}`)
 }

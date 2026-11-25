@@ -5,7 +5,7 @@
 import { create } from 'zustand'
 import type { RoomLight } from '../layout/types'
 import { simFrame } from '../sim/host'
-import { roomCenter } from '../layout/derive'
+import { roomCenter, roomPhrase } from '../layout/derive'
 import { replaySameSeed } from './sameSeed'
 import { exposeDev } from '../dev'
 import { roomLight, useToy } from './store'
@@ -79,7 +79,7 @@ export function commitPaint(roomIds: readonly string[], light: RoomLight) {
   const layout = useToy.getState().layout
   const rooms = roomIds.map((id) => layout.rooms.find((r) => r.id === id)).filter((r) => !!r)
   if (!rooms.length) return
-  const names = rooms.map((r) => r.name.toLowerCase())
+  const names = rooms.map((r) => roomPhrase(r.name))
   // the note stands over the painted room nearest the stroke's middle
   let mx = 0
   let my = 0
