@@ -14,7 +14,7 @@ const FC_RUNS = process.env.FC_RUNS ? Number(process.env.FC_RUNS) : 120
  */
 export function assertProperty(title: string, property: fc.IProperty<unknown>, numRuns = FC_RUNS): void {
   try {
-    fc.assert(property, { seed: FC_SEED, numRuns, endOnFailure: true })
+    fc.assert(property, { seed: FC_SEED, numRuns })
   } catch (e) {
     const repro = `FC_SEED=${FC_SEED} npx vitest run -t ${JSON.stringify(title)}`
     throw new Error(`${e instanceof Error ? e.message : String(e)}\nRepro: ${repro}`, { cause: e })
