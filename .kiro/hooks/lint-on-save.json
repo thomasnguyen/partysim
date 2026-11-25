@@ -13,17 +13,6 @@
       "timeout": 30
     },
     {
-      "name": "Tests related to a saved file",
-      "description": "Runs the tests that import the saved .ts or .tsx file (src/ or tests/). The hook gets no file path, so the changed files come from git. No pipe, so the exit status is vitest's. Median of five timed runs on the owner's laptop: 0.44 s (docs/local/evidence/quality-gates/hooks-timing.txt), under the 10 s rule. A command hook: costs no credits.",
-      "trigger": "PostFileSave",
-      "matcher": "^(src|tests)/.*\\.(ts|tsx)$",
-      "action": {
-        "type": "command",
-        "command": "npx vitest related --run --passWithNoTests $(git ls-files -m -o --exclude-standard -- src tests)"
-      },
-      "timeout": 60
-    },
-    {
       "name": "Agent files check on save",
       "description": "One copy of every rule and skill, and no doc pointing at a file that is gone. Runs when steering, a skill, a spec, a hook, an agent or a map is saved; costs no credits.",
       "trigger": "PostFileSave",

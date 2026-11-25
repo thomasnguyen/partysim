@@ -12,7 +12,7 @@ and the pure layers had grown enough that a picture could no longer show whether
 | # | Gate | What it checks | When it runs | File |
 |---|---|---|---|---|
 | 1 | Spec trace | Every task links a real criterion, every criterion has a task, every cited path exists | Before a spec task, when a spec file is saved, when a request is submitted | `scripts/spec-trace.mjs`, `.kiro/hooks/spec-workflow.json` |
-| 2 | Lint on save | oxlint, type-aware, zero warnings; the tests that import the saved file | When a `.ts` or `.tsx` file under `src/` is saved (the related tests also for `tests/`) | `.kiro/hooks/lint-on-save.json` |
+| 2 | Lint on save | oxlint, type-aware, zero warnings | When a `.ts` or `.tsx` file under `src/` is saved | `.kiro/hooks/lint-on-save.json` |
 | 3 | Build after each task | `tsc -b && vite build` compiles | After each spec task and when the agent stops | `.kiro/hooks/finish-check.json` |
 | 4 | The tests | The pure layers: layout, sim, editor and draft reader, shop and looks, contest, Jack's reply checker, Flow's advice, the trailer's schedule and card fit | `npm test`; after each spec task and when the agent stops; CI | the `tests/` folder, `vitest.config.ts`, `.kiro/hooks/finish-check.json` |
 | 5 | The sim property check | Same seed replays the same night; a shut door is a wall; guests stay on reachable ground, headless | `npm run gates`; when the agent stops; CI | `scripts/sim-props.mjs` |
@@ -151,11 +151,26 @@ is wrong by up to 2% and the fix is to take the 0.98 out of its width tests, whi
 and needs a look at 390 and 1440 px. If it does not, the 0.98 is a margin and the rule should read 0.8776. Nothing in the
 repository gives a reason for the 0.98, and the question is not settled.
 
-## The on-save test hook
+## No on-save test hook
 
-`.kiro/hooks/lint-on-save.json` runs the tests related to a saved file. Five timed runs of
-`npx vitest related --run src/sim/clock.ts` took 0.43, 0.43, 0.44, 0.46 and 0.46 s (median 0.44 s). That is under the
-10 s rule, so the hook was added. It takes the changed files from git because a hook gets no file path.
+The spec asks for a hook that runs the tests related to a saved file, but only if it takes 10 s or less (median of five
+timed runs). The first measurement used one file, `src/sim/clock.ts` (0.44 s), and the docs review found that file is the
+cheapest case. It was measured again on five files, five runs each, as the command the hook ran:
+`npx vitest related --run --passWithNoTests $(git ls-files -m -o --exclude-standard -- src tests)`, with the saved file
+the only change in git (`docs/local/evidence/quality-gates/hooks-timing.txt`; Apple M5 Pro, Node 25.9):
+
+| Saved file | Tests run | Five runs (s) |
+|---|---|---|
+| `src/sim/types.ts` | 80 | 21.50 to 22.03 |
+| `src/layout/types.ts` | 70 | 21.89 to 22.72 |
+| `src/sim/world.ts` | 9 | 21.45 to 22.23 |
+| `src/shop/catalog.ts` | 31 | 2.35 to 2.40 |
+| `src/sim/clock.ts` | 39 | 3.22 to 3.31 |
+
+Over all 25 runs the median is 21.63 s, the best case 2.35 s and the worst case 22.72 s. Saving any of three of the five files
+(`src/sim/types.ts`, `src/layout/types.ts`, `src/sim/world.ts`) runs the sim's world tests, which take about 22 s. That is over
+the 10 s rule, so the on-save test hook was removed from `.kiro/hooks/lint-on-save.json`. Saving a file runs oxlint only; the tests run after
+each spec task, when the agent stops, in `npm run gates` and in CI.
 
 ## A gate that could not fail
 

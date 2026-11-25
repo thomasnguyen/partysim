@@ -67,7 +67,7 @@ Three Kiro surfaces built it: the **Kiro IDE** (its commits are tagged `[Kiro ID
 |---|---|---|
 | Specs | 32 (408 of 463 tasks ticked) | [`.kiro/specs`](.kiro/specs) |
 | Steering files | 12, in all four inclusion modes | [`.kiro/steering`](.kiro/steering) |
-| Hooks | 18, in 6 files (17 run a shell command, 1 asks an agent), on 8 kinds of trigger | [`.kiro/hooks`](.kiro/hooks) |
+| Hooks | 17, in 6 files (16 run a shell command, 1 asks an agent), on 8 kinds of trigger | [`.kiro/hooks`](.kiro/hooks) |
 | Custom agents | 8, each with its own write scope | [`.kiro/agents`](.kiro/agents) |
 | Powers | 3: Netlify Deployment (from the Kiro catalog), a read-only Convex power, and partysim-sim (the simulation's rules and property check) | [`.kiro/powers`](.kiro/powers) |
 | MCP servers | 1 (Playwright, for screenshots) | [`mcp.json`](.kiro/settings/mcp.json) |
@@ -81,7 +81,7 @@ Build and lint passed on three overnight builds that were wrong on screen, so ev
 - **The reviewer** ([`reviewer.json`](.kiro/agents/reviewer.json)) can't edit code. It answers PASS or FAIL per acceptance line, with the pictures attached.
 - **A seeded night** lets a picture prove a fix changed nothing else: the same seed replays the same numbers.
 - **Correctness properties** are stated in 14 of the 32 specs (for example, "a shut door never cuts the party off"). Some are property tests written with [fast-check](https://fast-check.dev), which try a rule on generated inputs. [`scripts/sim-props.mjs`](scripts/sim-props.mjs) is a separate gate: it replays seeded nights headless and checks three of them, and a hook runs it when an agent stops. The rest are checked by hand.
-- **Tests** were added in the hackathon's last week, after the picture review, because the pure layers had grown past what a picture can show. `npm test` runs 17 files and 104 tests in [`tests/`](tests), 50 of them property tests, for the plan, the simulation, the shop, the party record, Flow, Jack's reply checker and the trailer's schedule. Hooks run them after each spec task and when an agent stops, and run the ones related to a file on save. The views have no tests; they are still judged on pictures.
+- **Tests** were added in the hackathon's last week, after the picture review, because the pure layers had grown past what a picture can show. `npm test` runs 17 files and 104 tests in [`tests/`](tests), 50 of them property tests, for the plan, the simulation, the shop, the party record, Flow, Jack's reply checker and the trailer's schedule. Hooks run them after each spec task and when an agent stops. The views have no tests; they are still judged on pictures.
 - **The property tests found seven bugs.** Each was fixed in its own commit. The list, with the failing example for each, is in [docs/GATES.md](docs/GATES.md#bugs-the-tests-found).
 - **Gates.** Seven checks stand between a change and "done", from the spec trace to CI, and [docs/GATES.md](docs/GATES.md) says what each checks and when it runs. `npm run gates` runs the five that CI runs: build, lint, unused code, tests and the sim property check.
 
