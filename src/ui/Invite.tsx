@@ -17,7 +17,7 @@ import markPng from '../assets/brand/mark.png'
 import { HOSTED, partyDb, useCollection } from '../party/db'
 import { ensureSeed, type ReplyDoc } from '../party/seed'
 import { GuestSections, JumpStrip, WhoChip, WhoList } from './GuestSheet'
-import { firstOf, myVariant, sameName, useWho, type Who } from './guestKit'
+import { firstOf, myVariant, nameFrom, sameName, useWho, type Who } from './guestKit'
 import { recordOpen } from '../party/opens'
 import { allInviteLinks, copyText, inviteLink, isGuestBoot, inviteMessage, readLink, useAddressee, useInvite } from './inviteLink'
 import { cssVars } from './cssVars'
@@ -359,6 +359,19 @@ export function GuestPage() {
   const startMin = link.startMin ?? party.startMin
   const events = link.events ?? eventsLine(party.events, startMin)
   const doorPhase = useDoor((s) => s.phase)
+  // the guest's name: the link's, or (a link sent with no name) what they type on the door
+  const [to, setTo] = useState(link.to)
+  // one name everywhere: the page, the device's "me" (the trailer card, the RSVP and potluck asks) and the URL's `to`,
+  // so a reload or a copied link keeps it
+  const claimName = (typed: string) => {
+    const name = nameFrom(typed)
+    if (!name) return
+    partyDb.setMe(name)
+    const url = new URL(location.href)
+    url.searchParams.set('to', name)
+    history.replaceState(history.state, '', url)
+    setTo(name)
+  }
 
   // the camera holds the front door while this page is up (the host's own views never set it)
   useEffect(() => {
@@ -369,11 +382,11 @@ export function GuestPage() {
   // the tab names the guest, so the phone's tab list and a bookmark say whose invite it is; the host's title comes back on leave
   useEffect(() => {
     const was = document.title
-    document.title = link.to ? `${link.to}, you're invited · PartySim` : "You're invited · PartySim"
+    document.title = to ? `${to}, you're invited · PartySim` : "You're invited · PartySim"
     return () => {
       document.title = was
     }
-  }, [link])
+  }, [to])
 
   // the house at night with the party going, the camera holding still
   useEffect(() => {
@@ -400,9 +413,9 @@ export function GuestPage() {
   return (
     <>
       <div className="stage-fx" aria-hidden="true" />
-      <DoorLayer name={link.to} />
+      <DoorLayer name={to} onName={link.to ? undefined : claimName} />
       <div className={`guest${cinematic || doorPhase !== 'open' ? ' is-hidden' : ''}`} data-testid="guest-page" aria-hidden={cinematic || doorPhase !== 'open'}>
-        <GuestCard to={link.to} date={date} startMin={startMin} events={events} where={link.where} live />
+        <GuestCard to={to} date={date} startMin={startMin} events={events} where={link.where} live />
       </div>
       <Cinematic />
     </>
