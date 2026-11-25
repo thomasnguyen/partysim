@@ -40,6 +40,12 @@ describe('formatClock', () => {
     }),
   )
 
+  it('is periodic for a minute that is not a quarter too (the property draws quarters only)', () => {
+    expect(formatClock(0.3 + 1440)).toBe(formatClock(0.3))
+    expect(formatClock(0.3 - 1440 * 7)).toBe(formatClock(0.3))
+    expect(formatClock(1439.6 + 1440 * 3)).toBe(formatClock(1439.6))
+  })
+
   property(
     'property: formatClock drops the minutes and the suffix exactly when asked',
     fc.property(

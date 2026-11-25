@@ -3,20 +3,20 @@
 import * as fc from 'fast-check'
 import { it } from 'vitest'
 
-/** a positive whole number from an env var, or the fallback; a typo fails loudly instead of running with NaN */
-function readWhole(name: string, fallback: number): number {
+/** a whole number from an env var, or the fallback; a typo fails loudly instead of running with NaN */
+function readWhole(name: string, fallback: number, min: number): number {
   const raw = process.env[name]
   if (raw === undefined || raw === '') return fallback
   const n = Number(raw)
-  if (!Number.isSafeInteger(n) || n < 1) throw new Error(`${name} must be a whole number of at least 1, got ${JSON.stringify(raw)}`)
+  if (!Number.isSafeInteger(n) || n < min) throw new Error(`${name} must be a whole number${min === 1 ? ' of at least 1' : ''}, got ${JSON.stringify(raw)}`)
   return n
 }
 
-/** read once; FC_SEED pins the exact cases another machine saw */
-const FC_SEED = readWhole('FC_SEED', 1_803_031_031)
+/** read once; FC_SEED pins the exact cases another machine saw. Any safe integer, because fast-check prints negative seeds too */
+const FC_SEED = readWhole('FC_SEED', 1_803_031_031, Number.MIN_SAFE_INTEGER)
 
 /** the default iteration count for a cheap, pure-function property; sim-stepping properties pass a smaller one */
-const FC_RUNS = readWhole('FC_RUNS', 120)
+const FC_RUNS = readWhole('FC_RUNS', 120, 1)
 
 /** a title as a `-t` pattern: vitest reads it as a regular expression */
 const asPattern = (title: string): string => title.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')

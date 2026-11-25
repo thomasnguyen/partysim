@@ -157,12 +157,19 @@ describe('findPath', () => {
       (id, extra, u1, u2, which, how, fx, fy) => {
         const g = gridWith(id, extra)
         const free = freeCellsOf(g)
-        const wall: [number, number][] = []
-        for (let r = 0; r < g.rows; r++) for (let c = 0; c < g.cols; c++) if (blockedAt(g, c, r)) wall.push([c, r])
+        // a blocked cell next to a free one, and that free neighbour: with the neighbour as the other end, a search
+        // that forgot to refuse the blocked end would find a one-step route, so each end's own guard is tested
+        const edge: [number, number, number, number][] = []
+        for (let r = 0; r < g.rows; r++) {
+          for (let c = 0; c < g.cols; c++) {
+            if (!blockedAt(g, c, r)) continue
+            for (const [dc, dr] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (!blockedAt(g, c + dc, r + dr)) edge.push([c, r, c + dc, r + dr])
+          }
+        }
         const [oc, orow] = pick(free, u1)
-        const [bc, br] = how === 'blocked' ? pick(wall, u2) : how === 'left' ? [-1, orow] : how === 'right' ? [g.cols, orow] : how === 'above' ? [oc, -1] : [oc, g.rows]
-        const [ec, er] = which === 'start' ? [bc, br] : [oc, orow]
-        const [gcol, fr] = which === 'start' ? [oc, orow] : [bc, br]
+        const [bc, br, nc, nr] = how === 'blocked' ? pick(edge, u2) : how === 'left' ? [-1, orow, oc, orow] : how === 'right' ? [g.cols, orow, oc, orow] : how === 'above' ? [oc, -1, oc, orow] : [oc, g.rows, oc, orow]
+        const [ec, er] = which === 'start' ? [bc, br] : [nc, nr]
+        const [gcol, fr] = which === 'start' ? [nc, nr] : [bc, br]
         const [sx, sy] = pointIn(g, ec, er, fx, fy)
         const [gx, gy] = pointIn(g, gcol, fr, fy, fx)
         expect(makePathFinder(g, g.cols * g.rows * 4).findPath(sx, sy, gx, gy), `${id} ${which} is ${how}`).toBeNull()

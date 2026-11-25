@@ -99,26 +99,35 @@ describe('createWorld', () => {
   ]
   const navs = variants.map((v) => siteNav(v.layout))
 
+  /** steps one night and fails on the first guest that is out of bounds, on a blocked cell, or on ground the street cannot reach */
+  const stepReachable = (vi: number, sd: number, target: number): void => {
+    const { label, layout } = variants[vi]
+    const nav = navs[vi]
+    const world = newNight(layout, sd, target)
+    const grid = world.grid
+    for (let s = 0; s < NIGHT_MINUTES * STEPS_PER_MINUTE; s++) {
+      world.step()
+      const g = world.guests
+      for (let i = 0; i < g.count; i++) {
+        const col = grid.colOf(g.x[i])
+        const row = grid.rowOf(g.y[i])
+        const where = `${label}, seed ${sd}, target ${target}: guest ${i} at step ${s} (${g.x[i].toFixed(2)}, ${g.y[i].toFixed(2)})`
+        if (!grid.inBounds(col, row)) expect.fail(`${where} is out of bounds`)
+        if (grid.isBlocked(g.x[i], g.y[i])) expect.fail(`${where} is on a blocked cell`)
+        if (!nav.reachable[grid.cellIndex(col, row)]) expect.fail(`${where} is on ground the street cannot reach`)
+      }
+    }
+  }
+
+  // 40 random draws miss about three of the 16 worlds, so every world is also stepped once with a fixed seed
+  it('keeps guests on reachable ground in every one of the shut-door worlds, with one fixed night each', () => {
+    expect(variants.length, 'worlds to step').toBe(layouts.length + acceptedDoorsOf(layouts).length)
+    for (let vi = 0; vi < variants.length; vi++) stepReachable(vi, 1031, 50)
+  })
+
   property(
     'property: createWorld — guests never leave reachable ground',
-    fc.property(fc.integer({ min: 0, max: variants.length - 1 }), seed, fc.integer({ min: 1, max: MAX_GUESTS }), (vi, sd, target) => {
-      const { label, layout } = variants[vi]
-      const nav = navs[vi]
-      const world = newNight(layout, sd, target)
-      const grid = world.grid
-      for (let s = 0; s < NIGHT_MINUTES * STEPS_PER_MINUTE; s++) {
-        world.step()
-        const g = world.guests
-        for (let i = 0; i < g.count; i++) {
-          const col = grid.colOf(g.x[i])
-          const row = grid.rowOf(g.y[i])
-          const where = `${label}, seed ${sd}, target ${target}: guest ${i} at step ${s} (${g.x[i].toFixed(2)}, ${g.y[i].toFixed(2)})`
-          if (!grid.inBounds(col, row)) expect.fail(`${where} is out of bounds`)
-          if (grid.isBlocked(g.x[i], g.y[i])) expect.fail(`${where} is on a blocked cell`)
-          if (!nav.reachable[grid.cellIndex(col, row)]) expect.fail(`${where} is on ground the street cannot reach`)
-        }
-      }
-    }),
+    fc.property(fc.integer({ min: 0, max: variants.length - 1 }), seed, fc.integer({ min: 1, max: MAX_GUESTS }), stepReachable),
     RUNS,
   )
 })
