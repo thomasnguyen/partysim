@@ -328,9 +328,10 @@ the requirements Introduction: `compilePlan` on lanterncourt (Property 12) and `
     - _Requirements: 1.10, 9.7, 15.2_
     - Notes: done on 2026-11-25 from a `git clone --no-hardlinks --branch lane/quality-gates` of commit `0e87cda` into a temp folder (no `.env.local`, no `docs/local`, no `.claude`). `npm ci` exit 0; `npm run build`, `npm run lint`, `npm run unused` exit 0; `npm test` exit 0 with the network off (run under macOS `sandbox-exec` with `(deny network*)`; in that sandbox `curl` to the npm registry fails to resolve the host), 17 files, 104 tests, 21.66 s; `node scripts/sim-props.mjs` exit 0 with three PASS lines. The temp folder is deleted. Evidence: `docs/local/evidence/quality-gates/fresh-clone-12.2.txt`.
 
-- [ ] 13. Checkpoint - the tests are done
+- [x] 13. Checkpoint - the tests are done
   - Ensure `npm test`, `npm run check` and `npm run unused` pass, `git diff -- src` shows only the bug fixes recorded (the compile fix, the `buildCards` fix, and a `fitCard` fix if task 7.2 chose one), and ask the user if questions arise.
   - _Requirements: 8.7, 15.2_
+  - Notes (2026-11-25): `npm test` 17 files, 104 tests, all pass; `npm run check` zero warnings; `npm run unused` prints nothing. `git diff --stat $(git merge-base HEAD main) HEAD -- src` lists eight files, each one a recorded bug fix and nothing else: `src/layout/validate.ts` and `src/editor/compile.ts` (the compile fix, `244ebc3`), `src/editor/readDraft.ts` (zero scale, `26859f8`), `src/editor/drawnRooms.ts` (two unnamed drawn rooms, `3a24be4`), `src/trailer/timeline.ts` (blank name card, `02ffbce`), `src/cohost/validate.ts` (Jack's 61 words, `c452dbf`), `src/shop/decorPlan.ts` and `src/shop/looks.ts` (food keep-out, `181e2f1`, `ffd712a`). No `fitCard` fix: task 7.2 judged the 0.98 allowance a wrong expectation and left the app alone. The working tree has no uncommitted change under `src/`. No question for the user.
 
 - [x] 14. CI
   - [x] 14.1 The workflow and `.nvmrc`
