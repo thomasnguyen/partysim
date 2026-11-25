@@ -42,12 +42,31 @@ export function property(title: string, prop: fc.IProperty<unknown>, numRuns = F
   it(title, () => run(title, prop, numRuns))
 }
 
-/**
- * A property that fails on unmodified code, committed as `it.fails` so the suite stays green until its fix lands.
- * `until` names the fix ("task 5.1"). When the fix is in, change the call back to `property`: an `it.fails` whose
- * property passes is itself a failure, so a fix cannot go unnoticed.
- * @public no test uses it while every known bug is fixed; the parallel lanes (trailer's Properties 20 and 21) need it and cannot edit this folder
- */
-export function knownBug(until: string, title: string, prop: fc.IProperty<unknown>, numRuns = FC_RUNS): void {
-  it.fails(`${title} [fails until ${until}]`, () => run(title, prop, numRuns))
+/** every message in an error's cause chain: fast-check keeps the property's own error as the cause, not in its message */
+function causeChain(e: unknown): string {
+  const parts: string[] = []
+  for (let cur = e, depth = 0; cur !== undefined && depth < 8; depth++) {
+    if (!(cur instanceof Error)) {
+      parts.push(JSON.stringify(cur) ?? typeof cur)
+      break
+    }
+    parts.push(cur.message)
+    cur = cur.cause
+  }
+  return parts.join('\n')
+}
+
+/** `knownBug('task 5.4', 'text the failure holds', title, prop)`: green only while the property fails with that text; a pass or another error is red. Change it to `property` with the fix. */
+export function knownBug(until: string, expected: string, title: string, prop: fc.IProperty<unknown>, numRuns = FC_RUNS): void {
+  it(`${title} [fails until ${until}]`, () => {
+    let failure: unknown
+    try {
+      run(title, prop, numRuns)
+    } catch (e) {
+      failure = e
+    }
+    if (failure === undefined) throw new Error(`"${title}" passed: the known bug is fixed (or never ran); change knownBug to property`)
+    const message = causeChain(failure)
+    if (!message.includes(expected)) throw new Error(`"${title}" failed, but not with the known bug "${expected}":\n${message}`, { cause: failure })
+  })
 }
