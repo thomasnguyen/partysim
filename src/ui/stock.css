@@ -26,7 +26,8 @@
 .stock__col-product { width: 200px; }
 .stock__col-retailer { width: 150px; }
 .stock__col-counted { width: 150px; }
-.stock__table th {
+/* the column heads only: each row's product name is a th too (scope="row") and keeps the row's own type */
+.stock__table thead th {
   position: sticky; top: 0; z-index: 2; padding: 10px 8px 6px; text-align: left; background: var(--plum);
   font-size: 11px; font-weight: 800; letter-spacing: .09em; text-transform: uppercase; color: var(--peach-faint);
 }
