@@ -3,7 +3,7 @@ import * as fc from 'fast-check'
 import { describe, expect } from 'vitest'
 import { compilePlan } from '../../src/editor/compile'
 import { draftFromRead } from '../../src/editor/readDraft'
-import { knownBug, property } from '../shared/fcConfig'
+import { property } from '../shared/fcConfig'
 
 // the reader's two inputs, typed from the function itself: tests cannot import from convex/
 type Read = Parameters<typeof draftFromRead>[0]
@@ -116,10 +116,7 @@ describe('draftFromRead', () => {
     }),
   )
 
-  // Fails when a printed area is the only scale and the ink swallows the room (the area branch of scaleOf in
-  // readDraft.ts divides by zero): see tasks.md, task 4.4. It needs a fix task that tasks.md does not have yet.
-  knownBug(
-    'a fix to the area scale in readDraft.ts (no task yet)',
+  property(
     'property: draftFromRead — a read plan has a finite, positive scale',
     fc.property(readAndLook, (input) => {
       const draft = draftFromRead(input[0], pixelsOf(input[1]))

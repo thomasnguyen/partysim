@@ -46,6 +46,7 @@ export function property(title: string, prop: fc.IProperty<unknown>, numRuns = F
  * A property that fails on unmodified code, committed as `it.fails` so the suite stays green until its fix lands.
  * `until` names the fix ("task 5.1"). When the fix is in, change the call back to `property`: an `it.fails` whose
  * property passes is itself a failure, so a fix cannot go unnoticed.
+ * @public no test uses it while every known bug is fixed; the parallel lanes (trailer's Properties 20 and 21) need it and cannot edit this folder
  */
 export function knownBug(until: string, title: string, prop: fc.IProperty<unknown>, numRuns = FC_RUNS): void {
   it.fails(`${title} [fails until ${until}]`, () => run(title, prop, numRuns))
