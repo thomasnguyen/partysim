@@ -1,0 +1,45 @@
+/* "Haunt someone else" on the guest page: a quiet glass pill, then one field in place. Never an orange fill. */
+.haunt { display: flex; flex-direction: column; align-items: flex-start; margin-top: 4px; animation: rise-in var(--dur-arrive) var(--ease-glide) backwards; }
+.haunt__open {
+  padding: 8px 14px; border: 0; border-radius: var(--r-pill); background: var(--glass-fill); color: var(--peach-dim);
+  box-shadow: var(--glass-edge); font: inherit; font-size: 13px; font-weight: 800; cursor: pointer;
+  transition: color var(--dur-quick) var(--ease-glide), transform var(--dur-instant) var(--ease-glide);
+}
+.haunt__open:hover { color: var(--peach); }
+.haunt__open:active, .haunt__btn:active { transform: scale(.97); }
+.haunt__open:focus-visible, .haunt__btn:focus-visible, .haunt__go:focus-visible { outline: 2px solid var(--peach); outline-offset: 2px; }
+
+.haunt__panel { display: flex; flex-direction: column; gap: 10px; width: 100%; animation: rise-in var(--dur-base) var(--ease-glide) backwards; }
+.haunt__ask {
+  display: flex; align-items: center; gap: 4px; width: min(300px, 100%); padding: 3px 3px 3px 16px;
+  border-radius: var(--r-pill); background: var(--glass-fill); box-shadow: var(--glass-edge);
+  transition: box-shadow var(--dur-quick) var(--ease-glide);
+}
+.haunt__ask:focus-within { box-shadow: var(--glass-edge), inset 0 0 0 1.5px rgba(255, 227, 207, .42); }
+/* 16 px: a smaller field makes iOS zoom the page on focus */
+.haunt__ask input { flex: 1; min-width: 0; height: 38px; padding: 0; border: 0; background: none; color: var(--peach); font: 800 16px/1.2 var(--font); }
+.haunt__ask input::placeholder { color: var(--peach-faint); }
+.haunt__ask input:focus-visible { outline: none; }
+.haunt__go {
+  flex: none; display: grid; place-items: center; width: 38px; height: 38px; padding: 0; border: 0; border-radius: 50%;
+  background: rgba(255, 227, 207, .1); color: var(--peach-dim); cursor: pointer;
+  transition: background var(--dur-quick) var(--ease-glide), color var(--dur-quick) var(--ease-glide), transform var(--dur-instant) var(--ease-glide);
+}
+.haunt__go:not(:disabled) { background: var(--peach); color: var(--ink); }
+.haunt__go:disabled { cursor: default; }
+.haunt__go:not(:disabled):active { transform: scale(.92); }
+
+.haunt__made { display: flex; flex-direction: column; gap: 8px; animation: rise-in var(--dur-base) var(--ease-pop) backwards; }
+.haunt__link { margin: 0; font-size: 12px; font-weight: 600; line-height: 1.4; color: var(--peach-dim); overflow-wrap: break-word; }
+.haunt__send { display: flex; gap: 8px; }
+.haunt__btn {
+  display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px; border: 0; border-radius: var(--r-pill);
+  background: var(--glass-fill); box-shadow: var(--glass-edge); color: var(--peach); font: inherit; font-size: 13px; font-weight: 800; cursor: pointer;
+  transition: transform var(--dur-instant) var(--ease-glide);
+}
+.haunt__btn svg { width: 15px; height: 15px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .haunt, .haunt__panel, .haunt__made { animation: none; }
+  .haunt__open, .haunt__btn, .haunt__go, .haunt__ask { transition: none; }
+}
