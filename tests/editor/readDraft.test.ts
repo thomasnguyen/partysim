@@ -3,7 +3,7 @@ import * as fc from 'fast-check'
 import { describe, expect } from 'vitest'
 import { compilePlan } from '../../src/editor/compile'
 import { draftFromRead } from '../../src/editor/readDraft'
-import { knownBug, property } from '../shared/fcConfig'
+import { property } from '../shared/fcConfig'
 
 // the reader's two inputs, typed from the function itself: tests cannot import from convex/
 type Read = Parameters<typeof draftFromRead>[0]
@@ -192,9 +192,7 @@ describe('draftFromRead', () => {
   property(`property: draftFromRead — ${NEVER_BREAKS}`, fc.property(readAndLook(flatLooks), neverBreaks))
   property(`property: draftFromRead — ${SCALE}`, fc.property(readAndLook(flatLooks), finiteScale))
 
-  // drawn plans (wall bands round the rooms), so the drawing's rooms and walls, the product path, run on most draws.
-  // Bug: when the drawing has two or more rooms the reader did not name, `roomsFromDrawing` reads `read[...]` at
-  // an extra room's index (src/editor/drawnRooms.ts:425); fixed by task 5.4, which turns both back into `property`
-  knownBug('task 5.4', "reading 'level'", `property: draftFromRead — ${NEVER_BREAKS} (drawn plans)`, fc.property(readAndLook(planLooks), neverBreaks))
-  knownBug('task 5.4', "reading 'level'", `property: draftFromRead — ${SCALE} (drawn plans)`, fc.property(readAndLook(planLooks), finiteScale))
+  // drawn plans (wall bands round the rooms), so the drawing's rooms and walls, the product path, run on most draws
+  property(`property: draftFromRead — ${NEVER_BREAKS} (drawn plans)`, fc.property(readAndLook(planLooks), neverBreaks))
+  property(`property: draftFromRead — ${SCALE} (drawn plans)`, fc.property(readAndLook(planLooks), finiteScale))
 })
