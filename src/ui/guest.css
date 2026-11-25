@@ -53,10 +53,11 @@
   background: rgba(255, 227, 207, .05); box-shadow: inset 0 0 0 1px rgba(255, 227, 207, .06), inset 0 1px 2px rgba(0, 0, 0, .25);
 }
 .jump button {
-  position: relative; z-index: 1; min-width: 0; padding: 0 2px; border-radius: var(--r-pill); white-space: nowrap; overflow: hidden; text-overflow: clip;
+  position: relative; z-index: 1; min-width: 0; padding: 0 2px; border: 0; border-radius: var(--r-pill); white-space: nowrap; overflow: hidden; text-overflow: clip;
   font-size: 12.5px; font-weight: 800; color: var(--peach-faint); background: none;
   transition: color var(--dur-quick) var(--ease-glide), background var(--dur-quick) var(--ease-glide), transform var(--dur-instant) var(--ease-glide);
 }
+.jump button:focus { outline: none; }
 .jump button:hover { color: var(--peach-dim); background: rgba(255, 227, 207, .07); }
 .jump button:active { transform: scale(.94); }
 .jump button.on { color: var(--peach); background: none; }
@@ -135,10 +136,11 @@
 .pot__mine { color: var(--sun); }
 .pot__mine i { font-style: normal; font-weight: 650; color: var(--peach-faint); text-decoration: underline; text-underline-offset: 2px; }
 .pot__claim {
-  flex: none; height: 32px; padding: 0 13px; border-radius: var(--r-pill); background: var(--chip); color: var(--peach);
+  flex: none; height: 32px; padding: 0 13px; border: 0; border-radius: var(--r-pill); background: var(--chip); color: var(--peach);
   font-size: 13px; font-weight: 800;
   transition: background var(--dur-quick) var(--ease-glide), transform var(--dur-instant) var(--ease-glide);
 }
+.pot__claim:focus { outline: none; }
 .pot__claim:hover { background: var(--chip-hover); }
 .pot__claim:active { transform: scale(1.05, .95); }
 /* Your night (GuestSheet Mine): each row opens on its caps word */
@@ -153,12 +155,14 @@
   transition: background var(--dur-quick) var(--ease-glide), box-shadow var(--dur-quick) var(--ease-glide);
 }
 .gadd input::placeholder { color: var(--peach-faint); opacity: .75; }
+.gadd input:focus { outline: none; }
 .gadd input:focus-visible { outline: none; background: rgba(255, 227, 207, .11); box-shadow: inset 0 0 0 1.5px rgba(255, 201, 63, .6); }
 .gadd button {
-  flex: none; height: 40px; padding: 0 16px; border-radius: var(--r-pill); background: var(--peach); color: var(--ink);
+  flex: none; height: 40px; padding: 0 16px; border: 0; border-radius: var(--r-pill); background: var(--peach); color: var(--ink);
   font-size: 13.5px; font-weight: 850;
   transition: opacity var(--dur-quick) var(--ease-glide), transform var(--dur-instant) var(--ease-glide);
 }
+.gadd button:focus { outline: none; }
 .gadd button:disabled { opacity: .28; cursor: default; }
 .gadd button:not(:disabled):active { transform: scale(.95); }
 .gadd--name { flex-wrap: wrap; animation: land var(--dur-arrive) var(--ease-pop) both; }
@@ -223,10 +227,11 @@
 }
 /* "I'm in": a chip that squashes on tap; in, it lights gold and offers the undo */
 .game__in {
-  flex: none; display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 13px; border-radius: var(--r-pill);
+  flex: none; display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 13px; border: 0; border-radius: var(--r-pill);
   background: var(--chip); color: var(--peach); font-size: 13px; font-weight: 800;
   transition: background var(--dur-quick) var(--ease-glide), color var(--dur-quick) var(--ease-glide), transform var(--dur-instant) var(--ease-glide), box-shadow var(--dur-quick) var(--ease-glide);
 }
+.game__in:focus { outline: none; }
 .game__in:hover { background: var(--chip-hover); }
 .game__in:active { transform: scale(1.08, .92); }
 .game__in.on { background: color-mix(in srgb, var(--sun) 14%, transparent); color: var(--sun); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--sun) 55%, transparent); animation: in-squash var(--dur-arrive) var(--ease-pop) both; }

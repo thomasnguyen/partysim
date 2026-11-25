@@ -214,9 +214,10 @@
 }
 .gcard__rsvp { position: relative; flex: 1; min-width: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
 .gcard__rsvp button {
-  min-width: 0; height: 40px; padding: 0 4px; border-radius: var(--r-pill); background: var(--chip); color: var(--peach); font-weight: 800; font-size: 14px;
+  min-width: 0; height: 40px; padding: 0 4px; border: 0; border-radius: var(--r-pill); background: var(--chip); color: var(--peach); font-weight: 800; font-size: 14px;
   transition: background var(--dur-quick) var(--ease-glide), color var(--dur-quick) var(--ease-glide), transform var(--dur-instant) var(--ease-glide), box-shadow var(--dur-quick) var(--ease-glide);
 }
+.gcard__rsvp button:focus { outline: none; }
 .gcard__rsvp button:hover { background: var(--chip-hover); }
 .gcard__rsvp button:active { transform: scale(1.06, .94); }
 .gcard__rsvp button:focus-visible { outline: 2px solid var(--peach); outline-offset: 2px; }
