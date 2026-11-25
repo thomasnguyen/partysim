@@ -1,6 +1,11 @@
+# Retired 2026-11-24: the app lives on Cloudflare Pages at partysim.app (docs/DEPLOY.md). Auto-builds are stopped;
+# if they are ever turned back on, this still sends every old link to the same path on partysim.app.
 [build]
-  command = "npm run build"
-  publish = "dist"
+  command = "true"
+  publish = "."
 
-[build.environment]
-  NODE_VERSION = "20"
+[[redirects]]
+  from = "/*"
+  to = "https://partysim.app/:splat"
+  status = 301
+  force = true

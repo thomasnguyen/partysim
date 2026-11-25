@@ -2,7 +2,7 @@
 
 **Simulate your Halloween party in a haunted 3D model of your own house.**
 
-**[Open the app](https://hauntplan-kiro.netlify.app/)** · [A guest's invite](https://hauntplan-kiro.netlify.app/?invite=1&to=Mabel) · [Video](https://youtu.be/TODO) · [The `.kiro` folder](.kiro)
+**[Open the app](https://partysim.app/)** · [A guest's invite](https://partysim.app/?invite=1&to=Mabel) · [Video](https://youtu.be/TODO) · [The `.kiro` folder](.kiro)
 
 ![Night falls on the house, Flow names the drinks line and a second table fixes it, then a guest's RSVP walks up the path](https://raw.githubusercontent.com/thomasnguyen/partysim-media/main/loops/h0-hero-880.avif)
 
@@ -10,7 +10,7 @@ Built with Kiro for [Kiroween 2026](https://kiroween.devpost.com/), Costume Cont
 
 ### Try it in a minute
 
-1. [Open the app](https://hauntplan-kiro.netlify.app/) on a laptop. The house is a real floor plan, already at the party.
+1. [Open the app](https://partysim.app/) on a laptop. The house is a real floor plan, already at the party.
 2. Tap the sun in the top pill. The house turns over to night, room by room.
 3. Tap **Flow** on the left. One sentence names the night's worst spot; tap its fix and the same night replays.
 4. Tap **Shop**. Every prop in the house is a real product with a price.

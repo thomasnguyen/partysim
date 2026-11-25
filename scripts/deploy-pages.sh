@@ -1,5 +1,5 @@
 #!/bin/sh
-# Deploys committed main to Cloudflare Pages (hauntplan-kiro.pages.dev), built against the production Convex backend.
+# Deploys committed main to Cloudflare Pages (partysim.app, project hauntplan-kiro), built against the production Convex backend.
 # Builds in its own detached worktree, so uncommitted work in the main checkout never ships.
 #   sh scripts/deploy-pages.sh            build and deploy
 #   sh scripts/deploy-pages.sh --create   first time only: create the Pages project, then deploy

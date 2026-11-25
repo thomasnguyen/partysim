@@ -3,22 +3,23 @@
 The copied PartySim app has its own public repo, backend and live URL. The original
 `comingtoyourhouse` site and Convex project remain separate.
 
-| Service | Current state (2026-11-09) |
+| Service | Current state (2026-11-24) |
 |---|---|
 | GitHub | [thomasnguyen/partysim](https://github.com/thomasnguyen/partysim) is public. GitHub detects the MIT license. The original code's provenance is in [PORT.md](PORT.md). |
-| Netlify | [hauntplan-kiro.netlify.app](https://hauntplan-kiro.netlify.app) is live. Site ID: `ccfb3f64-8f4f-48d8-a4a9-c283e38bae30`. It builds `main` with `npm run build`, publishes `dist`, and uses Node 20. A read-only GitHub deploy key and push webhook are configured for automatic builds. |
+| Cloudflare Pages | **[partysim.app](https://partysim.app)** is the live site (domain bought through Cloudflare Registrar on 2026-11-24, expires 2027-11-24). It is the custom domain of the `hauntplan-kiro` Pages project (`hauntplan-kiro.pages.dev`); `www.partysim.app` is attached too. Deploys are manual: `sh scripts/deploy-pages.sh` builds committed `main` against production Convex and uploads `dist`. No host badge, unlike Netlify's free tier. |
+| Netlify | Retired 2026-11-24: the free tier injects a "Powered by Netlify" badge that cannot be hidden. [hauntplan-kiro.netlify.app](https://hauntplan-kiro.netlify.app) (site ID `ccfb3f64-8f4f-48d8-a4a9-c283e38bae30`) now serves only a 301 to `https://partysim.app/:splat`, so old links keep their path and query. Auto-builds are stopped; `netlify.toml` carries the same redirect in case they are turned back on. |
 | Convex | The separate `hauntplan-kiro` project has dev deployment `fastidious-quail-387` and production deployment `abundant-jay-632`. Netlify's `VITE_CONVEX_URL` is `https://abundant-jay-632.convex.cloud`. The local `.env.local` points to this project's dev deployment. |
 | Cloudflare | `hauntplan-ai-proxy` is deployed in the same account from the existing `ai-proxy` source at `https://hauntplan-ai-proxy.corgi-quest.workers.dev`. Its only secret is PartySim's token hash. The RoomDone Worker is unchanged. |
 
 ## Deploying changes
 
-Push to `main` to trigger a Netlify build. The repo-specific deploy key has read access
-only; the GitHub push webhook is active. `netlify.toml` holds the build settings.
+Run `sh scripts/deploy-pages.sh` to put committed `main` on partysim.app. Pushing to
+`main` does not deploy anything.
 
 Run `npx convex deploy` from this checkout when Convex functions change. Confirm
 that `.env.local` still names `hauntplan-kiro` first: Convex chooses the production
-deployment of the project configured there. Do not put Convex or Cloudflare secrets
-in Netlify; the browser only needs `VITE_CONVEX_URL`.
+deployment of the project configured there. The browser only needs `VITE_CONVEX_URL`, which the deploy script sets; never put
+Convex or Cloudflare secrets in the Pages project.
 
 ## Live verification
 

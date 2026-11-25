@@ -19,7 +19,7 @@ const opt = (k, d) => {
   const i = args.indexOf(k)
   return i >= 0 && args[i + 1] ? args[i + 1] : d
 }
-const base = opt('--url', 'https://hauntplan-kiro.pages.dev').replace(/\/$/, '')
+const base = opt('--url', 'https://partysim.app').replace(/\/$/, '')
 // each test run gets a fresh party id to avoid accumulated seed data from prior runs
 const stamp = new Date().toLocaleString('sv-SE', { timeZone: 'America/Los_Angeles' }).slice(0, 16).replace(/[ :]/g, '-').replace(/-(\d\d)-(\d\d)$/, '-$1$2')
 const party = opt('--party', `zombie-${stamp}`)

@@ -17,6 +17,6 @@ recorded separately with their own commits and evidence.
 
 Kiro CLI later created and pushed the GitHub repository privately. After owner
 approval, it was made public and deployed at
-[hauntplan-kiro.netlify.app](https://hauntplan-kiro.netlify.app) with its own
+[partysim.app](https://partysim.app) with its own
 Convex project. Kiro drafted the deployment plan; Codex corrected it and
 performed the public deployment. See [DEPLOY.md](DEPLOY.md) for service state.
