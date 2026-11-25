@@ -1,0 +1,384 @@
+# Implementation Plan: Quality Gates
+
+## Overview
+
+Every task leaves the repository green: `npm run check` and `npm run unused` pass with nothing new, and once the first
+test lands `npm test` passes too. Make one focused commit as soon as a task is verified, as `.kiro/steering/lanes.md`
+says: the message says what changed for the reviewer, gives Kiro credit only for changes Kiro actually wrote, and has no
+co-author trailer. Work in this lane's worktree, never in the main checkout. Tests import only from the Pure_Layers and
+build every fixture from invented names and data. The test files named below are created by the task that names them.
+
+Tasks 1 to 5 run one after another in this lane. After task 5.2 records the cut commit, the trailer, shop, contest,
+cohost and insight test areas (tasks 6 to 11.2) are built in parallel lanes cut from this lane and merged back
+(Requirement 16; see Notes). Task 11.3 is the merge check and runs after the merge. Tasks 12 onward run in this lane
+after it.
+
+Each test area ends with a Mutation_Check: change one line of the code under test on purpose, run `npm test`, see a named
+test fail, restore the line, and record the file and line, the change, the failing test's title, the output line that
+shows the failure, and an empty `git diff -- src`. Tasks 2 to 4 record it in their own notes. A parallel lane records it
+in its own report, and the Lead copies it into docs/GATES.md after the merge (task 17.2). Tests are the deliverable of this
+spec, so none of them is marked optional.
+
+When a Property_Test fails on unmodified code, it is committed as `it.fails` so the suite stays green, a record task
+notes the seed and the shrunk counterexample (and whether it was judged a bug or a wrong expectation), and a separate
+task fixes the code in its own commit and turns the test back into a plain `it`. The two bugs already found are named in
+the requirements Introduction: `compilePlan` on lanterncourt (Property 12) and `buildCards` with a whitespace-only `to`
+(Property 20). A third, the 0.98 factor in `fitCard` (Property 21), may fail too; see Notes.
+
+## Tasks
+
+- [ ] 1. The test runner, its home and the shared fast-check config
+  - [ ] 1.1 Install `vitest`, add the `test` script, a Vitest config and a first unit test
+    - Add `vitest` to `devDependencies`; `npm test` is `vitest run`. A Vitest config at the repository root sets the Node environment, includes the tests folder's `*.test.ts` files by pattern (so a new test file in any area is found with no edit) and imports `describe`, `it` and `expect` explicitly (no globals).
+    - First test file tests/trailer/timeline.test.ts holds one unit test that `TRAILER_TOTAL` is 22.
+    - `knip.json` gains the tests folder in `project` (`tests/**/*.ts`) and its test files in `entry` (`tests/**/*.test.ts`), both patterns, so nothing here is reported unused and a new file needs no edit.
+    - Check: `npm test` passes, exits non-zero if the assertion is changed to 23 (change it back), `npm run check` and `npm run unused` are clean.
+    - _Requirements: 1.1, 1.2, 1.3, 1.6, 5.2, 16.6_
+  - [ ] 1.2 Type-check and lint the tests folder, and keep it out of the bundle
+    - New project config tsconfig.test.json (Node types plus the vite client types, `noEmit`, strict, include the tests folder) and a third entry in the `references` of `tsconfig.json`.
+    - `.oxlintrc.json` gains an override for the tests folder: `no-restricted-imports` blocks stores, scene, ui, convex, React, three and zustand. The `lint` script in `package.json` also scans the tests folder.
+    - `.oxlintrc.json` also gains one override per parallel test area (trailer, shop, party, cohost, insight), each matching its tests folder by pattern. Each repeats the base patterns and adds the other four areas' folders, in absolute and relative forms, so a cross-area import is a lint error. Importing from tests/shared stays allowed. These are written here once so no parallel lane edits `.oxlintrc.json`.
+    - Check: a deliberate type error in a test file fails `npm run build`; an import from `src/ui/` in a test file fails `npm run lint` (remove both); after `npm run build`, a text search of `dist/` for the tests folder finds nothing.
+    - _Requirements: 1.4, 1.5, 1.7, 1.8, 16.4, 16.6_
+  - [ ] 1.3 Install `fast-check`, add the Shared_Config module and the first property
+    - tests/shared/fcConfig.ts: a fixed seed overridable by the `FC_SEED` environment variable, a shared `numRuns`, and `assertProperty(title, property, numRuns?)` whose failure message carries fast-check's seed, failing path and shrunk counterexample plus a `Repro:` line with the exact command. Export only what a test imports, so knip stays clean.
+    - tests/sim/clock.test.ts: the title "property: formatClock round-trips a minute of day" for Property 5, plus a named example for 12:00 am and 12:00 pm.
+    - **Property 5: The clock round-trips a minute of day**
+    - Check: temporarily make the property fail and read that the output shows seed, path, counterexample and the repeat command (restore it); two runs of `npm test` give the same cases.
+    - **Validates: Requirements 3.7**
+    - _Requirements: 1.6, 1.9, 2.1, 2.2, 2.3, 2.6, 3.7_
+
+- [ ] 2. Test area: the layout rules and the doors
+  - [ ] 2.1 Layout_Validator tests in tests/layout/validate.test.ts
+    - Unit test that each Sample_Layout validates clean; one property each for the six defects, each built by editing a copy of a Sample_Layout.
+    - **Property 15: Every sample layout validates clean**
+    - **Property 16: A single defect gets its matching code**
+    - **Validates: Requirements 4.7, 4.8**
+    - _Requirements: 2.6, 2.7, 4.7, 4.8_
+  - [ ] 2.2 Door tests in tests/layout/arrange.test.ts
+    - A helper in tests/layout/acceptedDoors.ts that lists every Accepted_Door of a Sample_Layout (uses `isInteriorDoor`, `arrange`, `cutOff`). The sim tests of task 3.4 import it from there. It does not go in tests/shared, which holds only the two Shared_Helpers files. A named test that fails when the set of Accepted_Doors over all Sample_Layouts is empty.
+    - **Property 3: An accepted shut door is a wall**
+    - **Validates: Requirements 3.3**
+    - _Requirements: 2.6, 2.7, 3.3, 3.5_
+  - [ ] 2.3 Mutation_Check for the layout area
+    - Mutate one line in `src/layout/validate.ts` or `src/layout/arrange.ts`, see a layout test fail, restore. Notes: file and line, change, failing test, output line, empty `git diff -- src`.
+    - _Requirements: 8.1, 8.3_
+
+- [ ] 3. Test area: the simulation, the clock and the pathfinder
+  - [ ] 3.1 Clock tests in tests/sim/clock.test.ts
+    - **Property 6: The clock is periodic in whole days**
+    - **Property 7: The clock's options drop exactly what they promise**
+    - **Validates: Requirements 3.8, 3.9**
+    - _Requirements: 2.6, 2.7, 3.8, 3.9_
+  - [ ] 3.2 Pathfinder tests in tests/sim/astar.test.ts
+    - A reference 8-neighbour no-corner-cutting flood fill inside the test file; routes on the grids of the Sample_Layouts.
+    - **Property 8: A found path is a walkable, straight-segmented route**
+    - **Property 9: A blocked or out-of-bounds endpoint finds no path**
+    - **Property 10: `findPath` agrees with a reference flood fill**
+    - **Validates: Requirements 3.10, 3.11, 3.12**
+    - _Requirements: 2.6, 2.7, 3.10, 3.11, 3.12_
+  - [ ] 3.3 Replay and cap tests in tests/sim/world.test.ts
+    - The Fingerprint helper ported from `scripts/sim-props.mjs` (the script itself is not edited). These properties pass a small `numRuns` of their own, because each one steps a full night.
+    - **Property 1: Same seed replays the same night**
+    - **Property 4: The guest count never passes its cap**
+    - **Validates: Requirements 3.1, 3.6**
+    - _Requirements: 2.6, 2.7, 3.1, 3.6_
+  - [ ] 3.4 Reachable-ground test in the same file
+    - Uses the Accepted_Door helper in tests/layout/acceptedDoors.ts from task 2.2: worlds with no Arrangement and with one Accepted_Door shut.
+    - **Property 2: Guests never leave reachable ground**
+    - **Validates: Requirements 3.2, 3.4**
+    - _Requirements: 2.6, 2.7, 3.2, 3.4_
+  - [ ] 3.5 Confirm the existing sim property check is untouched
+    - Run `node scripts/sim-props.mjs` with the new suite in place; it prints PASS for its three results and exits 0. `scripts/sim-props.mjs` is not edited and `git diff -- scripts/sim-props.mjs` is empty.
+    - _Requirements: 3.13_
+  - [ ] 3.6 Mutation_Check for the sim area
+    - Mutate one line in `src/sim/clock.ts`, `src/sim/astar.ts` or `src/sim/world.ts` (for example flip a comparison in `formatClock`), see the matching test fail, restore. Record it in the notes.
+    - _Requirements: 8.1, 8.3_
+
+- [ ] 4. Test area: the plan model, the editor and the draft reader
+  - [ ] 4.1 Shared generators and the Plan_Ops purity test
+    - tests/shared/arbitraries.ts: invented-name generators and generated sequences of 0 to 8 Plan_Ops edits over `planFromLayout` of a Sample_Layout. tests/editor/ops.test.ts uses them. This is the last task that creates or edits anything in tests/shared: from here to the merge check (11.3) that folder is frozen, and it holds exactly two files, fcConfig.ts (task 1.3) and arbitraries.ts. Put in it only what the layout, sim, editor and compile tasks need; anything an area-only test needs goes in that area's own folder.
+    - **Property 13: A Plan_Ops function never mutates its input**
+    - **Validates: Requirements 4.3**
+    - _Requirements: 1.9, 2.6, 2.7, 4.3, 16.3_
+  - [ ] 4.2 Compiler tests in tests/editor/compile.test.ts
+    - If Property 12 fails on unmodified code, commit it as `it.fails` with a comment naming task 5.1.
+    - **Property 11: Editing a plan never breaks the compiler**
+    - **Property 12: A fatal-free compile validates clean**
+    - **Validates: Requirements 4.1, 4.2**
+    - _Requirements: 2.6, 2.7, 4.1, 4.2_
+  - [ ] 4.3 Editor_History tests in tests/editor/editorStore.test.ts
+    - Drives `useEditor` (`commit`, `undo`, `redo`) in Node; resets the store between runs.
+    - **Property 14: The editor's history round-trips commits**
+    - **Validates: Requirements 4.4, 4.5, 4.6**
+    - _Requirements: 2.6, 2.7, 4.4, 4.5, 4.6_
+  - [ ] 4.4 Draft_Reader tests in tests/editor/readDraft.test.ts
+    - Generators for `RawPlanRead` (empty lists, zero-area, reversed or out-of-picture rectangles, duplicate ids, floors other than 0 and 1, unknown room names) and for 1x1 to 64x64 pixels that are blank, solid dark or random. They live in the test file or beside it in tests/editor, not in tests/shared.
+    - **Property 17: A read plan never breaks the reader or the compiler**
+    - **Validates: Requirements 4.9, 4.10**
+    - _Requirements: 2.6, 2.7, 4.9, 4.10_
+  - [ ] 4.5 Record the first bug the tests found
+    - Notes: the title of Property 12, its fast-check seed and shrunk counterexample from the first run on unmodified code (lanterncourt, `room-missing-wall` twice), and the judgement that it is a bug in app code (or, if the owner judges otherwise, a correction to the test and the reason).
+    - _Requirements: 8.4, 8.6_
+  - [ ] 4.6 Mutation_Check for the editor area
+    - Mutate one line in `src/editor/ops.ts`, `src/editor/editorStore.ts` or `src/editor/readDraft.ts`, see a test fail, restore. Record it in the notes.
+    - _Requirements: 8.1, 8.3_
+
+- [ ] 5. The compile fix, and the cut for the parallel lanes
+  - [ ] 5.1 Fix: `compilePlan` and `validateLayout` agree on lanterncourt
+    - Own commit that changes only this bug, with the seed from task 4.5 in the message. Change `src/editor/compile.ts` or `src/layout/validate.ts` (whichever the record says is wrong), then turn Property 12 from `it.fails` into a plain `it`. App behaviour is otherwise unchanged; `npm test`, `npm run check` and `npm run unused` pass.
+    - _Requirements: 4.2, 8.5, 8.7, 15.1_
+  - [ ] 5.2 Verify the cut point before the lanes are cut
+    - Everything from tasks 1 to 5.1 is committed and the working tree is clean. Check that the list of files in tests/shared (`git ls-files tests/shared`) is exactly fcConfig.ts and arbitraries.ts, and that tests/layout, tests/sim and tests/editor pass under `npm test`. Run `npm run check` and `npm run unused`.
+    - Record the output of `git rev-parse HEAD` in this task's notes as the cut commit, and name the five lanes to be cut from it: trailer, shop, party (the contest), cohost, insight. Task 11.3 reads this hash.
+    - Check the config by pattern: add a scratch tests/trailer/scratch.test.ts with one passing test; `npm test` runs it, and `npm run unused` and `npm run build` report nothing, with no edit to the Vitest config, `knip.json` or the tsconfig files. Delete it.
+    - Check the own-folder rule: add a scratch file in tests/shop that imports from tests/trailer; `npm run lint` fails on it. Delete it. `git status` shows no change left behind.
+    - _Requirements: 16.1, 16.3, 16.4, 16.6_
+
+- [ ] 6. Test area: the trailer's schedule and card fit (trailer lane)
+  - [ ] 6.1 Card schedule tests in tests/trailer/timeline.test.ts
+    - tests/trailer/arbitraries.ts holds the generators for date, start minute, event list and `to`. They stay in this folder (Requirement 16.2); export only what a test imports.
+    - **Property 18: Every trailer card respects `TRAILER_TOTAL`**
+    - **Property 19: Cards at the same height never collide**
+    - **Validates: Requirements 5.1, 5.3, 5.4**
+    - _Requirements: 2.6, 2.7, 5.1, 5.2, 5.3, 5.4, 16.2_
+  - [ ] 6.2 Name card tests in the same file
+    - Includes a named example for a whitespace-only `to`. If Property 20 fails on unmodified code, commit it as `it.fails` with a comment naming task 7.1.
+    - **Property 20: The name card appears only for a real name, and matches it**
+    - **Validates: Requirements 5.5, 5.6, 5.7**
+    - _Requirements: 2.6, 2.7, 5.5, 5.6, 5.7_
+  - [ ] 6.3 `fitCard` tests: the measured branch and the no-document fallback
+    - tests/trailer/arbitraries.ts gains the Name_Generator: names of 1 to 40 characters with at least one non-space character, drawn from ASCII letters, spaces, hyphens, apostrophes, diacritics and a sample of non-Latin scripts, all invented.
+    - tests/trailer/measureStub.ts exports `installMeasureStub()`, which puts a minimal `document` on `globalThis` (written with the casts the strict test project needs). Its `createElement('canvas').getContext('2d')` returns an object with a writable `font` and `letterSpacing` and a `measureText(s)` that returns `s.length * px * 0.62 + s.length * spacing`, where px is the first pixel size in `font` and spacing is the pixel value of `letterSpacing`.
+    - tests/trailer/fitCard.test.ts calls `installMeasureStub()` at its top, before any test body and before its first `fitCard` call, because `fitCard` caches its canvas context in a module variable. It is the only file that installs the stub. For a name from the Name_Generator and a viewport width of 390 or 1440, the Name_Card is the card with id `name` that `buildCards` makes with that name as `to`. The test measures a line by the stub's formula at the returned `px`, with the tracking and weight of `lineStyle('hot', 'main', vw)`, and asserts: at least one line, and every line at most 0.86 times `vw` on the raw width (not the 0.98-scaled width `fitCard` uses inside); `px` at least 60% of `cardFontPx('hot', vw)`; and the joined lines hold the text's characters, equal once whitespace, "·" and "-" are removed from both, with at least as many hyphens as the text. If it fails on unmodified code, commit it as `it.fails` with a comment naming task 7.2.
+    - A comment above the test says that the fit in the real font (Nunito) at 390 and 1440 px is not checked here, because the stub's metric is not Nunito's, and that it stays a check by eye in a browser.
+    - tests/trailer/fitCardFallback.test.ts installs no stub and touches no global, so no `document` exists. For any Card (any kind, with or without `lines`, `roles` and `size`) and any viewport width, `fitCard` returns at least one line and a `px` equal to `cardFontPx` for the card's kind at that width. Its Card generator goes in tests/trailer/arbitraries.ts.
+    - Check: a text search of the tests folder for `globalThis` and `installMeasureStub` finds them only in fitCard.test.ts and measureStub.ts.
+    - **Property 21: A name card fits any name under the Measure_Stub**
+    - **Validates: Requirements 5.8, 5.9, 5.10, 5.11**
+    - **Property 32: With no `document`, `fitCard` returns the kind's normal size**
+    - **Validates: Requirements 5.13**
+    - _Requirements: 2.6, 2.7, 5.8, 5.9, 5.10, 5.11, 5.12, 5.13, 16.2_
+  - [ ] 6.4 Record the bugs the tests found in the trailer area
+    - Notes for Property 20: its title, seed and shrunk counterexample from the first run on unmodified code (a whitespace-only `to` builds the card text ". · SATURDAY, OCTOBER 31."), and the judgement that it is a bug in app code.
+    - Notes for Property 21: say whether it passed on unmodified code. If it failed, record its title, the fast-check seed and the shrunk counterexample, and say which of its three checks failed. A line between 0.86 and about 0.8776 of `vw` is the 0.98 finding in Notes below. These notes go in the lane's report, and the Lead copies them into docs/GATES.md after the merge.
+    - _Requirements: 8.4, 8.6_
+  - [ ] 6.5 Mutation_Check for the trailer area (runs last in the trailer lane, after 7.2)
+    - Two mutations, each restored before the next, each with the full record (file and line, change, failing test, output line, empty `git diff -- src`): one on the schedule in `src/trailer/timeline.ts` (for example the `TRAILER_TOTAL` end bound of a card, caught by Property 18), and one that Property 21 would catch in `fitCard` (for example change the 0.98 factor in `fits`, `fitsMain` or the hyphenate loop to a much smaller number so wide lines pass, lower the 60% floor, or stop the hyphenate loop from keeping every letter).
+    - It runs after 7.1 and 7.2 so that every trailer test is a plain `it` when the lines are mutated; an `it.fails` test would hide a failure. Then repeat the structural check from 6.3 for the stub.
+    - Record both in the lane's report; the Lead copies them into docs/GATES.md.
+    - _Requirements: 5.11, 8.1, 8.3_
+
+- [ ] 7. Fixes in the trailer lane
+  - [ ] 7.1 Fix: `buildCards` ignores a whitespace-only `to`
+    - Own commit that changes only this bug, with the seed from task 6.4 in the message. In `src/trailer/timeline.ts` a `to` with no non-space character builds no name card and gives the same cards as a call without `to`; turn Property 20 from `it.fails` into a plain `it`. `npm test`, `npm run check` and `npm run unused` pass.
+    - _Requirements: 5.7, 8.5, 8.7, 15.1_
+  - [ ] 7.2 Resolve Property 21 if it failed on its first run
+    - Do this only if task 6.4 recorded a failure. If Property 21 passed, write "Property 21 passed on unmodified code" in the lane's report and finish.
+    - If the only failure is a line between 0.86 and about 0.8776 of `vw`, the owner judges it (the Lead relays the judgement). Either the 0.86 rule in `.kiro/specs/invite-title-cards/design.md` binds the card, and the fix lands in its own commit with the seed in its message, changes only the width test inside `fitCard` in `src/trailer/timeline.ts`, and turns Property 21 from `it.fails` into a plain `it`; or the 0.98 factor is a deliberate safety margin, and the test's bound is corrected to 0.86 / 0.98 times `vw` with a comment giving the reason, which the lane's report also records for docs/GATES.md. Neither choice edits `.kiro/specs/invite-title-cards`.
+    - Any other failure (a lost character, a `px` under the floor, no line) is a fitting bug, fixed in its own commit that changes only that bug, with the seed in its message.
+    - `npm test`, `npm run check` and `npm run unused` pass.
+    - _Requirements: 5.8, 5.9, 5.10, 8.5, 8.6, 8.7, 15.1_
+
+- [ ] 8. Test area: the shop, the looks and the decor (shop lane)
+  - [ ] 8.1 Catalog and shop total tests in tests/shop/catalog.test.ts
+    - A generator for `ShopState` (props, yard props, a look, events, cues over a Sample_Layout) in tests/shop/arbitraries.ts, not in tests/shared.
+    - **Property 22: The shop total is the sum of its own lines**
+    - **Property 23: Every catalog row is well-formed and unique**
+    - **Validates: Requirements 6.1, 6.2, 6.3**
+    - _Requirements: 2.6, 2.7, 6.1, 6.2, 6.3, 16.2_
+  - [ ] 8.2 Looks tests in tests/shop/looks.test.ts
+    - **Property 24: A look prices only what it should**
+    - **Validates: Requirements 6.4, 6.5**
+    - _Requirements: 2.6, 2.7, 6.4, 6.5_
+  - [ ] 8.3 Decor keep-out tests in the same file
+    - Covers `planDecor` (`src/shop/decorPlan.ts`), `dressPlace` and `freeSpot` against the circles from `foodKeepOut`. Any generator it needs goes in tests/shop/arbitraries.ts.
+    - **Property 25: Decor stays out of the food keep-out circles**
+    - **Validates: Requirements 6.6, 6.7**
+    - _Requirements: 2.6, 2.7, 6.6, 6.7_
+  - [ ] 8.4 Mutation_Check for the shop area
+    - Mutate one line in `src/shop/catalog.ts` or `src/shop/looks.ts` (for example round `packs` down instead of up), see a test fail, restore. Record it in the lane's report; the Lead copies it into docs/GATES.md.
+    - _Requirements: 8.1, 8.3_
+
+- [ ] 9. Test area: the contest (party lane)
+  - [ ] 9.1 In-memory PartyDb and standings tests
+    - tests/party/fixtures.ts: `makeMemoryDb()` implements the `PartyDb` type from `src/party/db.ts` over plain arrays, with no `localStorage`. The tests never import the real `partyDb`. tests/party/arbitraries.ts holds the contest generators (entries, votes, devices, crown setting). tests/party/contest.test.ts holds the standings tests.
+    - **Property 26: Standings order by votes, counting only matching ones**
+    - **Validates: Requirements 7.1, 7.2**
+    - _Requirements: 1.9, 2.6, 2.7, 7.1, 7.2, 16.2_
+  - [ ] 9.2 Vote and leader tests in the same file
+    - **Property 27: One device keeps exactly one vote**
+    - **Property 28: The leader is real, or there is none**
+    - **Validates: Requirements 7.3, 7.4, 7.5**
+    - _Requirements: 2.6, 2.7, 7.3, 7.4, 7.5_
+  - [ ] 9.3 Mutation_Check for the contest area
+    - Mutate one line in `src/party/contest.ts` (for example let a second vote from one device add a vote), see a test fail, restore. Record it in the lane's report; the Lead copies it into docs/GATES.md.
+    - _Requirements: 8.1, 8.3_
+
+- [ ] 10. Test area: Jack's reply checker (cohost lane)
+  - [ ] 10.1 Reply checker tests in tests/cohost/validate.test.ts
+    - Arbitrary JSON values (nested, with markup and markdown in strings) plus a fixed invented set of inputs, in tests/cohost/arbitraries.ts.
+    - **Property 29: Jack's reply never throws and is always clean text**
+    - **Property 30: Jack's action is always one of the six, or none**
+    - **Validates: Requirements 7.6, 7.7, 7.8, 7.9**
+    - _Requirements: 2.6, 2.7, 7.6, 7.7, 7.8, 7.9, 16.2_
+  - [ ] 10.2 Mutation_Check for the cohost area
+    - Mutate one line in `src/cohost/validate.ts` (for example raise the 60-word limit), see a test fail, restore. Record it in the lane's report; the Lead copies it into docs/GATES.md.
+    - _Requirements: 8.1, 8.3_
+
+- [ ] 11. Test area: the flow insight (insight lane), and the merge check
+  - [ ] 11.1 Insight tests in tests/insight/analyze.test.ts
+    - Worlds built on Sample_Layouts and stepped a generated number of minutes; a named example for `analyze` with no World. A stepped-World helper, if one is needed, goes in tests/insight/arbitraries.ts.
+    - **Property 31: Flow's advice always has a valid shape**
+    - **Validates: Requirements 7.10, 7.11, 7.12**
+    - _Requirements: 2.6, 2.7, 7.10, 7.11, 7.12, 16.2_
+  - [ ] 11.2 Mutation_Check for the insight area
+    - Mutate one line in `src/insight/analyze.ts` (for example drop the `spot` an action needs), see a test fail, restore. Record it in the lane's report; the Lead copies it into docs/GATES.md.
+    - _Requirements: 8.1, 8.3_
+  - [ ] 11.3 Merge check (after the Lead has merged all five lanes back into this lane)
+    - Not run inside a parallel lane. Use the cut commit recorded in task 5.2. Run `git diff --exit-code <cut commit> HEAD -- tests/shared`: it prints nothing and exits 0. Run `npm test`, `npm run check` and `npm run unused`: all pass.
+    - Run `git diff --stat <cut commit> HEAD` and read that each lane's files sit under its own tests folder plus the one `src/` file of a bug it fixed, that no lane changed `package.json`, `package-lock.json`, `knip.json`, `.oxlintrc.json`, a tsconfig file, the Vitest config or docs/GATES.md, and that no test file imports from another area's folder. Each lane's report names any shared helper it lacked and wrote in its own folder.
+    - If the tests/shared diff is not empty, stop and report which lane changed it. Do not resolve it by editing.
+    - Copy each lane's mutation rows, its Property 21 outcome and any bug records into this task's notes, where task 17.2 reads them.
+    - _Requirements: 16.2, 16.3, 16.4, 16.5, 16.7_
+
+- [ ] 12. The whole suite: time budget and fresh clone
+  - [ ] 12.1 Measure and size the suite
+    - Runs after the merge check. Time five full `npm test` runs; if the median is 60 s or more, lower the shared `numRuns` or the sim-stepping properties' `numRuns` in tests/shared/fcConfig.ts and the test files. Record the measured seconds and the date in the notes. Check that every test title names its function and every property title starts with "property:".
+    - _Requirements: 2.4, 2.6, 2.7_
+  - [ ] 12.2 Run on a fresh clone
+    - Clone the lane's committed state to a temporary folder (no docs/local, no `.env.local`, no `.claude`), run `npm ci`, `npm run build`, `npm run lint`, `npm run unused`, `npm test` with the network off for the test step. All pass.
+    - _Requirements: 1.10, 9.7, 15.2_
+
+- [ ] 13. Checkpoint - the tests are done
+  - Ensure `npm test`, `npm run check` and `npm run unused` pass, `git diff -- src` shows only the bug fixes recorded (the compile fix, the `buildCards` fix, and a `fitCard` fix if task 7.2 chose one), and ask the user if questions arise.
+  - _Requirements: 8.7, 15.2_
+
+- [ ] 14. CI
+  - [ ] 14.1 The workflow and `.nvmrc`
+    - New `.nvmrc` containing 22. New workflow at .github/workflows/ci.yml: runs on `push` and `pull_request`, `permissions: contents: read`, the setup-node action with `node-version-file: .nvmrc` and `cache: npm`, `npm ci`, then `npm run build`, `npm run lint`, `npm run unused`, `npm test`, `node scripts/sim-props.mjs` as separate steps in that order.
+    - _Requirements: 9.1, 9.2, 9.3, 9.4, 9.5_
+  - [ ] 14.2 Lint the workflow and add the badge
+    - Run `actionlint` on the workflow, zero errors. README gains the workflow's status badge under its title, linked to the workflow's page at github.com/thomasnguyen/partysim, and its "Run it locally" section says Node 22. Notes: the workflow has not run on GitHub yet, so the lane's report says it was checked with `actionlint` only.
+    - _Requirements: 9.6, 9.7, 9.8, 9.9, 9.10_
+
+- [ ] 15. One command for every gate
+  - [ ] 15.1 The gates script and the `gates` npm script
+    - New script scripts/gates.mjs runs the five commands of task 14.1 in that order and no others, stops at the first failure naming the gate and exiting with that command's status, and prints one timed line per gate when all pass. `package.json` gains `"gates": "node scripts/gates.mjs"`.
+    - _Requirements: 10.1, 10.2, 10.3, 10.4_
+  - [ ] 15.2 Check the failure path and the order
+    - Temporarily break one gate (for example a failing test), see the script stop, name the gate and exit non-zero with no later gate run; restore. Compare its list with the workflow's steps: same commands, same order.
+    - _Requirements: 10.3, 10.5_
+
+- [ ] 16. Hooks that run the tests
+  - [ ] 16.1 `PostTaskExec` and `Stop` hooks
+    - Add two `command` hooks to `.kiro/hooks/finish-check.json`, in its existing format, each running `npm test --silent` with a 90 s timeout and no pipe (a pipe through `tail` would replace `npm test`'s exit status with its own). On failure the command exits non-zero and shows the failing titles and the seed. Check: break one test, run the hook's command string in a shell, read a non-zero exit status (`echo $?`) and the seed line (restore the test). Run `node scripts/check-agent-files.mjs`: no problem.
+    - _Requirements: 11.1, 11.2, 11.3, 11.4, 11.7_
+  - [ ] 16.2 The on-save hook, decided by measurement
+    - Time five runs of `npx vitest related --run <a changed src file>` on the owner's laptop and record the five timings. If the median is 10 s or less, add a `PostFileSave` command hook for `.ts` and `.tsx` files under `src/` and the tests folder that runs that command with no pipe; if more, add no on-save test hook. Either way record the timings and the decision in the notes, and run `node scripts/check-agent-files.mjs`.
+    - _Requirements: 11.5, 11.6, 11.7_
+
+- [ ] 17. The gates, written down
+  - [ ] 17.1 docs/GATES.md: the gates and what is still looked at
+    - The seven gates in order (spec trace, lint on save, build after each task, the tests, the sim property check, the Grim Reaper reviewer's picture review, CI), each with what it checks, when it runs and its file: `scripts/spec-trace.mjs`, `.kiro/hooks/lint-on-save.json`, `.kiro/hooks/finish-check.json`, the tests folder with its hooks, `scripts/sim-props.mjs`, `.kiro/agents/reviewer.json`, the CI workflow. The order of the five commands of `npm run gates`. A section on what the tests do not check and is verified by looking at 1440x900 and 390x844: the Views, the trailer's card fit at 390 and 1440 px in the real font, motion, audio, the 3D scene.
+    - _Requirements: 1.11, 10.5, 12.1, 12.2, 12.4_
+  - [ ] 17.2 docs/GATES.md: the measured numbers
+    - The suite time and its date from task 12.1; the mutation table with one row per test area (layout, sim, editor, trailer, shop, party, cohost, insight), the trailer area with its two mutations, copied from the notes of tasks 2 to 4 and from the lane reports gathered in task 11.3; a "Bugs the tests found" section with the records from tasks 4.5 and 6.4 (and Property 21's outcome and what was decided in 7.2) and the commits that fixed them; the on-save hook decision from task 16.2. Run `node scripts/check-agent-files.mjs`: every backticked path in the document exists.
+    - _Requirements: 2.5, 8.2, 8.4, 11.5, 11.6, 12.3, 12.5_
+  - [ ] 17.3 `ARCHITECTURE.md` Gates section
+    - A "Gates" section of at most five lines that points to docs/GATES.md, says what `npm run gates` runs, and names the tested layers and the Views.
+    - _Requirements: 12.6_
+
+- [ ] 18. The rules change
+  - [ ] 18.1 Always-on guidance
+    - `AGENTS.md`, `.kiro/steering/tech.md`, `.kiro/steering/structure.md` and `.kiro/steering/lanes.md`: drop "no tests"; each says, in its own words, that the Pure_Layers are tested with `npm test`, the Views are verified by looking at screenshots and recordings, and `npm run gates` must pass before a step is done. `tech.md` lists Vitest and fast-check in its stack table and `npm test` and `npm run gates` in its commands; `structure.md` shows the tests folder and says it mirrors the Pure_Layers; `lanes.md` adds `npm run gates` beside `npm run check` in "Done means evidence".
+    - _Requirements: 13.1, 13.2, 13.4, 13.5_
+  - [ ] 18.2 The remaining guidance files
+    - `.kiro/steering/verify.md`, `.kiro/steering/convex.md` (keeps its rule against `convex-test` and adds that the tests never import from `convex/`), `.kiro/skills/sim/SKILL.md`, `docs/kiroween/kiro-crew.md`, and every other current guidance file inside the repository that a search for "no tests", "No test framework", "no unit tests" and "rule against unit tests" finds outside the historical documents. Each carries the three statements of 18.1.
+    - _Requirements: 13.1, 13.2, 13.6_
+  - 18.3 The skills outside the repository. NOT FOR KIRO: this is not a task to execute, and it has no checkbox so a task runner skips it. Done by the lead, outside the repository, not by Kiro.
+    - The hack-mode and spec skill files (each a SKILL.md) under `.claude/skills` exist on the owner's machine through a symlink to the main checkout and are untracked. The lead replaces the old rule in both by hand with the same replacement 18.1 carries, and runs the same wording search over them. Kiro does not edit, build or commit them, and the lane's report names them as the lead's to edit.
+    - _Requirements: 13.3_
+  - [ ] 18.4 Search and untouched files
+    - Search the files of 18.1 and 18.2 for the old wording: no sentence says the project has no tests or no test framework. The two `.claude/skills` files of 18.3 are not part of this search and Kiro does not open them for editing. `git diff` shows no change to `.kiro/specs/invite-title-cards`, other specs' design and tasks files, `docs/SPEC.md` or anything in `.kiro/roadmap/`.
+    - _Requirements: 13.7, 13.8_
+
+- [ ] 19. Checkpoint - every gate passes
+  - Run `npm run gates`: all five gates pass with their timings, then run `node scripts/spec-trace.mjs` and `node scripts/check-agent-files.mjs`. Ask the user if questions arise.
+  - _Requirements: 15.2, 15.3_
+
+- [ ] 20. The README's honest numbers (last)
+  - [ ] 20.1 Take the counts from the run
+    - Run `npx vitest run --reporter=json --outputFile=docs/local/evidence/quality-gates/vitest-report.json`; read the test-file and test counts from it, count the tests whose title starts with "property:", and count the rows of the gates table in docs/GATES.md. Recount the specs and hooks in the README's Kiro section.
+    - _Requirements: 14.2, 14.5, 14.6_
+  - [ ] 20.2 Write them into the README's Kiro section
+    - States the test files, tests, properties and gates; says the tests were added in the hackathon's last week; drops the line that there is no property-testing library; names fast-check and the sim property check (`scripts/sim-props.mjs`) as separate gates.
+    - _Requirements: 14.1, 14.3, 14.4, 14.5_
+  - [ ] 20.3 The lane report
+    - Run `npm run gates` once more. The report is ten lines or fewer: the test count, the properties, the bugs found, the evidence path `docs/local/evidence/quality-gates/`, that CI was checked with `actionlint` only, that the hack-mode and spec SKILL.md files under `.claude/skills` are the lead's to edit (task 18.3; Kiro did not edit or commit them), and what was not verified.
+    - _Requirements: 9.9, 14.6, 15.3, 15.4_
+
+## Notes
+
+- Tasks that end with a Mutation_Check record it in their own notes (tasks 2 to 4) or in their lane's report (tasks 6 to 11); task 17.2 copies those records into docs/GATES.md.
+- Property 12 and Property 20 are expected to fail on their first run; see the introduction for how they are committed and fixed.
+- **The `fitCard` first-run finding.** `fitCard` accepts a line when its width times 0.98 is at most 0.86 of the viewport width, so lines can reach about 0.8776 times `vw` (0.86 / 0.98). Property 21 asserts 0.86 on the raw width, so it may fail on its first run on unmodified code. If it does, record the fast-check seed and the shrunk counterexample (task 6.4), commit the property as `it.fails`, and resolve it in task 7.2 as Requirement 8 and design.md say: a separate fix commit that changes only the width test inside `fitCard`, or a corrected bound of 0.86 / 0.98 times `vw` with the reason written down. `.kiro/specs/invite-title-cards` is not edited either way.
+- **Task 18.3 is not Kiro's.** It stays in this file for requirement 13.3 and for the lead's checklist, but it has no checkbox and is not a node in the dependency graph. The lead edits the two `.claude/skills` files by hand, outside the repository, and the lane's report names them. Task 18.4 does not open them.
+- **Parallel lanes (Requirement 16).** After tasks 1 to 5 are done, task 5.2 records the cut commit. The Lead cuts five lanes from it and merges them back, then runs task 11.3: trailer (tasks 6.1 to 6.4, 7.1, 7.2 and 6.5), shop (8.1 to 8.4), party (9.1 to 9.3), cohost (10.1, 10.2) and insight (11.1, 11.2). The lane rules:
+  - Each area keeps its generators and fixtures in its own tests folder (tests/trailer, tests/shop, tests/party, tests/cohost, tests/insight). The ShopState generator is in tests/shop, the Name_Generator in tests/trailer, the in-memory PartyDb in tests/party.
+  - Nobody edits tests/shared after task 4.1, which creates tests/shared/arbitraries.ts (task 1.3 created fcConfig.ts). A lane that lacks a helper writes it in its own folder and reports the need to the Lead. Task 12.1 may edit tests/shared/fcConfig.ts, but it runs after the merge check.
+  - A lane touches only test files under its own area's folder, plus a `src/` bug fix in its own commit, in the one source file the bug is in. It does not edit `package.json`, `package-lock.json`, the Vitest config, `knip.json`, `.oxlintrc.json`, a tsconfig file or docs/GATES.md. No test file imports from another area's folder; the lint overrides from task 1.2 make that an error.
+  - Each lane reports its mutation rows and any bug it found, with seed and counterexample. The Lead copies them into docs/GATES.md after the merge (design.md, Parallel lanes), in task 17.2.
+  - The lane merge check from design.md is task 11.3: after the merge, `git diff --exit-code <cut commit> HEAD -- tests/shared` prints nothing and exits 0, and `npm test` passes.
+- **Dependency graph and lanes.** The graph format holds only an id and a task list per wave, so the lane grouping is described here instead. One wave holds every task from 6.1 to 11.2. Its tasks are listed by lane, and the order inside a lane is the order it must run in. Dependencies hold inside each lane, not across lanes: in the trailer lane 6.1 comes before 6.2 and 6.3, 6.4 follows them, 7.1 and 7.2 follow 6.4, and 6.5 runs last, after 7.1 and 7.2; in the other lanes each task follows the one above it (8.2 and 8.3 after 8.1, 9.2 after 9.1, 10.2 after 10.1, 11.2 after 11.1) and the mutation check comes last. Tasks 9 and 10 do not depend on each other; they are separate lanes, and if the Lead cuts them as one lane, 9 runs before 10. A scheduler must not run two tasks of the same lane at once. Task 11.3 and everything after it (12 onward) run after the merge, one task at a time, because those tasks edit shared files (`package.json`, the shared helpers, `src/` for mutations) and commit on their own. Tasks 1 to 5 also run one task at a time.
+- Each requirement criterion is covered by at least one task; each property of `design.md` by exactly one test task.
+
+## Task Dependency Graph
+
+```json
+{
+  "waves": [
+    { "id": 0, "tasks": ["1.1"] },
+    { "id": 1, "tasks": ["1.2"] },
+    { "id": 2, "tasks": ["1.3"] },
+    { "id": 3, "tasks": ["2.1"] },
+    { "id": 4, "tasks": ["2.2"] },
+    { "id": 5, "tasks": ["2.3"] },
+    { "id": 6, "tasks": ["3.1"] },
+    { "id": 7, "tasks": ["3.2"] },
+    { "id": 8, "tasks": ["3.3"] },
+    { "id": 9, "tasks": ["3.4"] },
+    { "id": 10, "tasks": ["3.5"] },
+    { "id": 11, "tasks": ["3.6"] },
+    { "id": 12, "tasks": ["4.1"] },
+    { "id": 13, "tasks": ["4.2"] },
+    { "id": 14, "tasks": ["4.3"] },
+    { "id": 15, "tasks": ["4.4"] },
+    { "id": 16, "tasks": ["4.5"] },
+    { "id": 17, "tasks": ["4.6"] },
+    { "id": 18, "tasks": ["5.1"] },
+    { "id": 19, "tasks": ["5.2"] },
+    { "id": 20, "tasks": ["6.1", "6.2", "6.3", "6.4", "7.1", "7.2", "6.5", "8.1", "8.2", "8.3", "8.4", "9.1", "9.2", "9.3", "10.1", "10.2", "11.1", "11.2"] },
+    { "id": 21, "tasks": ["11.3"] },
+    { "id": 22, "tasks": ["12.1"] },
+    { "id": 23, "tasks": ["12.2"] },
+    { "id": 24, "tasks": ["13"] },
+    { "id": 25, "tasks": ["14.1"] },
+    { "id": 26, "tasks": ["14.2"] },
+    { "id": 27, "tasks": ["15.1"] },
+    { "id": 28, "tasks": ["15.2"] },
+    { "id": 29, "tasks": ["16.1"] },
+    { "id": 30, "tasks": ["16.2"] },
+    { "id": 31, "tasks": ["17.1"] },
+    { "id": 32, "tasks": ["17.2"] },
+    { "id": 33, "tasks": ["17.3"] },
+    { "id": 34, "tasks": ["18.1"] },
+    { "id": 35, "tasks": ["18.2"] },
+    { "id": 36, "tasks": ["18.4"] },
+    { "id": 37, "tasks": ["19"] },
+    { "id": 38, "tasks": ["20.1"] },
+    { "id": 39, "tasks": ["20.2"] },
+    { "id": 40, "tasks": ["20.3"] }
+  ]
+}
+```
