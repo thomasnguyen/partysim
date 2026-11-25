@@ -49,23 +49,26 @@ the requirements Introduction: `compilePlan` on lanterncourt (Property 12) and `
     - Check: temporarily make the property fail and read that the output shows seed, path, counterexample and the repeat command (restore it); two runs of `npm test` give the same cases.
     - **Validates: Requirements 3.7**
     - _Requirements: 1.6, 1.9, 2.1, 2.2, 2.3, 2.6, 3.7_
-    - Notes: `fast-check` 4.11.0; `tests/shared/fcConfig.ts` exports only `assertProperty` (seed 1803031031 or `FC_SEED`, 120 runs or `FC_RUNS`); `tests/sim/clock.test.ts` has the two named examples and the property, 120 runs. Failure output shows seed, path, counterexample and the `Repro:` line, and two runs of a failing scratch property printed identical seed, path and counterexample. Mutation check, `src/sim/clock.ts:49`, `h24 % 12` to `h24 % 11` in the 12-hour branch: only "property: formatClock round-trips a minute of day" fails (`Counterexample: [1436]`, `expected 836 to be 1436`); the two named examples still pass. Restored with `git checkout`, `git diff -- src` empty. Evidence: `docs/local/evidence/quality-gates/mutations/clock.txt`.
+    - Notes: `fast-check` 4.11.0; `tests/shared/fcConfig.ts` exports only `assertProperty` (seed 1803031031 or `FC_SEED`, 120 runs or `FC_RUNS`); `tests/sim/clock.test.ts` has the two named examples and the property, 120 runs. Failure output shows seed, path, counterexample and the `Repro:` line, and two runs of a failing scratch property printed identical seed, path and counterexample. Mutation check, `src/sim/clock.ts:49`, `h24 % 12` to `h24 % 11` in the 12-hour branch: only "property: formatClock round-trips a minute of day" fails (`Counterexample: [1436]`, `expected 836 to be 1436`); the two named examples still pass. Restored with `git checkout`, `git diff -- src` empty. Evidence: `docs/local/evidence/quality-gates/mutations/clock.txt`. Correction: `assertProperty` had passed `endOnFailure: true`, which turns shrinking off (that run said `Shrunk 0 time(s)`); removed in its own commit, and the same mutation now reports `Counterexample: [660]`, `Shrunk 5 time(s)` (appended to `clock.txt`).
 
-- [ ] 2. Test area: the layout rules and the doors
-  - [ ] 2.1 Layout_Validator tests in tests/layout/validate.test.ts
+- [x] 2. Test area: the layout rules and the doors
+  - [x] 2.1 Layout_Validator tests in tests/layout/validate.test.ts
     - Unit test that each Sample_Layout validates clean; one property each for the six defects, each built by editing a copy of a Sample_Layout.
     - **Property 15: Every sample layout validates clean**
     - **Property 16: A single defect gets its matching code**
     - **Validates: Requirements 4.7, 4.8**
     - _Requirements: 2.6, 2.7, 4.7, 4.8_
-  - [ ] 2.2 Door tests in tests/layout/arrange.test.ts
+    - Notes: `tests/layout/validate.test.ts`: one unit test per sample (cottage, longhouse, lanterncourt), Property 15, and Property 16 as six properties, one per defect code (`many-front-doors`, `no-front-door`, `no-back-door`, `rooms-overlap`, `room-outside-footprint`, `opening-near-wall-end`), each editing a `structuredClone` of a sample. All pass on unmodified code. Counterexamples print the sample id and small numbers, not a whole layout. The first draft folded the six defects into one property and a mutation (`a < 0.3` to `a < 0.2`) survived, because too few of its 120 runs hit the near-end case; splitting them fixed that. Evidence: `docs/local/evidence/quality-gates/mutations/layout.txt`.
+  - [x] 2.2 Door tests in tests/layout/arrange.test.ts
     - A helper in tests/layout/acceptedDoors.ts that lists every Accepted_Door of a Sample_Layout (uses `isInteriorDoor`, `arrange`, `cutOff`). The sim tests of task 3.4 import it from there. It does not go in tests/shared, which holds only the two Shared_Helpers files. A named test that fails when the set of Accepted_Doors over all Sample_Layouts is empty.
     - **Property 3: An accepted shut door is a wall**
     - **Validates: Requirements 3.3**
     - _Requirements: 2.6, 2.7, 3.3, 3.5_
-  - [ ] 2.3 Mutation_Check for the layout area
+    - Notes: `tests/layout/acceptedDoors.ts` exports `acceptedDoorsOf(layouts)` (a copy of the default-night needs list in `scripts/sim-props.mjs`, which is untouched) and the `AcceptedDoor` type; `tests/layout/arrange.test.ts` has the named non-empty test and Property 3. On the samples: 2 of 2 interior doors in cottage, 5 of 5 in longhouse, 6 of 6 in lanterncourt are accepted (13 in all, none refused). Property 3 draws a door index so a failure prints `[0]`, not a layout.
+  - [x] 2.3 Mutation_Check for the layout area
     - Mutate one line in `src/layout/validate.ts` or `src/layout/arrange.ts`, see a layout test fail, restore. Notes: file and line, change, failing test, output line, empty `git diff -- src`.
     - _Requirements: 8.1, 8.3_
+    - Notes: two checks, both restored with `git checkout -- <file>`, `git diff -- src` empty. (1) `src/layout/validate.ts:110`, `a < 0.3` to `a < 0.2`: fails "property: validateLayout — a single defect gets its matching code (opening-near-wall-end)", seed 1803031031, counterexample `["cottage",{"pick":0,"gap":0.6896551724137931,"atStart":true}]`, `Shrunk 23 time(s)`, `cottage with opening-near-wall-end: expected [] to include 'opening-near-wall-end'`. (2) `src/layout/arrange.ts:15`, `!a.doorsShut?.length` to `!!a.doorsShut?.length` (arrange then returns the layout untouched): fails "property: arrange — an accepted shut door is a wall", counterexample `[0]`, `cottage mid-x:8 at 8.00,4.14: expected false to be true`. A first try on `doorKey` (`o.at` to `o.at + 1`) survived and was dropped: `arrange`, the helper and `grid.ts` all call `doorKey`, so it stays consistent. Output: `docs/local/evidence/quality-gates/mutations/layout.txt`.
 
 - [ ] 3. Test area: the simulation, the clock and the pathfinder
   - [ ] 3.1 Clock tests in tests/sim/clock.test.ts
