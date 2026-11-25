@@ -57,10 +57,11 @@ export function PlanThumb() {
   const pick = async (f: File | undefined) => {
     if (!f) return
     const r = await parsePlanFile(f)
+    // close the picker either way: left open, it stands over the error line above the thumb
+    setOpen(false)
     if ('error' in r) return setError(r.error)
     const res = loadPlan(r.plan)
-    if (!res.ok) return setError(`Plan has problems: ${res.problems[0]}`)
-    setOpen(false)
+    if (!res.ok) setError(`Plan has problems: ${res.problems[0]}`)
   }
 
   return (

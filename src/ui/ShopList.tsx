@@ -449,8 +449,8 @@ export function ShopList() {
           </p>
         )}
         <p className="shop__fine">Prices checked {PRICES_CHECKED} · they change</p>
-        <SetupSheetButton />
         <div className="shop__actions">
+          <SetupSheetButton className="shop__copy" />
           <button className="shop__copy" onClick={() => void copyList()} data-testid="shop-copy" data-sfx="copy">
             {copied === 'done' ? 'Copied' : copied === 'fail' ? 'Could not copy' : hasHad ? "Copy what's left" : 'Copy list'}
           </button>
