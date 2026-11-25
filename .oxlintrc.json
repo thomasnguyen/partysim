@@ -156,6 +156,238 @@
           }
         ]
       }
+    },
+    {
+      "files": [
+        "tests/**"
+      ],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": [
+                  "**/state/*",
+                  "**/scene/*",
+                  "**/scene/**",
+                  "**/ui/*",
+                  "**/ui/**",
+                  "**/convex/*",
+                  "**/convex/**",
+                  "react",
+                  "react-dom",
+                  "three",
+                  "three/**",
+                  "@react-three/*",
+                  "zustand"
+                ],
+                "message": "tests/ exercises the Pure_Layers only: no stores, scene, ui, Convex, React or three (see the quality-gates spec)."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": [
+        "tests/trailer/**"
+      ],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": [
+                  "**/state/*",
+                  "**/scene/*",
+                  "**/scene/**",
+                  "**/ui/*",
+                  "**/ui/**",
+                  "**/convex/*",
+                  "**/convex/**",
+                  "react",
+                  "react-dom",
+                  "three",
+                  "three/**",
+                  "@react-three/*",
+                  "zustand",
+                  "**/tests/shop/**",
+                  "../shop/**",
+                  "**/tests/party/**",
+                  "../party/**",
+                  "**/tests/cohost/**",
+                  "../cohost/**",
+                  "**/tests/insight/**",
+                  "../insight/**"
+                ],
+                "message": "tests/trailer/ may not import another test area's folder; share only through tests/shared (see the quality-gates spec)."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": [
+        "tests/shop/**"
+      ],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": [
+                  "**/state/*",
+                  "**/scene/*",
+                  "**/scene/**",
+                  "**/ui/*",
+                  "**/ui/**",
+                  "**/convex/*",
+                  "**/convex/**",
+                  "react",
+                  "react-dom",
+                  "three",
+                  "three/**",
+                  "@react-three/*",
+                  "zustand",
+                  "**/tests/trailer/**",
+                  "../trailer/**",
+                  "**/tests/party/**",
+                  "../party/**",
+                  "**/tests/cohost/**",
+                  "../cohost/**",
+                  "**/tests/insight/**",
+                  "../insight/**"
+                ],
+                "message": "tests/shop/ may not import another test area's folder; share only through tests/shared (see the quality-gates spec)."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": [
+        "tests/party/**"
+      ],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": [
+                  "**/state/*",
+                  "**/scene/*",
+                  "**/scene/**",
+                  "**/ui/*",
+                  "**/ui/**",
+                  "**/convex/*",
+                  "**/convex/**",
+                  "react",
+                  "react-dom",
+                  "three",
+                  "three/**",
+                  "@react-three/*",
+                  "zustand",
+                  "**/tests/trailer/**",
+                  "../trailer/**",
+                  "**/tests/shop/**",
+                  "../shop/**",
+                  "**/tests/cohost/**",
+                  "../cohost/**",
+                  "**/tests/insight/**",
+                  "../insight/**"
+                ],
+                "message": "tests/party/ may not import another test area's folder; share only through tests/shared (see the quality-gates spec)."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": [
+        "tests/cohost/**"
+      ],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": [
+                  "**/state/*",
+                  "**/scene/*",
+                  "**/scene/**",
+                  "**/ui/*",
+                  "**/ui/**",
+                  "**/convex/*",
+                  "**/convex/**",
+                  "react",
+                  "react-dom",
+                  "three",
+                  "three/**",
+                  "@react-three/*",
+                  "zustand",
+                  "**/tests/trailer/**",
+                  "../trailer/**",
+                  "**/tests/shop/**",
+                  "../shop/**",
+                  "**/tests/party/**",
+                  "../party/**",
+                  "**/tests/insight/**",
+                  "../insight/**"
+                ],
+                "message": "tests/cohost/ may not import another test area's folder; share only through tests/shared (see the quality-gates spec)."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": [
+        "tests/insight/**"
+      ],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": [
+                  "**/state/*",
+                  "**/scene/*",
+                  "**/scene/**",
+                  "**/ui/*",
+                  "**/ui/**",
+                  "**/convex/*",
+                  "**/convex/**",
+                  "react",
+                  "react-dom",
+                  "three",
+                  "three/**",
+                  "@react-three/*",
+                  "zustand",
+                  "**/tests/trailer/**",
+                  "../trailer/**",
+                  "**/tests/shop/**",
+                  "../shop/**",
+                  "**/tests/party/**",
+                  "../party/**",
+                  "**/tests/cohost/**",
+                  "../cohost/**"
+                ],
+                "message": "tests/insight/ may not import another test area's folder; share only through tests/shared (see the quality-gates spec)."
+              }
+            ]
+          }
+        ]
+      }
     }
   ]
 }

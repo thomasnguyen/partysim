@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
-    "lint": "oxlint --type-aware --deny-warnings src scripts convex && node scripts/check-agent-files.mjs",
+    "lint": "oxlint --type-aware --deny-warnings src scripts convex tests && node scripts/check-agent-files.mjs",
     "check": "npm run build && npm run lint",
     "lane": "node scripts/lane.mjs",
     "crew:bots": "node scripts/crew-bots.mjs",
@@ -14,7 +14,8 @@
     "crew:pr": "node scripts/crew-pr.mjs",
     "preview": "vite preview",
     "convex": "convex dev",
-    "unused": "knip"
+    "unused": "knip",
+    "test": "vitest run"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.6.0",
@@ -38,12 +39,14 @@
     "@types/react-dom": "^19.3.0",
     "@types/three": "^0.187.0",
     "@vitejs/plugin-react": "^6.1.2",
+    "fast-check": "^4.11.0",
     "knip": "^6.44.2",
     "oxlint": "^1.90.0",
     "oxlint-tsgolint": "^7.0.2006",
     "playwright": "^1.65.0",
     "playwright-core": "^1.65.0",
     "typescript": "~7.0.2",
-    "vite": "^8.3.6"
+    "vite": "^8.3.6",
+    "vitest": "^5.1.1"
   }
 }

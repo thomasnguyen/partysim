@@ -27,26 +27,29 @@ the requirements Introduction: `compilePlan` on lanterncourt (Property 12) and `
 
 ## Tasks
 
-- [ ] 1. The test runner, its home and the shared fast-check config
-  - [ ] 1.1 Install `vitest`, add the `test` script, a Vitest config and a first unit test
+- [x] 1. The test runner, its home and the shared fast-check config
+  - [x] 1.1 Install `vitest`, add the `test` script, a Vitest config and a first unit test
     - Add `vitest` to `devDependencies`; `npm test` is `vitest run`. A Vitest config at the repository root sets the Node environment, includes the tests folder's `*.test.ts` files by pattern (so a new test file in any area is found with no edit) and imports `describe`, `it` and `expect` explicitly (no globals).
     - First test file tests/trailer/timeline.test.ts holds one unit test that `TRAILER_TOTAL` is 22.
     - `knip.json` gains the tests folder in `project` (`tests/**/*.ts`) and its test files in `entry` (`tests/**/*.test.ts`), both patterns, so nothing here is reported unused and a new file needs no edit.
     - Check: `npm test` passes, exits non-zero if the assertion is changed to 23 (change it back), `npm run check` and `npm run unused` are clean.
     - _Requirements: 1.1, 1.2, 1.3, 1.6, 5.2, 16.6_
-  - [ ] 1.2 Type-check and lint the tests folder, and keep it out of the bundle
+    - Notes: `vitest` 5.1.1 installed, `npm test` is `vitest run`, `vitest.config.ts` at the root, `tests/trailer/timeline.test.ts` holds the one unit test, `knip.json` has both `tests/**` patterns. Changing the assertion to 23 made `npm test` exit 1; back to 22 it exits 0. `npm run unused` lists only `playwright`, which it listed before this task too.
+  - [x] 1.2 Type-check and lint the tests folder, and keep it out of the bundle
     - New project config tsconfig.test.json (Node types plus the vite client types, `noEmit`, strict, include the tests folder) and a third entry in the `references` of `tsconfig.json`.
     - `.oxlintrc.json` gains an override for the tests folder: `no-restricted-imports` blocks stores, scene, ui, convex, React, three and zustand. The `lint` script in `package.json` also scans the tests folder.
     - `.oxlintrc.json` also gains one override per parallel test area (trailer, shop, party, cohost, insight), each matching its tests folder by pattern. Each repeats the base patterns and adds the other four areas' folders, in absolute and relative forms, so a cross-area import is a lint error. Importing from tests/shared stays allowed. These are written here once so no parallel lane edits `.oxlintrc.json`.
     - Check: a deliberate type error in a test file fails `npm run build`; an import from `src/ui/` in a test file fails `npm run lint` (remove both); after `npm run build`, a text search of `dist/` for the tests folder finds nothing.
     - _Requirements: 1.4, 1.5, 1.7, 1.8, 16.4, 16.6_
-  - [ ] 1.3 Install `fast-check`, add the Shared_Config module and the first property
+    - Notes: `tsconfig.test.json` as in the design, third `references` entry, `lint` scans `tests`, `.oxlintrc.json` has the `tests/**` override and one per area (trailer, shop, party, cohost, insight) with the other four areas in `**/tests/<area>/**` and `../<area>/**` forms. The base group also lists `**/convex/**`. Checks seen and undone: a `string` assigned to a `number` in a test file fails `tsc -b` (TS2322); `import ... from '../../src/ui/Hud'` fails lint (`no-restricted-imports`); a trailer test importing from the shop area fails lint with the area message; after `npm run build`, `grep -rlE "tests/|fcConfig|timeline\.test" dist` finds nothing.
+  - [x] 1.3 Install `fast-check`, add the Shared_Config module and the first property
     - tests/shared/fcConfig.ts: a fixed seed overridable by the `FC_SEED` environment variable, a shared `numRuns`, and `assertProperty(title, property, numRuns?)` whose failure message carries fast-check's seed, failing path and shrunk counterexample plus a `Repro:` line with the exact command. Export only what a test imports, so knip stays clean.
     - tests/sim/clock.test.ts: the title "property: formatClock round-trips a minute of day" for Property 5, plus a named example for 12:00 am and 12:00 pm.
     - **Property 5: The clock round-trips a minute of day**
     - Check: temporarily make the property fail and read that the output shows seed, path, counterexample and the repeat command (restore it); two runs of `npm test` give the same cases.
     - **Validates: Requirements 3.7**
     - _Requirements: 1.6, 1.9, 2.1, 2.2, 2.3, 2.6, 3.7_
+    - Notes: `fast-check` 4.11.0; `tests/shared/fcConfig.ts` exports only `assertProperty` (seed 1803031031 or `FC_SEED`, 120 runs or `FC_RUNS`); `tests/sim/clock.test.ts` has the two named examples and the property, 120 runs. Failure output shows seed, path, counterexample and the `Repro:` line, and two runs of a failing scratch property printed identical seed, path and counterexample. Mutation check, `src/sim/clock.ts:49`, `h24 % 12` to `h24 % 11` in the 12-hour branch: only "property: formatClock round-trips a minute of day" fails (`Counterexample: [1436]`, `expected 836 to be 1436`); the two named examples still pass. Restored with `git checkout`, `git diff -- src` empty. Evidence: `docs/local/evidence/quality-gates/mutations/clock.txt`.
 
 - [ ] 2. Test area: the layout rules and the doors
   - [ ] 2.1 Layout_Validator tests in tests/layout/validate.test.ts
