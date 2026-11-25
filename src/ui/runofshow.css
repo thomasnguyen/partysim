@@ -1,6 +1,9 @@
 /* The run of show (RunOfShow.tsx): a tl-fpop panel over the timeline's right end, one row per event down a hairline
    rail, the row the night is inside lit, the ones already past quietened. Rows land in a stagger. */
 .tl-fpop.ros { width: 364px; max-height: calc(100vh - 190px); gap: 8px; padding-bottom: 10px; }
+/* when the panel runs out of height, "Check on the night" gives up its room first and scrolls on its own, so every event
+   in the list stays in view; the list only scrolls once the check has no room left */
+.tl-fpop.ros > .nightcheck { flex: 0 1000 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
 .ros__list {
   --rail: 70px;
   position: relative; list-style: none; margin: 0 -4px; padding: 2px 4px 2px; display: flex; flex-direction: column; gap: 2px;
