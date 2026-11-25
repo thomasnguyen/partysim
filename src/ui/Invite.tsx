@@ -173,7 +173,9 @@ function GuestCard({ to, date, startMin, events, cover, live, where }: { to: str
         </button>
         {where && (
           <p className="gcard__where" style={cssVars({ '--i': 2 })} data-testid="guest-where">
-            {where} ·{' '}
+            {/* non-breaking spaces: "· Map" wraps together with the address's last word, never alone at a line start */}
+            {where}
+            {'\u00a0·\u00a0'}
             <a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(where)}`} target="_blank" rel="noopener noreferrer" data-testid="guest-map">
               Map
             </a>
