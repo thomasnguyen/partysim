@@ -53,6 +53,50 @@ export function votesOf(entries: readonly Entry[], plan: VotePlan): { contest: C
   for (let i = 0; i < plan.polls; i++) polls.push({ by: NAMES[i % NAMES.length], pollId: `poll-${i}`, option: i % 2, device: 'voter-0' })
   return { contest, polls }
 }
+/**
+ * Rows the contest must skip when it reads the party record: entries with no `by` or a costume that is not a string, and
+ * votes whose `kind` is not 'contest' but that still carry an `entryId` (so only the kind check can tell them apart).
+ * Every vote here names a real entry slot or a malformed entry, so a read that lets one through changes a count or a leader.
+ */
+export interface JunkPlan {
+  /** malformed entries, each with the contest votes that name it; a party holds them ahead of the valid entries */
+  entries: { flaw: 'no-by' | 'empty-by' | 'costume-number' | 'no-costume'; votes: number }[]
+  /** votes with a foreign `kind` and an entryId on a valid entry slot */
+  foreign: { kind: string; slot: number }[]
+}
+
+const FLAWS = ['no-by', 'empty-by', 'costume-number', 'no-costume'] as const
+export const junkPlan: fc.Arbitrary<JunkPlan> = fc.record({
+  entries: fc.array(fc.record({ flaw: fc.constantFrom(...FLAWS), votes: fc.integer({ min: 0, max: 6 }) }), { maxLength: 4 }),
+  foreign: fc.array(fc.record({ kind: fc.constantFrom('poll', 'rsvp', 'Contest', ''), slot: fc.integer({ min: 0, max: 9 }) }), { maxLength: 8 }),
+})
+
+/** the docs of a junk plan as they would sit in the party record; `entries` are the valid ones the foreign votes name */
+export function junkOf(entries: readonly Entry[], plan: JunkPlan): { entries: Entry[]; contestVotes: ContestVote[]; foreignVotes: Record<string, unknown>[] } {
+  const bad: Entry[] = plan.entries.map((m, i) => {
+    const id = `bad-${i}`
+    const base = { id, at: '2026-10-31T19:00:00.000Z', device: `bad-device-${i}` }
+    // the types are lied about on purpose: the party record holds whatever a browser wrote
+    if (m.flaw === 'no-by') return { ...base, costume: 'The Moth Queen' } as unknown as Entry
+    if (m.flaw === 'empty-by') return { ...base, by: '', costume: 'The Moth Queen' }
+    if (m.flaw === 'costume-number') return { ...base, by: 'Hortense', costume: 7 } as unknown as Entry
+    return { ...base, by: 'Hortense' } as unknown as Entry
+  })
+  const contestVotes: ContestVote[] = []
+  plan.entries.forEach((m, i) => {
+    for (let k = 0; k < m.votes; k++) contestVotes.push({ id: `bad-vote-${i}-${k}`, at: '2026-10-31T21:00:00.000Z', by: 'Rufus', kind: 'contest', entryId: `bad-${i}`, device: `bad-voter-${i}-${k}` })
+  })
+  const foreignVotes = plan.foreign.map((f, i) => ({
+    id: `foreign-${i}`,
+    at: '2026-10-31T21:00:00.000Z',
+    by: 'Rufus',
+    kind: f.kind,
+    entryId: entries.length ? entries[f.slot % entries.length].id : 'ghost-0',
+    device: `foreign-voter-${i}`,
+  }))
+  return { entries: bad, contestVotes, foreignVotes }
+}
+
 /** the crown switch's stored value: never set, on, off, or something else (anything but '0' is on) */
 export const crownPref: fc.Arbitrary<string | undefined> = fc.constantFrom<string | undefined>(undefined, '1', '0', 'yes')
 

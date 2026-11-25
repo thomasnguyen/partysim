@@ -16,7 +16,7 @@ vi.mock('../../src/party/convexDb', () => ({
 
 import { currentLeader, setCrown, standings, vote, type ContestVote, type Entry } from '../../src/party/contest'
 import { property } from '../shared/fcConfig'
-import { contestEntries, crownPref, deviceCall, voteCall, votePlan, votesOf } from './arbitraries'
+import { contestEntries, crownPref, deviceCall, junkOf, junkPlan, voteCall, votePlan, votesOf } from './arbitraries'
 import { makeMemoryDb } from './fixtures'
 
 /** the contest votes a party record holds, as `vote` and `currentLeader` read them */
@@ -30,6 +30,9 @@ function partyWith(entries: readonly Entry[], votes: readonly ContestVote[], cro
   if (crown !== undefined) db.setPref('crown', crown)
   return db
 }
+
+/** the `kind` of a vote that is not a contest vote */
+const foreignKind = fc.constantFrom('poll', 'rsvp', 'Contest', '')
 
 const entry = (id: string, by: string, costume = 'The Moth Queen'): Entry => ({ id, at: '2026-10-31T20:00:00.000Z', by, costume })
 const ballot = (id: string, entryId: string, device = id): ContestVote => ({ id, at: '2026-10-31T21:00:00.000Z', by: 'Rufus', kind: 'contest', entryId, device })
@@ -85,19 +88,40 @@ describe('vote', () => {
     expect(contestVotesIn(db).map((v) => v.entryId)).toEqual(['entry-1'])
   })
 
+  it('names a voter with no name "guest", and keeps a given name', () => {
+    const db = makeMemoryDb('device-a')
+    vote(db, 'entry-0', '')
+    expect(contestVotesIn(db).map((v) => v.by)).toEqual(['guest'])
+    const other = makeMemoryDb('device-b')
+    vote(other, 'entry-0', 'Mabel')
+    expect(contestVotesIn(other).map((v) => v.by)).toEqual(['Mabel'])
+  })
+
+  it('does not take a vote of another kind for the device\'s contest vote', () => {
+    const db = makeMemoryDb('device-a')
+    db.add('votes', { by: 'Mabel', kind: 'rsvp', entryId: 'entry-0', device: 'device-a' })
+    vote(db, 'entry-1', 'Mabel')
+    expect(contestVotesIn(db).map((v) => v.entryId)).toEqual(['entry-1'])
+    expect(db.list('votes')).toHaveLength(2)
+  })
+
   property(
     'property: vote leaves one device exactly one vote, for its latest call',
-    fc.property(fc.array(voteCall, { minLength: 1, maxLength: 12 }), fc.integer({ min: 0, max: 4 }), (calls, polls) => {
+    fc.property(fc.array(voteCall, { minLength: 1, maxLength: 12 }), fc.integer({ min: 0, max: 4 }), fc.array(foreignKind, { maxLength: 3 }), (calls, polls, foreign) => {
       const db = makeMemoryDb('device-a')
       // poll votes share the collection, carry the same device and no `kind`: they are not this device's contest vote
       for (let i = 0; i < polls; i++) db.add('votes', { by: 'Mabel', pollId: `poll-${i}`, option: 0, device: 'device-a' })
+      // a vote of another kind from this device that names an entry: only its `kind` says it is not a contest vote
+      for (const kind of foreign) db.add('votes', { by: 'Mabel', kind, entryId: 'entry-0', device: 'device-a' })
       for (const c of calls) vote(db, c.entryId, c.by)
 
       const mine = contestVotesIn(db)
       expect(mine.length, JSON.stringify(calls)).toBe(1)
       expect(mine[0].device).toBe('device-a')
       expect(mine[0].entryId, JSON.stringify(calls)).toBe(calls[calls.length - 1].entryId)
-      expect(db.list('votes').length, 'the polls are untouched').toBe(1 + polls)
+      // the vote is stored under the first call's name, and a blank name is "guest"
+      expect(mine[0].by, JSON.stringify(calls)).toBe(calls[0].by || 'guest')
+      expect(db.list('votes').length, 'the polls and the other kinds are untouched').toBe(1 + polls + foreign.length)
     }),
   )
 
@@ -106,9 +130,11 @@ describe('vote', () => {
     fc.property(fc.array(deviceCall, { minLength: 1, maxLength: 16 }), (calls) => {
       const party = makeMemoryDb('host-device')
       const last = new Map<string, string>()
+      const first = new Map<string, string>()
       for (const c of calls) {
         vote(party.as(c.device), c.entryId, c.by)
         last.set(c.device, c.entryId)
+        if (!first.has(c.device)) first.set(c.device, c.by)
       }
 
       const votes = contestVotesIn(party)
@@ -117,6 +143,7 @@ describe('vote', () => {
         const own = votes.filter((v) => v.device === device)
         expect(own.length, device).toBe(1)
         expect(own[0].entryId, device).toBe(entryId)
+        expect(own[0].by, device).toBe(first.get(device))
       }
     }),
   )
@@ -167,6 +194,31 @@ describe('currentLeader', () => {
       expect(counts[i], `${leader!.name} has ${counts[i]}, the most is ${best}`).toBe(best)
       expect(leader!.costume).toBe(entries[i].costume)
       expect(leader!.photo).toBe(entries[i].photo)
+    }),
+  )
+})
+
+describe('currentLeader reading a party record with junk in it', () => {
+  it('skips an entry with no name or a costume that is not text, and a vote of another kind', () => {
+    const noName = { id: 'x', at: '2026-10-31T19:00:00.000Z', costume: 'The Moth Queen' } as unknown as Entry
+    const noCostume = { id: 'y', at: '2026-10-31T19:00:00.000Z', by: 'Hortense', costume: 7 } as unknown as Entry
+    const db = partyWith([noName, noCostume, entry('a', 'Mabel')], [ballot('v1', 'x'), ballot('v2', 'y'), ballot('v3', 'y'), ballot('v4', 'a')])
+    db.add('votes', { by: 'Rufus', kind: 'rsvp', entryId: 'a', device: 'rsvp-1' })
+    db.add('votes', { by: 'Rufus', kind: 'rsvp', entryId: 'a', device: 'rsvp-2' })
+    expect(currentLeader(db)).toEqual({ name: 'Mabel', costume: 'The Moth Queen' })
+  })
+
+  property(
+    'property: currentLeader — entries with no name or a non-text costume, and votes of another kind, count for nothing',
+    fc.property(contestEntries, votePlan, junkPlan, crownPref, (entries, plan, junk, crown) => {
+      const { contest } = votesOf(entries, plan)
+      const bad = junkOf(entries, junk)
+      // the same party twice: once as it is, once with the junk added ahead of the real rows
+      const clean = partyWith(entries, contest, crown)
+      const messy = partyWith([...bad.entries, ...entries], [...bad.contestVotes, ...contest], crown)
+      for (const f of bad.foreignVotes) messy.add('votes', f)
+
+      expect(currentLeader(messy), `junk: ${JSON.stringify(junk)}`).toEqual(currentLeader(clean))
     }),
   )
 })
