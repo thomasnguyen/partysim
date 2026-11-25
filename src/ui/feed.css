@@ -15,6 +15,10 @@
    peeking out round the panel's corner. Both are earlier siblings of the feed in Hud.tsx */
 .vibe.open ~ .feed, .place ~ .feed { opacity: 0; }
 .vibe.open ~ .feed > *, .place ~ .feed > * { pointer-events: none; }
+/* the Decor tray, the timeline's event library and the run of show also open over this corner, but they are not earlier
+   siblings of the feed (or the feed is drawn above them): while one is open the feed steps aside the same way */
+.hud:has(.tray--decor, .tl-menu--lib, .tl-fpop.ros) .feed { opacity: 0; }
+.hud:has(.tray--decor, .tl-menu--lib, .tl-fpop.ros) .feed > * { pointer-events: none; }
 
 .feed__bat {
   height: 32px; padding: 0 13px 0 4px; border: 0; border-radius: var(--r-pill); display: flex; align-items: center; gap: 2px;

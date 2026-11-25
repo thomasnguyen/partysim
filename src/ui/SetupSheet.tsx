@@ -306,11 +306,11 @@ function SetupSheet({ onBack }: { onBack: () => void }) {
   )
 }
 
-/** the quiet glass button that opens it */
-export function SetupSheetButton() {
+/** the button that opens it: the quiet glass pill in stage 3's top bar, or a caller's class (the shop sheet's chip) */
+export function SetupSheetButton({ className = 'trailer-export' }: { className?: string }) {
   const setOpen = useSheet((s) => s.setOpen)
   return (
-    <button className="trailer-export" onClick={() => setOpen(true)} data-testid="setup-sheet-open">
+    <button className={className} onClick={() => setOpen(true)} data-testid="setup-sheet-open">
       <Sheet /> Setup sheet
     </button>
   )
