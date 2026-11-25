@@ -201,7 +201,7 @@ function GuestCard({ to, date, startMin, events, cover, live, where }: { to: str
             </div>
             <WhoChip open={whoOpen} onToggle={() => setWhoOpen((o) => !o)} />
           </div>
-          <JumpStrip card={card} stick={stick} />
+          <JumpStrip card={card} stick={stick} named={!!w.who} />
         </div>
         {w.asking === 'rsvp' && w.ask}
         {whoOpen && <WhoList me={w.who} />}

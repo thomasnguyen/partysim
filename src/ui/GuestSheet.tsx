@@ -28,9 +28,10 @@ const JUMPS_ALL = [
   { id: 'contest', label: 'Contest' },
   { id: 'wall', label: 'Wall' },
 ] as const
-const useJumps = () => {
+/** Bring only exists once the page knows who is reading: Potluck renders nothing without a name */
+const useJumps = (named: boolean) => {
   const hasTonight = useToy((s) => tonightOf(s.party.events).length > 0)
-  return useMemo(() => (hasTonight ? JUMPS_ALL : JUMPS_ALL.filter((j) => j.id !== 'tonight')), [hasTonight])
+  return useMemo(() => JUMPS_ALL.filter((j) => (j.id !== 'tonight' || hasTonight) && (j.id !== 'potluck' || named)), [hasTonight, named])
 }
 
 /** one 12 px caps label with its status on the right, one help line, the content; nothing else. Enters on scroll. */
@@ -60,8 +61,8 @@ const scrollParent = (el: HTMLElement | null): HTMLElement | null => {
  * "Bring · Vote · Contest · Wall": a tap scrolls to the section, and the section under the sticky row lights its
  * chip. One ring slides between the chips (--ease-glide), it never jumps.
  */
-export function JumpStrip({ card, stick }: { card: RefObject<HTMLElement | null>; stick: RefObject<HTMLElement | null> }) {
-  const JUMPS = useJumps()
+export function JumpStrip({ card, stick, named }: { card: RefObject<HTMLElement | null>; stick: RefObject<HTMLElement | null>; named: boolean }) {
+  const JUMPS = useJumps(named)
   const [active, setActive] = useState(-1)
   const lock = useRef(0)
   useEffect(() => {
