@@ -179,7 +179,9 @@
   transition: background var(--dur-quick) var(--ease-glide), box-shadow var(--dur-base) var(--ease-glide), color var(--dur-quick) var(--ease-glide), transform var(--dur-quick) var(--ease-glide);
 }
 @keyframes house-in { from { opacity: 0; transform: translateY(8px) scale(.96); } to { opacity: 1; transform: none; } }
-button.house:hover { background: var(--chip-hover); color: var(--peach); transform: translateY(-2px); }
+/* the chosen tile keeps its cream under the pointer, as a chosen pill does (.pill.on:hover): just picked, the pointer is still on it */
+button.house:not(.on):hover { background: var(--chip-hover); color: var(--peach); transform: translateY(-2px); }
+button.house.on:hover { background: #fff0e4; }
 button.house:active { transform: translateY(0) scale(1.04, .96); transition-duration: var(--dur-instant); }
 /* the chosen house is the lit tile, cream like a chosen pill: a setting, so no orange (the CTA keeps it) */
 .house.on { color: var(--ink); background: var(--peach); box-shadow: 0 4px 12px rgba(0, 0, 0, .3); }
