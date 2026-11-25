@@ -2,6 +2,8 @@
 
 **Simulate your Halloween party in a haunted 3D model of your own house.**
 
+Judging this repo? [FOR-REVIEWERS.md](FOR-REVIEWERS.md) is a five-minute map.
+
 **[Open the app](https://partysim.app/)** · [A guest's invite](https://partysim.app/?invite=1&to=Mabel) · [Video](https://youtu.be/TODO) · [The `.kiro` folder](.kiro)
 
 ![Night falls on the house, Flow names the drinks line and a second table fixes it, then a guest's RSVP walks up the path](https://raw.githubusercontent.com/thomasnguyen/partysim-media/main/loops/h0-hero-880.avif)
