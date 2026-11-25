@@ -6,6 +6,7 @@ import { useInspect } from '../state/inspect'
 import { simFrame } from '../sim/host'
 import { Check, X } from './icons'
 import { cssVars } from './cssVars'
+import { PHONE, matches } from './media'
 import sunPng from '../assets/icons/sun.webp'
 import moonPng from '../assets/icons/moon.webp'
 import ghostPng from '../assets/icons/ghost.webp'
@@ -46,10 +47,15 @@ export function TryOne({ onDone }: { onDone: () => void }) {
   // speak only once the visitor pauses: every press, scroll or key restarts the wait
   useEffect(() => {
     if (shown) return
-    let t = window.setTimeout(() => setShown(true), IDLE_MS)
+    // on a phone the decision beat's card stands at the foot of the screen, where this card goes: wait until it has gone
+    const show = () => {
+      if (matches(PHONE) && document.querySelector('[data-testid="decision-beat"]')) t = window.setTimeout(show, IDLE_MS)
+      else setShown(true)
+    }
+    let t = window.setTimeout(show, IDLE_MS)
     const busy = () => {
       window.clearTimeout(t)
-      t = window.setTimeout(() => setShown(true), IDLE_MS)
+      t = window.setTimeout(show, IDLE_MS)
     }
     const opts = { capture: true, passive: true } as const
     window.addEventListener('pointerdown', busy, opts)

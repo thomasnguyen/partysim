@@ -16,6 +16,7 @@ import { cssVars } from './cssVars'
 import { useNear } from './near'
 import { canPushBack, isPushed } from '../layout/pushBack'
 import { togglePushBack } from '../state/pushBackActions'
+import { PHONE, useMedia } from './media'
 import './tags.css'
 
 const LIGHTS: { id: RoomLight; label: string }[] = [
@@ -30,6 +31,8 @@ const BEAT_STANDS = 20
 /** the tag stays between the stepper and the timeline: when the camera frames an event low on the screen, the room's
     point can fall behind the timeline or the house card in the corner, and AnchorFrame holds the tag above them */
 const ROOM_BAND = { top: 96, bottom: 132, height: 0.1, lift: 12, stay: true }
+/** on a phone the build rail runs across the screen under the stepper and ends 178 px down: the tag stays below it */
+const ROOM_BAND_PHONE = { ...ROOM_BAND, top: 190 }
 
 /** the room's light as three stops on one sunken pill, and under it, after a change, the same night's count before and after */
 function LightControl({ roomId }: { roomId: string }) {
@@ -101,6 +104,7 @@ export function RoomTags() {
   const placeTags = usePlaces((s) => s.tags)
   const ref = useRef<HTMLDivElement>(null)
   const veil = useRef<SVGPathElement>(null)
+  const phone = useMedia(PHONE)
 
   const invite = layout.rooms.find((r) => r.kind === 'living') ?? [...layout.rooms].sort((a, b) => b.w * b.d - a.w * a.d)[0]
   const framed = closeUp ? layout.rooms.find((r) => r.id === closeUp) : undefined
@@ -115,7 +119,7 @@ export function RoomTags() {
   useLayoutEffect(() => {
     roomAnchor.el = show ? ref.current : null
     roomAnchor.point = show && room ? roomCenter(room) : null
-    roomAnchor.flip = ROOM_BAND
+    roomAnchor.flip = phone ? ROOM_BAND_PHONE : ROOM_BAND
     // in a close-up the tag rides just over the room's back wall, off the floor the viewer came to look at
     roomAnchor.height = inside && room ? closeUpTagHeight(room, homeAz(layout, innerWidth / innerHeight)) : 1.15
     return () => {
@@ -123,7 +127,7 @@ export function RoomTags() {
       roomAnchor.point = null
       roomAnchor.height = 1.15
     }
-  }, [show, room, inside, layout])
+  }, [show, room, inside, layout, phone])
 
   // the scene writes the veil's hole round the framed room each frame (scene/roomVeil.ts)
   useLayoutEffect(() => {

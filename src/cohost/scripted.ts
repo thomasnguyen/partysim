@@ -122,6 +122,7 @@ export function nudgeOf(i: CohostInputs): CohostNudge | null {
       ? `Psst. The music drowns out the talk by ${place}.`
       : i.insight.kind === 'dark'
         ? `Psst. Nobody talks in ${place}.`
-        : `Psst. ${cap(place)} jams${i.insight.minute !== null ? ` around ${clockAt(i, i.insight.minute)}` : ''}.`
+        : // a non-breaking space keeps "10:30 pm" together, so "pm." never wraps onto a line of its own
+          `Psst. ${cap(place)} jams${i.insight.minute !== null ? ` around ${clockAt(i, i.insight.minute).replace(' ', '\u00a0')}` : ''}.`
   return { text, ask: 'Want the fix?', question: `How do I fix ${place}?` }
 }
