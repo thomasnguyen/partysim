@@ -138,4 +138,43 @@ describe('validateLayout', () => {
       )
     }),
   )
+
+  // task 5.1: a side walled by two collinear walls counts, a side with a gap between them does not
+  describe('a room side made of two collinear walls', () => {
+    /** cottage with the first whole north wall of a room cut in two, the second starting `gap` after the first ends */
+    const cutNorth = (gap: number): { layout: Layout; roomId: string } => {
+      const layout = copyOf(sampleOf('cottage'))
+      for (const r of layout.rooms) {
+        const wi = layout.walls.findIndex(
+          (w) => w.from[1] === w.to[1] && Math.abs(w.from[1] - r.y) < 0.3 && Math.min(w.from[0], w.to[0]) <= r.x && Math.max(w.from[0], w.to[0]) >= r.x + r.w,
+        )
+        if (wi < 0) continue
+        const w = layout.walls[wi]
+        const mid = r.x + r.w / 2
+        const first = { ...w, id: `${w.id}-a`, from: [Math.min(w.from[0], w.to[0]), w.from[1]] as [number, number], to: [mid - gap / 2, w.to[1]] as [number, number], openings: [] }
+        const second = { ...w, id: `${w.id}-b`, from: [mid + gap / 2, w.from[1]] as [number, number], to: [Math.max(w.from[0], w.to[0]), w.to[1]] as [number, number], openings: [] }
+        layout.walls.splice(wi, 1, first, second)
+        return { layout, roomId: r.id }
+      }
+      throw new Error('no room with a whole north wall')
+    }
+    const missing = (l: Layout, roomId: string) => validateLayout(l).some((p) => p.code === 'room-missing-wall' && p.roomId === roomId)
+
+    it('is walled when the two walls overlap', () => {
+      const { layout, roomId } = cutNorth(-0.2)
+      expect(missing(layout, roomId)).toBe(false)
+    })
+
+    it('is missing a wall when the two leave a gap between them', () => {
+      const { layout, roomId } = cutNorth(0.5)
+      expect(missing(layout, roomId)).toBe(true)
+    })
+
+    it('is missing a wall when a side has none at all', () => {
+      const { layout, roomId } = cutNorth(0)
+      const r = layout.rooms.find((room) => room.id === roomId)!
+      layout.walls = layout.walls.filter((w) => !(w.from[1] === w.to[1] && Math.abs(w.from[1] - r.y) < 0.3 && Math.max(w.from[0], w.to[0]) > r.x && Math.min(w.from[0], w.to[0]) < r.x + r.w))
+      expect(missing(layout, roomId)).toBe(true)
+    })
+  })
 })

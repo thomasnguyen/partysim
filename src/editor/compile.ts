@@ -216,24 +216,12 @@ export function compilePlan(plan: HousePlan): CompiledPlan {
 
   /* ---------- the existing Layout checks, on the walkable storey ---------- */
   if (ground.length) {
-    const groundSegs = segs.filter((s) => s.level === 0)
-    // a room whose side is split between an exterior and an interior wall (L-shaped footprints) is
-    // walled by construction but trips validate's single-wall-per-side test; connectivity is checked above
-    const split = new Set(
-      ground
-        .filter((r) =>
-          (['n', 's', 'e', 'w'] as Side[]).some((side) => {
-            const l = sideLine(r, side)
-            return groundSegs.filter((s) => s.axis === l.axis && near(s.c, l.c) && s.b > l.s0 + EPS && s.a < l.s1 - EPS).length > 1
-          }),
-        )
-        .map((r) => r.id),
-    )
+    // a garage is entered by its roll-up door (a feature), so it may have no opening in a wall
     const garages = new Set(ground.filter((r) => r.kind === 'garage').map((r) => r.id))
     for (const p of validateLayout(levelOf(layout, 0))) {
       if (REPORTED_ABOVE.has(p.code)) continue
       const id = p.roomId
-      if (id && (split.has(id) || garages.has(id)) && (p.code === 'room-missing-wall' || p.code === 'room-no-opening')) continue
+      if (id && garages.has(id) && (p.code === 'room-missing-wall' || p.code === 'room-no-opening')) continue
       fatal(`Layout check: ${p.message}`, id ? { roomId: id } : {})
     }
   }

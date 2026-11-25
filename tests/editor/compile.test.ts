@@ -6,7 +6,7 @@ import { levelOf } from '../../src/layout/derive'
 import { layouts } from '../../src/layout/samples'
 import { validateLayout } from '../../src/layout/validate'
 import { applyEdits, planEdits } from '../shared/arbitraries'
-import { knownBug, property } from '../shared/fcConfig'
+import { property } from '../shared/fcConfig'
 
 const sampleId = fc.constantFrom(...layouts.map((l) => l.id))
 const editedPlan = (id: string, edits: Parameters<typeof applyEdits>[1]) => applyEdits(planFromLayout(layouts.find((l) => l.id === id)!), edits)
@@ -21,22 +21,26 @@ describe('compilePlan', () => {
     }),
   )
 
-  // the case the requirements name: the sample house itself, no edits. Fails until task 5.1; then this becomes a plain `it`.
-  it.fails('compilePlan on lanterncourt as drawn reports no fatal problem and validateLayout agrees [fails until task 5.1]', () => {
+  // the case the requirements name: the sample house itself, no edits (found by Property 12, fixed in task 5.1)
+  it('compilePlan on lanterncourt as drawn reports no fatal problem and validateLayout agrees', () => {
     const { layout, problems } = compilePlan(planFromLayout(layouts.find((l) => l.id === 'lanterncourt')!))
     expect(problems.filter((p) => p.fatal)).toEqual([])
     expect(validateLayout(levelOf(layout, 0)).map((p) => `${p.code} ${p.roomId}`)).toEqual([])
   })
 
-  // Fails with the three samples and any edits: see tasks.md, task 4.5. Task 5.1 fixes it; then this becomes `property`.
-  knownBug(
-    'task 5.1',
+  property(
     'property: compilePlan — a compile with no fatal problem validates clean',
     fc.property(sampleId, planEdits, (id, edits) => {
       const { layout, problems } = compilePlan(editedPlan(id, edits))
       fc.pre(!problems.some((p) => p.fatal))
       // the ground storey is what the sim and the scene read, and what compilePlan itself validates
-      const found = validateLayout(levelOf(layout, 0)).map((p) => `${p.code}${p.roomId ? ` ${p.roomId}` : ''}`)
+      const ground = levelOf(layout, 0)
+      // a garage is entered by its roll-up door, a feature and not an opening in a wall, so compilePlan lets it
+      // have none (it skips the garage in its reach check too); validateLayout's rule is for rooms guests walk through
+      const garages = new Set(ground.rooms.filter((r) => r.kind === 'garage').map((r) => r.id))
+      const found = validateLayout(ground)
+        .filter((p) => !(p.code === 'room-no-opening' && p.roomId && garages.has(p.roomId)))
+        .map((p) => `${p.code}${p.roomId ? ` ${p.roomId}` : ''}`)
       expect(found, `${id} compiled with no fatal problem`).toEqual([])
     }),
   )

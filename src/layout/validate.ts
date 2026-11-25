@@ -13,27 +13,40 @@ const rectsOverlap = (a: Room, b: Room) =>
 const roomInsideFootprint = (l: Layout, r: Room) =>
   r.x >= 0 && r.y >= 0 && r.x + r.w <= l.width && r.y + r.d <= l.depth
 
-/** does the room rectangle touch this wall's line (sharing an edge, within the room's span)?
+type Side = 'n' | 's' | 'e' | 'w'
+
+/** which side of the room this wall's line runs along, and the stretch of that side it covers (null when it runs along none).
  * the wall centre line sits half a thickness away from the room edge, so compare with that gap. */
-const roomBorderedByWall = (r: Room, w: Wall): boolean => {
+const wallAlongRoom = (r: Room, w: Wall): { side: Side; a: number; b: number } | null => {
   const gap = wallThickness(w) / 2 + 0.02
   const vertical = Math.abs(w.from[0] - w.to[0]) < 1e-6
   const horizontal = Math.abs(w.from[1] - w.to[1]) < 1e-6
   if (vertical) {
     const wx = w.from[0]
-    const y0 = Math.min(w.from[1], w.to[1])
-    const y1 = Math.max(w.from[1], w.to[1])
-    const touchesX = Math.abs(wx - r.x) < gap || Math.abs(wx - (r.x + r.w)) < gap
-    return touchesX && y0 <= r.y + 1e-3 && y1 >= r.y + r.d - 1e-3
-  }
-  if (horizontal) {
+    const a = Math.max(Math.min(w.from[1], w.to[1]), r.y)
+    const b = Math.min(Math.max(w.from[1], w.to[1]), r.y + r.d)
+    if (b - a <= 1e-3) return null
+    if (Math.abs(wx - r.x) < gap) return { side: 'w', a, b }
+    if (Math.abs(wx - (r.x + r.w)) < gap) return { side: 'e', a, b }
+  } else if (horizontal) {
     const wy = w.from[1]
-    const x0 = Math.min(w.from[0], w.to[0])
-    const x1 = Math.max(w.from[0], w.to[0])
-    const touchesY = Math.abs(wy - r.y) < gap || Math.abs(wy - (r.y + r.d)) < gap
-    return touchesY && x0 <= r.x + 1e-3 && x1 >= r.x + r.w - 1e-3
+    const a = Math.max(Math.min(w.from[0], w.to[0]), r.x)
+    const b = Math.min(Math.max(w.from[0], w.to[0]), r.x + r.w)
+    if (b - a <= 1e-3) return null
+    if (Math.abs(wy - r.y) < gap) return { side: 'n', a, b }
+    if (Math.abs(wy - (r.y + r.d)) < gap) return { side: 's', a, b }
   }
-  return false
+  return null
+}
+
+/** do these stretches, laid end to end, cover [lo, hi]? A side split between an outside and an inside wall is walled by two collinear walls. */
+const coversSpan = (stretches: { a: number; b: number }[], lo: number, hi: number): boolean => {
+  let reached = lo
+  for (const { a, b } of [...stretches].sort((p, q) => p.a - q.a)) {
+    if (a > reached + 1e-3) return false
+    reached = Math.max(reached, b)
+  }
+  return reached >= hi - 1e-3
 }
 
 /** does any opening on this wall fall within the room's span along the wall? */
@@ -152,16 +165,19 @@ export const validateLayout = (l: Layout): LayoutProblem[] => {
   }
 
   for (const r of l.rooms) {
-    const borderingWalls = l.walls.filter((w) => roomBorderedByWall(r, w))
-    const sides = new Set<'n' | 's' | 'e' | 'w'>()
-    for (const w of borderingWalls) {
-      const gap = wallThickness(w) / 2 + 0.02
-      const vertical = Math.abs(w.from[0] - w.to[0]) < 1e-6
-      if (vertical) sides.add(Math.abs(w.from[0] - r.x) < gap ? 'w' : 'e')
-      else sides.add(Math.abs(w.from[1] - r.y) < gap ? 'n' : 's')
+    const borderingWalls: Wall[] = []
+    const along: Record<Side, { a: number; b: number }[]> = { n: [], s: [], e: [], w: [] }
+    for (const w of l.walls) {
+      const hit = wallAlongRoom(r, w)
+      if (!hit) continue
+      borderingWalls.push(w)
+      along[hit.side].push(hit)
     }
-    if (sides.size < 4) {
-      add('room-missing-wall', `room "${r.id}" is missing a wall on one or more sides (has ${[...sides].join(',') || 'none'})`, r.id)
+    const sides = (['n', 's', 'e', 'w'] as Side[]).filter((side) =>
+      side === 'n' || side === 's' ? coversSpan(along[side], r.x, r.x + r.w) : coversSpan(along[side], r.y, r.y + r.d),
+    )
+    if (sides.length < 4) {
+      add('room-missing-wall', `room "${r.id}" is missing a wall on one or more sides (has ${sides.join(',') || 'none'})`, r.id)
     }
     const hasOpening = borderingWalls.some((w) => wallOpensIntoRoom(r, w))
     if (!hasOpening) add('room-no-opening', `room "${r.id}" has no opening connecting it to anything`, r.id)
