@@ -1,4 +1,5 @@
 <h1 align="center"><img src="https://raw.githubusercontent.com/thomasnguyen/partysim-media/main/loops/readme-banner.jpg" alt="PartySim: your house, haunted" width="880"></h1>
+<p align="center"><a href="https://github.com/thomasnguyen/partysim/actions/workflows/ci.yml"><img src="https://github.com/thomasnguyen/partysim/actions/workflows/ci.yml/badge.svg" alt="CI status"></a></p>
 
 **Simulate your Halloween party in a haunted 3D model of your own house.**
 
@@ -100,7 +101,7 @@ The guest logic is not about Halloween: friends, talk circles, lines, boredom be
 
 ## Run it locally
 
-Needs Node 22 or newer.
+Needs Node 22 (the version in `.nvmrc`).
 
 ```bash
 npm install

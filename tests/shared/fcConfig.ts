@@ -56,7 +56,8 @@ function causeChain(e: unknown): string {
   return parts.join('\n')
 }
 
-/** `knownBug('task 5.4', 'text the failure holds', title, prop)`: green only while the property fails with that text; a pass or another error is red. Change it to `property` with the fix. */
+/** @public Kept for the trailer lane's known-bug properties (no caller until it merges; knip would flag it).
+ * `knownBug('task 5.4', 'text the failure holds', title, prop)`: green only while the property fails with that text; a pass or another error is red. Change it to `property` with the fix. */
 export function knownBug(until: string, expected: string, title: string, prop: fc.IProperty<unknown>, numRuns = FC_RUNS): void {
   it(`${title} [fails until ${until}]`, () => {
     let failure: unknown

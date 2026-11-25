@@ -289,13 +289,15 @@ the requirements Introduction: `compilePlan` on lanterncourt (Property 12) and `
   - Ensure `npm test`, `npm run check` and `npm run unused` pass, `git diff -- src` shows only the bug fixes recorded (the compile fix, the `buildCards` fix, and a `fitCard` fix if task 7.2 chose one), and ask the user if questions arise.
   - _Requirements: 8.7, 15.2_
 
-- [ ] 14. CI
-  - [ ] 14.1 The workflow and `.nvmrc`
+- [x] 14. CI
+  - [x] 14.1 The workflow and `.nvmrc`
     - New `.nvmrc` containing 22. New workflow at .github/workflows/ci.yml: runs on `push` and `pull_request`, `permissions: contents: read`, the setup-node action with `node-version-file: .nvmrc` and `cache: npm`, `npm ci`, then `npm run build`, `npm run lint`, `npm run unused`, `npm test`, `node scripts/sim-props.mjs` as separate steps in that order.
     - _Requirements: 9.1, 9.2, 9.3, 9.4, 9.5_
-  - [ ] 14.2 Lint the workflow and add the badge
+    - Notes: `.nvmrc` holds 22. `.github/workflows/ci.yml`: `push` and `pull_request`, `permissions: contents: read`, checkout and setup-node, both at major version 7 (the current major, from each action's release page), setup-node with `node-version-file: .nvmrc` and `cache: npm`, then `npm ci`, `npm run build`, `npm run lint`, `npm run unused`, `npm test`, `node scripts/sim-props.mjs`. No secret is read. Two repo fixes were needed, because `npm run unused` exited 1 on the baseline and CI would fail its third step: the `playwright` devDependency was removed (nothing imports it; the scripts use `playwright-core`), and `knownBug` in `tests/shared/fcConfig.ts` is tagged `@public` (no caller until the trailer lane's Properties 20 and 21 merge; knip's own mechanism for a kept helper). Fresh-clone check (9.7): the tracked and non-ignored files copied to a new folder with no `.env.local`, no `docs/local`, no `.claude`; `npm ci` and the five steps all exit 0 (`docs/local/evidence/quality-gates/fresh-clone.txt`).
+  - [x] 14.2 Lint the workflow and add the badge
     - Run `actionlint` on the workflow, zero errors. README gains the workflow's status badge under its title, linked to the workflow's page at github.com/thomasnguyen/partysim, and its "Run it locally" section says Node 22. Notes: the workflow has not run on GitHub yet, so the lane's report says it was checked with `actionlint` only.
     - _Requirements: 9.6, 9.7, 9.8, 9.9, 9.10_
+    - Notes: `actionlint` 1.7.12 on `.github/workflows/ci.yml`: exit 0, no problems (`docs/local/evidence/quality-gates/actionlint.txt`). The badge sits in a centred paragraph under the README's title, linked to the workflow page; the "Run it locally" section says Node 22 (the `.nvmrc` value). The workflow has not run on GitHub yet, so this lane's report says it was checked with `actionlint` and a fresh-copy run only (9.9).
 
 - [ ] 15. One command for every gate
   - [ ] 15.1 The gates script and the `gates` npm script
