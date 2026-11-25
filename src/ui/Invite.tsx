@@ -173,7 +173,9 @@ function GuestCard({ to, date, startMin, events, cover, live, where }: { to: str
         </button>
         {where && (
           <p className="gcard__where" style={cssVars({ '--i': 2 })} data-testid="guest-where">
-            {where} ·{' '}
+            {/* non-breaking spaces: "· Map" wraps together with the address's last word, never alone at a line start */}
+            {where}
+            {'\u00a0·\u00a0'}
             <a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(where)}`} target="_blank" rel="noopener noreferrer" data-testid="guest-map">
               Map
             </a>
@@ -201,14 +203,15 @@ function GuestCard({ to, date, startMin, events, cover, live, where }: { to: str
             </div>
             <WhoChip open={whoOpen} onToggle={() => setWhoOpen((o) => !o)} />
           </div>
-          <JumpStrip card={card} stick={stick} />
+          <JumpStrip card={card} stick={stick} named={!!w.who} />
         </div>
         {w.asking === 'rsvp' && w.ask}
         {whoOpen && <WhoList me={w.who} />}
-        {live && <HauntSomeone />}
+        {live && !past && <HauntSomeone />}
         <GuestSections w={w} startMin={startMin} />
         <GuestPoster name={to} />
-        <p className="gcard__fine">{HOSTED ? 'No account. The host sees your replies as you tap.' : 'No account. Your replies stay on this device for now.'} The host can see when you open this.</p>
+        {/* the open is recorded in the same party record as the replies, so the host sees it only when the replies reach them */}
+        <p className="gcard__fine">{HOSTED ? 'No account. The host sees your replies as you tap, and when you open this.' : 'No account. Your replies stay on this device for now.'}</p>
         {live && (
           <p className="gcard__brand">
             <img src={markPng} alt="" draggable={false} /> Made with PartySim
