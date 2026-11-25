@@ -132,7 +132,8 @@ export function parseReply(raw: unknown, i: CohostInputs): CohostReply | null {
       const asked = Math.round(minuteOf(m.from, i) / 5) * 5
       say = say.replace(new RegExp(TIME.source, 'gi'), (t) => (Math.round(minuteOf(t, i) / 5) * 5 === asked ? m.to : t))
     }
-    return { say, action, source: 'model' }
+    // "7:15pm" becomes "7:30 pm", one word longer: cut to the limit again
+    return { say: cleanSay(say), action, source: 'model' }
   } catch {
     return null
   }

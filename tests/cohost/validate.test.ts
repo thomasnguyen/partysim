@@ -5,7 +5,7 @@ import { canApply, EVENTS_MAX } from '../../src/cohost/cards'
 import { cleanSay, parseReply } from '../../src/cohost/validate'
 import { LOOKS } from '../../src/shop/looks'
 import { EVENT_PRESETS } from '../../src/sim/types'
-import { knownBug, property } from '../shared/fcConfig'
+import { property } from '../shared/fcConfig'
 import { jsonValue, longText, markupText, NIGHTS, noActionReply, offerReply, rawReply } from './arbitraries'
 
 const SIX = ['fix', 'add-bar', 'add-food', 'add-speaker', 'apply-look', 'add-events']
@@ -102,11 +102,7 @@ describe('parseReply', () => {
     }),
   )
 
-  // Rewriting a moved time "7:15pm" as "7:30 pm" turns one word into two after cleanSay has cut at 60 words.
-  // There is no fix task in the spec for it yet; the fix is in src/cohost/validate.ts (cut after the rewrite).
-  knownBug(
-    'a task fixes the moved-time rewrite in src/cohost/validate.ts',
-    'has 61 words',
+  property(
     'property: parseReply keeps an offer with a moved time to at most 60 words',
     fc.property(offerReply, night, (raw, i) => {
       const r = parseReply(raw, i)
@@ -116,16 +112,13 @@ describe('parseReply', () => {
     400,
   )
 
-  knownBug(
-    'a task fixes the moved-time rewrite in src/cohost/validate.ts',
-    'has 61 words',
-    'a 60-word say stays 60 words when "7:15pm" is rewritten as "7:30 pm"',
-    fc.property(fc.constant(Array.from({ length: 56 }, () => 'word').join(' ')), (filler) => {
-      const raw = { say: `Let me put karaoke at 7:15pm ${filler} now.`, action: { id: 'add-events', events: [{ preset: 'karaoke', at: '7:15pm' }] } }
-      expect(notPlain(parseReply(raw, NIGHTS[1])?.say ?? '') ?? 'plain').toBe('plain')
-    }),
-    1,
-  )
+  it('keeps a 60-word say at 60 words when "7:15pm" is rewritten as "7:30 pm"', () => {
+    const filler = Array.from({ length: 56 }, () => 'word').join(' ')
+    const raw = { say: `Let me put karaoke at 7:15pm ${filler} now.`, action: { id: 'add-events', events: [{ preset: 'karaoke', at: '7:15pm' }] } }
+    const r = parseReply(raw, NIGHTS[1])
+    expect(r?.action).toEqual({ id: 'add-events', events: [{ preset: 'karaoke', at: 90 }] })
+    expect(notPlain(r?.say ?? '') ?? 'plain').toBe('plain')
+  })
 
   property(
     "property: parseReply's action is one of the six, with a known look and known presets",
