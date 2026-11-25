@@ -34,7 +34,8 @@
 }
 
 .plan-pick {
-  position: absolute; left: var(--pad); bottom: calc(var(--pad) + 88px);
+  /* over the scene's anchored tags (z-index 1), like the rail's trays */
+  position: absolute; z-index: 8; left: var(--pad); bottom: calc(var(--pad) + 88px);
   display: flex; gap: 10px; padding: 10px; border-radius: var(--r-card);
   background: var(--glass-fill-hover); backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur);
   box-shadow: var(--shadow-tray);
