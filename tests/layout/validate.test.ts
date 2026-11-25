@@ -170,6 +170,21 @@ describe('validateLayout', () => {
       expect(missing(layout, roomId)).toBe(true)
     })
 
+    // the review's finding 1: a door on one half of a split side opens the room, though no wall of that side spans it
+    it('has an opening when its only door sits on one half of the split side', () => {
+      const { layout, roomId } = cutNorth(-0.2)
+      const r = layout.rooms.find((room) => room.id === roomId)!
+      for (const w of layout.walls) w.openings = []
+      const noOpening = (l: Layout) => validateLayout(l).some((p) => p.code === 'room-no-opening' && p.roomId === roomId)
+      expect(noOpening(layout), 'with no door the room has no opening').toBe(true)
+
+      const half = layout.walls.find((w) => w.id.endsWith('-a') && Math.abs(w.from[1] - r.y) < 0.3 && w.from[0] <= r.x)!
+      const doorAt = r.x + r.w / 4 - half.from[0] // the middle of the half from r.x to the cut
+      half.openings = [{ kind: 'door', at: doorAt, width: 0.9 }]
+      expect(Math.max(half.from[0], half.to[0]), 'the half does not span the whole side').toBeLessThan(r.x + r.w)
+      expect(noOpening(layout), 'the door on the first half opens the room').toBe(false)
+    })
+
     it('is missing a wall when a side has none at all', () => {
       const { layout, roomId } = cutNorth(0)
       const r = layout.rooms.find((room) => room.id === roomId)!

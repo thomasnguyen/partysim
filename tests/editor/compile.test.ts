@@ -28,6 +28,11 @@ describe('compilePlan', () => {
     expect(validateLayout(levelOf(layout, 0)).map((p) => `${p.code} ${p.roomId}`)).toEqual([])
   })
 
+  // What this can and cannot see. compilePlan reports whatever validateLayout reports, except what it exempts on
+  // purpose (the garage's missing opening; `REPORTED_ABOVE` in compile.ts), so this fails only when compile exempts
+  // something new, or validate reports a code compile does not pass on. It cannot see validate over-reporting: compile
+  // then turns that into a fatal problem and `fc.pre` skips the plan. The lanterncourt example above and the
+  // split-side unit tests in tests/layout/validate.test.ts are what pin the validate fix of task 5.1.
   property(
     'property: compilePlan — a compile with no fatal problem validates clean',
     fc.property(sampleId, planEdits, (id, edits) => {
