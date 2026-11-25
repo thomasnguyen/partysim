@@ -46,7 +46,8 @@
    under the pointer, lets it wrap */
 .ros__text .ros__cues { display: block; overflow: hidden; white-space: nowrap; text-wrap: nowrap; text-overflow: ellipsis; color: var(--peach-faint); }
 .ros__row.is-now .ros__text .ros__cues, .ros__row:hover .ros__text .ros__cues, .ros__row:focus-within .ros__text .ros__cues { white-space: normal; text-wrap: pretty; }
-.ros__cues span::before { content: '·'; margin-right: 6px; color: var(--peach-faint); }
+/* the clauses are adjacent spans with no space between them: the dot carries a space on both sides */
+.ros__cues span::before { content: '·'; margin: 0 6px; color: var(--peach-faint); }
 .ros__cues span:first-child::before { content: none; }
 /* a surprise: the row is for the host only, said in lavender like every scare */
 .ros__secret { font-style: normal; font-size: 11px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; color: var(--tone-scare); }
