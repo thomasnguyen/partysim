@@ -87,6 +87,10 @@ const DEFECTS: Defect[] = [
   },
 ]
 
+/** an opening whose wall has room for it 0.3 m to 0.4 m from either end, so a clean draw can sit at both ends */
+const roomyOpenings = (l: Layout): [number, number][] =>
+  openingsOf(l).filter(([wi, oi]) => wallLength(l.walls[wi]) >= l.walls[wi].openings![oi].width + 0.9)
+
 describe('validateLayout', () => {
   for (const l of layouts) {
     it(`finds nothing wrong with the sample ${l.id}`, () => {
@@ -115,4 +119,23 @@ describe('validateLayout', () => {
       }),
     )
   }
+  // the other side of the 0.3 m rule: a limit raised to 0.4 m must fail here, not slip through
+  property(
+    'property: validateLayout — an opening 0.3 m or more from a wall end is not flagged (opening-near-wall-end)',
+    fc.property(sampleId, draw, (id, { pick, gap, atStart }) => {
+      const l = sampleOf(id)
+      const candidates = roomyOpenings(l)
+      expect(candidates.length, `${l.id} has an opening with room to move`).toBeGreaterThan(0)
+      const [wi, oi] = at(candidates, pick)
+      const edited = copyOf(l)
+      const w = edited.walls[wi]
+      const o = w.openings![oi]
+      // 0.3 m to 0.4 m clear; the 1e-9 keeps float error in `at - width / 2` from landing under 0.3
+      const margin = 0.3 + 1e-9 + gap * 0.1
+      o.at = atStart ? o.width / 2 + margin : wallLength(w) - o.width / 2 - margin
+      expect(codesOf(edited), `${l.id} wall ${w.id} opening ${oi} ${margin.toFixed(3)} m from ${atStart ? 'start' : 'end'}`).not.toContain(
+        'opening-near-wall-end',
+      )
+    }),
+  )
 })
