@@ -5,7 +5,7 @@ import { wallLength } from '../../src/layout/derive'
 import { layouts } from '../../src/layout/samples'
 import type { Layout } from '../../src/layout/types'
 import { validateLayout, type LayoutProblemCode } from '../../src/layout/validate'
-import { assertProperty } from '../shared/fcConfig'
+import { property } from '../shared/fcConfig'
 
 // ids, not layouts: a failure prints the counterexample, and a whole layout is pages of JSON
 const sampleId = fc.constantFrom(...layouts.map((l) => l.id))
@@ -94,30 +94,25 @@ describe('validateLayout', () => {
     })
   }
 
-  it('property: validateLayout — every sample layout validates clean', () => {
-    assertProperty(
-      'property: validateLayout — every sample layout validates clean',
-      fc.property(sampleId, (id) => {
-        expect(validateLayout(sampleOf(id))).toEqual([])
-      }),
-    )
-  })
+  property(
+    'property: validateLayout — every sample layout validates clean',
+    fc.property(sampleId, (id) => {
+      expect(validateLayout(sampleOf(id))).toEqual([])
+    }),
+  )
 
   // one property per defect, so each gets its own full run of cases
   for (const defect of DEFECTS) {
-    const title = `property: validateLayout — a single defect gets its matching code (${defect.code})`
-    it(title, () => {
-      assertProperty(
-        title,
-        fc.property(sampleId, draw, (id, d) => {
-          const l = sampleOf(id)
-          const broken = copyOf(l)
-          defect.apply(broken, d)
-          expect(codesOf(broken), `${l.id} with ${defect.code}`).toContain(defect.code)
-          // the source sample is untouched, so every later run starts clean
-          expect(codesOf(l)).toEqual([])
-        }),
-      )
-    })
+    property(
+      `property: validateLayout — a single defect gets its matching code (${defect.code})`,
+      fc.property(sampleId, draw, (id, d) => {
+        const l = sampleOf(id)
+        const broken = copyOf(l)
+        defect.apply(broken, d)
+        expect(codesOf(broken), `${l.id} with ${defect.code}`).toContain(defect.code)
+        // the source sample is untouched, so every later run starts clean
+        expect(codesOf(l)).toEqual([])
+      }),
+    )
   }
 })

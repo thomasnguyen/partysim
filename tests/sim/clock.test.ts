@@ -2,7 +2,7 @@
 import * as fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
 import { formatClock } from '../../src/sim/clock'
-import { assertProperty } from '../shared/fcConfig'
+import { property } from '../shared/fcConfig'
 
 const CLOCK_TEXT = /^(\d{1,2}):(\d{2}) (am|pm)$/
 
@@ -24,12 +24,10 @@ describe('formatClock', () => {
     expect(formatClock(720)).toBe('12:00 pm')
   })
 
-  it('property: formatClock round-trips a minute of day', () => {
-    assertProperty(
-      'property: formatClock round-trips a minute of day',
-      fc.property(fc.integer({ min: 0, max: 1439 }), (minute) => {
-        expect(readClock(formatClock(minute))).toBe(minute)
-      }),
-    )
-  })
+  property(
+    'property: formatClock round-trips a minute of day',
+    fc.property(fc.integer({ min: 0, max: 1439 }), (minute) => {
+      expect(readClock(formatClock(minute))).toBe(minute)
+    }),
+  )
 })

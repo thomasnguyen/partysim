@@ -31,7 +31,7 @@ tsconfig.json (solution file)
                                                               │
                                                               ▼
                                             tests/<area>/*.test.ts  ◀── imports only Pure_Layers
-                                              tests/shared/fcConfig.ts   (seed, numRuns, assertProperty)  ─┐ frozen after the
+                                              tests/shared/fcConfig.ts   (seed, numRuns, property)  ─┐ frozen after the
                                               tests/shared/arbitraries.ts (invented names, generated edits) ─┘ shared helpers task
                                               tests/<area>/arbitraries.ts (trailer, shop, party, cohost, insight: each area's own)
                                               tests/party/fixtures.ts    (in-memory PartyDb, no localStorage)
@@ -87,7 +87,7 @@ The suite is built in one lane up to a cut point, then five Test_Areas are built
 Layout (mirrors `src/`, per Test_Area):
 
 ```
-tests/shared/fcConfig.ts        FC_SEED, FC_RUNS, assertProperty(name, property, opts?)   (frozen after the Shared_Helpers task)
+tests/shared/fcConfig.ts        property(title, prop, numRuns?)   (frozen after the Shared_Helpers task)
 tests/shared/arbitraries.ts     invented-name and invented-plan-edit generators            (frozen after the Shared_Helpers task)
 tests/sim/clock.test.ts         formatClock
 tests/sim/astar.test.ts         makePathFinder / findPath
@@ -196,32 +196,22 @@ when the counts are written, with `npx vitest run --reporter=json --outputFile=d
 ### 3. tests/shared/fcConfig.ts — the Shared_Config module
 
 ```ts
-import * as fc from 'fast-check'
-
-/** read once; `FC_SEED` lets a CI run or a bug report pin the exact cases a laptop saw */
-export const FC_SEED = process.env.FC_SEED ? Number(process.env.FC_SEED) : 1_803_031_031 // this spec's date, as a seed
-
-/** the default iteration count for a cheap, pure-function property; sim-stepping properties override it down (see below) */
-export const FC_RUNS = process.env.FC_RUNS ? Number(process.env.FC_RUNS) : 120
-
-/**
- * Runs `property` with the shared seed, printing a seed, the failing path, the shrunk counterexample (fast-check's
- * own failure message already carries these) and, appended to it, the exact command that replays the same cases on
- * another machine. `numRuns` defaults to FC_RUNS; a handful of sim-stepping properties pass a smaller one so the
- * whole suite stays under its 60 s budget (documented per property in docs/GATES.md once measured).
- */
-export function assertProperty(title: string, property: fc.IProperty<unknown>, numRuns = FC_RUNS): void {
-  try {
-    fc.assert(property, { seed: FC_SEED, numRuns, endOnFailure: true })
-  } catch (e) {
-    const repro = `FC_SEED=${FC_SEED} npx vitest run -t ${JSON.stringify(title)}`
-    throw new Error(`${(e as Error).message}\nRepro: ${repro}`, { cause: e })
-  }
+// tests/shared/fcConfig.ts exports one function. FC_SEED and FC_RUNS are read once and must be whole numbers
+// (a typo throws instead of running with NaN); the seed defaults to this spec's date, 1_803_031_031, and the runs to 120.
+export function property(title: string, prop: fc.IProperty<unknown>, numRuns = FC_RUNS): void {
+  it(title, () => {
+    try {
+      fc.assert(prop, { seed: FC_SEED, numRuns }) // no endOnFailure: it would turn shrinking off
+    } catch (e) {
+      // FC_RUNS is in the line only when it was set; the title is escaped because -t is a regular expression
+      throw new Error(`${message}\nRepro: FC_SEED=${FC_SEED}[ FC_RUNS=n] npx vitest run -t "<escaped title>"`, { cause: e })
+    }
+  })
 }
 ```
 
 Every property test's title starts with `"property: "` followed by the function under test's name (Requirement 2.6),
-e.g. `'property: formatClock round-trips a minute of day'`, and calls `assertProperty(title, fc.property(...))` so a
+e.g. `'property: formatClock round-trips a minute of day'`, and is registered with `property(title, fc.property(...))`, which also calls `it` so the title is typed once and a
 failure always carries its seed and a one-line repro command (Requirement 2.3), on top of fast-check's own shrunk
 counterexample and failing path.
 
@@ -445,7 +435,7 @@ major version `.nvmrc` names.
 ```
 
 Both are `"type": "command"` (Requirement 11.1: no credits spent), and `npm test`'s own failure output already names
-the failing titles and, for a property, the seed and repro line from `assertProperty` (Requirement 11.4) —  no extra
+the failing titles and, for a property, the seed and repro line from `property` (Requirement 11.4) —  no extra
 formatting needed in the hook itself. The commands have no pipe: `| tail -40` would hide `npm test`'s exit status behind
 `tail`'s own, and Requirement 11.4 needs the non-zero exit.
 
@@ -538,7 +528,7 @@ Nothing in `src/`'s data model changes. The new shapes are all tooling:
 |---|---|---|
 | tsconfig.test.json | TS project config, `noEmit: true`, `include: ["tests"]` | lets `tsc -b` type-check tests/ (Req 1.4) without emitting or joining the bundle |
 | vitest.config.ts | `defineConfig({ test: { environment: 'node', include: [...] } })` | one Node-environment run, `npm test` = `vitest run` |
-| tests/shared/fcConfig.ts | `FC_SEED: number`, `FC_RUNS: number`, `assertProperty(title, property, numRuns?)` | every Property_Test's seed, run count and failure message |
+| tests/shared/fcConfig.ts | `property(title, prop, numRuns?)` | every Property_Test's seed, run count and failure message |
 | tests/party/fixtures.ts | `makeMemoryDb(): PartyDb` | an in-memory `PartyDb` (type imported from `src/party/db.ts`), no `localStorage` |
 | tests/shared/arbitraries.ts | `fc.Arbitrary` values: invented guest names (from `src/sim/names.ts`'s `INVENTED_NAMES`) and generated `Plan_Ops` edit sequences | the only generators shared between Test_Areas; frozen after the Shared_Helpers task, so every area builds fixtures the same invented way (Req 1.9, 16.3) |
 | tests/AREA/arbitraries.ts | `fc.Arbitrary` values for one Test_Area: the Name_Generator (trailer), `ShopState` (shop), contest entries and votes (party), raw replies (cohost) | generators one area uses stay in that area's folder (Req 16.2) |
@@ -847,7 +837,7 @@ tests/trailer/fitCardFallback.test.ts, a file of its own, because the module-lev
 
 ## Error Handling
 
-- **A property fails against unmodified code.** `assertProperty`'s wrapper prints fast-check's own shrunk
+- **A property fails against unmodified code.** `property`'s wrapper prints fast-check's own shrunk
   counterexample and failing path, plus a `Repro:` line with `FC_SEED` set and the exact title to re-run. The title
   and seed go into docs/GATES.md's "Bugs the tests found" section (Requirement 8.4). The owner then judges each one:
   a real bug (the two named in this design's Correctness Properties intro are expected to be judged bugs) gets a fix
@@ -879,10 +869,10 @@ Mutation_Check, and `npm run gates` passes. Concretely, per Test_Area:
   setup), `TRAILER_TOTAL === 22`, `analyze(null, startMin)` (the fixed branch inside Property 31's own generator, kept
   as a named example for clarity), the whitespace-only-`to` case called out in the requirements Introduction (which
   Property 20 already covers generatively, but a named example makes the known bug easy to find in the test output).
-- **Property tests**: every property in Correctness Properties, one `fc.assert` (via `assertProperty`) each, titled
+- **Property tests**: every property in Correctness Properties, one `fc.assert` (via `property`) each, titled
   `"property: <function under test> — <what it checks>"`, minimum 100 iterations by default (`FC_RUNS`, currently
   120). The few properties that step a full `World` end to end (Properties 1, 2, 4) are the expensive ones — each
-  full replay to minute 200 is itself thousands of fixed steps — so they call `assertProperty(title, property, 12)`,
+  full replay to minute 200 is itself thousands of fixed steps — so they call `property(title, prop, 12)`,
   a documented, smaller `numRuns` that still exercises many seeds and layouts while keeping the whole suite inside
   its 60 s budget; every other property keeps the shared default. The actual measured wall-clock time of a full
   `npm test` run, and the date it was measured, go into docs/GATES.md once the suite exists (Requirement 2.5); if the
