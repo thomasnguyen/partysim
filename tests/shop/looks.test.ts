@@ -7,7 +7,7 @@ import { foodKeepOut } from '../../src/sim/places'
 import { CATALOG, linesFor, LOOK_DECOR } from '../../src/shop/catalog'
 import { planDecor, type P2 } from '../../src/shop/decorPlan'
 import { dressPlace, freeSpot, LOOKS, type LookId, type LookResult } from '../../src/shop/looks'
-import { knownBug, property } from '../shared/fcConfig'
+import { property } from '../shared/fcConfig'
 import { courtDecorCase, decorCase, frontDecorCase, layoutAndLook, unpricedYardProps } from './arbitraries'
 
 describe('looks', () => {
@@ -137,13 +137,7 @@ describe('looks', () => {
     }),
   )
 
-  // Fails on unmodified code: dressPlace's front yard puts the look's porch pumpkins at fixed spots either side of the
-  // steps and never asks foodKeepOut, so a food table whose circles or line reach the steps has a pumpkin inside one. The
-  // expectation is the requirement's (6.7) and the doc comment's ("toys keep clear of the food tables in effect"); the
-  // code is wrong. Fix task: 8.5, to be added by the Lead (src/shop/looks.ts).
-  knownBug(
-    'task 8.5',
-    'dressPlace pumpkin-patch front yard',
+  property(
     'property: dressPlace — a toy dressed on the front yard stays out of the food keep-out circles',
     fc.property(decorCase, ({ layout, level, food, look }) => {
       const keep = foodKeepOut(layout, food)
