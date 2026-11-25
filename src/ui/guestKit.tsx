@@ -12,6 +12,11 @@ import { cssVars } from './cssVars'
 import { REDUCED, matches } from './media'
 
 export const firstOf = (name: string) => name.trim().split(/\s+/)[0] ?? ''
+/** what a guest typed as their name: the first word, at most 24 characters, capitalised; '' when they typed nothing */
+export const nameFrom = (typed: string) => {
+  const n = firstOf(typed).slice(0, 24)
+  return n.charAt(0).toUpperCase() + n.slice(1)
+}
 export const sameName = (a: string | null | undefined, b: string | null | undefined) => !!a && !!b && a.trim().toLowerCase() === b.trim().toLowerCase()
 /** the key a disc carries in the DOM (`data-who`), so a guest's own disc can be found and flown (GuestSheet's "I'm in") */
 export const whoKey = (name: string) => firstOf(name).toLowerCase()
@@ -163,8 +168,8 @@ function NameAsk({ onName }: { onName: (name: string, costume: number) => void }
   const [costume, setCostume] = useState(() => myVariant() ?? 0)
   const submit = (e: FormEvent) => {
     e.preventDefault()
-    const n = firstOf(v).slice(0, 24)
-    if (n) onName(n.charAt(0).toUpperCase() + n.slice(1), costume)
+    const n = nameFrom(v)
+    if (n) onName(n, costume)
   }
   return (
     <form className="gadd gadd--name" onSubmit={submit} data-testid="name-ask">
