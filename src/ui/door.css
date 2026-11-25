@@ -1,28 +1,73 @@
-/* the guest's first screen: the name over the front door, one tap to open it. No fill: the house shows through. */
+/* the guest's first screen: the name over the front door, one tap to open it. No fill: the house shows through.
+   The whole screen is the door (.door__hit); the words sit over it and let taps through, all but the name ask. */
 .door {
-  position: fixed; inset: 0; z-index: 8; display: flex; flex-direction: column; align-items: center; justify-content: flex-end;
-  width: 100%; margin: 0; padding: 0 var(--pad) max(14vh, 96px); border: 0; cursor: pointer; font: inherit; color: var(--peach);
+  position: fixed; inset: 0; z-index: 8; color: var(--peach);
   background: linear-gradient(180deg, rgba(20, 9, 17, 0) 40%, rgba(20, 9, 17, .72) 100%);
   text-align: center; transition: opacity var(--dur-quick) var(--ease-glide);
 }
-.door:disabled { cursor: default; }
 .door.is-opening { opacity: 0; }
-.door:focus-visible { outline: 2px solid var(--peach); outline-offset: -8px; }
-.door::before {
+.door__hit { position: absolute; inset: 0; width: 100%; margin: 0; padding: 0; border: 0; background: none; cursor: pointer; font: inherit; color: inherit; }
+.door__hit:disabled { cursor: default; }
+.door__hit:focus-visible { outline: 2px solid var(--peach); outline-offset: -8px; }
+.door__hit::before {
   content: ""; position: absolute; inset: 50%; width: 140px; height: 140px; margin: -70px 0 0 -70px;
   border: 2px solid var(--orange); border-radius: 50%;
   opacity: 0.6; animation: door-pulse var(--dur-base) var(--ease-glide) 0.5s infinite;
 }
-.door:disabled::before { animation: none; opacity: 0; transform: scale(1.1); }
-@media (prefers-reduced-motion: reduce) {
-  .door::before { animation: none; opacity: 0; transform: scale(1.1); }
-}
+.door__hit:disabled::before { animation: none; opacity: 0; transform: scale(1.1); }
 @keyframes door-pulse {
   0%, 100% { transform: scale(1); opacity: 0.6; }
   50% { transform: scale(1.2); opacity: 0.3; }
+}
+
+/* the words: the foot of the screen; lifted clear of an on-screen keyboard (--kb, from visualViewport) while the ask is up */
+.door__words {
+  position: absolute; left: 0; right: 0; bottom: 0; display: flex; flex-direction: column; align-items: center;
+  padding: 0 var(--pad) max(14vh, 96px); pointer-events: none;
+  transform: translateY(min(0px, calc(max(14vh, 96px) - var(--kb, 0px) - 16px)));
+  transition: transform var(--dur-base) var(--ease-glide);
 }
 .door__name {
   max-width: 100%; font-size: clamp(40px, 13vw, 88px); font-weight: 900; line-height: 1; color: var(--clay);
   overflow-wrap: anywhere; text-shadow: 0 2px 18px rgba(0, 0, 0, .45);
 }
+/* a name typed on the door lands on it; the name a link carries is simply there */
+.door__name.is-named { animation: door-name-land var(--dur-arrive) var(--ease-pop) backwards; }
 .door__hint { margin-top: 14px; font-size: 14px; font-weight: 700; letter-spacing: .06em; color: var(--peach-dim); }
+
+/* the name ask: one glass pill, the field and a round go. Peach, never orange: Preview my invite keeps the one orange fill */
+.door__ask {
+  display: flex; align-items: center; gap: 4px; width: min(300px, 100%); margin-top: 18px; padding: 4px 4px 4px 18px;
+  border-radius: var(--r-pill); background: var(--glass-fill); backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur);
+  box-shadow: var(--glass-edge), 0 10px 28px rgba(0, 0, 0, .35); pointer-events: auto;
+  animation: rise-in var(--dur-arrive) var(--ease-glide) .25s backwards;
+  transition: box-shadow var(--dur-quick) var(--ease-glide);
+}
+.door__ask:focus-within { box-shadow: var(--glass-edge), inset 0 0 0 1.5px rgba(255, 227, 207, .42), 0 10px 28px rgba(0, 0, 0, .35); }
+/* 16 px: a smaller field makes iOS zoom the page on focus */
+.door__ask input {
+  flex: 1; min-width: 0; height: 40px; padding: 0; border: 0; background: none; color: var(--peach);
+  font: 800 16px/1.2 var(--font); text-align: left;
+}
+.door__ask input::placeholder { color: var(--peach-faint); }
+.door__ask input:focus-visible { outline: none; }
+.door__go {
+  flex: none; display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 50%;
+  background: rgba(255, 227, 207, .1); color: var(--peach-dim); cursor: pointer;
+  transition: background var(--dur-quick) var(--ease-glide), color var(--dur-quick) var(--ease-glide), transform var(--dur-instant) var(--ease-glide);
+}
+.door__go:not(:disabled) { background: var(--peach); color: var(--ink); }
+.door__go:disabled { cursor: default; }
+.door__go:not(:disabled):active { transform: scale(.92); }
+.door__go:focus-visible { outline: 2px solid var(--peach); outline-offset: 2px; }
+
+@keyframes door-name-land {
+  from { opacity: 0; transform: translateY(10px) scale(.94); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .door__hit::before { animation: none; opacity: 0; transform: scale(1.1); }
+  .door__words { transition: none; }
+  .door__name.is-named, .door__ask { animation: none; }
+}
