@@ -19,11 +19,11 @@ import { PLAN_FILE_ACCEPT, type ReadResult, type Underlay } from '../state/readP
 import { Camera, Check, ChevronDown, Pencil, Upload, X as XIcon } from './icons'
 import { PHONE, useMedia } from './media'
 import { BudgetPills, DatePills, GuestCount, StartPills, nightsAwayLabel } from './nightFields'
-import { FROM_PICTURE, read, sampleFloorPlanFile, underlayFromFile, withDoubts } from './readFlow'
-import { ReadLine, ReadSheet, type Reading } from './PlanReader'
+import { FROM_PICTURE, PHASE_WORDS, read, sampleFloorPlanFile, underlayFromFile, withDoubts } from './readFlow'
+import { ReadStage, type Reading } from './PlanReader'
 import { cssVars } from './cssVars'
 import { DUR_ARRIVE, DUR_HERO, DUR_INSTANT } from './motion'
-import type { PlanMatch } from '../state/planInk'
+import { beginPlanInk, type InkTiming, type PlanMatch } from '../state/planInk'
 import blueprintIcon from '../assets/icons/blueprint.webp'
 import cameraIcon from '../assets/icons/camera.webp'
 import './setup.css'
@@ -170,9 +170,10 @@ const TRACE_NOTE: Record<Extract<ReadResult, { ok: false }>['reason'], string> =
   'too-large': 'The picture was too large to read, so it is under the plan as tracing paper. Drag the walls to match it.',
   failed: 'The reader did not answer. Your picture is under the plan as tracing paper; drag the walls to match it.',
 }
+const NO_PINS: readonly PhotoKind[] = []
 const READ_NOTE = 'Your picture is under the plan. Check the things the reader was not sure of, then Done.'
-/** how long the inked plan and the fading picture share the sheet after a good read */
-const DONE_MS = 2200
+/** the walls rising out of a read picture: longer than the cut into the night, this one is the moment */
+const READ_INK: InkTiming = { hold: 0.45, paper: 0.5, fly: 2 }
 
 function PlanBody({ still, hot, pinned, dragging, onDropped }: { still: boolean; hot: PhotoKind | null; pinned: readonly PhotoKind[]; dragging: boolean; onDropped: () => void }) {
   const layout = useToy((s) => s.layout)
@@ -187,6 +188,8 @@ function PlanBody({ still, hot, pinned, dragging, onDropped }: { still: boolean;
   const [over, setOver] = useState(false)
   // the read in flight; a result for an older one (cancelled, or traced instead) is dropped
   const run = useRef(0)
+  // lets go of the read picture once the reading stage is done with it
+  const held = useRef<(() => void) | null>(null)
   // back from the editor the plan is already drawn; picking another plan draws the new one in
   const artKey = `${layout.id}:${layout.walls.length}`
   const [firstKey] = useState(artKey)
@@ -195,6 +198,8 @@ function PlanBody({ still, hot, pinned, dragging, onDropped }: { still: boolean;
   const toCheck = fromPicture ? plan.corrections.length : 0
   // the user's own plan, drawn on its tile while a sample is showing
   const minePlan = useMemo(() => (plan ? levelOf(compilePlan(plan).layout, 0) : null), [plan])
+  // the stage can leave under a read (the house's arrival takes the screen): let go of its picture then too
+  useEffect(() => () => held.current?.(), [])
   useEffect(() => {
     if (!error) return
     const t = setTimeout(() => setError(null), 5000)
@@ -221,11 +226,12 @@ function PlanBody({ still, hot, pinned, dragging, onDropped }: { still: boolean;
     const id = ++run.current
     const local = await underlayFromFile(f)
     if (run.current !== id) return
-    setReading({ file: f, src: local?.src ?? null, phase: 'preparing', startedAt: Date.now() })
+    setReading({ file: f, pic: local, phase: 'preparing', startedAt: Date.now() })
     const result = await read(f, (phase) => run.current === id && setReading((r) => (r ? { ...r, phase } : r)))
     if (run.current !== id) return
     // the picture shown while reading is released once the sheet is done with it, unless it is the one kept as paper
     const release = (kept: Underlay | null) => local && local.src !== kept?.src && releaseUnderlay(local.src)
+    held.current = null
     if (result.ok) {
       const res = loadPlan(withDoubts(result.plan, result.doubts))
       useEditor.getState().setTrace(result.underlay, READ_NOTE)
@@ -235,11 +241,9 @@ function PlanBody({ still, hot, pinned, dragging, onDropped }: { still: boolean;
         release(result.underlay)
         return
       }
-      setReading((r) => (r ? { ...r, done: true } : r))
-      window.setTimeout(() => {
-        if (run.current === id) setReading(null)
-        release(result.underlay)
-      }, DONE_MS)
+      // the stage holds the picture until the walls have risen out of it (ReadStage calls finish)
+      held.current = () => release(result.underlay)
+      setReading((r) => (r ? { ...r, found: result.underlay } : r))
       return
     }
     setReading(null)
@@ -252,6 +256,29 @@ function PlanBody({ still, hot, pinned, dragging, onDropped }: { still: boolean;
   const cancel = () => {
     run.current++
     setReading(null)
+  }
+
+  /** the reading stage is over: stage 1 comes back with the new house on its sheet */
+  const finish = () => {
+    setReading(null)
+    held.current?.()
+    held.current = null
+  }
+
+  /** the walls rise out of the stage's sheet; null when there is no cut to play */
+  const cut = (svg: SVGSVGElement) => {
+    const s = useToy.getState()
+    const m = s.reducedMotion || s.editing ? null : sheetMatch(svg, READ_INK)
+    if (!m) return null
+    beginPlanInk(m)
+    return m.timing
+  }
+
+  const trace = () => {
+    const r = reading
+    if (!r) return
+    cancel()
+    void underlayFromFile(r.file).then((u) => (u ? traceInstead(u, 'You chose to trace it yourself. Drag the walls onto the picture; the scale is a guess until you fix one room.') : setError('That file has no picture to trace; PNG, JPG or WebP do.')))
   }
 
   const trySample = async () => {
@@ -292,8 +319,8 @@ function PlanBody({ still, hot, pinned, dragging, onDropped }: { still: boolean;
         <i className="setup__tape" aria-hidden="true" />
         {/* on entering the stage the plan draws once the card has landed; a newly picked plan draws at once; while a
             picture is read the ink waits, and when the read lands the walls draw over the fading picture */}
-        {(!reading || reading.done) && <PlanLineArt key={artKey} layout={layout} draw={!(still && artKey === firstKey)} hot={hot} pinned={pinned} />}
-        {reading && <ReadSheet reading={reading} />}
+        {!reading && <PlanLineArt key={artKey} layout={layout} draw={!(still && artKey === firstKey)} hot={hot} pinned={pinned} />}
+        {reading && <ReadStage reading={reading} art={<PlanLineArt key={artKey} layout={layout} draw hot={null} pinned={NO_PINS} />} cut={cut} onTrace={trace} onDone={finish} />}
         {!reading && (
           <small className="setup__scale" aria-hidden="true">
             {layout.width.toFixed(0)} × {layout.depth.toFixed(0)} m
@@ -311,8 +338,8 @@ function PlanBody({ still, hot, pinned, dragging, onDropped }: { still: boolean;
         <div className="setup__plantext">
           {reading ? (
             <>
-              <b>{reading.done ? 'Read from your picture' : 'Reading your floor plan'}</b>
-              {reading.done ? <span>{layout.rooms.length} rooms drawn · the house is rising behind</span> : <ReadLine reading={reading} />}
+              <b>{reading.found ? 'Read from your picture' : 'Reading your floor plan'}</b>
+              <span>{reading.found ? `${layout.rooms.length} rooms drawn` : PHASE_WORDS[reading.phase].title}</span>
             </>
           ) : (
             <>
@@ -321,21 +348,7 @@ function PlanBody({ still, hot, pinned, dragging, onDropped }: { still: boolean;
             </>
           )}
         </div>
-        {reading ? (
-          !reading.done && (
-            <button
-              className="setup__btn"
-              onClick={() => {
-                const r = reading
-                cancel()
-                void underlayFromFile(r.file).then((u) => (u ? traceInstead(u, 'You chose to trace it yourself. Drag the walls onto the picture; the scale is a guess until you fix one room.') : setError('That file has no picture to trace; PNG, JPG or WebP do.')))
-              }}
-              data-testid="setup-read-trace"
-            >
-              <Pencil /> Trace it myself
-            </button>
-          )
-        ) : (
+        {!reading && (
           <button className={`setup__btn${toCheck ? ' setup__btn--check' : ''}`} onClick={() => setEditing(true)} data-testid="setup-fix-plan">
             <Pencil /> {toCheck ? `Check ${toCheck} thing${toCheck === 1 ? '' : 's'}` : mine ? 'Fix the plan' : 'Edit the plan'}
           </button>
@@ -494,8 +507,7 @@ function PlanLineArt({ layout, draw, hot, pinned }: { layout: Layout; draw: bool
  * Where the sheet's plan sits on screen, for the cut into the night (state/planInk.ts): the svg's scale and where plan
  * (0, 0) lands (its viewBox is plan metres, fitted xMidYMid meet), and the paper round it; null when no sheet shows.
  */
-export function sheetMatch(): PlanMatch | null {
-  const svg = document.querySelector<SVGSVGElement>('[data-testid="setup-plan-art"]')
+export function sheetMatch(svg = document.querySelector<SVGSVGElement>('[data-testid="setup-plan-art"]'), timing: InkTiming = { hold: DUR_INSTANT / 1000, paper: DUR_ARRIVE / 1000, fly: DUR_HERO / 1000 }): PlanMatch | null {
   const paper = svg?.closest<HTMLElement>('.setup__planart')
   const canvas = document.querySelector('canvas')
   if (!svg || !paper || !canvas) return null
@@ -510,7 +522,7 @@ export function sheetMatch(): PlanMatch | null {
     x: r.left - c.left + (r.width - vb.width * scale) / 2 - vb.x * scale,
     y: r.top - c.top + (r.height - vb.height * scale) / 2 - vb.y * scale,
     sheet: { x: p.left - c.left, y: p.top - c.top, w: p.width, h: p.height, r: parseFloat(getComputedStyle(paper).borderTopLeftRadius) || 0 },
-    timing: { hold: DUR_INSTANT / 1000, paper: DUR_ARRIVE / 1000, fly: DUR_HERO / 1000 },
+    timing,
   }
 }
 

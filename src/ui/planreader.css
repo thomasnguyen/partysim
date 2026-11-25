@@ -1,67 +1,155 @@
-/* The reading state on the drafting sheet: the picture printed into the paper, a ghost with a pencil walking its
-   edge and leaving a line, and the honest phrase under the sheet. Motion is transforms and opacity only. */
+/* The reading stage: a dropped floor plan takes stage 1. The cards step back, the house blurs behind a veil, the sheet
+   lies large in the middle with the picture printed on it; when the read lands the plan inks in over the picture and the
+   walls rise out of the sheet. Motion is transforms, opacity and (on the veil) backdrop blur only. */
 
-.readsheet {
-  position: absolute; inset: 8px 10px; border-radius: 3px; overflow: visible;
-  animation: setup-fade var(--dur-arrive) var(--ease-glide) both;
+/* stage 1 steps back while a picture is read: the cards, the headline and the readiness line leave, and the scrim
+   lifts so the sheet in the scene is lit exactly as the sheet on the page (the cut between them cannot be seen) */
+.setup__cards, .setup .stage-scrim { transition: opacity var(--dur-arrive) var(--ease-glide), transform var(--dur-stage) var(--ease-glide); }
+.setup:has(.readstage) .setup__cards { opacity: 0; transform: translateY(22px) scale(.985); pointer-events: none; }
+.setup:has(.readstage) .stage-scrim { opacity: 0; }
+.setup:has(.readstage) .stage-hero, .setup:has(.readstage) .setup__ready { animation: readstage-away var(--dur-base) var(--ease-glide) forwards; }
+@keyframes readstage-away { to { opacity: 0; transform: translateY(-8px); } }
+.setup:has(.readstage) .setup__ready { animation-name: readstage-away-mid; }
+@keyframes readstage-away-mid { to { opacity: 0; transform: translate(-50%, -8px); } }
+
+.readstage {
+  position: absolute; inset: 0; z-index: 6;
+  display: grid; grid-template-rows: 1fr auto auto auto 1.15fr; justify-items: center; row-gap: 18px;
+  padding: 84px 16px 24px;
 }
-/* the picture prints into the cream: multiply drops the scan's white so the ink sits on the paper, not on a white card */
-.readsheet__pic {
-  position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; mix-blend-mode: multiply; opacity: .92;
-  filter: saturate(.7) contrast(1.05); transition: opacity 1.4s var(--ease-glide);
+.readstage__veil {
+  position: absolute; inset: 0;
+  background:
+    radial-gradient(70% 62% at 50% 46%, rgba(34, 16, 30, .5) 0%, rgba(16, 7, 14, .86) 100%);
+  backdrop-filter: blur(14px) saturate(.8); -webkit-backdrop-filter: blur(14px) saturate(.8);
+  animation: setup-fade var(--dur-stage) var(--ease-glide) both;
 }
+
+.readstage__title {
+  grid-row: 2; position: relative; margin: 0;
+  font-size: clamp(22px, 2.6vw, 34px); font-weight: 900; letter-spacing: -.02em; color: var(--peach);
+  animation: settle var(--dur-arrive) var(--ease-pop) both;
+}
+
+/* the sheet: stage 1's drafting paper, four times the size */
+.readstage .readstage__paper {
+  grid-row: 3; width: min(820px, 100%); height: min(54vh, 480px);
+  animation: none; transform-origin: 50% 50%;
+  box-shadow: 0 2px 0 rgba(0, 0, 0, .28), 0 30px 60px -18px rgba(0, 0, 0, .75), inset 0 0 0 1px rgba(90, 45, 75, .12);
+}
+.readstage__clip { position: absolute; inset: 0; overflow: hidden; border-radius: inherit; }
+/* the picture prints into the cream: multiply drops the scan's white so its ink sits on the paper, not on a white card */
+.readstage__pic {
+  position: absolute; max-width: none; transform-origin: 0 0; mix-blend-mode: multiply; opacity: .94;
+  filter: saturate(.7) contrast(1.05);
+  animation: setup-fade var(--dur-stage) var(--ease-glide) backwards; animation-delay: 160ms;
+  transition: transform 620ms var(--ease-glide), opacity 900ms var(--ease-glide) 1300ms;
+}
+/* found: the picture slides into register under the plan, then thins away as the ink takes over */
+.readstage.is-found .readstage__pic { opacity: 0; }
 /* a PDF has no picture yet: the file sits on the sheet as a rolled plan with its name */
-.readsheet__file { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 6px; color: var(--pen-dim); font-size: 12.5px; font-weight: 750; }
-.readsheet__file img { width: 64px; height: 64px; object-fit: contain; filter: drop-shadow(0 6px 8px rgba(0, 0, 0, .25)); }
-.readsheet__file span { max-width: 240px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-/* the read came back: the picture thins out under the inked plan, then the sheet is paper again */
-.readsheet.is-done .readsheet__pic { opacity: .22; }
+.readstage__file { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 8px; color: var(--pen-dim); font-size: 14px; font-weight: 750; }
+.readstage__file img { width: 84px; height: 84px; object-fit: contain; filter: drop-shadow(0 6px 8px rgba(0, 0, 0, .25)); }
+.readstage__file span { max-width: 320px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-/* the pencil line: a dashed plum loop drawn around the sheet and lifted again, in step with the ghost */
-.readsheet__trail { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
-.readsheet__trail rect {
-  fill: none; stroke: var(--pen); stroke-opacity: .5; stroke-width: 1.6px; stroke-linecap: round; stroke-dasharray: 1 1;
-  animation: read-trail 7s linear infinite;
+/* the lamp: a warm band that passes over the sheet while the reader works, the way a scanner's light does */
+.readstage__lamp {
+  position: absolute; top: 0; bottom: 0; left: 0; width: 34%;
+  background: linear-gradient(90deg, rgba(255, 201, 63, 0) 0%, rgba(255, 201, 63, .2) 62%, rgba(255, 224, 138, .5) 96%, rgba(255, 201, 63, 0) 100%);
+  mix-blend-mode: multiply; transform: translateX(-110%);
+  animation: read-lamp 2.6s cubic-bezier(.45, 0, .55, 1) infinite; animation-delay: 700ms;
 }
-.readsheet--drawing .readsheet__trail rect { stroke: var(--sun); stroke-opacity: .9; }
+.readstage__lamp::after { content: ''; position: absolute; top: 0; bottom: 0; right: 3%; width: 2px; background: var(--sun); opacity: .75; }
+@keyframes read-lamp { from { transform: translateX(-110%); } to { transform: translateX(300%); } }
+
+/* the pencil line: a dashed plum loop drawn round the sheet and lifted again, in step with the ghost */
+.readstage__walk { position: absolute; inset: 0; pointer-events: none; animation: setup-fade var(--dur-arrive) var(--ease-glide) both; animation-delay: 620ms; }
+.readstage__trail { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.readstage__trail rect {
+  fill: none; stroke: var(--pen); stroke-opacity: .5; stroke-width: 1.8px; stroke-linecap: round; stroke-dasharray: 1 1;
+  animation: read-trail 9s linear infinite;
+}
+.readstage--drawing .readstage__trail rect { stroke: var(--sun); stroke-opacity: .9; }
 @keyframes read-trail { 0% { stroke-dashoffset: 1; } 50% { stroke-dashoffset: 0; } 50.01% { stroke-dasharray: 1 1; stroke-dashoffset: 0; } 100% { stroke-dashoffset: -1; } }
-
-/* the ghost: 54 px of clay walking the same loop the line draws (the sheet's width and height arrive as --sw/--sh),
-   with a bob, leaning into each straight; its two frames swap so the pencil works */
-.readsheet__ghost {
-  position: absolute; left: 0; top: 0; width: 54px; height: 54px; margin: -27px 0 0 -27px;
-  animation: read-orbit 7s linear infinite;
-  filter: drop-shadow(0 6px 6px rgba(40, 15, 30, .35));
+/* the ghost: clay walking the loop the line draws (the sheet's size arrives as --sw/--sh), its two frames swapping so the
+   pencil works */
+.readstage__ghost {
+  position: absolute; left: 0; top: 0; width: 76px; height: 76px; margin: -38px 0 0 -38px;
+  animation: read-orbit 9s linear infinite;
+  filter: drop-shadow(0 8px 8px rgba(40, 15, 30, .4));
 }
-.readsheet__frame { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; animation: read-frames .7s steps(1) infinite; }
-.readsheet__frame--b { animation-delay: -.35s; }
+.readstage__frame { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; animation: read-frames .7s steps(1) infinite; }
+.readstage__frame--b { animation-delay: -.35s; }
 @keyframes read-frames { 0%, 49.9% { opacity: 1; } 50%, 100% { opacity: 0; } }
-/* the four corners of the trail (5%,7% to 95%,93% of the sheet), the pencil tip on the line: the ghost's base is its
-   bottom centre, so it sits a little above and inside the line */
 @keyframes read-orbit {
-  0%   { transform: translate(calc(var(--sw) * .05), calc(var(--sh) * .07 - 14px)) rotate(4deg); }
-  25%  { transform: translate(calc(var(--sw) * .95), calc(var(--sh) * .07 - 14px)) rotate(-4deg); }
-  50%  { transform: translate(calc(var(--sw) * .95), calc(var(--sh) * .93 - 14px)) rotate(4deg); }
-  75%  { transform: translate(calc(var(--sw) * .05), calc(var(--sh) * .93 - 14px)) rotate(-4deg); }
-  100% { transform: translate(calc(var(--sw) * .05), calc(var(--sh) * .07 - 14px)) rotate(4deg); }
+  0%   { transform: translate(calc(var(--sw) * .025), calc(var(--sh) * .04 - 18px)) rotate(4deg); }
+  25%  { transform: translate(calc(var(--sw) * .975), calc(var(--sh) * .04 - 18px)) rotate(-4deg); }
+  50%  { transform: translate(calc(var(--sw) * .975), calc(var(--sh) * .96 - 18px)) rotate(4deg); }
+  75%  { transform: translate(calc(var(--sw) * .025), calc(var(--sh) * .96 - 18px)) rotate(-4deg); }
+  100% { transform: translate(calc(var(--sw) * .025), calc(var(--sh) * .04 - 18px)) rotate(4deg); }
 }
 
-/* the line under the sheet: a lit bead that breathes, the phase, the seconds, the truth about the wait */
-.readline { display: flex; flex-direction: column; gap: 1px; min-width: 0; font-size: 13px; font-weight: 650; color: var(--peach-dim); font-variant-numeric: tabular-nums; }
-.readline__row { display: inline-flex; align-items: center; gap: 7px; min-width: 0; }
-.readline__words { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; animation: readline-in var(--dur-arrive) var(--ease-glide) both; }
-.readline__words em { font-style: normal; color: var(--peach-faint); }
-.readline__sub { padding-left: 14px; font-size: 12px; font-weight: 600; color: var(--peach-faint); animation: readline-in var(--dur-arrive) var(--ease-glide) both; animation-delay: 60ms; }
-@keyframes readline-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
-.readline__dot { flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--peach-dim); animation: readline-breathe 1.1s ease-in-out infinite alternate; }
-.readline__dot--reading { background: var(--moon); }
-.readline__dot--drawing { background: var(--sun); }
-@keyframes readline-breathe { from { opacity: .4; transform: scale(.85); } to { opacity: 1; transform: scale(1.1); } }
+/* found: each room lights gold once as its walls are inked, in the order the names are lettered */
+.readstage__rooms { position: absolute; inset: 8px 10px; width: calc(100% - 20px); height: calc(100% - 16px); overflow: visible; pointer-events: none; }
+.readstage__rooms rect {
+  fill: var(--sun); opacity: 0; transform-box: fill-box; transform-origin: 50% 50%;
+  animation: read-room 900ms var(--ease-glide) both; animation-delay: calc(700ms + var(--i) * 150ms);
+}
+@keyframes read-room { 0% { opacity: 0; transform: scale(.9); } 22% { opacity: .5; transform: scale(1); } 100% { opacity: 0; transform: scale(1); } }
+/* the names pop as their room lights, not all at once */
+.readstage .planart.draw .planart__names text, .readstage .planart.draw .planart__glyph {
+  transform-box: fill-box; transform-origin: 50% 50%;
+  animation: read-name var(--dur-arrive) var(--ease-pop) both; animation-delay: calc(820ms + var(--i, 0) * 150ms);
+}
+@keyframes read-name { from { opacity: 0; transform: scale(.6); } to { opacity: 1; transform: none; } }
+
+/* under the sheet: the three phases the reader reports, as beads on one line */
+.readstage__foot { grid-row: 4; position: relative; display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 10px 18px; min-height: 40px; max-width: 100%; }
+.readstage__steps {
+  display: flex; align-items: center; gap: 6px; margin: 0; padding: 6px 8px; list-style: none; border-radius: var(--r-pill);
+  background: var(--glass-fill); box-shadow: var(--glass-edge); backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur);
+  font-size: 13.5px; font-weight: 750; color: var(--peach-faint); font-variant-numeric: tabular-nums;
+  animation: settle var(--dur-arrive) var(--ease-pop) both; animation-delay: 200ms;
+}
+.readstage__steps li { display: inline-flex; align-items: center; gap: 7px; height: 28px; padding: 0 12px 0 8px; border-radius: var(--r-pill); white-space: nowrap; transition: color var(--dur-base) var(--ease-glide), background-color var(--dur-base) var(--ease-glide); }
+.readstage__steps li.is-now { color: var(--peach); background: rgba(255, 227, 207, .09); }
+.readstage__steps li.is-done { color: var(--peach-dim); }
+.readstage__steps em { font-style: normal; color: var(--peach-faint); }
+.readstage__bead { flex: none; display: grid; place-items: center; width: 16px; height: 16px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px rgba(255, 227, 207, .3); color: #2a1123; }
+.is-now > .readstage__bead { box-shadow: none; background: var(--moon); animation: read-breathe 1.1s ease-in-out infinite alternate; }
+.is-done > .readstage__bead { box-shadow: none; background: var(--sun); animation: tick-pop var(--dur-arrive) var(--ease-pop) both; }
+@keyframes read-breathe { from { opacity: .45; transform: scale(.7); } to { opacity: 1; transform: scale(.95); } }
+.readstage__sub { font-size: 13px; font-weight: 650; color: var(--peach-faint); animation: setup-fade var(--dur-arrive) var(--ease-glide) both; }
+.readstage__trace { animation: setup-fade var(--dur-arrive) var(--ease-glide) both; animation-delay: 300ms; }
+.readstage__tally {
+  display: inline-flex; align-items: center; gap: 9px; margin: 0; height: 40px; padding: 0 18px; border-radius: var(--r-pill);
+  background: var(--glass-fill); box-shadow: var(--glass-edge); backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur);
+  font-size: 14px; font-weight: 700; color: var(--peach-dim); font-variant-numeric: tabular-nums;
+  animation: settle var(--dur-arrive) var(--ease-pop) both; animation-delay: 900ms;
+}
+.readstage__tally b { color: var(--peach); font-weight: 850; }
+.readstage__tally i { font-style: normal; color: var(--peach-faint); }
+
+/* the walls rise: the veil and the words lift off first, then the page's sheet gives way to the scene's own, which
+   lies on the same pixels */
+.readstage.is-leaving { pointer-events: none; }
+.readstage.is-leaving .readstage__veil { animation: readstage-lift var(--dur-base) var(--ease-glide) forwards; }
+@keyframes readstage-lift { to { opacity: 0; } }
+.readstage.is-leaving .readstage__title, .readstage.is-leaving .readstage__foot { animation: readstage-away var(--dur-base) var(--ease-glide) forwards; }
+.readstage.is-leaving--scene .readstage__paper { visibility: hidden; }
+.readstage .setup__scale { animation: setup-fade var(--dur-arrive) var(--ease-glide) both; animation-delay: 900ms; }
+
+@media (max-width: 720px) {
+  .readstage { padding: 72px 12px 20px; row-gap: 14px; }
+  .readstage .readstage__paper { height: min(40vh, 300px); }
+  .readstage__steps { flex-direction: column; align-items: stretch; border-radius: 18px; padding: 8px; }
+  .readstage__ghost { width: 54px; height: 54px; margin: -27px 0 0 -27px; }
+  .readstage__tally { font-size: 13px; padding: 0 14px; }
+}
 
 @media (prefers-reduced-motion: reduce) {
-  .readsheet, .readsheet__trail rect, .readsheet__ghost, .readsheet__frame, .readline__words, .readline__sub, .readline__dot { animation: none; }
-  .readsheet__trail rect { stroke-dashoffset: 0; }
-  .readsheet__ghost { transform: translate(calc(var(--sw) * .95), calc(var(--sh) * .93 - 14px)); }
-  .readsheet__frame--b { opacity: 0; }
-  .readsheet__pic { transition: none; }
+  .readstage__veil, .readstage__title, .readstage__pic, .readstage__lamp, .readstage__rooms rect, .readstage__steps, .readstage__bead, .readstage__sub, .readstage__trace, .readstage__tally,
+  .readstage .planart.draw .planart__names text, .readstage .planart.draw .planart__glyph { animation: none; }
+  .readstage__lamp { display: none; }
+  .readstage__pic, .setup__cards, .setup .stage-scrim { transition: none; }
 }
