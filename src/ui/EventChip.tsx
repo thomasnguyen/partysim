@@ -226,6 +226,11 @@ export function EventPin({ ev, pxPerMin, startMin, active, selected, onSelect, o
         setDragAt(null)
         onDrag(null)
       }}
+      // Enter or Space on a focused pin is a click with detail 0: open (or close) its editor. A mouse or touch click has
+      // detail 1 or more and was already handled on pointer up, so it is ignored here
+      onClick={(e) => {
+        if (e.detail === 0) onSelect()
+      }}
     >
       <EventGlyph icon={ev.icon} size={15} />
     </button>
