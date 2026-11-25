@@ -2,6 +2,7 @@
 // room's light as the brush crosses it, with the night held still under it, and its release commits every changed room
 // as one same-seed replay (commitPaint in state/roomLightBeat.ts).
 import { create } from 'zustand'
+import { roomPhrase } from '../layout/derive'
 import type { RoomLight } from '../layout/types'
 import { commitPaint } from './roomLightBeat'
 import { roomLight, useToy } from './store'
@@ -73,7 +74,7 @@ export function endStroke() {
   const sky = s.skyHold
   commitPaint(ids, stroke.light)
   if (sky !== null) useToy.setState({ skyHold: sky })
-  const names = ids.map((id) => s.layout.rooms.find((r) => r.id === id)?.name.toLowerCase() ?? '').filter(Boolean)
+  const names = ids.map((id) => s.layout.rooms.find((r) => r.id === id)?.name ?? '').filter(Boolean).map(roomPhrase)
   const list = names.length < 3 ? names.join(' and ') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`
   useLightBrush.setState({ note: { text: `${LIGHT_NAME[stroke.light]}: the ${list}`, n: ++notes } })
 }

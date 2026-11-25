@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useToy } from '../state/store'
 import { useInsight } from '../insight/store'
+import { roomPhrase } from '../layout/derive'
 import type { PropKind } from '../layout/types'
 import { EventLibrary } from './EventLibrary'
 import { ShopList } from './ShopList'
@@ -83,7 +84,7 @@ export function BuildRail() {
     if (!p) return
     shownId.current = lastPlacedId
     const room = layout.rooms.find((r) => r.id === p.roomId)
-    setDropped({ text: `Dropped a ${TOYS.find((t) => t.kind === p.kind)?.one ?? p.kind} in the ${room?.name.toLowerCase() ?? 'room'}`, id: p.id })
+    setDropped({ text: `Dropped a ${TOYS.find((t) => t.kind === p.kind)?.one ?? p.kind} in the ${room ? roomPhrase(room.name) : 'room'}`, id: p.id })
     window.clearTimeout(hintTimer.current)
     hintTimer.current = window.setTimeout(() => setDropped(null), 5000)
   }, [lastPlacedId, props, layout])
