@@ -249,15 +249,20 @@ the requirements Introduction: `compilePlan` on lanterncourt (Property 12) and `
     - _Requirements: 8.1, 8.3_
 
 - [ ] 10. Test area: Jack's reply checker (cohost lane)
-  - [ ] 10.1 Reply checker tests in tests/cohost/validate.test.ts
+  - [x] 10.1 Reply checker tests in tests/cohost/validate.test.ts
     - Arbitrary JSON values (nested, with markup and markdown in strings) plus a fixed invented set of inputs, in tests/cohost/arbitraries.ts.
     - **Property 29: Jack's reply never throws and is always clean text**
     - **Property 30: Jack's action is always one of the six, or none**
     - **Validates: Requirements 7.6, 7.7, 7.8, 7.9**
     - _Requirements: 2.6, 2.7, 7.6, 7.7, 7.8, 7.9, 16.2_
-  - [ ] 10.2 Mutation_Check for the cohost area
+    - Notes: `tests/cohost/validate.test.ts` (17 tests: 11 named examples, 4 properties, and 2 `knownBug` tests, one of them a one-run named case) and `tests/cohost/arbitraries.ts` (arbitrary nested JSON with markup, raw replies, offer sentences, five fixed invented nights). Properties: `cleanSay` plain text of at most 60 words for any value; `parseReply` never throws and is null or plain text (Property 29); the action is one of the six with a known look and known presets and can apply (Property 30); an unknown id beside a sentence that offers nothing gives no action (Property 30, with sentences that name a speaker, a second bar or a preset with a time but have no offer verb, so the offer-word gate is tested). The catch that returns null is reached only by a non-JSON value, so a named example passes a getter that throws. **Property 29 found a bug on unmodified code**: seed 1803031031, path `245:1:6` (400 runs), counterexample `How about beer pong at 11pm.` plus 53 filler words on the night with an event every hour; `parseReply` returned a `say` of 61 words. Named case: a 63-word say with `7:15pm` on a night starting 6 pm gives 61 words. Judgement: the code is wrong, not the expectation (the type's own comment and Requirement 7.6 say at most 60), so both tests are committed as `knownBug` expecting `has 61 words`, until task 10.3. Record: `docs/local/evidence/quality-gates/known-bugs/cohost-moved-time-60-words.txt`.
+  - [x] 10.2 Mutation_Check for the cohost area
     - Mutate one line in `src/cohost/validate.ts` (for example raise the 60-word limit), see a test fail, restore. Record it in the lane's report; the Lead copies it into docs/GATES.md.
     - _Requirements: 8.1, 8.3_
+    - Notes: three mutations, each restored with `git checkout -- src/cohost/validate.ts`, `git diff -- src` empty after each. Output in `docs/local/evidence/quality-gates/mutations/cohost.txt`. (1) `validate.ts:9` `SAY_WORDS_MAX = 60` to `61`: fails "keeps exactly 60 words and cuts 61 to 60" (`expected 61 to be 60`) and "property: cleanSay returns plain text of at most 60 words for any value" (`has 61 words`). (2) `validate.ts:66` `if (!OFFERING.test(s)) return null` to `if (false) return null`: fails "property: parseReply returns no action for an unknown id beside a sentence that offers nothing" (`expected { id: 'add-events', …(1) } to be null`, after 5 tests). (3) `validate.ts:136` `} catch {` to `} catch (e) { throw e`: fails "returns null when reading the reply throws" (`Error: boom`).
+  - [ ] 10.3 Fix the moved-time rewrite so `say` stays at 60 words
+    - `parseReply` rewrites a moved time ("7:15pm", one word) as the time the card shows ("7:30 pm", two words) after `cleanSay` cut at 60 words, so `say` can reach 61 or more. Change only `src/cohost/validate.ts` so the 60-word limit holds after the rewrite, in its own commit with the seed and the counterexample in the message, then turn the two `knownBug` tests in `tests/cohost/validate.test.ts` into `property` and a plain example.
+    - _Requirements: 7.6, 8.5_
 
 - [ ] 11. Test area: the flow insight (insight lane), and the merge check
   - [ ] 11.1 Insight tests in tests/insight/analyze.test.ts
