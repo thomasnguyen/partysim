@@ -21,6 +21,17 @@ const FC_RUNS = readWhole('FC_RUNS', 120)
 /** a title as a `-t` pattern: vitest reads it as a regular expression */
 const asPattern = (title: string): string => title.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 
+/** runs the property with the shared seed; a failure carries the replay command */
+function run(title: string, prop: fc.IProperty<unknown>, numRuns: number): void {
+  try {
+    fc.assert(prop, { seed: FC_SEED, numRuns })
+  } catch (e) {
+    const runs = process.env.FC_RUNS ? ` FC_RUNS=${FC_RUNS}` : ''
+    const repro = `FC_SEED=${FC_SEED}${runs} npx vitest run -t ${JSON.stringify(asPattern(title))}`
+    throw new Error(`${e instanceof Error ? e.message : String(e)}\nRepro: ${repro}`, { cause: e })
+  }
+}
+
 /**
  * Registers one Property_Test with the shared seed. The title is typed once, so the `-t` in the Repro line is the
  * title vitest prints. fast-check's own message already holds the seed, the failing path and the shrunk
@@ -28,13 +39,14 @@ const asPattern = (title: string): string => title.replace(/[.*+?^${}()|[\]\\]/g
  * it was set).
  */
 export function property(title: string, prop: fc.IProperty<unknown>, numRuns = FC_RUNS): void {
-  it(title, () => {
-    try {
-      fc.assert(prop, { seed: FC_SEED, numRuns })
-    } catch (e) {
-      const runs = process.env.FC_RUNS ? ` FC_RUNS=${FC_RUNS}` : ''
-      const repro = `FC_SEED=${FC_SEED}${runs} npx vitest run -t ${JSON.stringify(asPattern(title))}`
-      throw new Error(`${e instanceof Error ? e.message : String(e)}\nRepro: ${repro}`, { cause: e })
-    }
-  })
+  it(title, () => run(title, prop, numRuns))
+}
+
+/**
+ * A property that fails on unmodified code, committed as `it.fails` so the suite stays green until its fix lands.
+ * `until` names the fix ("task 5.1"). When the fix is in, change the call back to `property`: an `it.fails` whose
+ * property passes is itself a failure, so a fix cannot go unnoticed.
+ */
+export function knownBug(until: string, title: string, prop: fc.IProperty<unknown>, numRuns = FC_RUNS): void {
+  it.fails(`${title} [fails until ${until}]`, () => run(title, prop, numRuns))
 }
