@@ -115,8 +115,24 @@ export function JumpStrip({ card, stick }: { card: RefObject<HTMLElement | null>
     const el = card.current?.querySelector<HTMLElement>(`[data-section="${JUMPS[i].id}"]`)
     if (!el) return
     setActive(i)
-    lock.current = performance.now() + 900
+    lock.current = performance.now() + 950
     el.scrollIntoView({ behavior: matches(REDUCED) ? 'auto' : 'smooth', block: 'start' })
+    // measure again after scroll settles to ensure the right tab stays lit
+    window.setTimeout(() => {
+      if (card.current && stick.current) {
+        const scroller = scrollParent(card.current)
+        const top = stick.current.getBoundingClientRect().bottom
+        const left = scroller ? scroller.scrollHeight - scroller.clientHeight - scroller.scrollTop : Infinity
+        const view = scroller ? scroller.getBoundingClientRect().bottom - top : 0
+        const line = top + 56 + Math.max(0, view * 0.6 - left)
+        let k = -1
+        JUMPS.forEach((j, idx) => {
+          const section = card.current?.querySelector(`[data-section="${j.id}"]`)
+          if (section && section.getBoundingClientRect().top <= line) k = idx
+        })
+        setActive(k)
+      }
+    }, 950)
   }
   return (
     <nav className={`jump${active >= 0 ? ' has-active' : ''}`} style={cssVars({ '--k': Math.max(0, active), '--n': JUMPS.length })} aria-label="Jump to" data-testid="jump-strip">
@@ -512,6 +528,16 @@ function Wall({ w }: { w: Who }) {
   const [v, setV] = useState('')
   const fresh = useFresh(comments.map((c) => c.id))
   const list = useMemo(() => [...comments].sort((a, b) => a.at.localeCompare(b.at)).slice(-30), [comments])
+  const listRef = useRef<HTMLOListElement>(null)
+  
+  // scroll the newest post into view when it's added
+  useEffect(() => {
+    const newestItem = listRef.current?.querySelector('.wall__item.is-fresh:last-child')
+    if (newestItem) {
+      newestItem.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    }
+  }, [list])
+  
   const post = (e: FormEvent) => {
     e.preventDefault()
     const text = v.trim().slice(0, 160)
@@ -523,7 +549,7 @@ function Wall({ w }: { w: Who }) {
   }
   return (
     <Section id="wall" label="Wall" status={comments.length ? `${comments.length}` : undefined} help="Everyone going reads this.">
-      <ol className="wall" data-testid="wall-list">
+      <ol ref={listRef} className="wall" data-testid="wall-list">
         {list.map((c, i) => (
           <li key={c.id} className={`wall__item${fresh(c.id) ? ' is-fresh' : ''}`} style={cssVars({ '--i': i })}>
             <Disc name={c.by} />
