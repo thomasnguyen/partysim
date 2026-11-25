@@ -88,6 +88,9 @@ function StockSheet() {
           <div className="stock__against" data-testid="stock-against">
             {over ? (
               <span className="over">{cents(summary.total - summary.budget)} over the {cents(summary.budget)} budget</span>
+            ) : summary.pricedCount === 0 ? (
+              // nothing counted yet: "$400.00 under" would claim a saving the sheet cannot back
+              <span>Nothing priced yet to set against the {cents(summary.budget)} budget</span>
             ) : (
               <span>{cents(summary.budget - summary.total)} under the {cents(summary.budget)} budget</span>
             )}
