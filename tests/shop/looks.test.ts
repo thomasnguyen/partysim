@@ -2,8 +2,9 @@
 import * as fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
 import { siteOf } from '../../src/layout/derive'
-import type { Layout } from '../../src/layout/types'
-import { foodKeepOut } from '../../src/sim/places'
+import { layouts } from '../../src/layout/samples'
+import type { Layout, PlacedYardProp } from '../../src/layout/types'
+import { foodKeepOut, foodPlaceable } from '../../src/sim/places'
 import { CATALOG, linesFor, LOOK_DECOR } from '../../src/shop/catalog'
 import { planDecor, type P2 } from '../../src/shop/decorPlan'
 import { dressPlace, freeSpot, LOOKS, type LookId, type LookResult } from '../../src/shop/looks'
@@ -105,6 +106,33 @@ describe('looks', () => {
       }
     }),
   )
+
+  it('planDecor — a hay stack with a bale inside a food keep-out circle goes to the next corner or is left out', () => {
+    // The property above puts tables on whole metres, where the cleared-cell test already turns the stack away. Here a
+    // table goes on every quarter metre near the stack's own corner, and only the tables whose circle holds one of its
+    // bale centres count: the stack is checked by the bale test alone there.
+    let inCircle = 0
+    for (const layout of layouts) {
+      for (const level of [1, 2, 3] as const) {
+        const bales = planDecor(layout, level, []).hay
+        expect(bales.length, `${layout.id} at level ${level} has a hay stack with no table out`).toBeGreaterThan(0)
+        const near = (x: number, y: number) => bales.some((b) => Math.hypot(b.x - x, b.y - y) < 3)
+        const site = siteOf(layout)
+        for (let y = site.y; y <= site.y + site.d; y += 0.25) {
+          for (let x = site.x; x <= site.x + site.w; x += 0.25) {
+            if (!near(x, y) || !foodPlaceable(layout, x, y)) continue
+            const food: PlacedYardProp[] = [{ id: 'food-0', kind: 'food', x, y, yaw: 0, seed: 0.5 }]
+            const keep = foodKeepOut(layout, food)
+            if (!bales.some((b) => keep.some((c) => Math.hypot(b.x - c.x, b.y - c.y) < c.r))) continue
+            inCircle++
+            for (const b of planDecor(layout, level, food).hay) clearOf(`hay bale on ${layout.id} at level ${level}, table at (${x}, ${y})`, [b.x, b.y], keep)
+          }
+        }
+      }
+    }
+    // a table that puts a bale inside a circle exists on every sample, so this cannot pass by never meeting one
+    expect(inCircle).toBeGreaterThan(0)
+  })
 
   property(
     'property: dressPlace, freeSpot — a toy dressed on the back yard, or one more placed on either yard, stays out of the food keep-out circles',
