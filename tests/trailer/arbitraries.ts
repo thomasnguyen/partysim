@@ -78,6 +78,8 @@ export const nameArb: fc.Arbitrary<string> = fc
   .oneof(
     fc.array(fc.oneof({ weight: 9, arbitrary: letter }, { weight: 1, arbitrary: fc.constant(' ') }), { minLength: 1, maxLength: 40 }),
     fc.array(letter, { minLength: 1, maxLength: 40 }),
+    // fast-check draws short strings first; this keeps long single words (the ones that shrink and hyphenate) common
+    fc.array(letter, { minLength: 22, maxLength: 40 }),
   )
   .map((cs) => cs.join(''))
   .filter((s) => s.trim() !== '')
