@@ -8,7 +8,7 @@ PartySim turns a host's floor plan into a 3D house, runs a simulated Halloween p
 2. Tap the sun or moon in the top pill. The house turns from day to night, room by room.
 3. Tap **Flow** on the left rail. A sentence names the night's worst spot (for example the drinks line) and offers a fix. Tap it and the same night replays.
 4. Tap **Shop**. The list shows real products for what is in the house, with prices and a total against a budget.
-5. Open https://partysim.app/?invite=1&to=Priya on a phone, or a narrow window. That is the guest page: a name on the front door, then the trailer and an RSVP.
+5. Open https://partysim.app/?invite=1&to=Mabel on a phone, or a narrow window. That is the guest page: a name on the front door, then the trailer and an RSVP.
 
 ## Potential Impact
 
@@ -70,9 +70,6 @@ Run each from the repo root.
 | Powers | `ls .kiro/powers \| wc -l` | 2 |
 | MCP servers | `node -p "Object.keys(require('./.kiro/settings/mcp.json').mcpServers).length"` | 1 |
 | Roadmap briefs | `ls .kiro/roadmap/p1 .kiro/roadmap/p2 .kiro/roadmap/p3 \| grep -c '\.md$'` | 81 |
-| Commits with a Kiro co-author line | `git log --format=%B \| grep -c 'Co-Authored-By: Kiro'` | 42 |
-
-The commit count is for this branch's history and grows as commits are added.
 
 ## What Kiro did not do
 
@@ -80,4 +77,4 @@ The commit count is for this branch's history and grows as commits are added.
 - The simulation is illustrative. `.kiro/steering/product.md` says its numbers are captions and not predictions. Correctness properties are written in specs, but `scripts/sim-props.mjs` checks only some of them. The rest are checked by hand.
 - The evidence screenshots the reviewer agent cites live in `docs/local/`, which is gitignored, so they are not in the repo.
 - The floor plan reader and Jack the co-host call a model through Convex and need keys set on the deployment (`README.md`, "Run it locally"). Without keys, Jack answers from a script (`src/cohost/scripted.ts`) and the plan reader is off.
-- This file's live-site steps are taken from the README and the test ids in `src/`. I did not drive https://partysim.app while writing it.
+- The five live-site steps in this file were written from the README and the test ids in `src/`, not by driving https://partysim.app.
