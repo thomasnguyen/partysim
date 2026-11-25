@@ -207,7 +207,7 @@ function GuestCard({ to, date, startMin, events, cover, live, where }: { to: str
         </div>
         {w.asking === 'rsvp' && w.ask}
         {whoOpen && <WhoList me={w.who} />}
-        {live && <HauntSomeone />}
+        {live && !past && <HauntSomeone />}
         <GuestSections w={w} startMin={startMin} />
         <GuestPoster name={to} />
         {/* the open is recorded in the same party record as the replies, so the host sees it only when the replies reach them */}
