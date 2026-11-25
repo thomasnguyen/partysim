@@ -345,7 +345,12 @@
   .inv__phone::before, .inv__phone::after, .inv__island, .inv__glass { display: none; }
   .inv__screen { height: auto; border-radius: 0; overflow: visible; }
   .inv .gcard__cover { border-radius: 22px 22px 0 0; }
-  .inv__side { position: static; order: 3; transform: none; width: auto; margin: 16px var(--pad) 0; animation-name: inv-fade-in; }
+  /* on a phone the side runs over the lit house: it takes Pulse's glass so its small print stays readable */
+  .inv__side {
+    position: static; order: 3; transform: none; width: auto; margin: 16px var(--pad) 0; animation-name: inv-fade-in;
+    padding: 15px 16px 16px; border-radius: 20px; background: var(--glass-hover);
+    backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur); box-shadow: 0 18px 48px rgba(0, 0, 0, .45), var(--glass-edge);
+  }
 }
 @keyframes inv-fade-in { from { opacity: 0; } to { opacity: 1; } }
 
