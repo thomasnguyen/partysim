@@ -8,7 +8,7 @@
 @keyframes g-rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
 
 /* ---------- the sheet: sections on a 16 px rhythm (the sheet's --sheet-pad is set on .gcard__body, invite.css) ---------- */
-.gsec { display: flex; flex-direction: column; gap: 10px; min-width: 0; padding-top: 16px; scroll-margin-top: 104px; }
+.gsec { display: flex; flex-direction: column; gap: 10px; min-width: 0; padding-top: 16px; scroll-margin-top: 150px; }
 /* a section below the fold waits, then enters when scrolled to; its rows follow in a stagger (--i) */
 .gsec.is-pending { opacity: 0; }
 .gsec.is-in { animation: sec-in var(--dur-stage) var(--ease-glide) both; }

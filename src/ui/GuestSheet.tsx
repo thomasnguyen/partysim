@@ -116,10 +116,10 @@ export function JumpStrip({ card, stick, named }: { card: RefObject<HTMLElement 
     const el = card.current?.querySelector<HTMLElement>(`[data-section="${JUMPS[i].id}"]`)
     if (!el) return
     setActive(i)
-    lock.current = performance.now() + 950
+    lock.current = performance.now() + 1200
     el.scrollIntoView({ behavior: matches(REDUCED) ? 'auto' : 'smooth', block: 'start' })
     // measure again after scroll settles to ensure the right tab stays lit
-    window.setTimeout(() => {
+    const measureAfterScroll = () => {
       if (card.current && stick.current) {
         const scroller = scrollParent(card.current)
         const top = stick.current.getBoundingClientRect().bottom
@@ -133,7 +133,9 @@ export function JumpStrip({ card, stick, named }: { card: RefObject<HTMLElement 
         })
         setActive(k)
       }
-    }, 950)
+    }
+    window.setTimeout(measureAfterScroll, 1000)
+    window.setTimeout(measureAfterScroll, 1200)
   }
   return (
     <nav className={`jump${active >= 0 ? ' has-active' : ''}`} style={cssVars({ '--k': Math.max(0, active), '--n': JUMPS.length })} aria-label="Jump to" data-testid="jump-strip">
