@@ -113,7 +113,8 @@ During the trailer, `trailer/TrailerSim.tsx` steps the world instead of `SimDriv
 | The heatmap's lenses (label, glyph, colour ramp, what a guest adds, the caption's count) | `LENSES` in `insight/lenses.ts`; the fields in `insight/field.ts` (`heat.lens`) |
 | Glyphs | `ui/icons.tsx` |
 | Dev-only window globals | `src/dev.ts` (`exposeDev`) |
-| Sound for a control or a store change | `audio/sfx.ts` (one delegated listener, one store subscription; `data-sfx` overrides); the sounds in `audio/foley.ts` |
+| Sound for a control or a store change | `audio/sfx.ts` (delegated pointerdown and click listeners, one store subscription; `data-sfx` overrides); the sounds in `audio/foley.ts` |
+| A control's recorded button (which recording each kind of control plays, its level; press on pointerdown, release on click) | `BUTTONS` in `audio/buttons.ts` (Josh W. Comeau's Button Sounds, one sprite built by `docs/local/sounds/bs-build.mjs`) |
 | The trailer's stingers (low hit on the date card, riser into the reaper), fired off the trailer clock | `audio/trailer.ts`, ticked from `ui/Cinematic.tsx`; the sounds in `audio/cues.ts`; the hit's `stinger` bus in `audio/engine.ts` |
 | Background music (app only, never in the trailer's record tap) | `audio/music.ts`; the file and its license in `assets/audio/` |
 | Recorded sounds (crickets, wind, crowd, laughs, the picked one-shots, the trailer's drone and low hit), each with a synthesized fallback until it decodes | `audio/samples.ts` (files in `assets/audio/sfx/`, sources in `assets/audio/LICENSE.md`); each level sits beside its caller (`REC` in `cues.ts` and `foley.ts`, the beds in `beds.ts`) |

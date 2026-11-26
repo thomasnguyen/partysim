@@ -1,5 +1,5 @@
-// The one place the app's sound is wired: the first gesture unlocks the audio, one delegated click listener gives
-// every control its foley, and one store subscription voices what changes in the house (a toy set down, a look
+// The one place the app's sound is wired: the first gesture unlocks the audio, one delegated pointerdown and click
+// listener give every control its foley (a recorded button's press as the finger goes down, its release on the click), and one store subscription voices what changes in the house (a toy set down, a look
 // landing, the stage turning, the flip). Components carry no sound code; a control that needs a different sound
 // than its role suggests takes `data-sfx="tap|toggle|open|close|copy|cta|fix|dice|remove|none"`.
 //
@@ -10,6 +10,8 @@ import { useToy } from '../state/store'
 import type { ToyState } from '../state/store'
 import { audio, duckMusic, play } from './party'
 import * as foley from './foley'
+import { press } from './buttons'
+import type { ButtonRole } from './buttons'
 
 type Sfx = 'tap' | 'toggle' | 'open' | 'close' | 'copy' | 'cta' | 'fix' | 'dice' | 'remove' | 'rsvp' | 'none'
 const SFX: ReadonlySet<string> = new Set<Sfx>(['tap', 'toggle', 'open', 'close', 'copy', 'cta', 'fix', 'dice', 'remove', 'rsvp', 'none'])
@@ -60,55 +62,106 @@ const willBeOn = (el: Element) => {
 /** a timeline chip that moved under the pointer: its click is the drop, already voiced */
 let draggedChip: Element | null = null
 
-const onClick = (ev: MouseEvent) => {
-  const target = ev.target instanceof Element ? ev.target : null
-  const el = target?.closest(CONTROL)
+/** the control an event landed on, if it should sound at all */
+const controlOf = (target: EventTarget | null) => {
+  const el = target instanceof Element ? target.closest(CONTROL) : null
   // a region marked data-sfx="none" keeps its own counsel
-  if (!el || el.closest('[data-sfx="none"]')) return
-  if (el.matches(':disabled, [aria-disabled="true"]')) return
+  if (!el || el.closest('[data-sfx="none"]')) return null
+  if (el.matches(':disabled, [aria-disabled="true"]')) return null
+  return el
+}
+
+/** the recorded button a control's sound starts with; null where the store voices the result */
+const buttonOf = (el: Element, sfx: Sfx): ButtonRole | null => {
+  switch (sfx) {
+    case 'none':
+      return null
+    case 'toggle':
+      return willBeOn(el) ? 'toggleOn' : 'toggleOff'
+    case 'copy':
+    case 'tap':
+    case 'open':
+    case 'close':
+    case 'cta':
+    case 'fix':
+    case 'dice':
+    case 'remove':
+    case 'rsvp':
+      return sfx
+    default: {
+      const unhandled: never = sfx
+      return unhandled
+    }
+  }
+}
+
+/** the control the pointer went down on, and whether its recorded press played: then its click plays only the release */
+let pressed: { el: Element; ok: boolean } | null = null
+
+const onPress = (ev: PointerEvent) => {
+  pressed = null
+  if (ev.button !== 0) return
+  const el = controlOf(ev.target)
+  if (!el) return
+  const role = buttonOf(el, sfxOf(el))
+  if (!role) return
+  const p = { el, ok: false }
+  pressed = p
+  // the very first press waits for the audio to start; by then its click may have played the whole button itself
+  play('press', (e) => {
+    if (pressed === p) p.ok = press(e, role)
+  })
+}
+
+const onClick = (ev: MouseEvent) => {
+  const el = controlOf(ev.target)
+  const was = pressed
+  pressed = null
+  if (!el) return
   if (el === draggedChip) {
     draggedChip = null
     return
   }
+  const down = was?.el === el && was.ok
   const sfx = sfxOf(el)
   switch (sfx) {
     case 'none':
       return
     case 'tap':
-      play('tap', (e) => foley.tap(e))
+      play('tap', (e) => foley.tap(e, 1, down))
       return
     case 'toggle': {
       const on = willBeOn(el)
-      play('toggle', (e) => foley.toggle(e, on))
+      play('toggle', (e) => foley.toggle(e, on, down))
       return
     }
     case 'open':
-      play('open', foley.open)
+      play('open', (e) => foley.open(e, down))
       return
     case 'close':
-      play('close', foley.close)
+      play('close', (e) => foley.close(e, down))
       return
     case 'copy':
-      play('copied', foley.copied)
+      play('copied', (e) => foley.copied(e, down))
       return
     case 'cta':
-      play('cta', foley.cta)
+      play('cta', (e) => foley.cta(e, down))
       return
     case 'fix':
       // the fix replays the night from the top; its day comes back under the fix's own sound, not a second flip
       lastFlip = performance.now()
-      play('fixLands', foley.fixLands)
+      play('fixLands', (e) => foley.fixLands(e, down))
       return
     case 'dice':
-      play('dice', foley.dice)
+      play('dice', (e) => foley.dice(e, down))
       return
     case 'remove':
-      play('remove', foley.remove)
+      play('remove', (e) => foley.remove(e, down))
       return
     case 'rsvp': {
       const id = el.getAttribute('data-testid') ?? ''
       const answer = id.endsWith('going') ? 'going' : id.endsWith('maybe') ? 'maybe' : 'cant'
-      play('rsvp', (e) => foley.rsvp(e, answer))
+      play('rsvp', (e) => foley.rsvp(e, answer, down))
       return
     }
     default: {
@@ -227,11 +280,13 @@ const install = (guest: boolean) => {
   const opts = { capture: true, passive: true }
   for (const t of ['pointerdown', 'keydown', 'touchend'] as const) document.addEventListener(t, unlock, opts)
   document.addEventListener('click', onClick, true)
+  document.addEventListener('pointerdown', onPress, opts)
   document.addEventListener('pointerdown', onPointerDown, true)
   const unsub = guest ? () => {} : useToy.subscribe(onStore)
   return () => {
     for (const t of ['pointerdown', 'keydown', 'touchend'] as const) document.removeEventListener(t, unlock, opts)
     document.removeEventListener('click', onClick, true)
+    document.removeEventListener('pointerdown', onPress, opts)
     document.removeEventListener('pointerdown', onPointerDown, true)
     unsub()
   }

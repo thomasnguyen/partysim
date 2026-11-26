@@ -1,4 +1,5 @@
-// The recorded sounds (assets/audio/sfx, all Pixabay; sources and license in assets/audio/LICENSE.md). Fetched after
+// The recorded sounds (assets/audio/sfx: Pixabay, and the chrome's buttons from Josh W. Comeau's Button Sounds; sources
+// and licenses in assets/audio/LICENSE.md). Fetched after
 // the gesture that starts the audio, never with the bundle; until a file has decoded, every cue that uses it plays its
 // synthesized version instead, so the party never waits on the network.
 //
@@ -9,6 +10,7 @@
 import bellUrl from '../assets/audio/sfx/bell.m4a?url'
 import boomUrl from '../assets/audio/sfx/boom.m4a?url'
 import brewUrl from '../assets/audio/sfx/brew.m4a?url'
+import buttonsUrl from '../assets/audio/sfx/buttons.m4a?url'
 import cheerUrl from '../assets/audio/sfx/cheer.m4a?url'
 import clinkUrl from '../assets/audio/sfx/clink.m4a?url'
 import cricketsUrl from '../assets/audio/sfx/crickets.m4a?url'
@@ -25,6 +27,8 @@ import type { AnyEngine as Engine } from './engine'
 import { cleanupOnEnd } from './engine'
 
 const URLS = {
+  // every chrome button's press and release takes, one sprite (buttons.ts); first, so the first clicks get it soonest
+  buttons: buttonsUrl,
   crickets: cricketsUrl,
   wind: windUrl,
   party: partyUrl,
@@ -44,8 +48,8 @@ const URLS = {
 
 export type SampleId = keyof typeof URLS
 
-/** what a guest's phone loads: the night air only (the party itself is silent there) */
-export const GUEST_SAMPLES: readonly SampleId[] = ['crickets', 'wind']
+/** what a guest's phone loads: the night air and the buttons (the party itself is silent there) */
+export const GUEST_SAMPLES: readonly SampleId[] = ['crickets', 'wind', 'buttons']
 export const ALL_SAMPLES = Object.keys(URLS) as SampleId[]
 
 /**

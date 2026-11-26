@@ -7,6 +7,7 @@ import type { AnyEngine as Engine } from './engine'
 import { cents, cleanupOnEnd, filter, noiseSource, osc, playNoise, pluck, swell } from './engine'
 import { cheer, claps, REC as CUE_REC } from './cues'
 import { playSample } from './samples'
+import { click, press } from './buttons'
 
 /** the recordings' levels, dB against their files, measured against the synthesized moments they replace */
 const REC = {
@@ -182,30 +183,37 @@ const at = (e: Engine) => e.ctx.currentTime + 0.012
 
 // ── the chrome ─────────────────────────────────────────────────────────────────────────────────
 
-/** a button: one small wooden tok, a hair different every press */
-export const tap = (e: Engine, weight = 1) => {
+// The chrome's controls play their recorded buttons (buttons.ts) once the sprite has decoded; `pressed` says the pointer
+// already played the press, so only the release is left. Until then, the synthesized toy-box versions below.
+
+/** a button: a soft mechanical key (until it loads, one small wooden tok, a hair different every press) */
+export const tap = (e: Engine, weight = 1, pressed = false) => {
+  if (click(e, 'tap', pressed)) return
   strike(e, at(e), { f: 1050 * cents(jitter(35)) * (weight < 1 ? 1.12 : 1), level: 0.16 * weight })
 }
 
-/** a switch: two toks, rising when it turns on, falling when it turns off */
-export const toggle = (e: Engine, on: boolean) => {
+/** a switch: a toggle switch flicked (synthesized: two toks, rising when it turns on, falling when it turns off) */
+export const toggle = (e: Engine, on: boolean, pressed = false) => {
+  if (click(e, on ? 'toggleOn' : 'toggleOff', pressed)) return
   const t = at(e)
   const [a, b] = on ? [880, 1320] : [1250, 830]
   strike(e, t, { f: a * cents(jitter(15)), level: 0.13, click: 0.35 })
   strike(e, t + 0.055, { f: b * cents(jitter(15)), level: on ? 0.17 : 0.13, click: 0.15 })
 }
 
-/** a tray or a popover: a toy-chest drawer sliding out, then knocking home */
-export const open = (e: Engine) => {
+/** a tray or a popover: a toy-chest drawer sliding out, then a key (or a knock) as it lands */
+export const open = (e: Engine, pressed = false) => {
   const t = at(e)
   sweep(e, t, 520, 1900, 0.14, 0.075, 0.9)
+  if (click(e, 'open', pressed, t + (pressed ? 0 : 0.03))) return
   strike(e, t + 0.1, { f: 700 * cents(jitter(25)), level: 0.15, clickHz: 2600 })
 }
 
-/** the same drawer pushed shut: a shorter slide down, a lower knock */
-export const close = (e: Engine) => {
+/** the same drawer pushed shut: a shorter slide down, a key (or a lower knock) */
+export const close = (e: Engine, pressed = false) => {
   const t = at(e)
   sweep(e, t, 1700, 520, 0.1, 0.055, 0.9)
+  if (click(e, 'close', pressed, t + (pressed ? 0 : 0.02))) return
   strike(e, t + 0.07, { f: 540 * cents(jitter(25)), level: 0.13, clickHz: 2200 })
 }
 
@@ -267,8 +275,9 @@ export const pickup = (e: Engine) => {
   cleanupOnEnd(o, g)
 }
 
-/** a toy or an event taken away: the pop falling, quieter */
-export const remove = (e: Engine) => {
+/** a toy or an event taken away: a popper's empty dome (synthesized: the pop falling, quieter) */
+export const remove = (e: Engine, pressed = false) => {
+  if (click(e, 'remove', pressed)) return
   const t = at(e)
   if (!e.acquire(t, t + 0.14)) return
   const { ctx } = e
@@ -286,6 +295,8 @@ export const remove = (e: Engine) => {
 /** one detent as an event slides along the night: a tiny tick a little higher the later it sits */
 export const detent = (e: Engine, minute: number) => {
   const step = Math.max(0, Math.min(1, minute / 360))
+  // a rotary knob's notch, a touch higher the later in the night
+  if (press(e, 'detent', undefined, cents(step * 400), 3)) return
   strike(e, at(e), { f: 1700 * cents(step * 700), level: 0.05, modes: [[1, 1, 0.018], [2.62, 0.25, 0.008]], click: 0.6, clickHz: 5200, reserve: 3 })
 }
 
@@ -302,8 +313,9 @@ export const lookLands = (e: Engine) => {
   tine(e, t + n * 0.075 + 0.06, 783.99, 0.08, 0.8)
 }
 
-/** a twist rolled: dice rattling in a cup and landing */
-export const dice = (e: Engine) => {
+/** a twist rolled: a dice popper pressed and the die jumping (synthesized: dice rattling in a cup and landing) */
+export const dice = (e: Engine, pressed = false) => {
+  if (click(e, 'dice', pressed)) return
   const t = at(e)
   const len = 0.32
   if (e.acquire(t, t + len + 0.05)) {
@@ -327,27 +339,31 @@ export const dice = (e: Engine) => {
   strike(e, t + len + 0.02, { f: 1500 * cents(jitter(60)), level: 0.14, modes: [[1, 1, 0.05], [2.62, 0.35, 0.02]] })
 }
 
-/** "Copy invite link": a quick snip, then two bright notes that say it is on the clipboard */
-export const copied = (e: Engine) => {
+/** "Copy invite link": a camera's latch (or a quick snip), then two bright notes that say it is on the clipboard */
+export const copied = (e: Engine, pressed = false) => {
   const t = at(e)
-  strike(e, t, { f: 2400, level: 0.06, modes: [[1, 1, 0.015]], click: 0.6, clickHz: 4800 })
-  strike(e, t + 0.045, { f: 2900, level: 0.06, modes: [[1, 1, 0.015]], click: 0.6, clickHz: 5200 })
+  if (!click(e, 'copy', pressed, t)) {
+    strike(e, t, { f: 2400, level: 0.06, modes: [[1, 1, 0.015]], click: 0.6, clickHz: 4800 })
+    strike(e, t + 0.045, { f: 2900, level: 0.06, modes: [[1, 1, 0.015]], click: 0.6, clickHz: 5200 })
+  }
   tine(e, t + 0.1, 1318.5, 0.09, 0.6) // E6
   tine(e, t + 0.17, 1975.5, 0.075, 0.8) // B6
 }
 
-/** the big orange button: a low wooden knock with the air pulled in behind it (the trailer's drone takes it from there) */
-export const cta = (e: Engine) => {
+/** the big orange button: a space bar's thock (or a low wooden knock) with the air pulled in behind it (the trailer's drone takes it from there) */
+export const cta = (e: Engine, pressed = false) => {
   const t = at(e)
-  thump(e, t, 120, 0.26, 0.2)
-  strike(e, t + 0.005, { f: 520, level: 0.14, modes: [[1, 1, 0.08], [2.62, 0.3, 0.03]] })
+  const rec = click(e, 'cta', pressed, t)
+  // under the recorded key the knock is only body
+  thump(e, t, 120, rec ? 0.14 : 0.26, 0.2)
+  if (!rec) strike(e, t + 0.005, { f: 520, level: 0.14, modes: [[1, 1, 0.08], [2.62, 0.3, 0.03]] })
   sweep(e, t + 0.03, 2400, 400, 0.5, 0.03, 0.8, e.ui, 0.2)
 }
 
 /** the guest's answer: going climbs a music box to the octave, maybe asks, can't lets one note down gently */
-export const rsvp = (e: Engine, answer: 'going' | 'maybe' | 'cant') => {
+export const rsvp = (e: Engine, answer: 'going' | 'maybe' | 'cant', pressed = false) => {
   const t = at(e)
-  strike(e, t, { f: 980, level: 0.09 })
+  if (!click(e, 'rsvp', pressed, t)) strike(e, t, { f: 980, level: 0.09 })
   switch (answer) {
     case 'going': {
       const notes = [523.25, 659.25, 783.99, 1046.5] // C5 E5 G5 C6
@@ -427,10 +443,12 @@ export const flip = (e: Engine, toNight: boolean, reduced: boolean) => {
 }
 
 /** the insight's fix lands: it clicks into place, a little run climbs, a breath of sparkle */
-export const fixLands = (e: Engine) => {
+export const fixLands = (e: Engine, pressed = false) => {
   const t = at(e)
-  strike(e, t, { f: 700, level: 0.12, clickHz: 2400 })
-  strike(e, t + 0.05, { f: 1050, level: 0.1 })
+  if (!click(e, 'fix', pressed, t)) {
+    strike(e, t, { f: 700, level: 0.12, clickHz: 2400 })
+    strike(e, t + 0.05, { f: 1050, level: 0.1 })
+  }
   const notes = [783.99, 987.77, 1174.66, 1567.98] // G5 B5 D6 G6
   notes.forEach((f, i) => tine(e, t + 0.13 + i * 0.06, f, 0.085 - i * 0.008, i === 3 ? 1.1 : 0.6))
   sweep(e, t + 0.2, 5000, 9000, 0.45, 0.018, 1.5, e.ui, 0.3)

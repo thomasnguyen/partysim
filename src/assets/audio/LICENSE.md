@@ -44,3 +44,34 @@ and are not offered for download on their own.
 | flicker.m4a | the flicker twist | Fluorescent Light | samwd (Freesound) | https://pixabay.com/sound-effects/film-special-effects-flourescent-light-29596/ | first 4 s, faded out |
 | brew.m4a | the brew twist | Cauldron Boiling | Irhouen | https://pixabay.com/sound-effects/household-cauldron-boiling-173607/ | 5 s from 0:02, faded in and out |
 | boom.m4a | the trailer's low hit on the date card | Cinematic Impact Boom 05 | Universfield | https://pixabay.com/sound-effects/film-special-effects-cinematic-impact-boom-05-352465/ | trimmed |
+
+# sfx/buttons.m4a (the chrome's buttons)
+
+- **Source:** Button Sounds by Josh W. Comeau, https://buttons.joshwcomeau.com, https://github.com/joshwcomeau/button-sounds
+- **License:** MIT, reproduced below
+- **Downloaded:** 2026-11-26, the lossless 48 kHz WAV files
+
+Nine of the sounds, every recorded press and release of each: `hi75-soft` (buttons, the RSVP), `hi75-space` (Preview my
+invite, the one-tap fix), `guitar-toggle-on` and `guitar-toggle-off` (switches and pills), `uhk-medium` (trays and
+popovers), `camera-latch` (copy the invite link), `popper-dice` (roll a twist), `popper-empty` (remove) and `hi75-knob`
+(an event dragged along the night). Each take was cut to 0.35 s with a 12 ms fade, each sound's loudest press set to the
+same level, mixed to mono and packed into one sprite (AAC 80 kbps, 44.1 kHz) whose map is in `src/audio/buttons.ts`.
+
+```
+MIT License
+
+Copyright (c) 2026-present Josh Comeau
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated
+documentation files (the "Software"), to deal in the Software without restriction, including without limitation the
+rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit
+persons to whom the Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the
+Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE
+WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
+COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR
+OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+```
