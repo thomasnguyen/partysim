@@ -20,26 +20,27 @@ Everything Kiro reads is in [`/.kiro`](../.kiro), committed in full:
 
 ## What Kiro built, in the history
 
-The rule in [`lanes.md`](../.kiro/steering/lanes.md) is plain: "Give Kiro credit in the commit message only for
-changes Kiro actually wrote." So the credit lines can be counted.
+The record we stand on is the pull requests and the spec-mode work, because each one shows who did what.
 
-- **213 of the 533 non-merge commits** credit Kiro ("Built by Kiro", "Written by Kiro", a Kiro co-author line, or the
-  `[Kiro IDE]` tag). 135 of them change `src/`. The other commits carry no Kiro credit.
-- **Every one of the 30 non-merge commits that touch `tests/`** says "Built by Kiro".
 - **103 of the 104 pull requests** on GitHub were opened by the Crew's Ferryman job, and every one of those 103 carries
   a Grim Reaper (Kiro) PASS review. 83 name Frankenstein (Kiro) as the builder.
+- **The quality-gates spec** was written by Kiro's spec mode (commit `e22634a`), and the tests, gates and fixes it led
+  to were built by Kiro on 25 November.
 
 ```
-git log --no-merges -i -E --grep="Built by Kiro|Co-Authored-By: Kiro|Written by Kiro|\[Kiro IDE\]" --format=%h | wc -l
 gh pr list --state all --limit 300 --json number,body
 ```
+
+We do not quote a count of commits credited to Kiro. Commit labels alone are not proof, and some were relabelled in a
+history rewrite. The first commit copies an earlier prototype of the app; [`docs/PORT.md`](PORT.md) says that code was
+not written by Kiro.
 
 ## The four surfaces
 
 | Surface | What we used it for | Where it shows |
 |---|---|---|
-| **Kiro IDE** | Spec work on the bigger features, with the owner watching each step | 12 commits tagged `[Kiro IDE]` on 13 November |
-| **Kiro CLI** | Spec mode and headless builds. Crew's agent jobs run on the CLI, with the repo's own agents | the quality-gates spec, commit `e22634a` ("Written by Kiro (spec mode)"); the 157 "Built by Kiro" commits |
+| **Kiro IDE** | Spec work on the bigger features, with the owner watching each step | no record in the repository |
+| **Kiro CLI** | Spec mode and headless builds. Crew's agent jobs run on the CLI, with the repo's own agents | the quality-gates spec, commit `e22634a` ("Written by Kiro (spec mode)") |
 | **Kiro Web** | Now and then, a quick question | nothing in the repository |
 | **Kiro Crew** | Eight Bots and seven scheduled jobs that work the roadmap: build, review, open the pull request | [`docs/kiroween/kiro-crew.md`](kiroween/kiro-crew.md), [`scripts/crew-bots.mjs`](../scripts/crew-bots.mjs), [`scripts/crew-nightly.mjs`](../scripts/crew-nightly.mjs), 103 pull requests |
 
@@ -97,7 +98,7 @@ rails.
 Eight agents, in [`.kiro/agents/`](../.kiro/agents). Each one says what it may write and run, as permission rules that Kiro
 enforces.
 
-- **[`reviewer.json`](../.kiro/agents/reviewer.json)** may write only `docs/local/evidence/**`. Its shell is limited to
+- **[`reviewer.json`](../.kiro/agents/reviewer.json)** may write only its review and the screenshots beside it. Its shell is limited to
   checks and read-only git; `git commit`, `git push`, `git merge`, `rm` and anything with `deploy` are denied.
 - **[`scout.json`](../.kiro/agents/scout.json)** and **[`design-critic.json`](../.kiro/agents/design-critic.json)** have
   the `read` tool only, so they cannot edit by construction. Scout pins a small model so many can run at once.
@@ -105,7 +106,7 @@ enforces.
 - **[`builder.json`](../.kiro/agents/builder.json)** and **[`design-lead.json`](../.kiro/agents/design-lead.json)** can
   call sub-agents (designer, design-critic, scout). The design lead's prompt is the `design-lead` skill itself
   (`"prompt": "file://../skills/design-lead/SKILL.md"`).
-- **[`zombie.json`](../.kiro/agents/zombie.json)** may write only `docs/local/evidence/zombie/**`, and every `git`
+- **[`zombie.json`](../.kiro/agents/zombie.json)** may write only its own run folder, and every `git`
   command is denied to it.
 
 Seven of the eight load the steering through `"resources": ["file://.kiro/steering/**/*.md", ...]`, since custom
@@ -165,7 +166,8 @@ an acceptance line that a picture can prove, and the reviewer judges the picture
 
 [`.kiro/specs/quality-gates/`](../.kiro/specs/quality-gates) added tests, CI and `npm run gates` in the hackathon's last
 week. Kiro's spec mode wrote it (commit `e22634a`, "Written by Kiro (spec mode)"). All 47 non-merge commits on its
-files (the spec, `tests/`, `docs/GATES.md`, the gates script, the Vitest config, CI) credit Kiro.
+files (the spec, `tests/`, `docs/GATES.md`, the gates script, the Vitest config, CI) were made on 25 November and carry
+the commit label "Built by Kiro" or "Written by Kiro".
 
 1. **Requirements.** 16 requirements and 147 SHALL lines in EARS form. Before writing them, Kiro read the code and
    named two bugs it expected the tests to catch:
@@ -193,7 +195,7 @@ files (the spec, `tests/`, `docs/GATES.md`, the gates script, the Vitest config,
 4. **Tests.** The property becomes a fast-check test in [`tests/sim/world.test.ts`](../tests/sim/world.test.ts):
    `property: createWorld — the same seed replays the same night`.
 5. **Bugs found and fixed.** The properties found seven bugs on unmodified code, including both the spec had named.
-   Each was fixed in its own commit, every one "Built by Kiro (Frankenstein)": `244ebc3`, `26859f8`, `3a24be4`,
+   Each was fixed in its own commit, each labelled "Built by Kiro (Frankenstein)": `244ebc3`, `26859f8`, `3a24be4`,
    `c452dbf`, `02ffbce`, `181e2f1`, `ffd712a`. [`docs/GATES.md`](GATES.md#bugs-the-tests-found) lists each with its seed
    and shrunk counterexample.
 6. **Proof the tests can fail.** One line of app code was broken on purpose per area, the named test failed, and the
@@ -280,11 +282,12 @@ The builder loads all five.
 
 - The repository does not record a hook firing, an agent run, an MCP call or a power activating. The commits, the pull
   requests and the evidence they cite are the record.
-- The views have no tests. Every view change is judged on before and after screenshots; the screenshots the reviewer
-  cites live in `docs/local/`, which is gitignored.
+- The pure layers are tested (`tests/`, run by CI). The views have no tests: every view change is judged on before and
+  after screenshots. The reviewer's local screenshots are not committed; the Crew pull requests carry theirs.
 - The CI workflow has not run on GitHub yet.
 - Kiro Web left nothing in the repository.
-- Many commits carry no Kiro credit. The counts above are the ones that do.
+- Much of the code has no Kiro credit, starting with the copied prototype. This page claims only what the pull
+  requests and the spec-mode work show.
 
 ## Check the numbers
 
@@ -298,5 +301,4 @@ The builder loads all five.
 | 118 briefs | `ls .kiro/roadmap/p1 .kiro/roadmap/p2 .kiro/roadmap/p3 \| grep -c '\.md$'` |
 | 104 tests, 50 property tests | `npx vitest run --reporter=verbose \| grep -c "property:"` |
 | 32 properties in quality-gates | `grep -c "^### Property" .kiro/specs/quality-gates/design.md` |
-| 213 of 533 commits credit Kiro | `git log --no-merges --format=%h \| wc -l` and the grep at the top of this page |
 | 103 Crew pull requests | `gh pr list --state all --limit 300 --json body` and count "Opened by **Ferryman**" |

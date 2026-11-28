@@ -12,12 +12,13 @@ command to run. The full write-up is [docs/kiro-usage.md](docs/kiro-usage.md).
 - **Kiro wrote a spec, and its properties found seven real bugs.** Kiro's spec mode wrote
   [`quality-gates`](.kiro/specs/quality-gates) (commit `e22634a`). Its design states 32 correctness properties, each
   tied to the requirements it validates. They became fast-check tests, which found seven bugs in unmodified code. Each
-  fix is its own commit marked "Built by Kiro (Frankenstein)" ([the list](docs/GATES.md#bugs-the-tests-found)).
+  fix is its own commit, labelled "Built by Kiro (Frankenstein)" ([the list](docs/GATES.md#bugs-the-tests-found)).
 - **The Kiro Crew opened 103 of the repo's 104 pull requests.** Each one carries the Grim Reaper's (Kiro) PASS review,
   and 99 show before and after pictures. 83 of them name Frankenstein (Kiro) as the builder. 59 bodies are saved in
   [`.kiro/logs/crew/`](.kiro/logs/crew).
-- **213 of the 533 non-merge commits credit Kiro**, and so do all 30 that touch `tests/`. A steering rule says to credit
-  Kiro only for what Kiro wrote ([`lanes.md`](.kiro/steering/lanes.md)).
+- **The Crew's pipeline is on the record.** Each Crew pull request names who opened, built and reviewed it, and carries
+  the review line by line. Frankenstein builds in its own worktree, the Grim Reaper reviews on pictures, the Ferryman
+  opens the pull request, and the owner merges.
 - **17 hooks on 8 kinds of trigger.** They run on session start, on each request, before writes, before and after
   each spec task, on save, on file creation and on stop. 16 are shell commands that cost no credits.
 - **32 specs with 1006 task-to-requirement links, and every one resolves.** `node scripts/spec-trace.mjs` checks this,
@@ -51,7 +52,7 @@ It prints the refusal and exits 2. [`spec-workflow.json`](.kiro/hooks/spec-workf
 start, on each request, before each task and on save.
 
 **Minute 4: custom agents and the Crew.** Open [`.kiro/agents/reviewer.json`](.kiro/agents/reviewer.json). The
-reviewer answers PASS or FAIL per acceptance line. It may write only under `docs/local/evidence/`, and commit, push,
+reviewer answers PASS or FAIL per acceptance line. It may write only its own review and screenshots, and commit, push,
 merge and deploy are denied to it. [`scout.json`](.kiro/agents/scout.json) has the `read` tool only. Then open a Crew
 pull request, for example [#6](.kiro/logs/crew/pr-06.md): Frankenstein built it, the Grim Reaper checked each line
 against the picture, and the Ferryman job opened it. [docs/kiroween/kiro-crew.md](docs/kiroween/kiro-crew.md) has the
@@ -103,13 +104,18 @@ Run each from the repo root.
 | Roadmap briefs | `ls .kiro/roadmap/p1 .kiro/roadmap/p2 .kiro/roadmap/p3 \| grep -c '\.md$'` | 118 |
 | Properties in quality-gates | `grep -c "^### Property" .kiro/specs/quality-gates/design.md` | 32 |
 | Property tests | `npx vitest run --reporter=verbose \| grep -c "property:"` | 50 |
-| Non-merge commits | `git log --no-merges --format=%h \| wc -l` | 533 |
-| Of them, crediting Kiro | `git log --no-merges -i -E --grep="Built by Kiro\|Co-Authored-By: Kiro\|Written by Kiro\|\[Kiro IDE\]" --format=%h \| wc -l` | 213 |
+| Test files in `tests/` | `find tests -name '*.test.ts' \| wc -l` | 17 |
+| Crew pull requests | `gh pr list --state all --limit 300 --json body` and count "Opened by **Ferryman**" | 103 of 104 |
 
 ## Limits
 
-- The views have no tests. A view change is judged on before and after screenshots. The screenshots the reviewer cites
-  are in `docs/local/`, which is gitignored, so they are not in the repo. The pictures in the Crew pull requests are on GitHub.
+- The pure layers are tested in `tests/` and CI runs `npm test`. The views have no tests: a view change is judged on
+  before and after screenshots. The reviewer's local screenshots are not committed; the pictures in the Crew pull
+  requests are on GitHub.
+- The first commit copies an earlier prototype of the app. [`docs/PORT.md`](docs/PORT.md) says that code was not
+  written by Kiro.
+- We do not quote a count of commits credited to Kiro. Commit labels alone are not proof, and some were relabelled in
+  a history rewrite. The pull requests above are the record we stand on.
 - The simulation is illustrative. Its numbers are captions.
 - Nothing in the repo records a hook firing or an MCP call. The commits, the pull requests and `docs/GATES.md` are the
   record.
