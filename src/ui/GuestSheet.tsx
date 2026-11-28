@@ -49,14 +49,6 @@ function Section({ id, label, status, help, children }: { id: string; label: str
   )
 }
 
-const scrollParent = (el: HTMLElement | null): HTMLElement | null => {
-  for (let p = el?.parentElement ?? null; p; p = p.parentElement) {
-    const o = getComputedStyle(p).overflowY
-    if (o === 'auto' || o === 'scroll') return p
-  }
-  return null
-}
-
 /**
  * "Bring · Vote · Contest · Wall": a tap scrolls to the section, and the section under the sticky row lights its
  * chip. One ring slides between the chips (--ease-glide), it never jumps.
@@ -68,22 +60,21 @@ export function JumpStrip({ card, stick, named }: { card: RefObject<HTMLElement 
   useEffect(() => {
     let raf = 0
     let later = 0
-    const scroller = scrollParent(card.current)
     const measure = () => {
       raf = 0
       const c = card.current
       const s = stick.current
       if (!c || !s) return
-      // the reading line sits just under the sticky row, and slides down the view as the page runs out, so the last
-      // sections (which can never scroll up to the row) still take their turn
-      const top = s.getBoundingClientRect().bottom
-      const left = scroller ? scroller.scrollHeight - scroller.clientHeight - scroller.scrollTop : Infinity
-      const view = scroller ? scroller.getBoundingClientRect().bottom - top : 0
-      const line = top + 56 + Math.max(0, view * 0.6 - left)
+      // find the first section whose top is at or below the stick bottom
+      const stickyBottom = s.getBoundingClientRect().bottom
       let k = -1
       JUMPS.forEach((j, i) => {
         const el = c.querySelector(`[data-section="${j.id}"]`)
-        if (el && el.getBoundingClientRect().top <= line) k = i
+        if (el) {
+          const elTop = el.getBoundingClientRect().top
+          // section is visible if its top is at or above the bottom of the viewport
+          if (elTop <= stickyBottom + 100) k = i
+        }
       })
       // only update state after the scroll settles
       if (performance.now() >= lock.current) setActive(k)
@@ -121,15 +112,14 @@ export function JumpStrip({ card, stick, named }: { card: RefObject<HTMLElement 
     // measure again after scroll settles to ensure the right tab stays lit
     const measureAfterScroll = () => {
       if (card.current && stick.current) {
-        const scroller = scrollParent(card.current)
-        const top = stick.current.getBoundingClientRect().bottom
-        const left = scroller ? scroller.scrollHeight - scroller.clientHeight - scroller.scrollTop : Infinity
-        const view = scroller ? scroller.getBoundingClientRect().bottom - top : 0
-        const line = top + 56 + Math.max(0, view * 0.6 - left)
+        const stickyBottom = stick.current.getBoundingClientRect().bottom
         let k = -1
         JUMPS.forEach((j, idx) => {
           const section = card.current?.querySelector(`[data-section="${j.id}"]`)
-          if (section && section.getBoundingClientRect().top <= line) k = idx
+          if (section) {
+            const sectionTop = section.getBoundingClientRect().top
+            if (sectionTop <= stickyBottom + 100) k = idx
+          }
         })
         setActive(k)
       }
