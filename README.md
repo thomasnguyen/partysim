@@ -1,4 +1,4 @@
-<h1 align="center"><img src="docs/readme/banner.jpg" alt="PartySim: your house, haunted" width="880"></h1>
+<h1 align="center"><img src="docs/readme/banner.avif" alt="PartySim: your house, haunted. The real app at night, guests moving through the house and back yard" width="880"></h1>
 
 <p align="center">
   <a href="https://kiroween.devpost.com/"><img src="https://img.shields.io/badge/%F0%9F%8E%83%20Kiroween-2026-ff8a3d?style=for-the-badge&labelColor=2a1526" alt="Kiroween 2026"></a>
