@@ -36,6 +36,23 @@ Built with Kiro for [Kiroween 2026](https://kiroween.devpost.com/), Costume Cont
 4. Tap **Shop**. Every prop in the house is a real product with a price.
 5. Tap **Preview my invite**. That is what each guest gets on their phone.
 
+## Why PartySim exists
+
+A party is one of the few times a whole circle of friends ends up in one room. People get that less than they used to, and hosting one is hard.
+
+1. **Friends see each other a third as much as they did.** Americans spent about **60 minutes a day** with friends in person in 2003 and about **20 minutes** in 2020. For people aged 15 to 24 the drop was **nearly 70%**, from about 150 minutes a day to 40 ([U.S. Surgeon General's advisory, 2023](https://www.hhs.gov/sites/default/files/surgeon-general-social-connection-advisory.pdf), from the American Time Use Survey as analysed by [Kannan & Veazie, 2023](https://pubmed.ncbi.nlm.nih.gov/36618547/)).
+2. **Hosts worry most about the guests.** In a 2023 poll of 2,000 US adults, **3 in 4** felt stressed about hosting guests that year. The top worry was making sure everyone enjoys themselves (**32%**). **28%** felt they don't have enough space, and **27%** said their guests at least sometimes have to stand ([Talker Research, 2023](https://talker.news/2023/10/25/survey-reveals-the-most-stressful-things-about-hosting-during-the-holidays/); a commercial poll, not a study).
+3. **A yes is not a guest.** At holiday parties run on RSVPify, **49%** of the guests who said yes never checked in at the door in 2021, and **41%** in 2025. Its advice is to plan for 55 to 60% of your yeses ([RSVPify](https://rsvpify.com/yes-ghost-holiday-party-rsvp-data/); one platform's events, not a national sample).
+4. **People underrate how much an invite means.** Across a series of preregistered experiments, people who reached out to someone underestimated how much it was appreciated, and the gap was larger the more surprising the message and the weaker the tie ([Liu, Rim, Min & Min, 2023, *Journal of Personality and Social Psychology*](https://pubmed.ncbi.nlm.nih.gov/35816566/)).
+5. **Halloween is a $13.5 billion night, and decorations are a third of it.** That is the National Retail Federation's forecast for 2026, when **74%** of Americans planned to celebrate. **78%** planned to buy decorations, for **$4.3 billion**, more than candy ($4.1 billion) and close to costumes ($4.4 billion) ([NRF, 2026](https://nrf.com/media-center/press-releases/nrf-halloween-survey-shows-consumer-spending-expected-to-reach-13-5-billion)). In 2025, **32%** planned to throw or go to a party ([NRF, 2025](https://nrf.com/media-center/press-releases/nrf-consumer-survey-finds-halloween-spending-to-reach-record-13-1-billion)).
+6. **A party is many small conversations.** Conversations that form on their own top out at about **four people**, and larger groups split into new ones ([Dunbar, Duncan & Nettle, 1995, *Human Nature*](https://link.springer.com/article/10.1007/BF02734136)). With normal voices, about **five** people standing half a metre apart is the physical limit of a circle ([Dunbar, 1993, *Behavioral and Brain Sciences*](https://mnytud.arts.unideb.hu/tananyag/dunbar.htm)).
+
+What PartySim does with this:
+
+- **Rehearse the night before it happens.** Up to 80 guests walk your real floor plan, gather in talking circles of 2 to 5 (`CIRCLE_MAX` in `src/sim/tuning.ts`), queue for food and drinks, and complain they can't hear when they try to talk too close to the speaker. One sentence names where the night goes wrong, with a fix you can replay. The simulation is a picture, not a prediction.
+- **Buy for your house, not the store aisle.** Everything you place is a real product with a price, a store link and a total against your budget.
+- **Send an invite that is about them.** Each guest's link has their name on the front door and a trailer card with their name and the date. RSVP is one tap; potluck, polls, the costume contest and the wall are on the same page.
+
 ## Features
 
 The host walks through three stages: **Your house**, **The night** and **The invite**. The guest gets one link and needs no account.
