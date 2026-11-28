@@ -1,13 +1,30 @@
-<h1 align="center"><img src="https://raw.githubusercontent.com/thomasnguyen/partysim-media/main/loops/readme-banner.jpg" alt="PartySim: your house, haunted" width="880"></h1>
-<p align="center"><a href="https://github.com/thomasnguyen/partysim/actions/workflows/ci.yml"><img src="https://github.com/thomasnguyen/partysim/actions/workflows/ci.yml/badge.svg" alt="CI status"></a></p>
+<h1 align="center"><img src="docs/readme/banner.jpg" alt="PartySim: your house, haunted" width="880"></h1>
 
-**Simulate your Halloween party in a haunted 3D model of your own house.**
+<p align="center">
+  <a href="https://kiroween.devpost.com/"><img src="https://img.shields.io/badge/%F0%9F%8E%83%20Kiroween-2026-ff8a3d?style=for-the-badge&labelColor=2a1526" alt="Kiroween 2026"></a>
+  <a href=".kiro"><img src="https://img.shields.io/badge/%F0%9F%91%BB%20Built%20with-Kiro-cfbaff?style=for-the-badge&labelColor=2a1526" alt="Built with Kiro"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-ffc93f?style=for-the-badge&labelColor=2a1526" alt="License: MIT"></a>
+  <a href="https://partysim.app"><img src="https://img.shields.io/badge/%E2%96%B6%20Live-partysim.app-e2612a?style=for-the-badge&labelColor=2a1526" alt="Live at partysim.app"></a>
+</p>
+<p align="center">
+  <img src="https://img.shields.io/badge/React-19-3a1c30?style=for-the-badge&labelColor=1c0f1a&logo=react&logoColor=cfbaff" alt="React 19">
+  <img src="https://img.shields.io/badge/three.js-r187-3a1c30?style=for-the-badge&labelColor=1c0f1a&logo=threedotjs&logoColor=ffc93f" alt="three.js r187">
+  <img src="https://img.shields.io/badge/React%20Three%20Fiber-9-3a1c30?style=for-the-badge&labelColor=1c0f1a&logo=threedotjs&logoColor=cfbaff" alt="React Three Fiber 9">
+  <img src="https://img.shields.io/badge/Convex-3a1c30?style=for-the-badge&labelColor=1c0f1a&logo=convex&logoColor=ffc93f" alt="Convex">
+  <img src="https://img.shields.io/badge/TypeScript-7-3a1c30?style=for-the-badge&labelColor=1c0f1a&logo=typescript&logoColor=cfbaff" alt="TypeScript 7">
+  <img src="https://img.shields.io/badge/Vite-8-3a1c30?style=for-the-badge&labelColor=1c0f1a&logo=vite&logoColor=ffc93f" alt="Vite 8">
+  <a href="https://github.com/thomasnguyen/partysim/actions/workflows/ci.yml"><img src="https://github.com/thomasnguyen/partysim/actions/workflows/ci.yml/badge.svg" alt="CI status"></a>
+</p>
+
+**Your party invite is a horror movie trailer set in your real house.**
+
+PartySim turns a host's floor plan into a toy 3D house, rehearses the Halloween party in it with up to 80 tiny guests, shows what to buy, and sends each guest a link that plays a trailer of the house with their name and the date on it.
 
 Judging this repo? [FOR-REVIEWERS.md](FOR-REVIEWERS.md) is a five-minute map.
 
 **[Open the app](https://partysim.app/)** · [A guest's invite](https://partysim.app/?invite=1&to=Mabel) · [Video](https://youtu.be/TODO) · [The `.kiro` folder](.kiro)
 
-![Night falls on the house, Flow names the drinks line and a second table fixes it, then a guest's RSVP walks up the path](https://raw.githubusercontent.com/thomasnguyen/partysim-media/main/loops/h0-hero-880.avif)
+![The same house turns from daylight to haunted night with one tap on the sun, while the guests keep walking in](docs/readme/flip.avif)
 
 Built with Kiro for [Kiroween 2026](https://kiroween.devpost.com/), Costume Contest category.
 
@@ -19,49 +36,75 @@ Built with Kiro for [Kiroween 2026](https://kiroween.devpost.com/), Costume Cont
 4. Tap **Shop**. Every prop in the house is a real product with a price.
 5. Tap **Preview my invite**. That is what each guest gets on their phone.
 
-## What it does
+## Features
 
-**1. It simulates the night.**
+The host walks through three stages: **Your house**, **The night** and **The invite**. The guest gets one link and needs no account.
 
-- Up to 80 guests arrive with friends, queue for drinks, talk in circles, dance and jump when the reaper moves. Each has a mood and a reason when it drops.
-- Flow, a heat map of the crowd, shows where people pile up. One sentence names the worst spot and offers a one-tap fix.
-- The night replays on the same seed (the same guests making the same choices), so before and after compare fairly. The numbers are illustrative.
+| | |
+|---|---|
+| **The flip** | Tap the sun or moon. The house turns from day to night over 2.8 seconds, room by room, while the party carries on. |
+| **The trailer** | A 22-second camera flight over the house at night, with title cards. **Save trailer** downloads it as a video with the party's sound. |
+| **The invite** | Each guest opens a link with their name on the front door. In the trailer, one card carries their name and the date, just before the scare. |
+| **The picture is the shopping list** | Everything in the house is on a list of real products, with prices, store links and a total against your budget. |
 
-![Flow names the drinks line, one tap adds a second drinks table, and the same night replays](https://raw.githubusercontent.com/thomasnguyen/partysim-media/main/loops/r2-the-fix-label.avif)
+### 1. Your house
 
-- **Every guest has a brain.** Thirst, hunger, space and fun, the friends they came with, and a memory of their night. They post about it as it happens; every post is a real moment from the simulation.
+- **Read a floor plan picture.** Upload a PNG, JPEG, WebP or PDF. A vision model reads its rooms, walls and doors, the picture stays under the editor as tracing paper, and anything uncertain is listed to check. It needs a model key on the backend; without one, it is off.
+- **Or draw it.** The plan editor has undo and redo. Three invented sample houses ship: Corner Cottage, Long Bungalow and Lantern Court.
+- **Set the night:** the date, when the doors open, how many guests (up to 80), a guest list and a decor budget. Four photos of your rooms stay on your device.
+- **Next,** and the walls rise out of the plan's ink.
 
-![The party feed: guests post about their night as it plays, "40 minutes in the drinks line. 40." with +10 feel the same, "the reaper got me and i screamed and i LOVED it", "just met Flora by the drinks table"](https://raw.githubusercontent.com/thomasnguyen/partysim-media/main/loops/r10-feed-label.avif)
+![The sample floor plan picture is read into six rooms, the plan inks over it, and the walls rise out of the sheet](docs/readme/setup.avif)
 
-- **Ask Jack.** Jack, the co-host, reads the night and answers in plain words, with a fix you can tap and replay.
+### 2. The night
 
-<p align="center"><img src="https://raw.githubusercontent.com/thomasnguyen/partysim-media/main/loops/r9-jack-story.avif" width="420" alt="Ask Jack, the co-host, what's wrong with the night: he names the dining room at 10 pm and offers to put out path lights and replay the same night"></p>
+The house stands in its yards, and the party plays from 8 pm to 2 am at one party minute a second, or 4x and 8x. Drag the playhead to jump.
 
-**2. You play with it.**
+- **Every guest has a night.** Guests arrive with friends, queue for drinks and food, talk in circles, dance by the speaker and jump when the reaper moves. Each has a mood and a reason when it drops. Tap a guest to read their night so far. The party feed posts real moments from the simulation in the guests' own words.
+- **Flow.** A heatmap of the crowd with six lenses: Flow, Talk, Dance, Lines, Loud and Food. One sentence names the night's worst spot and offers a fix. One tap applies it and replays the same night on the same seed, so before and after compare fairly. The numbers are illustrative.
+- **Events.** Drop games, moments and scares on the timeline from a library: beer pong, a costume contest, a DJ set, a midnight toast and more. Each has a time, a place, who runs it and what to bring. Cue a scare in a room (a flicker, a door slam, fog), rehearse trouble (the ice runs out, the power trips), and copy the whole night as a run of show.
+- **Dress the house.** Pick a look (Pumpkin patch, Graveyard, Full haunt) or place decor one piece at a time. Set each room bright, cozy or dark. Move the drinks table, the food, the speaker and the reaper, and the guests react.
+- **Ask Jack.** Jack, a jack-o'-lantern co-host, reads the night and answers in two sentences, with at most one fix you can tap. A text model writes his words when the backend has a key; otherwise he answers from a script built on the same data.
+- **Shop.** The list groups products by kind or by place, ticks off what you already own, and copies as text. Point at a line and its props light up in the house.
+- **Sound.** Night air, a crowd murmur, a doorbell on arrivals, screams on scares, a DJ at the speaker and recorded button clicks. Background music plays in the host's app only.
 
-- Set a room's light, shut a door, push furniture to the wall, drag the drinks table and the fire pit.
-- Place scare cues on the timeline (flicker a room, slam a door, roll fog) and add trouble (the ice runs out, the power trips).
-- Decor goes onto a shopping list of real products with prices, buy links and a total against your budget.
+![Flow on at 9:35 pm: the lens strip, the drinks line named over the house with its one-tap fix, Jack's nudge and a guest's post in the party feed](docs/readme/night.webp)
 
-![Point at a line on the shopping list and its pumpkins lift and glow in the house](https://raw.githubusercontent.com/thomasnguyen/partysim-media/main/loops/r7-shop-glow-label.avif)
+<table>
+<tr>
+<td width="50%"><img src="docs/readme/fix.avif" alt="Flow names the drinks line, one tap adds a second drinks table, and the same night replays"></td>
+<td width="50%"><img src="docs/readme/guest-card.avif" alt="Tap a guest in the backyard and their card opens: who they came with, who they met, and their night so far"></td>
+</tr>
+<tr>
+<td><img src="docs/readme/shop.avif" alt="Point at the jack-o'-lanterns line on the shopping list and the pumpkins glow and lift in the house"></td>
+<td align="center"><img src="docs/readme/jack.avif" width="300" alt="Ask Jack what's wrong with the night: he names the dining room at 10 pm and offers to put out path lights"></td>
+</tr>
+</table>
 
-**3. The night becomes the invite.**
+### 3. The invite
 
-- Each guest gets a link with their name on it. A 22-second trailer flies through the house.
-- On a phone, with no account, guests RSVP and see who else is coming.
-- **Potluck:** the host lists what the party needs and each guest claims a slot.
-- **Polls:** guests vote, and the bars fill in once they have.
-- **Costume contest:** guests enter their costume, with a photo if they like, and vote for a favourite. The host can crown the leader, who gets the crown and confetti in the 3D party when the contest ends.
-- **The wall:** guests leave a note for everyone coming.
-- When a guest taps Going, a figure with their name walks up the path on the host's screen.
+- **Preview it.** Stage 3 shows the guest page in a phone frame. Pick who it's for, then copy the link or a ready-to-send message.
+- **Pulse.** Replies come in live: who is going, the potluck, the polls, the contest and the wall.
+- **The guest page.** Their name on your front door. One tap opens it and the trailer plays. Then RSVP (Going, Maybe, Can't), add it to a calendar, and:
+  - **Bring:** claim a potluck slot, or add what you're bringing.
+  - **Tonight:** the night's events, where they happen and what to bring. Sign up for a game.
+  - **Vote:** the polls. The results show once you have voted.
+  - **Contest:** enter your costume, with a photo if you like, and vote for a favourite. The host can crown the leader, who wins in the 3D party when the contest ends.
+  - **Wall:** a note for everyone coming.
+- **Walk-ins.** When a guest taps Going while the host is watching, a little figure with their name walks up the path on the host's screen.
 
-<p align="center"><img src="https://raw.githubusercontent.com/thomasnguyen/partysim-media/main/loops/r3-door.avif" width="360" alt="A guest's phone: their name on the front door, a tap, and the door swings open into the trailer"></p>
+<table>
+<tr>
+<td width="34%" align="center"><img src="docs/readme/invite.avif" alt="A guest's phone: Mabel over the front door, a tap, the door swings open into the trailer, and the card with her name and the date"></td>
+<td width="66%"><img src="docs/readme/stage3.webp" alt="Stage 3: the Pulse of replies beside the guest page in a phone frame"></td>
+</tr>
+</table>
 
-**4. It starts from your floor plan.** Upload a picture of a floor plan and its walls, rooms and doors are read from the drawn wall lines; anything uncertain is listed to check. Or draw one, or use one of three invented samples.
-
-![A sample floor plan draws itself and the walls rise out of it; then a house gets its photos, a look dresses it, the list adds up, and night falls](https://raw.githubusercontent.com/thomasnguyen/partysim-media/main/loops/s0-setup-v2-label.avif)
+![The guest page on a phone: the name and date with the RSVP row, the potluck, the polls and the costume contest, and the wall](docs/readme/guest-page.webp)
 
 ## How Kiro was used
+
+The full write-up is [docs/kiro-usage.md](docs/kiro-usage.md). In short:
 
 Three Kiro surfaces built it: the **Kiro IDE** (its commits are tagged `[Kiro IDE]`), **Kiro CLI** (its spec mode wrote [the front door's spec](.kiro/specs/door-enter)), and the **Kiro Crew** (the scheduled builds below). Everything Kiro reads is in [`/.kiro`](.kiro):
 
@@ -145,4 +188,4 @@ See [ARCHITECTURE.md](ARCHITECTURE.md) and [docs/FEATURES.md](docs/FEATURES.md).
 
 ## License
 
-[MIT](LICENSE)
+The code is under the [MIT License](LICENSE). The music, sound effects, fonts and the vendored design skill keep their own licenses, listed in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
