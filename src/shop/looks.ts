@@ -380,10 +380,15 @@ class Builder {
     if (!f || !entry) return
     const D = this.layout.depth
     const tiers = 3
+    // the treads are fixed, so a pumpkin on one a food table's circle covers is left off rather than moved
+    const keep = foodKeepOut(this.layout, this.yardProps)
     for (let i = 0; i < tiers; i++) {
       const half = STEPS_HALF_W + 0.05 + (i * 0.3) / (tiers - 1)
       const y = D + (STEPS_DEPTH * (i + 0.55)) / tiers
-      for (const s of [-1, 1]) this.put('pumpkin', entry, [f[0] + s * (half - 0.3), y])
+      for (const s of [-1, 1]) {
+        const x = f[0] + s * (half - 0.3)
+        if (keep.every((c) => Math.hypot(c.x - x, c.y - y) >= c.r + 0.2)) this.put('pumpkin', entry, [x, y])
+      }
     }
   }
   pathLights(site: Site) {

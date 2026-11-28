@@ -481,14 +481,26 @@ function planWithMask(layout: Layout, level: DecorLevel, yardProps: readonly Pla
     const fx = frontPath ? frontPath.x + frontPath.w / 2 : W / 2
     const farX = fx > W / 2 ? site.x + 1.2 : site.x + site.w - 1.2
     cands.push([farX, D + PLINTH_MARGIN + 1.1, fx > W / 2 ? Math.PI / 2 : -Math.PI / 2])
+    // the stooks stand up to 1.2 m from the spot that was cleared, so each piece is checked against the food tables' circles
+    // itself: a bale is 0.45 m across, a stook 0.25
+    const keep = foodKeepOut(layout, yardProps)
+    const free = (p: Placed, r: number) => keep.every((c) => Math.hypot(c.x - p.x, c.y - p.y) >= c.r + r)
     for (const [x, y, yaw] of warm ? cands : []) {
       if (!m.clear(x, y, 0.62, [K.paved, K.lawn, K.bed])) continue
       const ax = Math.cos(yaw), az = -Math.sin(yaw)
-      hay.push({ x: x - ax * 0.25, y: y - az * 0.25, yaw: yaw + Math.PI / 2, s: 1 })
-      hay.push({ x, y: y + 0.55, yaw: yaw + Math.PI / 2 + 0.12, s: 1 })
-      hay.push({ x, y: y + 0.27, yaw: yaw + Math.PI / 2 - 0.08, s: -1 }) // s < 0: stacked on top
-      corn.push({ x: x + 0.62 * Math.sign(Math.cos(yaw) || 1), y: y - 0.35, yaw: 0, s: 1 })
-      corn.push({ x: x + 0.66 * Math.sign(Math.cos(yaw) || 1), y: y + 0.95, yaw: 1.2, s: 0.9 })
+      const bales: Placed[] = [
+        { x: x - ax * 0.25, y: y - az * 0.25, yaw: yaw + Math.PI / 2, s: 1 },
+        { x, y: y + 0.55, yaw: yaw + Math.PI / 2 + 0.12, s: 1 },
+        { x, y: y + 0.27, yaw: yaw + Math.PI / 2 - 0.08, s: -1 }, // s < 0: stacked on top of the other two, so they stand or fall together
+      ]
+      // a stack with a bale in a circle moves to the next corner; a stook in one is left out
+      if (!bales.every((b) => free(b, 0.45))) continue
+      hay.push(...bales)
+      const stooks: Placed[] = [
+        { x: x + 0.62 * Math.sign(Math.cos(yaw) || 1), y: y - 0.35, yaw: 0, s: 1 },
+        { x: x + 0.66 * Math.sign(Math.cos(yaw) || 1), y: y + 0.95, yaw: 1.2, s: 0.9 },
+      ]
+      corn.push(...stooks.filter((k) => free(k, 0.25)))
       take(x, y + 0.27, 0.8)
       break
     }

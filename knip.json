@@ -1,6 +1,21 @@
 {
   "$schema": "https://unpkg.com/knip@5/schema.json",
-  "entry": ["scripts/*.mjs", "convex/*.ts"],
-  "project": ["src/**/*.{ts,tsx}", "convex/**/*.ts", "scripts/**/*.mjs"],
-  "ignoreBinaries": ["codex", "kirocrew"]
+  "entry": [
+    "scripts/*.mjs",
+    "convex/*.ts",
+    "tests/**/*.test.ts"
+  ],
+  "project": [
+    "src/**/*.{ts,tsx}",
+    "convex/**/*.ts",
+    "scripts/**/*.mjs",
+    "tests/**/*.ts"
+  ],
+  "ignoreBinaries": [
+    "codex",
+    "kirocrew"
+  ],
+  "ignoreDependencies": [
+    "playwright"
+  ]
 }

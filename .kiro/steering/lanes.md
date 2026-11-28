@@ -15,8 +15,10 @@ the Task Runner) is in `docs/kiroween/kiro-crew.md`.
   `git reset --hard`, so it must never run where someone else has uncommitted work.
 - **Shared decisions come first.** A token, shared type, store field or number that two lanes need goes into
   the spec's `design.md`, and into its home from `ARCHITECTURE.md`, before either lane builds on it.
-- **Done means evidence.** `npm run check` passes, and the roadmap row's acceptance line is shown in a
-  screenshot at real size under `docs/local/evidence/`. Move the roadmap row to `in review`, never to `done`.
+- **Done means evidence.** `npm run check` passes and so does `npm run gates` (which adds unused code, `npm test` and
+  the sim property check). A change to a pure layer carries a test. A change to a view is shown by looking: the roadmap
+  row's acceptance line in a screenshot at real size under `docs/local/evidence/`. Move the roadmap row to `in review`,
+  never to `done`.
 - **Commit each finished task.** Make a focused commit as soon as a task is verified; do not save several
   completed tasks for one large commit. Give Kiro credit in the commit message only for changes Kiro actually
   wrote. Do not add a co-author trailer. Keep the copied baseline's source credit in `docs/PORT.md`.

@@ -194,3 +194,10 @@ aren't, or where the reason isn't obvious.
 `main.tsx` mounts `App.tsx`: one orthographic `Canvas` (Scene, SimDriver, anchors, perf probe) and, on top,
 either the host `Hud` or, when the URL has `?invite=1`, the full-screen `GuestPage`. In dev, two Vite plugins
 serve the owner's private plan and previews from `docs/local/` at `/__local/*`; production never has them.
+
+## Gates
+
+Every check a reviewer can re-run, in order, with the file that does it: `docs/GATES.md`. `npm run gates` runs what CI
+runs: build, lint, unused code, `npm test` and `scripts/sim-props.mjs`. The pure layers (`layout/`, `sim/`, the plan
+editor's and the shop's non-view files, `party/`, `insight/`, `cohost/`, `trailer/timeline.ts`) are tested with Vitest and
+fast-check, from the `tests/` folder; the views (`ui/`, `scene/`, every `.tsx` file) are verified by looking.

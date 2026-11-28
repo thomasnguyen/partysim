@@ -422,7 +422,9 @@ export function roomsFromDrawing(m: Mask, read: (RawRoom & Rect)[], readOpenings
     if (roomy(g)) {
       // a room on the drawing the reader left out: it stays, unnamed, so the house keeps its shape
       const nearest = insideCells.filter((k) => owner[k] >= 0).sort((p, q) => dist(cellRect(p), regionBox(g)) - dist(cellRect(q), regionBox(g)))[0]
-      extra.push({ name: 'Room', level: nearest !== undefined ? read[owner[nearest]].level : 0 })
+      // the nearest owned cell may belong to a room added by this loop, whose index is past the reader's
+      const at = nearest !== undefined ? owner[nearest] : -1
+      extra.push({ name: 'Room', level: at < 0 ? 0 : at < read.length ? read[at].level : extra[at - read.length].level })
       for (const k of cells) owner[k] = read.length + extra.length - 1
       notes.push('One room on the drawing had no name the reader could see; it is drawn as "Room".')
     }

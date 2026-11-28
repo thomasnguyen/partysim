@@ -76,9 +76,9 @@ for (const f of globSync('.kiro/hooks/*.json')) {
 }
 
 // ---- 4. every repo path quoted in the agent docs exists
-const DOCS = ['AGENTS.md', 'ARCHITECTURE.md', 'README.md', 'docs/FEATURES.md', ...globSync('.kiro/steering/*.md'),
+const DOCS = ['AGENTS.md', 'ARCHITECTURE.md', 'README.md', 'docs/FEATURES.md', 'docs/GATES.md', ...globSync('.kiro/steering/*.md'),
   ...kiroSkills.filter((n) => ['sim', 'perf'].includes(n)).map((n) => `.kiro/skills/${n}/SKILL.md`)]
-const ROOTS = /^(src|scripts|convex|docs|public|\.kiro|\.design)\/|^(sim|scene|ui|layout|party|shop|insight|trailer|editor|state|local|audio|preview|plan)\/|^[A-Z]+\.md$/
+const ROOTS = /^(src|scripts|convex|docs|public|tests|\.github|\.kiro|\.design)\/|^(vitest|vite|knip|tsconfig|package|playwright)[\w.-]*\.(ts|js|mjs|json)$|^\.(oxlintrc\.json|nvmrc)$|^(sim|scene|ui|layout|party|shop|insight|trailer|editor|state|local|audio|preview|plan)\/|^[A-Z]+\.md$/
 for (const f of DOCS) {
   if (!existsSync(f)) { bad(`${f} is missing`); continue }
   const lines = read(f).split('\n')

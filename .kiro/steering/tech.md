@@ -16,14 +16,15 @@ inclusion: always
 | Build | Vite 8, `npm run build` = `tsc -b && vite build` | must pass before a step is done |
 | Lint | oxlint, type-aware (`npm run lint`), config `.oxlintrc.json` | zero warnings: any warning fails. Errors: hook rules, exhaustive switches, floating/misused promises, needless assertions, the layer order |
 | Dead code | knip (`npm run unused`), config `knip.json` | unused files and exports; run before committing |
+| Tests | Vitest 5 (`npm test`), fast-check 4, config `vitest.config.ts` | the pure layers only, under `tests/`; property tests share one fixed seed in `tests/shared/fcConfig.ts`; the tests never import a view, a store (except the editor's history store `useEditor`), `convex/`, React or three |
 | Backend | Convex (`convex/`), `npm run convex` | dev deployment URL in `.env.local` as `VITE_CONVEX_URL` |
 | Data | `localStorage` behind `src/party/db.ts` (`PartyDb`) | a Convex adapter is the planned swap; nothing above the adapter changes |
 | Media scripts | `scripts/haunt-photo.mjs` (Node, image edit via a CLI tool) | runs only on the owner's machine; outputs are private |
 
-No test framework is installed and none is wanted: **verify by looking.** Run it, screenshot it at real
-size (1440x900 desktop, 390x844 phone), film anything that moves. The only sanctioned automated checks
-are `npm run build`, `npm run lint`, `npm run unused`, and the perf probe. One narrow exception is written into
-`.kiro/specs/invite-title-cards/`.
+The pure layers are tested (`npm test`); the views are not. **Verify a view by looking.** Run it, screenshot it at
+real size (1440x900 desktop, 390x844 phone), film anything that moves. The sanctioned automated checks are
+`npm run build`, `npm run lint`, `npm run unused`, `npm test`, `node scripts/sim-props.mjs` (the five that
+`npm run gates` runs, in that order) and the perf probe. `docs/GATES.md` lists them and what stays a look.
 
 ## Commands
 
@@ -32,6 +33,8 @@ npm run dev        # Vite on http://localhost:5173
 npm run build      # typecheck + bundle; the definition of "compiles"
 npm run lint       # oxlint, type-aware, zero warnings
 npm run check      # build then lint: the one command that says a step compiles
+npm test           # the pure layers' tests (Vitest, fast-check); FC_SEED and FC_RUNS change the property runs
+npm run gates      # build, lint, unused, tests, the sim property check: what CI runs; must pass before a step is done
 npm run lane -- <name>   # a git worktree on its own branch for one spec (see lanes.md)
 npm run crew:bots  # this project's Kiro Crew Bots: show them, or create them with -- --apply
 npm run unused     # knip: unused files and exports
@@ -66,7 +69,7 @@ opens a host stage directly; `/?invite=1&to=Priya` boots the guest page.
 
 ## Finishing a step
 
-1. `npm run build` and `npm run lint` pass; `npm run unused` reports nothing new.
+1. `npm run gates` passes (`npm run build`, `npm run lint`, `npm run unused`, `npm test` and the sim property check). A change to a pure layer carries a test; a change to a view is looked at.
 2. Look at it: a screenshot or a short recording at real size, saved under `docs/local/evidence/`.
 3. Log a design decision in `.design/decisions.md` if a visible choice was made; check `.design/vetoes.md` first.
 4. Commit with a message that says what changed for the viewer. Add a line to `docs/local/status.md`.

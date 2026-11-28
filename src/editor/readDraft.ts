@@ -375,7 +375,8 @@ function scaleOf(rooms: (RawRoom & Rect)[], widths: Map<string, number>, raw: Ra
       const wy = ((widths.get(`${i}:y0`) ?? 0) + (widths.get(`${i}:y1`) ?? 0)) / 2
       return s + Math.max(0, r.x1 - r.x0 - wx) * Math.max(0, r.y1 - r.y0 - wy)
     }, 0)
-    return { ppm: Math.sqrt(px2 / area), source: 'area', basis: `From the printed total area (${raw.area_text})`, odd: [] }
+    // ink can swallow every room (a tiny or solid-dark picture): no floor left to measure, so use the next source
+    if (px2 > 0) return { ppm: Math.sqrt(px2 / area), source: 'area', basis: `From the printed total area (${raw.area_text})`, odd: [] }
   }
   if (raw.scale.px_per_meter && raw.scale.px_per_meter > 0) return { ppm: raw.scale.px_per_meter, source: 'estimated', basis: `Estimated by the reader: ${raw.scale.basis || 'typical room sizes'}`, odd: [] }
   return { ppm: fallbackPpm, source: 'estimated', basis: 'Guessed from the size of the drawing (no labels)', odd: [] }
