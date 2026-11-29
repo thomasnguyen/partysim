@@ -1,4 +1,4 @@
-// The owner's house, the default every visitor sees before they load their own. One row; only the CLI writes it:
+// The old default house (the owner's plan). The client no longer reads it: the default is src/layout/homePlan.ts. One row; only the CLI writes it:
 //   npx convex run homeHouse:set "$(jq -c '{plan: .}' docs/local/house/my-house.plan.json)"
 import { internalMutation, query } from './_generated/server'
 import { v } from 'convex/values'

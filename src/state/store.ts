@@ -9,7 +9,8 @@ import type { LookId } from '../shop/looks'
 import { layouts, defaultLayoutId } from '../layout/samples'
 import { levelOf, siteOf } from '../layout/derive'
 import { compilePlan } from '../editor/compile'
-import { clearSavedHouse, fetchHomePlan, fetchLocalPlan, loadSavedDraft, loadSavedPlan, saveDraft, savePlan } from '../local/houseStorage'
+import { HOME_PLAN } from '../layout/homePlan'
+import { clearSavedHouse, fetchLocalPlan, loadSavedDraft, loadSavedPlan, saveDraft, savePlan } from '../local/houseStorage'
 import { nextSaturday } from '../sim/clock'
 import { partyDb } from '../party/db'
 import { currentLeader, ensureContestSeed, type Leader } from '../party/contest'
@@ -667,13 +668,12 @@ export const snapshotOf = (s: ToyState): PartySnapshot => ({
 })
 
 /**
- * The owner's house: the dev server's draft from docs/local, else the one on Convex (convex/homeHouse.ts). First
- * visit: it becomes the house. Later visits: the saved, corrected plan wins, but a newer draft refreshes what
+ * The default house: a plan the dev server is pointed at (LOCAL_HOUSE_PLAN, vite.config.ts), else the bundled invented
+ * Juniper House (layout/homePlan.ts). First visit: it becomes the house. Later visits: the saved, corrected plan wins, but a newer draft refreshes what
  * "Reset to draft" returns to. Returns true when it became the house on this boot.
  */
 export const bootLocalPlan = async (): Promise<boolean> => {
-  const file = (await fetchLocalPlan()) ?? (await fetchHomePlan())
-  if (!file) return false
+  const file = (await fetchLocalPlan()) ?? HOME_PLAN
   const s = useToy.getState()
   const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
   if (!s.plan || same(s.draft, file)) {

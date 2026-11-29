@@ -43,9 +43,10 @@ Each says what exists today and, where it differs, what is still to build (see `
 
 - **Sample content is invented.** Never put a real person's name, address or photo in code, mocks or seeds.
   The owner's photos and notes live only in gitignored `docs/local/`.
-- **The house is the owner's real floor plan.** Every first load, desktop and phone, host and guest, boots it from
-  `convex/homeHouse.ts` (geometry and room names, no address or photos). The samples are only the fallback when
-  no backend answers; never make a sample the default.
+- **The default house is invented.** Every first load, desktop and phone, host and guest, boots Juniper House
+  (`src/layout/homePlan.ts`, a fictional ranch plan) with its four generated photos (`public/samples/juniper/previews/`).
+  A host's own plan replaces it in their browser; the owner's real plan loads only on his dev server
+  (`LOCAL_HOUSE_PLAN`). The three samples are the other houses to try.
 - **Scary, not graphic.** Invites reach people who did not ask for them. Dread, never gore. Guest names
   only, never generated faces.
 - **Numbers are honest.** The simulation is illustrative, not a prediction. Tallies are captions, never

@@ -30,7 +30,7 @@ Built with Kiro for [Kiroween 2026](https://kiroween.devpost.com/), Costume Cont
 
 ### Try it in a minute
 
-1. [Open the app](https://partysim.app/) on a laptop. The house is a real floor plan, already at the party.
+1. [Open the app](https://partysim.app/) on a laptop. The house is a sample floor plan, already at the party.
 2. Tap the sun in the top pill. The house turns over to night, room by room.
 3. Tap **Flow** on the left. One sentence names the night's worst spot; tap its fix and the same night replays.
 4. Tap **Shop**. Every prop in the house is a real product with a price.

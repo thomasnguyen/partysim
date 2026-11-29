@@ -11,6 +11,7 @@ import { courtsOf, levelOf, siteOf, zoneName } from '../layout/derive'
 import { INK_DASH, INK_PAD, INK_STROKE, inkLines, inkUnit } from '../layout/ink'
 import { parsePlanFile } from '../local/houseStorage'
 import { SLOTS, usePhotos, type PhotoKind, type Photos } from '../local/photos'
+import { previewBaseOf } from '../preview/manifest'
 import { formatClock, nightsAway } from '../sim/clock'
 import { INVENTED_NAMES, parseGuestList } from '../sim/names'
 import { MAX_GUESTS } from '../sim/types'
@@ -53,11 +54,11 @@ export function Setup() {
 
   const phone = useMedia(PHONE)
   const [open, setOpen] = useState<CardId>('plan')
-  const photos = usePhotos()
+  const layout = useToy((s) => s.layout)
+  const photos = usePhotos(previewBaseOf(layout))
   // the Polaroid under the pointer lights its place on the plan; the photos already in point at theirs as they land
   const [hot, setHot] = useState<PhotoKind | null>(null)
   const pinned = SLOTS.filter((s) => photos.srcOf(s.kind)).map((s) => s.kind)
-  const layout = useToy((s) => s.layout)
   const plan = useToy((s) => s.plan)
   const date = useToy((s) => s.party.date)
   const target = useToy((s) => s.party.target)

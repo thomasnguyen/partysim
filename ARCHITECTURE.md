@@ -134,7 +134,7 @@ Words that mean one thing in this code. Use them exactly.
 |---|---|---|
 | **HousePlan** | the editable plan (`layout/plan.ts`), what the editor and import produce and localStorage saves | `Layout` |
 | **Layout** | the compiled house the scene and sim read (`layout/types.ts`). `useToy.house` is every storey; `useToy.layout` is the storey on screen | `HousePlan` |
-| **Sample** | one of the three fictional houses in `layout/samples.ts` | the owner's plan (dev only, `/__local/*`) |
+| **Sample** | one of the three fictional houses in `layout/samples.ts` | the default house, Juniper House (`layout/homePlan.ts`, an invented HousePlan); the owner's plan (dev only, `LOCAL_HOUSE_PLAN`) |
 | **Court** | a site zone of kind `court`: open-air paved ground inside the footprint, level with the floors, open to the yard down broad steps (Lantern Court's courtyard). Outdoors for the sim, the places and the insight; no room light, no furniture | a patio (outside the footprint, on the yard) |
 | **Stage** | the host's step: `'setup'` (1 Your house), `'plan'` (2 The night), `'invite'` (3 The invite). `?stage=` takes these ids | `Phase` |
 | **Phase** | `'intro'` while the house rises and the camera arrives, then `'live'` | `Stage` |

@@ -1,9 +1,10 @@
 /*
- * Stage 1's four room photos. The owner's haunted-preview manifest supplies the "before" shots on the dev machine;
+ * Stage 1's four room photos. The house's haunted-preview manifest supplies the "before" shots (the default house ships
+ * its own; an imported plan's are the owner's, on the dev machine only);
  * anything a host drops is scaled down and kept in this browser's localStorage (no upload, this device only).
  */
 import { useEffect, useState } from 'react'
-import { LOCAL_BASE, usePreviews } from '../preview/manifest'
+import { usePreviews } from '../preview/manifest'
 
 export const SLOTS = [
   { kind: 'front', label: 'Front yard', short: 'Front' },
@@ -46,8 +47,8 @@ const toDataUrl = (f: File): Promise<string> =>
   })
 
 /** the four room photos: the preview manifest's before shots first, then anything dropped on this device */
-export function usePhotos() {
-  const previews = usePreviews(LOCAL_BASE)
+export function usePhotos(base: string) {
+  const previews = usePreviews(base)
   const [local, setLocal] = useState(readPhotos)
   const [error, setError] = useState<string | null>(null)
   useEffect(() => {

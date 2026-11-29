@@ -7,19 +7,21 @@
 import { useEffect, useState } from 'react'
 import { LOOKS, type LookId } from '../shop/looks'
 import type { Layout, RoomKind } from '../layout/types'
+import { HOME_PLAN_ID } from '../layout/homePlan'
 
-export const LOCAL_BASE = '/__local/previews/'
+const LOCAL_BASE = '/__local/previews/'
 
-/** where this house's previews live: the owner's private folder for their imported plan, the bundled folder for a sample */
+/** where this house's previews live: the owner's private folder for their imported plan, the bundled folder for a sample
+ * or the default house (an invented plan that ships its generated photos) */
 export const previewBaseOf = (layout: Pick<Layout, 'id' | 'source'>): string =>
-  layout.source === 'imported' ? LOCAL_BASE : `/samples/${layout.id}/previews/`
+  layout.source === 'imported' && layout.id !== HOME_PLAN_ID ? LOCAL_BASE : `/samples/${layout.id}/previews/`
 /** the owner's photos are of their own home; a sample's are generated pictures of an invented one */
 export const isOwnPreview = (base: string) => base === LOCAL_BASE
 /**
  * The samples that ship a manifest in public/samples/<id>/previews/. Add the id here when scripts/placeholder-previews.mjs or
  * scripts/haunt-photo.mjs writes one for another sample; asking any other sample's folder is a 404 on the live site.
  */
-const SAMPLES_WITH_PREVIEWS: readonly string[] = ['lanterncourt']
+const SAMPLES_WITH_PREVIEWS: readonly string[] = ['lanterncourt', HOME_PLAN_ID]
 /** whether a manifest can exist at this base: the owner's folder only on the dev server (vite.config.ts serves /__local, a build
  * never does), a sample's folder only when it ships one */
 const mayHavePreviews = (base: string) =>
