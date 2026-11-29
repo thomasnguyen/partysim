@@ -64,7 +64,7 @@ export function JumpStrip({ card, stick, named }: { card: RefObject<HTMLElement 
       const c = card.current
       const s = stick.current
       if (!c || !s) return
-      // find which section's top is closest to the sticky bar's bottom
+      // find which section in JUMPS is closest to the sticky bar's bottom
       const stickyBottom = s.getBoundingClientRect().bottom
       let k = -1
       let closestDistance = Infinity
