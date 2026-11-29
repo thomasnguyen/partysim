@@ -5,6 +5,8 @@
 import { HOUSE_PLAN_VERSION, type HousePlan } from './plan'
 
 export const HOME_PLAN_ID = 'juniper'
+/** the house is the bundled default (or the host's edit of it): never "estimated from your photos", it is a plan to start from */
+export const isHomePlan = (id: string) => id === HOME_PLAN_ID
 
 export const HOME_PLAN: HousePlan = {
   version: HOUSE_PLAN_VERSION,
@@ -68,8 +70,9 @@ export const HOME_PLAN: HousePlan = {
     firePit: { x: 3.0, y: -8.2 },
     // guests park on the street west of the drive and come up the side path
     arrival: { x: -1.6, y: 17.1 },
-    // the drinks stand in the far back corner: the walk out and the line there is the night's jam
-    drinks: { x: 12.6, y: -9.0, yaw: 0 },
+    // the drinks stand at the back fence behind the kitchen, past the fire pit: by 9 pm its line is the night's worst spot
+    // (the app on seed 1031 at 9 pm: "The drinks line runs long", 9 -> 6 minutes per drink once a second table is out)
+    drinks: { x: 5.0, y: -10.4, yaw: 0 },
     attraction: { x: -1.6, y: -2.6, yaw: 0.7 },
     hangouts: [
       { x: 7.0, y: -2.2, r: 1.6 },

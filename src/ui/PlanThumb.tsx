@@ -2,6 +2,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useToy } from '../state/store'
 import { layouts } from '../layout/samples'
+import { isHomePlan } from '../layout/homePlan'
 import { levelOf } from '../layout/derive'
 import { compilePlan } from '../editor/compile'
 import { Plan } from '../plan/Plan'
@@ -77,7 +78,7 @@ export function PlanThumb() {
               <Swap />
             </button>
           </div>
-          <div className="plan__sub" data-measure="plan-sub">{onMine ? `Estimated from your photos · ${layout.rooms.length} rooms downstairs` : `Fictional sample · ${layout.name}`}</div>
+          <div className="plan__sub" data-measure="plan-sub">{onMine ? `${isHomePlan(layout.id) ? 'Starter plan' : 'Estimated from your photos'} · ${layout.rooms.length} rooms downstairs` : `Fictional sample · ${layout.name}`}</div>
         </div>
       </div>
       {error && <div className="plan__error" role="alert">{error}</div>}

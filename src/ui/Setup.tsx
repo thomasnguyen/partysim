@@ -2,6 +2,7 @@
 import { useEffect, useMemo, useRef, useState, type DragEvent, type ReactNode } from 'react'
 import { useToy } from '../state/store'
 import { layouts } from '../layout/samples'
+import { isHomePlan } from '../layout/homePlan'
 import type { Layout, RoomKind } from '../layout/types'
 import { KindGlyph, fitLabel } from '../editor/glyphs'
 import { compilePlan } from '../editor/compile'
@@ -301,7 +302,7 @@ function PlanBody({ still, hot, pinned, dragging, onDropped }: { still: boolean;
   const subline = reading
     ? null
     : mine
-      ? `${fromPicture ? 'Read from your floor plan' : 'Yours'} · ${layout.rooms.length} rooms${toCheck ? ` · ${toCheck} to check` : ''}`
+      ? `${fromPicture ? 'Read from your floor plan' : isHomePlan(layout.id) ? 'Starter plan' : 'Yours'} · ${layout.rooms.length} rooms${toCheck ? ` · ${toCheck} to check` : ''}`
       : `Fictional sample · ${layout.rooms.length} rooms`
 
   return (
@@ -376,7 +377,7 @@ function PlanBody({ still, hot, pinned, dragging, onDropped }: { still: boolean;
               <Plan layout={mine ? layout : minePlan} size={64} />
             </span>
             <b>My house</b>
-            <small>Yours · {(mine ? layout : minePlan).rooms.length} rooms</small>
+            <small>{isHomePlan(plan.id) ? 'Starter plan' : 'Yours'} · {(mine ? layout : minePlan).rooms.length} rooms</small>
           </button>
         ) : (
           <div className={`house house--new${dragging ? ' can-drop' : ''}`} style={cssVars({ '--i': layouts.length })} data-testid="setup-plan-new">

@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest'
 import { compilePlan } from '../../src/editor/compile'
 import { levelOf, siteOf } from '../../src/layout/derive'
-import { HOME_PLAN } from '../../src/layout/homePlan'
+import { HOME_PLAN, isHomePlan } from '../../src/layout/homePlan'
 import { resolveEvents } from '../../src/sim/places'
 import { defaultEvents, MAX_GUESTS } from '../../src/sim/types'
 import { createWorld } from '../../src/sim/world'
@@ -23,6 +23,21 @@ describe('HOME_PLAN', () => {
     expect(site.zones.some((z) => z.kind === 'lawn' && z.y < 0)).toBe(true)
     expect(site.zones.some((z) => z.kind === 'lawn' && z.y >= ground.depth)).toBe(true)
     expect(ground.features.some((f) => f.kind === 'garageDoor')).toBe(true)
+  })
+
+  it('keeps its drinks table on the back lawn, behind the house and clear of the fire pit', () => {
+    const site = siteOf(ground)
+    const lawn = site.zones.find((z) => z.id === 'back-lawn')
+    expect(lawn).toBeDefined()
+    const { x, y } = site.drinks
+    expect(lawn && x > lawn.x && x < lawn.x + lawn.w && y > lawn.y && y < lawn.y + lawn.d).toBe(true)
+    const pit = site.firePit
+    expect(pit && Math.hypot(pit.x - x, pit.y - y)).toBeGreaterThan(2)
+  })
+
+  it('is the one plan the labels call a starter plan', () => {
+    expect(isHomePlan(HOME_PLAN.id)).toBe(true)
+    expect(isHomePlan('my-house')).toBe(false)
   })
 
   it('fits a full party: every guest arrives and the night runs', () => {
