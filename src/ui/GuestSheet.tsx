@@ -57,6 +57,15 @@ export function JumpStrip({ card, stick, named }: { card: RefObject<HTMLElement 
   const JUMPS = useJumps(named)
   const [active, setActive] = useState(-1)
   const lock = useRef(0)
+  
+  // extract JUMPS key to avoid complex expression in dependency array
+  const jumpsKey = useMemo(() => JUMPS.map((j) => j.id).join(','), [JUMPS])
+  
+  // when JUMPS changes, reset active so measurement recalculates it
+  useEffect(() => {
+    setActive(-1)
+  }, [jumpsKey])
+  
   useEffect(() => {
     let raf = 0
     const measure = () => {
@@ -108,7 +117,7 @@ export function JumpStrip({ card, stick, named }: { card: RefObject<HTMLElement 
     el.scrollIntoView({ behavior: matches(REDUCED) ? 'auto' : 'smooth', block: 'start' })
   }
   return (
-    <nav className={`jump${active >= 0 ? ' has-active' : ''}`} style={cssVars({ '--k': Math.max(0, active), '--n': JUMPS.length })} aria-label="Jump to" data-testid="jump-strip">
+    <nav className={`jump${active >= 0 && active < JUMPS.length ? ' has-active' : ''}`} style={cssVars({ '--k': Math.max(0, active), '--n': JUMPS.length })} aria-label="Jump to" data-testid="jump-strip">
       <span className="jump__ring" aria-hidden="true" />
       {JUMPS.map((j, i) => (
         <button key={j.id} className={i === active ? 'on' : ''} aria-current={i === active ? 'true' : undefined} onClick={() => go(i)} data-testid={`jump-${j.id}`}>
