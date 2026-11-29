@@ -49,14 +49,6 @@ function Section({ id, label, status, help, children }: { id: string; label: str
   )
 }
 
-const scrollParent = (el: HTMLElement | null): HTMLElement | null => {
-  for (let p = el?.parentElement ?? null; p; p = p.parentElement) {
-    const o = getComputedStyle(p).overflowY
-    if (o === 'auto' || o === 'scroll') return p
-  }
-  return null
-}
-
 /**
  * "Bring · Vote · Contest · Wall": a tap scrolls to the section, and the section under the sticky row lights its
  * chip. One ring slides between the chips (--ease-glide), it never jumps.
@@ -67,13 +59,12 @@ export function JumpStrip({ card, stick, named }: { card: RefObject<HTMLElement 
   const lock = useRef(0)
   useEffect(() => {
     let raf = 0
-    let later = 0
     const measure = () => {
       raf = 0
       const c = card.current
       const s = stick.current
       if (!c || !s) return
-      // find which section is most visible: its top is closest to the sticky bar's bottom
+      // find which section's top is closest to the sticky bar's bottom
       const stickyBottom = s.getBoundingClientRect().bottom
       let k = -1
       let closestDistance = Infinity
@@ -88,30 +79,24 @@ export function JumpStrip({ card, stick, named }: { card: RefObject<HTMLElement 
           }
         }
       })
-      // only update state after the scroll settles
+      // only update state if the scroll lock has expired (not while user is tapping a tab)
       if (performance.now() >= lock.current) setActive(k)
     }
     const frame = () => {
       if (!raf) raf = requestAnimationFrame(measure)
     }
-    // once more after the scroll settles
-    const on = () => {
-      frame()
-      window.clearTimeout(later)
-      later = window.setTimeout(frame, 100)
-    }
-    document.addEventListener('scroll', on, { capture: true, passive: true })
-    window.addEventListener('resize', on)
-    // a post or an entry changes the page's length without a scroll
+    // measure continuously during scroll, not just after
+    document.addEventListener('scroll', frame, { capture: true, passive: true })
+    window.addEventListener('resize', frame)
+    // also re-measure if content changes without scroll
     const ro = new ResizeObserver(frame)
     if (card.current) ro.observe(card.current)
     measure()
     return () => {
       ro.disconnect()
-      document.removeEventListener('scroll', on, { capture: true })
-      window.removeEventListener('resize', on)
+      document.removeEventListener('scroll', frame, { capture: true })
+      window.removeEventListener('resize', frame)
       cancelAnimationFrame(raf)
-      window.clearTimeout(later)
     }
   }, [card, stick, JUMPS])
 
@@ -119,35 +104,8 @@ export function JumpStrip({ card, stick, named }: { card: RefObject<HTMLElement 
     const el = card.current?.querySelector<HTMLElement>(`[data-section="${JUMPS[i].id}"]`)
     if (!el) return
     setActive(i)
-    lock.current = performance.now() + 500
+    lock.current = performance.now() + 1000
     el.scrollIntoView({ behavior: matches(REDUCED) ? 'auto' : 'smooth', block: 'start' })
-    // measure once scroll settles (scrollend event when available, else fallback)
-    const measureAfterScroll = () => {
-      if (card.current && stick.current) {
-        const stickyBottom = stick.current.getBoundingClientRect().bottom
-        let k = -1
-        let closestDistance = Infinity
-        JUMPS.forEach((j, idx) => {
-          const section = card.current?.querySelector(`[data-section="${j.id}"]`)
-          if (section) {
-            const sectionTop = section.getBoundingClientRect().top
-            const distance = Math.abs(sectionTop - stickyBottom)
-            if (distance < closestDistance) {
-              closestDistance = distance
-              k = idx
-            }
-          }
-        })
-        setActive(k)
-      }
-      scroller?.removeEventListener('scrollend', measureAfterScroll)
-    }
-    const scroller = scrollParent(card.current)
-    if (scroller?.addEventListener) {
-      scroller.addEventListener('scrollend', measureAfterScroll, { once: true })
-    }
-    // also measure after a timeout in case scrollend doesn't fire
-    window.setTimeout(measureAfterScroll, 1500)
   }
   return (
     <nav className={`jump${active >= 0 ? ' has-active' : ''}`} style={cssVars({ '--k': Math.max(0, active), '--n': JUMPS.length })} aria-label="Jump to" data-testid="jump-strip">
