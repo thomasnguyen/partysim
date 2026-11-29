@@ -48,6 +48,15 @@
         ],
         "createdAt": "2026-11-24T07:12:44.459Z",
         "reason": "lead decided: this is a rendered night scene for the demo video, not UI; every radial gradient is a light or shadow from a source in the scene (night sky round the moon, the moon, the lantern and window light, string-light bulbs, a contact shadow, the trailer card's dark plate)"
+      },
+      {
+        "rule": "radial-halo",
+        "value": "*",
+        "files": [
+          "docs/local/video/anim/holly-split/scene.html"
+        ],
+        "createdAt": "2026-11-29T07:25:00.000Z",
+        "reason": "lead decided: a composited video clip, not UI; the three radial gradients are the front door's light (the flare, its core, the spill down the steps) as the guest steps in"
       }
     ]
   }

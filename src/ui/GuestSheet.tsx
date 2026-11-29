@@ -49,6 +49,14 @@ function Section({ id, label, status, help, children }: { id: string; label: str
   )
 }
 
+const scrollParent = (el: HTMLElement | null): HTMLElement | null => {
+  for (let p = el?.parentElement ?? null; p; p = p.parentElement) {
+    const o = getComputedStyle(p).overflowY
+    if (o === 'auto' || o === 'scroll') return p
+  }
+  return null
+}
+
 /**
  * "Bring · Vote · Contest · Wall": a tap scrolls to the section, and the section under the sticky row lights its
  * chip. One ring slides between the chips (--ease-glide), it never jumps.
@@ -107,9 +115,10 @@ export function JumpStrip({ card, stick, named }: { card: RefObject<HTMLElement 
     const el = card.current?.querySelector<HTMLElement>(`[data-section="${JUMPS[i].id}"]`)
     if (!el) return
     setActive(i)
-    lock.current = performance.now() + 1200
+    lock.current = performance.now() + 500
     el.scrollIntoView({ behavior: matches(REDUCED) ? 'auto' : 'smooth', block: 'start' })
-    // measure again after scroll settles to ensure the right tab stays lit
+    // measure once scroll settles (scrollend fires when momentum stops)
+    const scroller = scrollParent(card.current)
     const measureAfterScroll = () => {
       if (card.current && stick.current) {
         const stickyBottom = stick.current.getBoundingClientRect().bottom
@@ -123,9 +132,14 @@ export function JumpStrip({ card, stick, named }: { card: RefObject<HTMLElement 
         })
         setActive(k)
       }
+      scroller?.removeEventListener('scrollend', measureAfterScroll)
     }
-    window.setTimeout(measureAfterScroll, 1000)
-    window.setTimeout(measureAfterScroll, 1200)
+    if (scroller) {
+      scroller.addEventListener('scrollend', measureAfterScroll, { once: true })
+    } else {
+      // fallback: if no scroller found, use a long timeout
+      window.setTimeout(measureAfterScroll, 1500)
+    }
   }
   return (
     <nav className={`jump${active >= 0 ? ' has-active' : ''}`} style={cssVars({ '--k': Math.max(0, active), '--n': JUMPS.length })} aria-label="Jump to" data-testid="jump-strip">
