@@ -73,15 +73,19 @@ export function JumpStrip({ card, stick, named }: { card: RefObject<HTMLElement 
       const c = card.current
       const s = stick.current
       if (!c || !s) return
-      // find the first section whose top is at or below the stick bottom
+      // find which section is most visible: its top is closest to the sticky bar's bottom
       const stickyBottom = s.getBoundingClientRect().bottom
       let k = -1
+      let closestDistance = Infinity
       JUMPS.forEach((j, i) => {
         const el = c.querySelector(`[data-section="${j.id}"]`)
         if (el) {
           const elTop = el.getBoundingClientRect().top
-          // section is visible if its top is at or above the bottom of the viewport
-          if (elTop <= stickyBottom + 100) k = i
+          const distance = Math.abs(elTop - stickyBottom)
+          if (distance < closestDistance) {
+            closestDistance = distance
+            k = i
+          }
         }
       })
       // only update state after the scroll settles
@@ -90,11 +94,11 @@ export function JumpStrip({ card, stick, named }: { card: RefObject<HTMLElement 
     const frame = () => {
       if (!raf) raf = requestAnimationFrame(measure)
     }
-    // once more after the scroll settles, so a jump's lock always ends on a fresh reading
+    // once more after the scroll settles
     const on = () => {
       frame()
       window.clearTimeout(later)
-      later = window.setTimeout(frame, 950)
+      later = window.setTimeout(frame, 100)
     }
     document.addEventListener('scroll', on, { capture: true, passive: true })
     window.addEventListener('resize', on)
@@ -117,29 +121,33 @@ export function JumpStrip({ card, stick, named }: { card: RefObject<HTMLElement 
     setActive(i)
     lock.current = performance.now() + 500
     el.scrollIntoView({ behavior: matches(REDUCED) ? 'auto' : 'smooth', block: 'start' })
-    // measure once scroll settles (scrollend fires when momentum stops)
-    const scroller = scrollParent(card.current)
+    // measure once scroll settles (scrollend event when available, else fallback)
     const measureAfterScroll = () => {
       if (card.current && stick.current) {
         const stickyBottom = stick.current.getBoundingClientRect().bottom
         let k = -1
+        let closestDistance = Infinity
         JUMPS.forEach((j, idx) => {
           const section = card.current?.querySelector(`[data-section="${j.id}"]`)
           if (section) {
             const sectionTop = section.getBoundingClientRect().top
-            if (sectionTop <= stickyBottom + 100) k = idx
+            const distance = Math.abs(sectionTop - stickyBottom)
+            if (distance < closestDistance) {
+              closestDistance = distance
+              k = idx
+            }
           }
         })
         setActive(k)
       }
       scroller?.removeEventListener('scrollend', measureAfterScroll)
     }
-    if (scroller) {
+    const scroller = scrollParent(card.current)
+    if (scroller?.addEventListener) {
       scroller.addEventListener('scrollend', measureAfterScroll, { once: true })
-    } else {
-      // fallback: if no scroller found, use a long timeout
-      window.setTimeout(measureAfterScroll, 1500)
     }
+    // also measure after a timeout in case scrollend doesn't fire
+    window.setTimeout(measureAfterScroll, 1500)
   }
   return (
     <nav className={`jump${active >= 0 ? ' has-active' : ''}`} style={cssVars({ '--k': Math.max(0, active), '--n': JUMPS.length })} aria-label="Jump to" data-testid="jump-strip">
