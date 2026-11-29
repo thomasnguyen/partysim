@@ -2,6 +2,7 @@
 import { useEffect, useMemo, useRef, useState, type DragEvent, type ReactNode } from 'react'
 import { useToy } from '../state/store'
 import { layouts } from '../layout/samples'
+import { isHomePlan } from '../layout/homePlan'
 import type { Layout, RoomKind } from '../layout/types'
 import { KindGlyph, fitLabel } from '../editor/glyphs'
 import { compilePlan } from '../editor/compile'
@@ -11,6 +12,7 @@ import { courtsOf, levelOf, siteOf, zoneName } from '../layout/derive'
 import { INK_DASH, INK_PAD, INK_STROKE, inkLines, inkUnit } from '../layout/ink'
 import { parsePlanFile } from '../local/houseStorage'
 import { SLOTS, usePhotos, type PhotoKind, type Photos } from '../local/photos'
+import { previewBaseOf } from '../preview/manifest'
 import { formatClock, nightsAway } from '../sim/clock'
 import { INVENTED_NAMES, parseGuestList } from '../sim/names'
 import { MAX_GUESTS } from '../sim/types'
@@ -53,11 +55,11 @@ export function Setup() {
 
   const phone = useMedia(PHONE)
   const [open, setOpen] = useState<CardId>('plan')
-  const photos = usePhotos()
+  const layout = useToy((s) => s.layout)
+  const photos = usePhotos(previewBaseOf(layout))
   // the Polaroid under the pointer lights its place on the plan; the photos already in point at theirs as they land
   const [hot, setHot] = useState<PhotoKind | null>(null)
   const pinned = SLOTS.filter((s) => photos.srcOf(s.kind)).map((s) => s.kind)
-  const layout = useToy((s) => s.layout)
   const plan = useToy((s) => s.plan)
   const date = useToy((s) => s.party.date)
   const target = useToy((s) => s.party.target)
@@ -300,7 +302,7 @@ function PlanBody({ still, hot, pinned, dragging, onDropped }: { still: boolean;
   const subline = reading
     ? null
     : mine
-      ? `${fromPicture ? 'Read from your floor plan' : 'Yours'} · ${layout.rooms.length} rooms${toCheck ? ` · ${toCheck} to check` : ''}`
+      ? `${fromPicture ? 'Read from your floor plan' : isHomePlan(layout.id) ? 'Starter plan' : 'Yours'} · ${layout.rooms.length} rooms${toCheck ? ` · ${toCheck} to check` : ''}`
       : `Fictional sample · ${layout.rooms.length} rooms`
 
   return (
@@ -375,7 +377,7 @@ function PlanBody({ still, hot, pinned, dragging, onDropped }: { still: boolean;
               <Plan layout={mine ? layout : minePlan} size={64} />
             </span>
             <b>My house</b>
-            <small>Yours · {(mine ? layout : minePlan).rooms.length} rooms</small>
+            <small>{isHomePlan(plan.id) ? 'Starter plan' : 'Yours'} · {(mine ? layout : minePlan).rooms.length} rooms</small>
           </button>
         ) : (
           <div className={`house house--new${dragging ? ' can-drop' : ''}`} style={cssVars({ '--i': layouts.length })} data-testid="setup-plan-new">

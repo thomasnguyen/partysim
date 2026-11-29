@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // The link preview picture (public/og.jpg, 1200x630): the house at night with the wordmark, for iMessage, WhatsApp and Slack.
 // JPEG, not PNG: about 110 KB instead of about 770 KB, because some chat apps skip a large preview image.
-// Vite runs inside this script, like shots.mjs; the owner's private photo previews are switched off before it starts.
+// Vite runs inside this script, like shots.mjs, on the house every first load boots (Juniper House, src/layout/homePlan.ts);
+// a private plan or photo previews the dev server could be pointed at are switched off before it starts.
 //   node scripts/og-image.mjs            writes public/og.jpg
 //   node scripts/og-image.mjs --minute 150 --out /tmp/og.jpg
 import { mkdtempSync, readFileSync } from 'node:fs'
@@ -22,6 +23,8 @@ const [W, H] = [1200, 630]
 
 // an empty folder for the dev server's photo previews (vite.config.ts reads LOCAL_PREVIEWS), so no private photo can load
 process.env.LOCAL_PREVIEWS = mkdtempSync(join(tmpdir(), 'og-no-previews-'))
+// never a private plan (vite.config.ts serves LOCAL_HOUSE_PLAN when it is set)
+delete process.env.LOCAL_HOUSE_PLAN
 
 const { createServer } = await import(pathToFileURL(join(root, 'node_modules/vite/dist/node/index.js')).href)
 const { chromium } = await import(pathToFileURL(join(root, 'node_modules/playwright-core/index.mjs')).href)
@@ -46,10 +49,9 @@ try {
   await page.waitForTimeout(3000)
   await page.goto(`${base}/?stage=plan`, { waitUntil: 'load', timeout: 120000 })
   await page.waitForFunction(() => window.__sceneReady && window.__toyStore?.getState().phase === 'live', null, { timeout: 60000 })
-  // the owner's house, never a sample: a fresh browser only has a plan when the dev draft or Convex answered
-  if (!(await page.evaluate(() => !!window.__toyStore?.getState().plan))) {
-    throw new Error("og: the owner's house did not load (no docs/local/house/my-house.plan.json and no VITE_CONVEX_URL); not writing a sample")
-  }
+  // the starter house, Juniper House, as a fresh browser boots it
+  const id = await page.evaluate(() => window.__toyStore?.getState().plan?.id)
+  if (id !== 'juniper') throw new Error(`og: expected Juniper House to boot, got ${id ?? 'no plan'}; not writing a picture`)
   await page.evaluate((m) => window.__toyStore?.getState().seekParty(m), minute)
   // the seek replays the night and the house eases into the dark
   await page.waitForTimeout(8000)

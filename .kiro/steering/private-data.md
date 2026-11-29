@@ -12,8 +12,9 @@ This repo is public and the product is about someone's real home. Two lines neve
 
 - The real plan is `docs/local/house/my-house.plan.json`; haunted previews are `docs/local/previews/`.
   Both folders are gitignored. Two dev-only Vite plugins (`apply: 'serve'`) in `vite.config.ts` serve
-  them at `/__local/house.plan.json` and `/__local/previews/*`. `vite build` ignores those plugins, so
-  a deployment shows the samples and hides every Photo button. Keep that contract: never import a file
+  them at `/__local/house.plan.json` (only when the dev server is started with `LOCAL_HOUSE_PLAN`) and
+  `/__local/previews/*`. `vite build` ignores those plugins, so a deployment boots the invented default house
+  (`src/layout/homePlan.ts`) with its generated photos and never the owner's. Keep that contract: never import a file
   from `docs/local` into `src/`, never copy one into `public/` or `src/assets/`.
 - Stills and recordings of the owner's house go in `docs/local/evidence/`, never in `docs/` proper.
 - Real house photos need the owner's permission before any use; the house-number text on a front photo
@@ -21,8 +22,8 @@ This repo is public and the product is about someone's real home. Two lines neve
 
 ## Sample content is invented
 
-- Guest names come from `INVENTED_NAMES` in `src/sim/names.ts`. Seeds in `src/party/seed.ts` and the two
-  layouts in `src/layout/samples.ts` are fiction. Never add a real person's name, a real street address,
+- Guest names come from `INVENTED_NAMES` in `src/sim/names.ts`. Seeds in `src/party/seed.ts` the three
+  layouts in `src/layout/samples.ts` and the default house in `src/layout/homePlan.ts` are fiction. Never add a real person's name, a real street address,
   or a real phone number to code, seeds, mocks, screenshots or docs. If a name sounds like a specific real
   person, pick another.
 - Catalog products in `src/shop/catalog.ts` are real and verified (retailer, URL, price). That is the one

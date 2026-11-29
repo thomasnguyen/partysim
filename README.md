@@ -30,7 +30,7 @@ Built with Kiro for [Kiroween 2026](https://kiroween.devpost.com/), Costume Cont
 
 ### Try it in a minute
 
-1. [Open the app](https://partysim.app/) on a laptop. The house is a real floor plan, already at the party.
+1. [Open the app](https://partysim.app/) on a laptop. The house is Juniper House, an invented starter plan, already at the party.
 2. Tap the sun in the top pill. The house turns over to night, room by room.
 3. Tap **Flow** on the left. One sentence names the night's worst spot; tap its fix and the same night replays.
 4. Tap **Shop**. Every prop in the house is a real product with a price.
@@ -67,11 +67,11 @@ The host walks through three stages: **Your house**, **The night** and **The inv
 ### 1. Your house
 
 - **Read a floor plan picture.** Upload a PNG, JPEG, WebP or PDF. A vision model reads its rooms, walls and doors, the picture stays under the editor as tracing paper, and anything uncertain is listed to check. It needs a model key on the backend; without one, it is off.
-- **Or draw it.** The plan editor has undo and redo. Three invented sample houses ship: Corner Cottage, Long Bungalow and Lantern Court.
+- **Or draw it.** The plan editor has undo and redo. The app opens on Juniper House, an invented starter plan; three more invented samples ship: Corner Cottage, Long Bungalow and Lantern Court.
 - **Set the night:** the date, when the doors open, how many guests (up to 80), a guest list and a decor budget. Four photos of your rooms stay on your device.
 - **Next,** and the walls rise out of the plan's ink.
 
-![The sample floor plan picture is read into six rooms, the plan inks over it, and the walls rise out of the sheet](docs/readme/setup.avif)
+![The sample floor plan picture is read into six rooms, drawn as a plan on the sheet, and its walls rise](docs/readme/setup.avif)
 
 ### 2. The night
 
@@ -85,7 +85,7 @@ The house stands in its yards, and the party plays from 8 pm to 2 am at one part
 - **Shop.** The list groups products by kind or by place, ticks off what you already own, and copies as text. Point at a line and its props light up in the house.
 - **Sound.** Night air, a crowd murmur, a doorbell on arrivals, screams on scares, a DJ at the speaker and recorded button clicks. Background music plays in the host's app only.
 
-![Flow on at 9:35 pm: the lens strip, the drinks line named over the house with its one-tap fix, Jack's nudge and a guest's post in the party feed](docs/readme/night.webp)
+![Flow on at 9:36 pm: the lens strip, the drinks line named over the house with its one-tap fix, Jack's nudge and a guest's post in the party feed](docs/readme/night.webp)
 
 <table>
 <tr>
@@ -94,7 +94,7 @@ The house stands in its yards, and the party plays from 8 pm to 2 am at one part
 </tr>
 <tr>
 <td><img src="docs/readme/shop.avif" alt="Point at the jack-o'-lanterns line on the shopping list and the pumpkins glow and lift in the house"></td>
-<td align="center"><img src="docs/readme/jack.avif" width="300" alt="Ask Jack what's wrong with the night: he names the dining room at 10 pm and offers to put out path lights"></td>
+<td align="center"><img src="docs/readme/jack.avif" width="300" alt="Ask Jack what's wrong with the night: he names the drinks line at 10 pm and offers a second drinks table"></td>
 </tr>
 </table>
 

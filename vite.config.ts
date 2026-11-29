@@ -4,17 +4,18 @@ import { extname, resolve, sep } from 'node:path'
 import { defineConfig, type Plugin } from 'vite'
 
 /**
- * Dev-server only: serve the owner's private house plan from gitignored docs/local so it loads
- * on this machine without a file picker. `vite build` ignores this plugin, so nothing private ever
- * reaches dist/ or a deployment; in production the URL simply 404s and the app shows the samples.
+ * Dev-server only, opt-in: `LOCAL_HOUSE_PLAN=docs/local/house/my-house.plan.json npm run dev` boots that private plan
+ * instead of the bundled Juniper House. `vite build` ignores this plugin, so nothing private ever reaches dist/ or a
+ * deployment; without the variable (and in production) the URL 404s and the app boots the default house.
  */
 const localHouse = (): Plugin => ({
   name: 'local-house-plan',
   apply: 'serve',
   configureServer(server) {
-    const file = process.env.LOCAL_HOUSE_PLAN ?? resolve(import.meta.dirname, 'docs/local/house/my-house.plan.json')
+    const env = process.env.LOCAL_HOUSE_PLAN
+    const file = env ? resolve(import.meta.dirname, env) : null
     server.middlewares.use('/__local/house.plan.json', (_req, res) => {
-      if (!existsSync(file)) {
+      if (!file || !existsSync(file)) {
         res.statusCode = 404
         res.end('no local house plan')
         return
