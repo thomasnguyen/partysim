@@ -133,7 +133,7 @@ Three Kiro surfaces built it: the **Kiro IDE** (its commits are tagged `[Kiro ID
 | Custom agents | 8, each with its own write scope | [`.kiro/agents`](.kiro/agents) |
 | Powers | 3: Netlify Deployment (from the Kiro catalog), a read-only Convex power, and partysim-sim (the simulation's rules and property check) | [`.kiro/powers`](.kiro/powers) |
 | MCP servers | 1 (Playwright, for screenshots) | [`mcp.json`](.kiro/settings/mcp.json) |
-| Roadmap briefs | 65 one-page briefs | [`.kiro/roadmap`](.kiro/roadmap) |
+| Roadmap briefs | 118 one-page briefs | [`.kiro/roadmap`](.kiro/roadmap) |
 
 Build and lint passed on three overnight builds that were wrong on screen, so every change is judged on pictures:
 
