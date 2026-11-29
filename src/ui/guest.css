@@ -57,7 +57,7 @@
   font-size: 12.5px; font-weight: 800; color: var(--peach-faint); background: none;
   transition: color var(--dur-quick) var(--ease-glide), background var(--dur-quick) var(--ease-glide), transform var(--dur-instant) var(--ease-glide);
 }
-.jump button:focus:not(:focus-visible) { outline: none; }
+.jump button:focus { outline: none; }
 .jump button:hover { color: var(--peach-dim); background: rgba(255, 227, 207, .07); }
 .jump button:active { transform: scale(.94); }
 .jump button.on { color: var(--peach); background: none; }
