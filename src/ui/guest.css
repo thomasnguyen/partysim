@@ -8,7 +8,7 @@
 @keyframes g-rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
 
 /* ---------- the sheet: sections on a 16 px rhythm (the sheet's --sheet-pad is set on .gcard__body, invite.css) ---------- */
-.gsec { display: flex; flex-direction: column; gap: 10px; min-width: 0; padding-top: 16px; scroll-margin-top: 150px; }
+.gsec { display: flex; flex-direction: column; gap: 10px; min-width: 0; padding-top: 16px; scroll-margin-top: 200px; }
 /* a section below the fold waits, then enters when scrolled to; its rows follow in a stagger (--i) */
 .gsec.is-pending { opacity: 0; }
 .gsec.is-in { animation: sec-in var(--dur-stage) var(--ease-glide) both; }
@@ -77,7 +77,7 @@
    and who's coming drops to its own line, right-aligned (discs, then "6 going"), so it never crowds Can't */
 @media (min-width: 721px) {
   .guest .gstick { --stick: rgb(23, 11, 20); }
-  .guest .gsec { scroll-margin-top: 150px; }
+  .guest .gsec { scroll-margin-top: 200px; }
   .guest .gstick__row { flex-wrap: wrap; row-gap: 8px; }
   .guest .who { margin-left: auto; flex-direction: row; align-items: center; gap: 8px; padding: 3px 4px 3px 8px; }
 }
