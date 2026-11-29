@@ -14,8 +14,8 @@ export const HOME_PLAN: HousePlan = {
   levels: [{ level: 0, name: 'Ground floor' }],
   rooms: [
     // back row: kitchen, the family room on the patio, the den
-    { id: 'kitchen', name: 'Kitchen', kind: 'kitchen', level: 0, x: 0, y: 0, w: 4.2, d: 4.6, confidence: 'confirmed' },
-    { id: 'family', name: 'Family room', kind: 'family', level: 0, x: 4.2, y: 0, w: 5.4, d: 4.6, confidence: 'confirmed' },
+    { id: 'kitchen', name: 'Kitchen', kind: 'kitchen', level: 0, x: 0, y: 0, w: 3.6, d: 4.6, confidence: 'confirmed' },
+    { id: 'family', name: 'Family room', kind: 'family', level: 0, x: 3.6, y: 0, w: 6.0, d: 4.6, confidence: 'confirmed' },
     { id: 'den', name: 'Den', kind: 'study', level: 0, x: 9.6, y: 0, w: 5.4, d: 3.0, confidence: 'confirmed' },
     // street row: dining, the entry, the living room, the garage
     { id: 'dining', name: 'Dining room', kind: 'dining', level: 0, x: 0, y: 4.6, w: 3.6, d: 5.0, confidence: 'confirmed' },
@@ -25,10 +25,12 @@ export const HOME_PLAN: HousePlan = {
   ],
   openings: [
     { id: 'front-door', kind: 'door', room: 'entry', side: 's', to: 'outside', t: 0.5, width: 1.1, front: true },
-    { id: 'back-slider', kind: 'door', room: 'family', side: 'n', to: 'outside', t: 0.5, width: 2.4, back: true },
+    { id: 'back-slider', kind: 'door', room: 'family', side: 'n', to: 'outside', t: 0.5, width: 3.6, back: true },
     { id: 'arch-entry-living', kind: 'arch', room: 'entry', side: 'e', to: 'living', t: 0.55, width: 1.6 },
+    // a second way from the front door to the patio, so the family room is not one throat
+    { id: 'arch-entry-family', kind: 'arch', room: 'entry', side: 'n', to: 'family', t: 0.5, width: 1.2 },
     { id: 'door-entry-dining', kind: 'door', room: 'entry', side: 'w', to: 'dining', t: 0.6, width: 0.9 },
-    { id: 'arch-living-family', kind: 'arch', room: 'living', side: 'n', to: 'family', t: 0.5, width: 2.4 },
+    { id: 'arch-living-family', kind: 'arch', room: 'living', side: 'n', to: 'family', t: 0.5, width: 3.4 },
     { id: 'arch-kitchen-family', kind: 'arch', room: 'kitchen', side: 'e', to: 'family', t: 0.45, width: 2.0 },
     { id: 'arch-dining-kitchen', kind: 'arch', room: 'dining', side: 'n', to: 'kitchen', t: 0.5, width: 1.8 },
     { id: 'door-den-family', kind: 'door', room: 'den', side: 'w', to: 'family', t: 0.5, width: 0.9 },
