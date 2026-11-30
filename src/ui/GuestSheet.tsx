@@ -113,7 +113,7 @@ export function JumpStrip({ card, stick, named }: { card: RefObject<HTMLElement 
     const el = card.current?.querySelector<HTMLElement>(`[data-section="${JUMPS[i].id}"]`)
     if (!el) return
     setActive(i)
-    lock.current = performance.now() + 1500
+    lock.current = performance.now() + 2000
     el.scrollIntoView({ behavior: matches(REDUCED) ? 'auto' : 'smooth', block: 'start' })
   }
   return (
