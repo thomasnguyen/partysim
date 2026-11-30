@@ -125,8 +125,9 @@ export function JumpStrip({ card, stick, named }: { card: RefObject<HTMLElement 
   const go = (i: number) => {
     const el = card.current?.querySelector<HTMLElement>(`[data-section="${JUMPS[i].id}"]`)
     if (!el) return
+    // set active tab immediately so pill lands on the right tab before scroll starts
     setActive(i)
-    lock.current = performance.now() + 2000
+    lock.current = performance.now() + 2500
     el.scrollIntoView({ behavior: matches(REDUCED) ? 'auto' : 'smooth', block: 'start' })
   }
   return (
