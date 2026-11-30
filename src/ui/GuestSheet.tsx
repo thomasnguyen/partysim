@@ -91,26 +91,33 @@ export function JumpStrip({ card, stick, named }: { card: RefObject<HTMLElement 
       // only update state if the scroll lock has expired (not while user is tapping a tab)
       if (performance.now() >= lock.current) setActive(k)
     }
-    const frame = () => {
-      if (!raf) raf = requestAnimationFrame(measure)
-    }
-    // measure continuously during scroll, not just after
-    document.addEventListener('scroll', frame, { capture: true, passive: true })
-    window.addEventListener('resize', frame)
-    // measure after scroll ends (browser support: Chrome 115+, Firefox 109+, Safari 17.4+)
+    
+    // measure immediately on scrollend (after smooth scroll settles)
     const onScrollEnd = () => {
       if (performance.now() >= lock.current) measure()
     }
+    
+    // also measure on resize
+    const onResize = () => {
+      if (performance.now() >= lock.current) measure()
+    }
+    
     document.addEventListener('scrollend', onScrollEnd)
+    window.addEventListener('resize', onResize)
+    
     // also re-measure if content changes without scroll
-    const ro = new ResizeObserver(frame)
+    const ro = new ResizeObserver(() => {
+      if (performance.now() >= lock.current) measure()
+    })
     if (card.current) ro.observe(card.current)
+    
+    // initial measurement on mount
     measure()
+    
     return () => {
       ro.disconnect()
-      document.removeEventListener('scroll', frame, { capture: true })
       document.removeEventListener('scrollend', onScrollEnd)
-      window.removeEventListener('resize', frame)
+      window.removeEventListener('resize', onResize)
       cancelAnimationFrame(raf)
     }
   }, [card, stick, JUMPS])
