@@ -24,7 +24,10 @@ function whatsWrong(i: CohostInputs): CohostReply {
   if (fix && canApply({ id: 'fix' }, i)) {
     // a fix with its own button words ("Move the speaker", "Make it cozy") is said as that verb, never "put out the speaker moved"
     const doIt = fix.button ? fix.button.charAt(0).toLowerCase() + fix.button.slice(1) : `put out ${fix.label}`
-    return reply(`${i.insight.sentence} I can ${doIt} and replay the same night so you can compare. It's a rehearsal, not a crystal ball.`, { id: 'fix' }, i)
+    // the sentence reads "<problem>; <advice>." and the advice is this fix: said once, as his offer, never twice
+    const at = i.insight.sentence.indexOf(';')
+    const problem = at < 0 ? i.insight.sentence : `${i.insight.sentence.slice(0, at).trim()}.`
+    return reply(`${problem} I can ${doIt} and replay the same night so you can compare. It's a rehearsal, not a crystal ball.`, { id: 'fix' }, i)
   }
   if (s && s.barLine >= LINE_WORTH && canApply({ id: 'add-bar' }, i)) {
     return reply(`The drinks line reaches ${s.barLine} guests by ${clockAt(i, s.minute)} in the rehearsal. A second table across the back lawn splits it; I'll replay the same night to show you the wait before and after.`, { id: 'add-bar' }, i)
