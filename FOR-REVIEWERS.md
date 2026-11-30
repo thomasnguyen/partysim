@@ -23,7 +23,7 @@ command to run. The full write-up is [docs/kiro-usage.md](docs/kiro-usage.md).
   each spec task, on save, on file creation and on stop. 16 are shell commands that cost no credits.
 - **32 specs with 1006 task-to-requirement links, and every one resolves.** `node scripts/spec-trace.mjs` checks this,
   and hooks run it before each task.
-- **109 tests, 50 of them property tests, and `npm run gates` passes.** The gates are build, lint, unused code, tests
+- **113 tests, 50 of them property tests, and `npm run gates` passes.** The gates are build, lint, unused code, tests
   and the simulation's replay properties.
 
 ## Five minutes in the repo

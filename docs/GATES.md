@@ -29,7 +29,7 @@ default six hours.
 
 ## The tests
 
-- 18 test files, 109 tests. 50 of them are property tests (their titles start with "property:"), written with
+- 19 test files, 113 tests. 50 of them are property tests (their titles start with "property:"), written with
   fast-check. The rest are named examples.
 - The tests import only from the pure layers: `src/layout/`, `src/sim/`, the non-view files of `src/editor/`,
   `src/shop/`, `src/party/`, `src/insight/`, `src/cohost/` and `src/trailer/timeline.ts`. A lint rule refuses an import
