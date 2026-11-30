@@ -30,7 +30,7 @@ New here? [FOR-REVIEWERS.md](FOR-REVIEWERS.md) is a five-minute map of the repo.
 
 ### Try it in a minute
 
-1. [Open the app](https://partysim.app/) on a laptop. Juniper House, an invented starter plan, is at the party, paused at 9:30 pm on the drinks line.
+1. [Open the app](https://partysim.app/) on a laptop. Juniper House, an invented starter plan, is at the party, paused at 9 pm on the drinks line.
 2. Tap **Set out a second drinks table**. The same night replays with it, and the wait per drink shows before and after.
 3. Tap **Flip to day**. The house turns over, room by room.
 4. Tap **Shop**. Every prop in the house is a real product with a price.

@@ -71,7 +71,7 @@ eight Bots, the schedule and the guard rails.
 ## Thirty seconds in the app
 
 1. Open https://partysim.app on a laptop. You see a 3D house at night with small guests at the party, paused at
-   9:30 pm on the drinks line.
+   9 pm on the drinks line.
 2. Tap **Set out a second drinks table**. The same night replays with it, and the wait per drink shows before and
    after.
 3. Tap **Flip to day**. The house turns over, room by room.

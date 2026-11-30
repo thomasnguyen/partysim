@@ -23,8 +23,9 @@ const forced = new URLSearchParams(window.location.search).has('guide')
 /** the night cuts ahead this soon after the house has risen and the camera arrived (ms): long enough to read the pitch
  *  and see the first guests at the gate */
 const ARRIVE_MS = 2200
-/** party minutes to try, in order, for a snag the sim can fix: 9:30 pm on an 8 pm night, then 10:30 */
-const SNAGS = [90, 150]
+/** party minutes to try, in order, for a snag the sim can fix: 9 pm on an 8 pm night (where the starter house's drinks
+ *  line first runs long, so the first screen shows the same replay the pictures do), then 9:30 and 10:30 */
+const SNAGS = [60, 90, 150]
 /** the replay's verdict holds the screen alone this long before the planner settles in around it (ms) */
 const FIXED_HOLD_MS = 1600
 
