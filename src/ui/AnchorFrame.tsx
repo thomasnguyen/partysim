@@ -5,13 +5,66 @@ import * as THREE from 'three'
 import { useToy } from '../state/store'
 import { toWorld } from '../layout/derive'
 import { groundY } from '../sim/elevation'
-import { anchors, cover, insightAnchor, lensBox } from './anchorBridge'
+import { anchors, cover, heroBlock, insightAnchor, lensBox } from './anchorBridge'
 
 const v = new THREE.Vector3()
 /** the captions already placed this frame (left, top, right, bottom per row), so a later one can stand clear of them */
 const MAX_PLACED = 8
 const placed = new Float32Array(MAX_PLACED * 4)
 const GAP = 6
+/** the room the Flow sentence keeps round each of the hero's lines (CSS px) */
+const HERO_GAP = 12
+
+/** the hero's line boxes (left, top, right, bottom per row), measured at most every HERO_EVERY seconds: the guide's
+ *  line and the "Try one" card step right of the rail by a CSS translate, so only their client rects say where they are */
+const MAX_HERO = 4
+const heroBoxes = new Float32Array(MAX_HERO * 4)
+let heroCount = 0
+let heroAt = -Infinity
+const HERO_EVERY = 0.25
+
+function measureHero(hero: HTMLElement) {
+  heroCount = 0
+  for (let k = 0; k < hero.children.length && heroCount < MAX_HERO; k++) {
+    const c = hero.children[k]
+    // the title and the line are full-width blocks: their words are the inline span inside
+    const box = c.tagName === 'H1' || c.tagName === 'P' ? c.firstElementChild : c
+    if (!box) continue
+    const r = box.getBoundingClientRect()
+    if (r.width <= 0) continue
+    const o = heroCount++ * 4
+    heroBoxes[o] = r.left
+    heroBoxes[o + 1] = r.top
+    heroBoxes[o + 2] = r.right
+    heroBoxes[o + 3] = r.bottom
+  }
+}
+
+/**
+ * The centre x that keeps a pill (centre px, foot py, half width w2, height h) off every line of the hero block (the
+ * title's and line's words, the guide's line or card), stepping right past each it would cover; 0 when it covers none
+ */
+function clearOfHero(now: number, px: number, py: number, w2: number, h: number): number {
+  const hero = heroBlock.el
+  if (!hero) return 0
+  if (now - heroAt >= HERO_EVERY) {
+    heroAt = now
+    measureHero(hero)
+  }
+  let x = px
+  for (let pass = 0; pass < 3; pass++) {
+    let moved = false
+    for (let k = 0; k < heroCount; k++) {
+      const o = k * 4
+      if (x + w2 > heroBoxes[o] - HERO_GAP && x - w2 < heroBoxes[o + 2] + HERO_GAP && py > heroBoxes[o + 1] - HERO_GAP && py - h < heroBoxes[o + 3] + HERO_GAP) {
+        x = heroBoxes[o + 2] + HERO_GAP + w2
+        moved = true
+      }
+    }
+    if (!moved) break
+  }
+  return x === px ? 0 : x
+}
 
 /** Mounted inside the Canvas. Projects every registered HUD anchor (see anchorBridge) onto the screen each frame, clamped on screen. */
 export function RoomAnchor() {
@@ -26,7 +79,7 @@ export function RoomAnchor() {
       return [((v.x + 1) / 2) * size.width, ((1 - v.y) / 2) * size.height]
     }
   }, [camera, size])
-  useFrame(() => {
+  useFrame((state) => {
     const { layout } = useToy.getState()
     let nPlaced = 0
     // the Flow insight's band starts below the lens pill while that strip is shown across the top (phone)
@@ -69,8 +122,11 @@ export function RoomAnchor() {
         const w2 = pill.offsetWidth / 2
         const underLens = a === insightAnchor && lensBox[2] > lensBox[0] && px + w2 > lensBox[0] && px - w2 < lensBox[2] + GAP && py > lensBox[1] && py - pill.offsetHeight < lensBox[3]
         if (underLens) px = lensBox[2] + GAP + w2
+        // nor over the hero's words at top left (desktop): it steps out to the right of whichever line it would cover
+        const heroed = a === insightAnchor && size.width > 720 && clearOfHero(state.clock.elapsedTime, px, py, w2, pill.offsetHeight)
+        if (heroed) px = heroed
         // held off its point: the tether would point at nothing, so the element can drop it
-        const held = underLens || Math.abs(py - want) > 1
+        const held = underLens || !!heroed || Math.abs(py - want) > 1
         if ((el.dataset.held === '1') !== held) el.dataset.held = held ? '1' : ''
       }
       const half = pill ? pill.offsetWidth / 2 : 0

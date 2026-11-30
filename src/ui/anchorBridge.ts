@@ -27,6 +27,8 @@ export interface Anchor {
 export const cover = new Float32Array(4)
 /** the Flow lens pill's box in CSS px (left, top, right, bottom), written by LensPill.tsx; all 0 while it is not shown */
 export const lensBox = new Float32Array(4)
+/** the hero block at top left (the pitch and the guide's line), set by Hud.tsx; the Flow sentence stands clear of its words */
+export const heroBlock: { el: HTMLElement | null } = { el: null }
 export const roomAnchor: Anchor = { el: null, point: null, height: 1.15 }
 export const attractionAnchor: Anchor = { el: null, point: null, height: 2.75 }
 /** the active or focused event's tag, over its spot */

@@ -37,6 +37,7 @@ import { DUR_HERO } from './motion'
 import { cssVars } from './cssVars'
 import { useFirstSeconds } from './firstSeconds'
 import { Guide, HeroText } from './Guide'
+import { heroBlock } from './anchorBridge'
 import { useGuide } from './guideStep'
 import { useStarted } from './calm'
 
@@ -50,6 +51,10 @@ const TRAY_TILES = ['decor', 'events', 'looks'].map((g) => `[data-testid="rail-$
 /** the whole settle choreography (index.css): the last rail tile lands near 900 ms, the strip near 800, and the CTA's
  *  sheen pass runs --settle-cta (820 ms) + --dur-hero, ending near 1720. This must stay at least that long. */
 const SETTLE_MS = DUR_HERO * 2
+/** the hero block's element, for the Flow sentence to stand clear of (AnchorFrame.tsx) */
+const setHero = (el: HTMLDivElement | null) => {
+  heroBlock.el = el
+}
 
 export function Hud() {
   const cinematic = useToy((s) => s.cinematic)
@@ -146,7 +151,7 @@ export function Hud() {
           null
         ) : (
           <>
-            <div className="hero">
+            <div className="hero" ref={setHero}>
               <HeroText />
               <Guide hold={first.phase === 'hold'} ready={settle !== 'pre'} reveal={first.reveal} />
             </div>
