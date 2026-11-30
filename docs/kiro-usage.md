@@ -251,7 +251,7 @@ A steering rule, from [`sim.md`](../.kiro/steering/sim.md):
 
 ## Property-based testing
 
-- **104 tests in 17 files, 50 of them property tests** written with [fast-check](https://fast-check.dev). They cover
+- **109 tests in 18 files, 50 of them property tests** written with [fast-check](https://fast-check.dev). They cover
   the pure layers: the plan model, the simulation, the clock and pathfinder, the editor and the floor plan reader, the
   shop and looks, the contest, Jack's reply checker, Flow's advice and the trailer's schedule.
 - **One fixed seed** for every property, in [`tests/shared/fcConfig.ts`](../tests/shared/fcConfig.ts). `FC_SEED` and
@@ -297,6 +297,6 @@ The builder loads all five.
 | 17 hooks, 8 triggers | `grep -h '"trigger"' .kiro/hooks/*.json \| sort \| uniq -c` |
 | 8 agents, 2 read-only | `ls .kiro/agents`; `grep -A2 '"tools"' .kiro/agents/scout.json .kiro/agents/design-critic.json` |
 | 118 briefs | `ls .kiro/roadmap/p1 .kiro/roadmap/p2 .kiro/roadmap/p3 \| grep -c '\.md$'` |
-| 104 tests, 50 property tests | `npx vitest run --reporter=verbose \| grep -c "property:"` |
+| 109 tests, 50 property tests | `npx vitest run --reporter=verbose \| grep -c "property:"` |
 | 32 properties in quality-gates | `grep -c "^### Property" .kiro/specs/quality-gates/design.md` |
 | 103 Crew pull requests | `gh pr list --state all --limit 300 --json body` and count "Opened by **Ferryman**" |

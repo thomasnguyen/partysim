@@ -3,7 +3,7 @@
 PartySim turns a host's floor plan into a 3D haunted house, rehearses the party with tiny simulated guests, and sends
 each guest an invite that plays a horror trailer of that house. Live at https://partysim.app, no sign-up.
 
-We built it to win Kiroween, and Kiro has a part in every stage of our process: a spec or a brief, a build in its own
+Kiro has a part in every stage of our process: a spec or a brief, a build in its own
 worktree, hooks on every save and stop, a review on pictures, a pull request. Every claim below has a file to open or a
 command to run. The full write-up is [docs/kiro-usage.md](docs/kiro-usage.md).
 
@@ -23,7 +23,7 @@ command to run. The full write-up is [docs/kiro-usage.md](docs/kiro-usage.md).
   each spec task, on save, on file creation and on stop. 16 are shell commands that cost no credits.
 - **32 specs with 1006 task-to-requirement links, and every one resolves.** `node scripts/spec-trace.mjs` checks this,
   and hooks run it before each task.
-- **104 tests, 50 of them property tests, and `npm run gates` passes.** The gates are build, lint, unused code, tests
+- **109 tests, 50 of them property tests, and `npm run gates` passes.** The gates are build, lint, unused code, tests
   and the simulation's replay properties.
 
 ## Five minutes in the repo
@@ -70,10 +70,11 @@ eight Bots, the schedule and the guard rails.
 
 ## Thirty seconds in the app
 
-1. Open https://partysim.app on a laptop. You see a 3D house with small guests already at the party.
-2. Tap the sun or moon in the top pill. The house turns from day to night, room by room.
-3. Tap **Flow** on the left rail. A sentence names the night's worst spot and offers a fix. Tap it and the same night
-   replays.
+1. Open https://partysim.app on a laptop. You see a 3D house at night with small guests at the party, paused at
+   9:30 pm on the drinks line.
+2. Tap **Set out a second drinks table**. The same night replays with it, and the wait per drink shows before and
+   after.
+3. Tap **Flip to day**. The house turns over, room by room.
 4. Tap **Shop**. The list shows real products for what is in the house, with prices and a total against a budget.
 5. Open https://partysim.app/?invite=1&to=Mabel on a phone or a narrow window. That is the guest page: a name on the
    front door, then the trailer and an RSVP.
@@ -118,4 +119,3 @@ Run each from the repo root.
   record.
 - The floor plan reader and Jack the co-host call a model through Convex and need keys on the deployment. Without
   them, Jack answers from a script (`src/cohost/scripted.ts`) and the plan reader is off.
-- The app steps above were written from the README and the test ids in `src/`, not by driving https://partysim.app.

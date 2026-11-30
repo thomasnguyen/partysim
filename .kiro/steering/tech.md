@@ -18,7 +18,7 @@ inclusion: always
 | Dead code | knip (`npm run unused`), config `knip.json` | unused files and exports; run before committing |
 | Tests | Vitest 5 (`npm test`), fast-check 4, config `vitest.config.ts` | the pure layers only, under `tests/`; property tests share one fixed seed in `tests/shared/fcConfig.ts`; the tests never import a view, a store (except the editor's history store `useEditor`), `convex/`, React or three |
 | Backend | Convex (`convex/`), `npm run convex` | dev deployment URL in `.env.local` as `VITE_CONVEX_URL` |
-| Data | `localStorage` behind `src/party/db.ts` (`PartyDb`) | a Convex adapter is the planned swap; nothing above the adapter changes |
+| Data | `src/party/db.ts` (`PartyDb`): Convex when `VITE_CONVEX_URL` is set, `localStorage` otherwise | nothing above the adapter changes |
 | Media scripts | `scripts/haunt-photo.mjs` (Node, image edit via a CLI tool) | runs only on the owner's machine; outputs are private |
 
 The pure layers are tested (`npm test`); the views are not. **Verify a view by looking.** Run it, screenshot it at

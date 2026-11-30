@@ -23,14 +23,13 @@ The five commands of `npm run gates` are `npm run build`, `npm run lint`, `npm r
 `node scripts/sim-props.mjs`, in that order. `scripts/gates.mjs` runs them. `npm run lint` also runs
 `scripts/check-agent-files.mjs`, which checks that every file path this page names in backticks exists.
 
-CI was checked with `actionlint` and by running the same five commands on a fresh clone. The workflow has not run on
-GitHub yet, so how long the suite takes on a CI runner is unmeasured: every timing on this page was taken on Node 25.9 on
-an Apple M5 Pro, and CI uses Node 22. The job has `timeout-minutes: 15` so a stuck run stops instead of holding the
+CI was checked with `actionlint` and by running the same five commands on a fresh clone. The workflow runs on
+GitHub on every push. Every timing on this page was taken locally, on Node 25.9 on an Apple M5 Pro; CI uses Node 22. The job has `timeout-minutes: 15` so a stuck run stops instead of holding the
 default six hours.
 
 ## The tests
 
-- 17 test files, 104 tests. 50 of them are property tests (their titles start with "property:"), written with
+- 18 test files, 109 tests. 50 of them are property tests (their titles start with "property:"), written with
   fast-check. The rest are named examples.
 - The tests import only from the pure layers: `src/layout/`, `src/sim/`, the non-view files of `src/editor/`,
   `src/shop/`, `src/party/`, `src/insight/`, `src/cohost/` and `src/trailer/timeline.ts`. A lint rule refuses an import

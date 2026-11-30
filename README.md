@@ -20,7 +20,7 @@
 
 PartySim turns a host's floor plan into a toy 3D house, rehearses the Halloween party in it with up to 80 tiny guests, shows what to buy, and sends each guest a link that plays a trailer of the house with their name and the date on it.
 
-Judging this repo? [FOR-REVIEWERS.md](FOR-REVIEWERS.md) is a five-minute map.
+New here? [FOR-REVIEWERS.md](FOR-REVIEWERS.md) is a five-minute map of the repo.
 
 **[Open the app](https://partysim.app/)** · [A guest's invite](https://partysim.app/?invite=1&to=Mabel) · [Video](https://youtu.be/WUU5DNS0z84) · [The `.kiro` folder](.kiro)
 
@@ -30,9 +30,9 @@ Built with Kiro for [Kiroween 2026](https://kiroween.devpost.com/), Costume Cont
 
 ### Try it in a minute
 
-1. [Open the app](https://partysim.app/) on a laptop. The house is Juniper House, an invented starter plan, already at the party.
-2. Tap the sun in the top pill. The house turns over to night, room by room.
-3. Tap **Flow** on the left. One sentence names the night's worst spot; tap its fix and the same night replays.
+1. [Open the app](https://partysim.app/) on a laptop. Juniper House, an invented starter plan, is at the party, paused at 9:30 pm on the drinks line.
+2. Tap **Set out a second drinks table**. The same night replays with it, and the wait per drink shows before and after.
+3. Tap **Flip to day**. The house turns over, room by room.
 4. Tap **Shop**. Every prop in the house is a real product with a price.
 5. Tap **Preview my invite**. That is what each guest gets on their phone.
 
@@ -123,15 +123,15 @@ The house stands in its yards, and the party plays from 8 pm to 2 am at one part
 
 The full write-up is [docs/kiro-usage.md](docs/kiro-usage.md). In short:
 
-Three Kiro surfaces built it: the **Kiro IDE** (its commits are tagged `[Kiro IDE]`), **Kiro CLI** (its spec mode wrote [the front door's spec](.kiro/specs/door-enter)), and the **Kiro Crew** (the scheduled builds below). Everything Kiro reads is in [`/.kiro`](.kiro):
+Four Kiro surfaces had a part: **Kiro CLI** (its spec mode wrote [the quality-gates spec](.kiro/specs/quality-gates), and builds ran headless, one per worktree), the **Kiro Crew** (the scheduled builds below), the **Kiro IDE** (spec work on the bigger features) and Kiro Web (a quick question now and then). Everything Kiro reads is in [`/.kiro`](.kiro):
 
 | What | Count | Where |
 |---|---|---|
-| Specs | 32 (408 of 463 tasks ticked) | [`.kiro/specs`](.kiro/specs) |
+| Specs | 32 (408 of 449 tasks ticked) | [`.kiro/specs`](.kiro/specs) |
 | Steering files | 12, in all four inclusion modes | [`.kiro/steering`](.kiro/steering) |
 | Hooks | 17, in 6 files (16 run a shell command, 1 asks an agent), on 8 kinds of trigger | [`.kiro/hooks`](.kiro/hooks) |
 | Custom agents | 8, each with its own write scope | [`.kiro/agents`](.kiro/agents) |
-| Powers | 3: Netlify Deployment (from the Kiro catalog), a read-only Convex power, and partysim-sim (the simulation's rules and property check) | [`.kiro/powers`](.kiro/powers) |
+| Powers | 2 of our own: a read-only Convex power, and partysim-sim (the simulation's rules and property check). Netlify Deployment came from the Kiro catalog | [`.kiro/powers`](.kiro/powers) |
 | MCP servers | 1 (Playwright, for screenshots) | [`mcp.json`](.kiro/settings/mcp.json) |
 | Roadmap briefs | 118 one-page briefs | [`.kiro/roadmap`](.kiro/roadmap) |
 
@@ -143,7 +143,7 @@ Build and lint passed on three overnight builds that were wrong on screen, so ev
 - **The reviewer** ([`reviewer.json`](.kiro/agents/reviewer.json)) can't edit code. It answers PASS or FAIL per acceptance line, with the pictures attached.
 - **A seeded night** lets a picture prove a fix changed nothing else: the same seed replays the same numbers.
 - **Correctness properties** are stated in 14 of the 32 specs (for example, "a shut door never cuts the party off"). Some are property tests written with [fast-check](https://fast-check.dev), which try a rule on generated inputs. [`scripts/sim-props.mjs`](scripts/sim-props.mjs) is a separate gate: it replays seeded nights headless and checks three of them, and a hook runs it when an agent stops. The rest are checked by hand.
-- **Tests** were added in the hackathon's last week, after the picture review, because the pure layers had grown past what a picture can show. `npm test` runs 17 files and 104 tests in [`tests/`](tests), 50 of them property tests, for the plan, the simulation, the shop, the party record, Flow, Jack's reply checker and the trailer's schedule. Hooks run them after each spec task and when an agent stops. The views have no tests; they are still judged on pictures.
+- **Tests** were added in the hackathon's last week, after the picture review, because the pure layers had grown past what a picture can show. `npm test` runs 18 files and 109 tests in [`tests/`](tests), 50 of them property tests, for the plan, the simulation, the shop, the party record, Flow, Jack's reply checker and the trailer's schedule. Hooks run them after each spec task and when an agent stops. The views have no tests; they are still judged on pictures.
 - **The property tests found seven bugs.** Each was fixed in its own commit. The list, with the failing example for each, is in [docs/GATES.md](docs/GATES.md#bugs-the-tests-found).
 - **Gates.** Seven checks stand between a change and "done", from the spec trace to CI, and [docs/GATES.md](docs/GATES.md) says what each checks and when it runs. `npm run gates` runs the five that CI runs: build, lint, unused code, tests and the sim property check.
 
@@ -155,10 +155,12 @@ A [Kiro Crew](docs/kiroween/kiro-crew.md) of eight Bots named for monsters works
 
 ![Kiro Crew's run log, 13 November, 10:20 to 11:25 pm: Frankenstein looks for a row to build every 15 minutes, the Grim Reaper judges, the Ferryman opens pull requests every 30 minutes](https://raw.githubusercontent.com/thomasnguyen/partysim-media/main/loops/crew-log.jpg)
 
-The Crew opened 103 of the repo's 104 pull requests, and 69 of them were merged. Frankenstein built 83. Each of those pull requests opens with who did what ("Opened by **Ferryman**, the PartySim Crew's PR job. Built by **Frankenstein** (Kiro). Reviewed by **Grim Reaper** (Kiro): PASS.") and carries the Grim Reaper's whole review with its pictures: see [#6](https://github.com/thomasnguyen/partysim/pull/6), [#57](https://github.com/thomasnguyen/partysim/pull/57) and [#58](https://github.com/thomasnguyen/partysim/pull/58). Kiro Crew's own run log (above) shows the schedule at work: on 13 November between 10:20 and 11:25 pm, Frankenstein checked for work 5 times, the Grim Reaper judged 3 times and the Ferryman ran twice. Two examples:
+The Crew opened 103 of the repo's 104 pull requests, and 69 of them were merged. Frankenstein built 83. Each of those pull requests opens with who did what ("Opened by **Ferryman**, the PartySim Crew's PR job. Built by **Frankenstein** (Kiro). Reviewed by **Grim Reaper** (Kiro): PASS.") and carries the Grim Reaper's whole review with its pictures: see [#6](https://github.com/thomasnguyen/partysim/pull/6), [#52](https://github.com/thomasnguyen/partysim/pull/52) and [#54](https://github.com/thomasnguyen/partysim/pull/54). Kiro Crew's own run log (above) shows the schedule at work: on 13 November between 10:20 and 11:25 pm, Frankenstein checked for work 5 times, the Grim Reaper judged 3 times and the Ferryman ran twice. Two examples:
 
 - **[Pull request #6](https://github.com/thomasnguyen/partysim/pull/6).** Adding a second drinks table made the wait go from 3 minutes to 8, because guests walking to a table were not counted in its line. The brief spelled out the fix, Frankenstein applied it, and the Grim Reaper's picture shows 3 → 2 on the same night.
-- **A number that told the wrong story.** With the food moved out to the lawn, the replay still counted guests stuck where the table used to stand. [Pull request #58](https://github.com/thomasnguyen/partysim/pull/58) counts plates served instead: 33 → 48 on the same night. The Grim Reaper passed it on a main-vs-branch picture.
+- **A number that told the wrong story.** With the food moved out to the lawn, the replay still counted guests stuck where the table used to stand. [Pull request #58](https://github.com/thomasnguyen/partysim/pull/58) counts plates served instead: 33 → 48 on the same night. The Grim Reaper passed it on a main-vs-branch picture, and it landed from the command line as [commit `4a77226`](https://github.com/thomasnguyen/partysim/commit/4a77226), so GitHub shows the pull request as closed.
+
+The same line is packaged as a Kiro Crew app that any web project can install: [The Haunted Crew](https://github.com/thomasnguyen/haunted-crew).
 
 ## What's next
 
