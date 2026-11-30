@@ -22,7 +22,7 @@ PartySim turns a host's floor plan into a toy 3D house, rehearses the Halloween 
 
 Judging this repo? [FOR-REVIEWERS.md](FOR-REVIEWERS.md) is a five-minute map.
 
-**[Open the app](https://partysim.app/)** · [A guest's invite](https://partysim.app/?invite=1&to=Mabel) · [Video](https://youtu.be/TODO) · [The `.kiro` folder](.kiro)
+**[Open the app](https://partysim.app/)** · [A guest's invite](https://partysim.app/?invite=1&to=Mabel) · [Video](https://youtu.be/WUU5DNS0z84) · [The `.kiro` folder](.kiro)
 
 ![The same house turns from daylight to haunted night with one tap on the sun, while the guests keep walking in](docs/readme/flip.avif)
 
