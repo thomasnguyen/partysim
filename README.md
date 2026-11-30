@@ -164,7 +164,7 @@ The same line is packaged as a Kiro Crew app that any web project can install: [
 
 ## What's next
 
-The guest logic is not about Halloween: friends, talk circles, lines, boredom between events, light, music and the layout work for any party. Weddings are first (Holly Trang, who art-directed PartySim, plans them), then birthdays, holiday parties and dinners at home.
+The guest logic is not about Halloween: friends, talk circles, lines, boredom between events, light, music and the layout work for any party. Weddings are first (Holly Tran, who art-directed PartySim, plans them), then birthdays, holiday parties and dinners at home.
 
 ## Run it locally
 
