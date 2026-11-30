@@ -97,6 +97,11 @@ export function JumpStrip({ card, stick, named }: { card: RefObject<HTMLElement 
     // measure continuously during scroll, not just after
     document.addEventListener('scroll', frame, { capture: true, passive: true })
     window.addEventListener('resize', frame)
+    // measure after scroll ends (browser support: Chrome 115+, Firefox 109+, Safari 17.4+)
+    const onScrollEnd = () => {
+      if (performance.now() >= lock.current) measure()
+    }
+    document.addEventListener('scrollend', onScrollEnd)
     // also re-measure if content changes without scroll
     const ro = new ResizeObserver(frame)
     if (card.current) ro.observe(card.current)
@@ -104,6 +109,7 @@ export function JumpStrip({ card, stick, named }: { card: RefObject<HTMLElement 
     return () => {
       ro.disconnect()
       document.removeEventListener('scroll', frame, { capture: true })
+      document.removeEventListener('scrollend', onScrollEnd)
       window.removeEventListener('resize', frame)
       cancelAnimationFrame(raf)
     }
