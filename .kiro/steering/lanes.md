@@ -21,6 +21,6 @@ the Task Runner) is in `docs/kiroween/kiro-crew.md`.
   never to `done`.
 - **Commit each finished task.** Make a focused commit as soon as a task is verified; do not save several
   completed tasks for one large commit. Give Kiro credit in the commit message only for changes Kiro actually
-  wrote. Do not add a co-author trailer. Keep the copied baseline's source credit in `docs/PORT.md`.
+  wrote. Do not add a co-author trailer.
 - **If blocked or unsure, stop and report.** Do not guess, widen the task, or reuse a stale result.
 - **Report in ten lines or fewer:** what changed for the viewer, the evidence path, what you did not verify.

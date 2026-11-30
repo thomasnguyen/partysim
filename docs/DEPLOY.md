@@ -1,11 +1,10 @@
 # Deployment state
 
-The copied PartySim app has its own public repo, backend and live URL. The original
-`comingtoyourhouse` site and Convex project remain separate.
+PartySim has its own public repo, backend and live URL.
 
 | Service | Current state (2026-11-24) |
 |---|---|
-| GitHub | [thomasnguyen/partysim](https://github.com/thomasnguyen/partysim) is public. GitHub detects the MIT license. The original code's provenance is in [PORT.md](PORT.md). |
+| GitHub | [thomasnguyen/partysim](https://github.com/thomasnguyen/partysim) is public. GitHub detects the MIT license. |
 | Cloudflare Pages | **[partysim.app](https://partysim.app)** is the live site (domain bought through Cloudflare Registrar on 2026-11-24, expires 2027-11-24). It is the custom domain of the `hauntplan-kiro` Pages project (`hauntplan-kiro.pages.dev`); `www.partysim.app` is attached too. Deploys are manual: `sh scripts/deploy-pages.sh` builds committed `main` against production Convex and uploads `dist`. No host badge, unlike Netlify's free tier. |
 | Netlify | Retired 2026-11-24: the free tier injects a "Powered by Netlify" badge that cannot be hidden. [hauntplan-kiro.netlify.app](https://hauntplan-kiro.netlify.app) (site ID `ccfb3f64-8f4f-48d8-a4a9-c283e38bae30`) now serves only a 301 to `https://partysim.app/:splat`, so old links keep their path and query. Auto-builds are stopped; `netlify.toml` carries the same redirect in case they are turned back on. |
 | Convex | The separate `hauntplan-kiro` project has dev deployment `fastidious-quail-387` and production deployment `abundant-jay-632`. Netlify's `VITE_CONVEX_URL` is `https://abundant-jay-632.convex.cloud`. The local `.env.local` points to this project's dev deployment. |
