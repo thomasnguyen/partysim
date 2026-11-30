@@ -95,7 +95,7 @@ These do something just by being imported; their header says what. Import order 
 so do not tree-shake, lazy-load or re-order them without reading that line.
 
 - `src/state/store.ts`: creating the store seeds the contest in the party record (`bootLeader`) and reads its leader.
-- `src/state/cohost.ts`: polls the Flow insight every few seconds (browser only) until Jack's nudge has been shown once.
+- `src/state/cohost.ts`: polls the Flow insight every few seconds (browser only) until Jack's nudge has been shown once, then keeps that nudge in step with the Flow sentence.
 - `src/party/db.ts`: listens for the browser `storage` event (other tabs' writes).
 - `src/trailer/store.ts`: subscribes to the main store; the `cinematic` flag begins and ends the trailer session.
 - `src/state/lookActions.ts`: forgets the look's undo snapshot when the house changes; `window.__looks` in dev.

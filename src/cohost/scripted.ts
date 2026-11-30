@@ -5,6 +5,7 @@ import { EVENT_PRESETS, type PresetId } from '../sim/types'
 import { canApply, cardOf, clockAt, fitEvents } from './cards'
 import type { CohostAction, CohostInputs, CohostNudge, CohostReply } from './types'
 import { cleanSay } from './validate'
+import { roughTime } from '../insight/analyze'
 
 export const STARTERS = ["What's wrong with my night?", 'What can I buy with what is left?', 'Plan the night for me'] as const
 
@@ -127,7 +128,8 @@ export function nudgeOf(i: CohostInputs): CohostNudge | null {
       ? `Psst. The music drowns out the talk by ${place}.`
       : i.insight.kind === 'dark'
         ? `Psst. Nobody talks in ${place}.`
-        : // a non-breaking space keeps "10:30 pm" together, so "pm." never wraps onto a line of its own
-          `Psst. ${cap(place)} jams${i.insight.minute !== null ? ` around ${clockAt(i, i.insight.minute).replace(' ', '\u00a0')}` : ''}.`
+        : // the Flow sentence's own rounded time ("around 9:30 pm"), so the two never name different minutes; a
+          // non-breaking space keeps "10:30 pm" together, so "pm." never wraps onto a line of its own
+          `Psst. ${cap(place)} jams${i.insight.minute !== null ? ` around ${roughTime(i.insight.minute, i.startMin).replace(' ', '\u00a0')}` : ''}.`
   return { text, ask: 'Want the fix?', question: `How do I fix ${place}?` }
 }
