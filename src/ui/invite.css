@@ -223,6 +223,7 @@
   transition: background var(--dur-quick) var(--ease-glide), color var(--dur-quick) var(--ease-glide), transform var(--dur-instant) var(--ease-glide), box-shadow var(--dur-quick) var(--ease-glide);
 }
 .gcard__rsvp button:focus { outline: none; }
+.gcard__rsvp button:focus-visible { outline: none; box-shadow: none; }
 .gcard__rsvp button:hover { background: var(--chip-hover); }
 .gcard__rsvp button:active { transform: scale(1.06, .94); }
 .gcard__rsvp button:focus-visible { outline: 2px solid var(--peach); outline-offset: 2px; }
