@@ -5,6 +5,7 @@ import { EVENT_PRESETS, type PresetId } from '../sim/types'
 import { canApply, cardOf, clockAt, fitEvents } from './cards'
 import type { CohostAction, CohostInputs, CohostNudge, CohostReply } from './types'
 import { cleanSay } from './validate'
+import { roughTime } from '../insight/analyze'
 
 export const STARTERS = ["What's wrong with my night?", 'What can I buy with what is left?', 'Plan the night for me'] as const
 
@@ -24,7 +25,10 @@ function whatsWrong(i: CohostInputs): CohostReply {
   if (fix && canApply({ id: 'fix' }, i)) {
     // a fix with its own button words ("Move the speaker", "Make it cozy") is said as that verb, never "put out the speaker moved"
     const doIt = fix.button ? fix.button.charAt(0).toLowerCase() + fix.button.slice(1) : `put out ${fix.label}`
-    return reply(`${i.insight.sentence} I can ${doIt} and replay the same night so you can compare. It's a rehearsal, not a crystal ball.`, { id: 'fix' }, i)
+    // the sentence reads "<problem>; <advice>." and the advice is this fix: said once, as his offer, never twice
+    const at = i.insight.sentence.indexOf(';')
+    const problem = at < 0 ? i.insight.sentence : `${i.insight.sentence.slice(0, at).trim()}.`
+    return reply(`${problem} I can ${doIt} and replay the same night so you can compare. It's a rehearsal, not a crystal ball.`, { id: 'fix' }, i)
   }
   if (s && s.barLine >= LINE_WORTH && canApply({ id: 'add-bar' }, i)) {
     return reply(`The drinks line reaches ${s.barLine} guests by ${clockAt(i, s.minute)} in the rehearsal. A second table across the back lawn splits it; I'll replay the same night to show you the wait before and after.`, { id: 'add-bar' }, i)
@@ -124,7 +128,8 @@ export function nudgeOf(i: CohostInputs): CohostNudge | null {
       ? `Psst. The music drowns out the talk by ${place}.`
       : i.insight.kind === 'dark'
         ? `Psst. Nobody talks in ${place}.`
-        : // a non-breaking space keeps "10:30 pm" together, so "pm." never wraps onto a line of its own
-          `Psst. ${cap(place)} jams${i.insight.minute !== null ? ` around ${clockAt(i, i.insight.minute).replace(' ', '\u00a0')}` : ''}.`
+        : // the Flow sentence's own rounded time ("around 9:30 pm"), so the two never name different minutes; a
+          // non-breaking space keeps "10:30 pm" together, so "pm." never wraps onto a line of its own
+          `Psst. ${cap(place)} jams${i.insight.minute !== null ? ` around ${roughTime(i.insight.minute, i.startMin).replace(' ', '\u00a0')}` : ''}.`
   return { text, ask: 'Want the fix?', question: `How do I fix ${place}?` }
 }

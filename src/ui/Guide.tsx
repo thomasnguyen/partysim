@@ -13,6 +13,7 @@ import { TryOne } from './TryOne'
 import { cssVars } from './cssVars'
 import { useCalm } from './calm'
 import { DUR_STAGE } from './motion'
+import { matches, PHONE } from './media'
 import type { Beat } from '../insight/store'
 import './guide.css'
 
@@ -62,8 +63,13 @@ async function skipTo(minute: number): Promise<boolean> {
 async function jump(): Promise<boolean> {
   set('jump')
   for (const minute of SNAGS) {
+    // desktop pauses before the cut: a night that lands playing mid-event has the camera lean into the event
+    // (CameraRig), and the hold would frame that game, cropped, with the snag's card over the hero. The phone keeps the
+    // lean-in: its home view holds the whole site too small for the card to sit over the yard
+    const phone = matches(PHONE)
+    if (!phone) useToy.getState().pauseParty()
     if (!(await skipTo(minute))) return false
-    useToy.getState().pauseParty()
+    if (phone) useToy.getState().pauseParty()
     const ins = useInsight.getState()
     if (!ins.show) flowLent = true
     ins.setShow(true)

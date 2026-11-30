@@ -261,8 +261,8 @@ function foodFix(c: Context): { text: string; action: InsightAction } {
   return { text: 'spread the food along the table so two can serve at once', action: { id: null } }
 }
 
-/** "10 pm", "10:30 pm": the party minute rounded to the quarter hour, on a night that starts at startMin */
-const roughTime = (minute: number, startMin: number) => formatClock(startMin + Math.round(minute / 15) * 15, { minutes: 'nonzero' })
+/** "10 pm", "10:30 pm": the party minute rounded to the quarter hour, on a night that starts at startMin; Jack's nudge says the same */
+export const roughTime = (minute: number, startMin: number) => formatClock(startMin + Math.round(minute / 15) * 15, { minutes: 'nonzero' })
 
 /**
  * Where path lights go to send guests round the house instead of through it. The side path when the yard has

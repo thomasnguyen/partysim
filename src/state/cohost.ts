@@ -1,7 +1,8 @@
 // Jack the co-host's store: the panel's messages, the nudge, and the only place his actions run. It gathers the night
 // into plain values (src/cohost/types.ts CohostInputs), asks the backend (convex/cohost.ts) and falls back to the
 // script whenever that is off, busy, slow or malformed, so the host never sees an error.
-// Side effect on import (browser only): polls the Flow insight every few seconds until the nudge has been shown once.
+// Side effect on import (browser only): polls the Flow insight every few seconds until the nudge has been shown once,
+// and keeps a standing nudge in step with the Flow sentence.
 import { ConvexHttpClient } from 'convex/browser'
 import { create } from 'zustand'
 import { api } from '../../convex/_generated/api'
@@ -430,6 +431,13 @@ if (typeof window !== 'undefined') {
     clearInterval(poll)
     useCohost.setState({ nudge: n })
   }, NUDGE_POLL_MS)
+  // while the nudge stands, it follows the Flow sentence as the night plays on, so the two always name the same time
+  useInsight.subscribe((s, p) => {
+    const shown = useCohost.getState().nudge
+    if (!shown || (s.sentence === p.sentence && s.place === p.place && s.action === p.action)) return
+    const n = nudgeOf(gather())
+    if (n && n.text !== shown.text) useCohost.setState({ nudge: n })
+  })
 }
 
 /** the console's handle on Jack (tasks 2.4 and 2.6 check him through it) */
