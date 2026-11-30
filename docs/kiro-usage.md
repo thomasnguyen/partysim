@@ -283,7 +283,6 @@ The builder loads all five.
   requests and the evidence they cite are the record.
 - The pure layers are tested (`tests/`, run by CI). The views have no tests: every view change is judged on before and
   after screenshots. The reviewer's local screenshots are not committed; the Crew pull requests carry theirs.
-- The CI workflow has not run on GitHub yet.
 - Kiro Web left nothing in the repository.
 - Much of the code has no Kiro credit. This page claims only what the pull
   requests and the spec-mode work show.

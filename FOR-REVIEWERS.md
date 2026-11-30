@@ -116,7 +116,6 @@ Run each from the repo root.
 - The simulation is illustrative. Its numbers are captions.
 - Nothing in the repo records a hook firing or an MCP call. The commits, the pull requests and `docs/GATES.md` are the
   record.
-- The CI workflow has not run on GitHub yet.
 - The floor plan reader and Jack the co-host call a model through Convex and need keys on the deployment. Without
   them, Jack answers from a script (`src/cohost/scripted.ts`) and the plan reader is off.
 - The app steps above were written from the README and the test ids in `src/`, not by driving https://partysim.app.
