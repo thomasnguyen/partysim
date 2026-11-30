@@ -58,7 +58,7 @@
   transition: color var(--dur-quick) var(--ease-glide), background var(--dur-quick) var(--ease-glide), transform var(--dur-instant) var(--ease-glide);
 }
 .jump button:focus { outline: none; }
-.jump button:focus-visible { outline: none; }
+.jump button:focus-visible { outline: none; box-shadow: none; }
 .jump button:hover { color: var(--peach-dim); background: rgba(255, 227, 207, .07); }
 .jump button:active { transform: scale(.94); }
 .jump button.on { color: var(--peach); background: none; }
@@ -164,7 +164,7 @@
   transition: opacity var(--dur-quick) var(--ease-glide), transform var(--dur-instant) var(--ease-glide);
 }
 .gadd button:focus { outline: none; }
-.gadd button:focus-visible { outline: none; }
+.gadd button:focus-visible { outline: none; box-shadow: none; }
 .gadd button:disabled { opacity: .28; cursor: default; }
 .gadd button:not(:disabled):active { transform: scale(.95); }
 .gadd--name { flex-wrap: wrap; animation: land var(--dur-arrive) var(--ease-pop) both; }
