@@ -56,7 +56,6 @@ function Section({ id, label, status, help, children }: { id: string; label: str
 export function JumpStrip({ card, stick, named }: { card: RefObject<HTMLElement | null>; stick: RefObject<HTMLElement | null>; named: boolean }) {
   const JUMPS = useJumps(named)
   const [active, setActive] = useState(-1)
-  const lock = useRef(0)
   
   // extract JUMPS key to avoid complex expression in dependency array
   const jumpsKey = useMemo(() => JUMPS.map((j) => j.id).join(','), [JUMPS])
@@ -67,12 +66,12 @@ export function JumpStrip({ card, stick, named }: { card: RefObject<HTMLElement 
   }, [jumpsKey])
   
   useEffect(() => {
-    let raf = 0
+    // Only measure on mount or when JUMPS changes, not during user scrolling
+    const c = card.current
+    const s = stick.current
+    if (!c || !s) return
+    
     const measure = () => {
-      raf = 0
-      const c = card.current
-      const s = stick.current
-      if (!c || !s) return
       // find which section in JUMPS is closest to the sticky bar's bottom
       const stickyBottom = s.getBoundingClientRect().bottom
       let k = -1
@@ -88,44 +87,16 @@ export function JumpStrip({ card, stick, named }: { card: RefObject<HTMLElement 
           }
         }
       })
-      // only update state if the scroll lock has expired (not while user is tapping a tab)
-      if (performance.now() >= lock.current) setActive(k)
-    }
-    const frame = () => {
-      if (!raf) raf = requestAnimationFrame(measure)
+      setActive(k)
     }
     
-    // measure on scroll, but respect the lock
-    document.addEventListener('scroll', frame, { capture: true, passive: true })
-    
-    // measure immediately on scrollend
-    document.addEventListener('scrollend', measure)
-    
-    // measure on resize
-    window.addEventListener('resize', frame)
-    
-    // measure if content changes
-    const ro = new ResizeObserver(frame)
-    if (card.current) ro.observe(card.current)
-    
-    // initial measurement on mount
     measure()
-    
-    return () => {
-      ro.disconnect()
-      document.removeEventListener('scroll', frame, { capture: true })
-      document.removeEventListener('scrollend', measure)
-      window.removeEventListener('resize', frame)
-      cancelAnimationFrame(raf)
-    }
   }, [card, stick, JUMPS])
 
   const go = (i: number) => {
     const el = card.current?.querySelector<HTMLElement>(`[data-section="${JUMPS[i].id}"]`)
     if (!el) return
-    // set active tab immediately so pill lands on the right tab before scroll starts
     setActive(i)
-    lock.current = performance.now() + 2500
     el.scrollIntoView({ behavior: matches(REDUCED) ? 'auto' : 'smooth', block: 'start' })
   }
   return (
