@@ -111,8 +111,8 @@ Run each from the repo root.
 - The pure layers are tested in `tests/` and CI runs `npm test`. The views have no tests: a view change is judged on
   before and after screenshots. The reviewer's local screenshots are not committed; the pictures in the Crew pull
   requests are on GitHub.
-- The first commit copies an earlier prototype of the app. [`docs/PORT.md`](docs/PORT.md) says that code was not
-  written by Kiro.
+- The first commit copies the first three days of work (7 to 9 November 2026, inside the submission period) from an
+  earlier repository. [`docs/PORT.md`](docs/PORT.md) says that code was not written by Kiro.
 - We do not quote a count of commits credited to Kiro. Commit labels alone are not proof, and some were relabelled in
   a history rewrite. The pull requests above are the record we stand on.
 - The simulation is illustrative. Its numbers are captions.

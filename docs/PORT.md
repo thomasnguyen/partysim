@@ -2,7 +2,8 @@
 
 This repository began as a copy of the existing Hauntplan prototype at
 [`comingtoyourhouse` commit `127649c`](https://github.com/thomasnguyen/comingtoyourhouse/tree/127649c0de4b0bdad1fd486fe03dfedf8f3b1cda).
-The original app code was developed there before this repository existed.
+The original app code was developed there from 7 to 9 November 2026, inside the hackathon's submission period,
+before this repository existed.
 
 On 2026-11-09, Kiro CLI V2 ran a `git archive | tar` copy of that commit into
 this local repository, corrected a failed `tar` invocation, and ran `npm run

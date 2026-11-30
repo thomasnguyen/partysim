@@ -32,8 +32,8 @@ gh pr list --state all --limit 300 --json number,body
 ```
 
 We do not quote a count of commits credited to Kiro. Commit labels alone are not proof, and some were relabelled in a
-history rewrite. The first commit copies an earlier prototype of the app; [`docs/PORT.md`](PORT.md) says that code was
-not written by Kiro.
+history rewrite. The first commit copies the first three days of work (7 to 9 November 2026, inside the submission
+period) from an earlier repository; [`docs/PORT.md`](PORT.md) says that code was not written by Kiro.
 
 ## The four surfaces
 
