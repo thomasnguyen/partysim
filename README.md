@@ -20,13 +20,13 @@
 
 PartySim turns a host's floor plan into a toy 3D house, rehearses the Halloween party in it with up to 80 tiny guests, shows what to buy, and sends each guest a link that plays a trailer of the house with their name and the date on it.
 
+Built with Kiro for [Kiroween 2026](https://kiroween.devpost.com/), in the Costume Contest category. A crew of Kiro agents opened 103 of this repo's 104 pull requests, and each one was reviewed on before-and-after pictures ([how Kiro was used](#how-kiro-was-used)).
+
 New here? [FOR-REVIEWERS.md](FOR-REVIEWERS.md) is a five-minute map of the repo.
 
 **[Open the app](https://partysim.app/)** · [A guest's invite](https://partysim.app/?invite=1&to=Mabel) · [Video](https://youtu.be/WUU5DNS0z84) · [The `.kiro` folder](.kiro)
 
 ![The same house turns from daylight to haunted night with one tap on the sun, while the guests keep walking in](docs/readme/flip.avif)
-
-Built with Kiro for [Kiroween 2026](https://kiroween.devpost.com/), Costume Contest category.
 
 ### Try it in a minute
 

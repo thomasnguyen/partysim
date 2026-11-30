@@ -1,9 +1,0 @@
-<!doctype html><html><head><style>
-html,body{margin:0;background:transparent}
-.c{width:512px;height:512px;border-radius:50%;overflow:hidden}
-.c img{width:100%;height:100%;object-fit:cover;transform:translateY(6%) scale(1.06)}
-</style></head><body><div class="c" id="c"><img id="i"></div><script>
-const bg={dracula:["#ffb27a","#e2612a"],frankenstein:["#c4dca0","#7fa35e"],reaper:["#e8deff","#a58ee0"],raven:["#8fa6e8","#4a5cb0"],zombie:["#ffe08a","#e0a830"],witch:["#ffc4da","#e0709a"],mummy:["#f0c9a8","#c98a74"],ghost:["#d4f5ec","#5fb8a8"]};
-const m=new URLSearchParams(location.search).get('m');const [a,b]=bg[m];
-c.style.background=`radial-gradient(circle at 40% 35%,${a},${b} 70%)`;i.src=`${m}/${new URLSearchParams(location.search).get('f')||m+'-b'}.png`;
-</script></body></html>

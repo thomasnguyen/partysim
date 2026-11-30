@@ -87,3 +87,5 @@ OpenAI built-in image generation via Codex, 2026-11-13, the same base prompt and
 - `trouble-ice.webp` (an empty ice bucket), `trouble-power.webp` (a fuse switch flipped off), `trouble-neighbour.webp` (a knock at a window), `trouble-rain.webp` (a rain cloud), `trouble-crash.webp` (three pawns squeezing through a gate), `trouble-dice.webp` (Roll trouble): the Trouble group in the Events library (`src/ui/EventLibrary.tsx`) and the timeline's cue pins at 18 px (`src/ui/cueGlyphs.tsx`).
 
 The power trip's fuse cord and spark were cleared off the top of the original (it read as a bomb at tile size). Runtime copies are 256 x 256 with alpha kept, WebP (`cwebp -q 85 -alpha_q 100`).
+
+The `output/imagegen/` folders named above hold the originals and their notes. They are kept outside the repository.

@@ -68,7 +68,7 @@ cases no viewer or judge will reach. Do not report these as findings, or caveat 
 - Text legible by eye on its background. If you must compute a ratio to notice, it is fine.
 - `alt` on images that carry meaning. `prefers-reduced-motion`: one media query.
 - A visible focus state from one global rule, and a main flow that works from the keyboard.
-- The phone layout really works. Judges open links on phones.
+- The phone layout really works. People open links on phones.
 - Text never overflows, nothing sits flush to an edge, no broken or placeholder images.
 - **The live link survives a stranger:** their own input, a slow network, a failed AI call
   shows a designed recovery and not a stack trace or a blank screen.

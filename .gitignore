@@ -24,6 +24,8 @@ dist-ssr
 *.sw?
 node_modules/
 .design/
+output/
+paseo.json
 .agents/
 docs/local/
 docs/local

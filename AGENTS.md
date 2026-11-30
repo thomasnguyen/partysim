@@ -1,7 +1,7 @@
 # PartySim
 
 Your party invite is a horror movie trailer set in your real house. What the product is: `.kiro/steering/product.md`. How the code fits together: `ARCHITECTURE.md` (read it before
-your first change). The event's rules are `docs/kiroween/rules.md`. `docs/SPEC.md` is the original brainstorm, not the product.
+your first change). The event's rules are at https://kiroween.devpost.com/rules. `docs/SPEC.md` is the original brainstorm, not the product.
 
 ## Rules
 

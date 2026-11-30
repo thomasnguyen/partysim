@@ -9,7 +9,7 @@ description: Frame rate and 3D performance for the web app. Read before any Thre
 slice, look at it, then run the probe once at the demo guest count. Optimize only a column that is
 over budget. A scene that ships at 60 fps with headroom needs no more perf work.
 
-**Desktop first.** Judges watch on a laptop or a projector. The desktop scene gets the budget.
+**Desktop first.** Hosts plan on a laptop, and demos run on a laptop or a projector. The desktop scene gets the budget.
 Phones get a tier, not a port: fewer guests, a lower pixel ratio, 30 fps is fine. Never claim a
 real-device phone number from emulation; say "emulated" or measure on a real phone.
 

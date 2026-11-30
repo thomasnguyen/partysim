@@ -69,7 +69,7 @@ Prices for a 15-second trailer, from third-party trackers dated Aug-Oct 2026, [i
 | Runway Gen-4.5 | $0.12 | $1.80 |
 | Kling 3.0 Turbo, 720p with audio | $0.11 | $1.65 |
 
-So roughly $0.50 to $2 per house before image edits. **Abuse control is required before a public link:** judges get a pre-rendered sample house plus a small quota for their own.
+So roughly $0.50 to $2 per house before image edits. **Abuse control is required before a public link:** first-time visitors get a pre-rendered sample house plus a small quota for their own.
 
 ## Products and links
 
@@ -151,10 +151,9 @@ The POC is built in Paseo. The rules need a working app that **uses Kiro,** and 
 |---|---|
 | Generated video looks fake | Gate 0, first. Fallback exists |
 | Rendering takes minutes | Make the wait a designed moment; the flip appears first, the trailer later |
-| Judges won't wait or won't upload | Pre-rendered sample house, instant |
+| A first-time visitor won't wait or won't upload | Pre-rendered sample house, instant |
 | Cost abuse on a public link | Quotas, sample house by default |
-| It's December when judges see it | It's Kiroween, so own it. Consider a one-click holiday party mode only if time allows |
-| Weak Kiro story | Real spec-driven build, not a transfer |
+| It's December when people see it | It's Kiroween, so own it. Consider a one-click holiday party mode only if time allows |
 | Picture doesn't match products | Catalog-first generation, "similar to" labels |
 
 ## Open questions
@@ -163,6 +162,5 @@ The POC is built in Paseo. The rules need a working app that **uses Kiro,** and 
 2. Do we need sound in the trailer from the model, or add our own? Sound may matter more than picture.
 3. Can one trailer template feel fresh, or do we need 2 or 3 styles?
 4. What does the host do while it renders?
-5. Is a real startup behind this credible for the Best Startup prize? It requires being a founder with a startup website.
-6. Exterior only for the POC? Interiors multiply image costs and failure cases.
-7. How much should the app itself be haunted, given Costume Contest judges the interface?
+5. Exterior only for the POC? Interiors multiply image costs and failure cases.
+6. How much should the app itself be haunted? The Costume Contest category is about the interface.
