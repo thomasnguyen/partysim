@@ -3,7 +3,7 @@
 // Run by `npm run lint` and the Kiro Stop hook. Exit 1 with the problems on stderr.
 //
 // The layout it enforces (see docs/kiroween/kiro-conventions.md, "One copy of everything"):
-// - skills live in .kiro/skills/<name>; .agents/skills holds symlinks to them
+// - skills live in .kiro/skills/<name>; .agents/skills (local, gitignored) holds symlinks to them
 // - steering front matter is valid, every fileMatch glob matches a file, every #[[file:...]] exists
 // - every repo path quoted in backticks in the agent docs exists
 import { existsSync, globSync, lstatSync, readFileSync, readdirSync, readlinkSync } from 'node:fs'
@@ -56,7 +56,7 @@ for (const f of globSync('.kiro/steering/*.md')) {
       }
     }
   } else if (/^\s+---/.test(text)) bad(`${f}: front matter must be the first bytes of the file`)
-  for (const [, ref] of text.matchAll(/#\[\[file:([^\]:]+)(?::[\d-]+)?\]\]/g)) if (!existsSync(ref)) bad(`${f}: #[[file:${ref}]] does not exist`)
+  for (const [, ref] of text.matchAll(/#\[\[file:([^\]:]+)(?::[\d-]+)?\]\]/g)) if (!existsSync(ref) && !isLocalOnly(ref)) bad(`${f}: #[[file:${ref}]] does not exist`)
 }
 
 // ---- 3. custom agents and hooks parse, and their file resources exist
@@ -65,7 +65,7 @@ for (const f of globSync('.kiro/agents/*.json')) {
   try { a = JSON.parse(read(f)) } catch (e) { bad(`${f}: ${e.message}`); continue }
   for (const r of a.resources ?? []) {
     const m = r.match(/^(?:file|skill):\/\/(.+)$/)
-    if (m && globSync(m[1]).length === 0) bad(`${f}: resource ${r} matches no file`)
+    if (m && globSync(m[1]).length === 0 && !isLocalOnly(m[1])) bad(`${f}: resource ${r} matches no file`)
   }
 }
 for (const f of globSync('.kiro/hooks/*.json')) {

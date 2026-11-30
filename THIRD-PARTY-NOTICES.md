@@ -31,8 +31,7 @@ Installed from npm and bundled into the built app. They are not stored in this r
 
 [`.kiro/skills/impeccable/`](.kiro/skills/impeccable) is a copy of the [Impeccable](https://impeccable.style) design
 skill, under the [Apache License 2.0](.kiro/skills/impeccable/LICENSE). Its [`NOTICE`](.kiro/skills/impeccable/NOTICE)
-says what was changed: the skill paths in its docs point to `.kiro/skills`. `.agents/skills/impeccable` is a link to the
-same folder.
+says what was changed: the skill paths in its docs point to `.kiro/skills`.
 
 ## npm dependencies
 

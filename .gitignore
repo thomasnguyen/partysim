@@ -23,7 +23,8 @@ dist-ssr
 *.sln
 *.sw?
 node_modules/
-.design/ui-saves
+.design/
+.agents/
 docs/local/
 docs/local
 .context/

@@ -81,8 +81,7 @@ eight Bots, the schedule and the guard rails.
 ## The product
 
 - `PRODUCT.md` and `docs/FEATURES.md`: who it is for, and every feature with how to reach it.
-- `DESIGN.md`, `.design/decisions.md` and `.design/vetoes.md`: the design system, the dated log of visual choices, and
-  what may not come back.
+- `DESIGN.md`: the design system, derived from what shipped.
 - `src/sim/world.ts`: the seeded, pure simulation. `src/insight/analyze.ts`: the night's worst problem and its fix.
 - `src/trailer/timeline.ts`: the trailer's title cards, with the guest's name and the date.
 - `src/ui/Invite.tsx`: the guest page (RSVP, potluck, polls, contest, wall).
