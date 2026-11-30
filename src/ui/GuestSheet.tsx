@@ -97,7 +97,7 @@ export function JumpStrip({ card, stick, named }: { card: RefObject<HTMLElement 
     const el = card.current?.querySelector<HTMLElement>(`[data-section="${JUMPS[i].id}"]`)
     if (!el) return
     setActive(i)
-    el.scrollIntoView({ behavior: matches(REDUCED) ? 'auto' : 'smooth', block: 'start' })
+    el.scrollIntoView({ behavior: 'instant', block: 'start' })
   }
   return (
     <nav className={`jump${active >= 0 && active < JUMPS.length ? ' has-active' : ''}`} style={cssVars({ '--k': Math.max(0, active), '--n': JUMPS.length })} aria-label="Jump to" data-testid="jump-strip">
