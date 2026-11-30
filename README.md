@@ -16,7 +16,7 @@
   <a href="https://github.com/thomasnguyen/partysim/actions/workflows/ci.yml"><img src="https://github.com/thomasnguyen/partysim/actions/workflows/ci.yml/badge.svg" alt="CI status"></a>
 </p>
 
-**Your party invite is a horror movie trailer set in your real house.**
+**Simulate your Halloween party in your own house. The invite is a horror trailer.**
 
 PartySim turns a host's floor plan into a toy 3D house, rehearses the Halloween party in it with up to 80 tiny guests, shows what to buy, and sends each guest a link that plays a trailer of the house with their name and the date on it.
 
