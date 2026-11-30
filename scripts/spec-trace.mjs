@@ -13,7 +13,7 @@ const exists = (p) => existsSync(join(root, p))
 // a citation may be repo-relative, relative to src/, or a bare file name
 const existsLoose = (p) => exists(p) || exists('src/' + p) || (!p.includes('/') && names.has(p))
 // gitignored or generated places a spec may name without the file being in the repository
-const PRIVATE = /^(docs\/local|\.env|\.worktrees\/|dist\b|node_modules\b|\.design\/ui-saves)/
+const PRIVATE = /^(docs\/local|\.env|\.worktrees\/|dist\b|node_modules\b|\.design\/|\.agents\/)/
 
 // paths a document cites in backticks, the same rule the reviewer applies
 function citedPaths(text) {
