@@ -6,7 +6,7 @@ import { v } from 'convex/values'
 import { internalMutation } from './_generated/server'
 
 /** Maximum valid read attempts per UTC day. */
-export const DAY_CAP = 4
+export const DAY_CAP = 40
 
 /** Returns the UTC date string YYYY-MM-DD for the current time. */
 function utcDay(now: number): string {

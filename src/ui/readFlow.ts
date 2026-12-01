@@ -11,7 +11,7 @@ import type { RawPlanRead } from '../../convex/planReaderPrompt'
 /** what each phase says under the sheet; the second line is the truth about how long it takes */
 export const PHASE_WORDS: Record<ReadPhase, { title: string; sub: string }> = {
   preparing: { title: 'Getting the picture ready', sub: 'a moment' },
-  reading: { title: 'Reading the rooms', sub: 'under half a minute' },
+  reading: { title: 'Reading the rooms', sub: 'about a minute' },
   drawing: { title: 'Drawing the walls', sub: 'nearly there' },
 }
 
