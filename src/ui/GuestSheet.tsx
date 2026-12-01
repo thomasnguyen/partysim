@@ -56,6 +56,7 @@ function Section({ id, label, status, help, children }: { id: string; label: str
 export function JumpStrip({ card, stick, named }: { card: RefObject<HTMLElement | null>; stick: RefObject<HTMLElement | null>; named: boolean }) {
   const JUMPS = useJumps(named)
   const [active, setActive] = useState(-1)
+  const [quickSnap, setQuickSnap] = useState(false)
   
   // extract JUMPS key to avoid complex expression in dependency array
   const jumpsKey = useMemo(() => JUMPS.map((j) => j.id).join(','), [JUMPS])
@@ -88,6 +89,7 @@ export function JumpStrip({ card, stick, named }: { card: RefObject<HTMLElement 
         }
       })
       setActive(k)
+      setQuickSnap(false)
     }
     
     measure()
@@ -96,11 +98,14 @@ export function JumpStrip({ card, stick, named }: { card: RefObject<HTMLElement 
   const go = (i: number) => {
     const el = card.current?.querySelector<HTMLElement>(`[data-section="${JUMPS[i].id}"]`)
     if (!el) return
+    setQuickSnap(true)
     setActive(i)
     el.scrollIntoView({ behavior: 'instant', block: 'start' })
+    // Clear quickSnap after the animation completes
+    setTimeout(() => setQuickSnap(false), 160 /* --dur-quick */)
   }
   return (
-    <nav className={`jump${active >= 0 && active < JUMPS.length ? ' has-active' : ''}`} style={cssVars({ '--k': Math.max(0, active), '--n': JUMPS.length })} aria-label="Jump to" data-testid="jump-strip">
+    <nav className={`jump${active >= 0 && active < JUMPS.length ? ' has-active' : ''}${quickSnap ? ' quick-snap' : ''}`} style={cssVars({ '--k': Math.max(0, active), '--n': JUMPS.length })} aria-label="Jump to" data-testid="jump-strip">
       <span className="jump__ring" aria-hidden="true" />
       {JUMPS.map((j, i) => (
         <button key={j.id} className={i === active ? 'on' : ''} aria-current={i === active ? 'true' : undefined} onClick={() => go(i)} data-testid={`jump-${j.id}`}>

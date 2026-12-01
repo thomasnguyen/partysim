@@ -68,6 +68,9 @@
   transform: translateX(calc(var(--k, 0) * (100% + var(--jgap)))); opacity: 0;
   transition: transform 950ms var(--ease-glide), opacity var(--dur-base) var(--ease-glide);
 }
+.jump.quick-snap .jump__ring {
+  transition: transform var(--dur-quick) var(--ease-glide), opacity var(--dur-quick) var(--ease-glide);
+}
 .jump.has-active .jump__ring { opacity: 1; }
 /* a phone narrower than 390: the five labels drop a half point rather than clip */
 @container (max-width: 330px) {
@@ -366,13 +369,13 @@
   background: rgba(255, 227, 207, .05); font-size: 13.5px; font-weight: 750; color: var(--peach-dim);
 }
 .poll__fill {
-  position: absolute; inset: 0; transform-origin: 0 50%; transform: scaleX(var(--v, 0));
+  position: absolute; inset: 0; width: calc(var(--v, 0) * 100%);
   background: rgba(255, 201, 63, .2);
-  transition: transform var(--dur-stage) var(--ease-glide);
+  transition: width var(--dur-stage) var(--ease-glide);
 }
 /* the bars grow only for the vote just cast */
 .poll__bars.is-new .poll__fill { animation: bar-in var(--dur-stage) var(--ease-pop) both; animation-delay: calc(var(--i, 0) * var(--stagger)); }
-@keyframes bar-in { from { transform: scaleX(0); } }
+@keyframes bar-in { from { width: 0; } }
 .poll__bar.lead { color: var(--peach); }
 .poll__bar.lead .poll__fill { background: linear-gradient(90deg, rgba(255, 201, 63, .5), rgba(255, 201, 63, .34)); }
 .poll__label, .poll__bar b { position: relative; }
